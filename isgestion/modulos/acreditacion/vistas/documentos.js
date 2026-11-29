@@ -1,16 +1,16 @@
 // Documentos de empresa: carpetas con sus documentos, estado de la versión vigente y avisos de vencimiento.
-import { el } from '../../../core/ui/dom.js?v=b14673e';
-import { icono } from '../../../core/ui/iconos.js?v=b14673e';
-import { boton } from '../../../core/ui/tabla.js?v=b14673e';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
-import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
-import { urlFirmada } from '../../../core/adjuntos.js?v=b14673e';
-import { fechaLarga } from '../../../core/ui/formato.js?v=b14673e';
-import { cargarDocumentos, CHIP, textoEstado } from '../datos.js?v=b14673e';
-import { CARPETAS } from '../sugeridos.js?v=b14673e';
-import { subirVersion } from './tipo.js?v=b14673e';
-import { plegable } from '../../../core/ui/plegable.js?v=b14673e';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=b14673e';
+import { el } from '../../../core/ui/dom.js?v=8bbc402';
+import { icono } from '../../../core/ui/iconos.js?v=8bbc402';
+import { boton } from '../../../core/ui/tabla.js?v=8bbc402';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=8bbc402';
+import { avisar } from '../../../core/ui/aviso.js?v=8bbc402';
+import { urlFirmada } from '../../../core/adjuntos.js?v=8bbc402';
+import { fechaLarga } from '../../../core/ui/formato.js?v=8bbc402';
+import { cargarDocumentos, CHIP, textoEstado } from '../datos.js?v=8bbc402';
+import { CARPETAS } from '../sugeridos.js?v=8bbc402';
+import { subirVersion } from './tipo.js?v=8bbc402';
+import { plegable } from '../../../core/ui/plegable.js?v=8bbc402';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=8bbc402';
 
 let buscar = '';
 

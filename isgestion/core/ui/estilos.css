@@ -3886,3 +3886,12 @@ html[data-espacio="consola"][data-modo="oscuro"] { --consola-puntos: rgba(255, 2
 .docrev-error { color: var(--venc); background: var(--venc-fondo); }
 .docrev-revisar { color: var(--prox); background: var(--prox-fondo); }
 .docrev-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* Pago semanal: avance del doble VB (Remuneraciones 014) */
+.rs-vb { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; margin: 8px 0; background: var(--superficie); border: 1px solid var(--borde); border-left: 4px solid var(--empresa); border-radius: var(--radio); }
+.rs-vb-pasos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--texto-suave); }
+.rs-vb-paso { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; }
+.rs-vb-paso b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--fondo-hundido); color: var(--texto); font-size: .75rem; }
+.rs-vb-paso.hecho { color: var(--texto); font-weight: 600; }
+.rs-vb-paso.hecho b { background: var(--empresa); color: var(--sobre-empresa); }
+.remu-pago-vb { flex-wrap: wrap !important; }

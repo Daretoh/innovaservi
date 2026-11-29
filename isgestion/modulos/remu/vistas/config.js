@@ -1,10 +1,10 @@
 // Parámetros de remuneraciones y feriados de la empresa (antes fijos en el código de InnovaGestión).
-import { el } from '../../../core/ui/dom.js?v=b14673e';
-import { icono } from '../../../core/ui/iconos.js?v=b14673e';
-import { boton } from '../../../core/ui/tabla.js?v=b14673e';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
-import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
-import { dinero, fechaLarga, nombreDia, hoyISO } from '../../../core/ui/formato.js?v=b14673e';
+import { el } from '../../../core/ui/dom.js?v=8bbc402';
+import { icono } from '../../../core/ui/iconos.js?v=8bbc402';
+import { boton } from '../../../core/ui/tabla.js?v=8bbc402';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=8bbc402';
+import { avisar } from '../../../core/ui/aviso.js?v=8bbc402';
+import { dinero, fechaLarga, nombreDia, hoyISO } from '../../../core/ui/formato.js?v=8bbc402';
 
 let anio = Number(hoyISO().slice(0, 4));
 
@@ -54,6 +54,7 @@ export default async function vista(ctx) {
   return el('section', { class: 'listado' },
     el('header', { class: 'listado-cabecera' }, el('h1', {}, 'Parámetros y feriados')),
     parametros,
+    await cajaVb(ctx, cfg),
     feriadosCaja);
 }
 
@@ -152,4 +153,40 @@ async function quitarFeriado(ctx, f) {
   if (error || !data?.length) { avisar(error?.message ?? 'No tienes permiso.', 'error'); return; }
   avisar('Feriado quitado.');
   ctx.refrescar();
+}
+
+// Doble VB del pago semanal (Remuneraciones 014): si se exige y quién da cada uno. Lo cambia Administración.
+async function cajaVb(ctx, cfg) {
+  const { data } = await ctx.api.rpc('nombres_usuarios', { p_empresa: ctx.empresa.id });
+  const cuentas = (data ?? []).map((x) => [x.user_id, x.nombre]);
+  const nombre = (u) => cuentas.find(([id]) => id === u)?.[1] ?? 'otra cuenta';
+  const lista = (ids, sinNadie) => (ids?.length ? ids.map(nombre).join(', ') : sinNadie);
+  const admin = ctx.puede('nucleo', 'editar');
+  return el('div', { class: 'ficha doc-grupo' },
+    el('div', { class: 'listado-cabecera' },
+      el('h2', {}, 'Visto bueno del pago semanal'),
+      admin ? el('div', { class: 'listado-acciones' }, boton('Cambiar', { icono: 'editar', onclick: () => editarVb(ctx, cfg, cuentas) })) : null),
+    el('dl', { class: 'datos-lista' },
+      el('dt', {}, 'Exige dos VB antes de pagar'), el('dd', {}, cfg.vb_pago ? 'Sí' : 'No: se confirma el pago directo'),
+      el('dt', {}, '1. VB de revisión'), el('dd', {}, lista(cfg.vb_revisan, 'cualquiera con permiso de editar Remuneraciones')),
+      el('dt', {}, '2. VB de aprobación'), el('dd', {}, lista(cfg.vb_aprueban, 'cualquiera con permiso de aprobar en Remuneraciones'))),
+    el('p', { class: 'texto-suave texto-chico' }, 'Quien revisa deja ordenadas las horas y el monto de cada trabajador; otra persona lo aprueba y recién ahí se registra el pago con su comprobante. El VB de aprobación nunca lo da la misma persona que revisó. Si después cambia el monto, hay que revisarlo de nuevo.'));
+}
+
+function editarVb(ctx, cfg, cuentas) {
+  abrirFormulario({
+    titulo: 'Visto bueno del pago semanal',
+    mensaje: 'Si no marcas a nadie en un paso, lo puede dar cualquiera con el permiso de Remuneraciones correspondiente (editar o aprobar).',
+    campos: [
+      { id: 'activo', etiqueta: 'Exigir dos VB antes de pagar', opciones: [['si', 'Sí'], ['no', 'No: se confirma el pago directo']], valor: cfg.vb_pago ? 'si' : 'no' },
+      { id: 'revisan', etiqueta: '1. VB de revisión (ordena las horas)', tipo: 'checks', opciones: cuentas, valor: cfg.vb_revisan ?? [] },
+      { id: 'aprueban', etiqueta: '2. VB de aprobación (revisa y aprueba)', tipo: 'checks', opciones: cuentas, valor: cfg.vb_aprueban ?? [] },
+    ],
+    alGuardar: async (v) => {
+      const { error } = await ctx.api.rpc('remu_vb_config', { p_empresa: ctx.empresa.id, p_activo: v.activo === 'si', p_revisan: v.revisan, p_aprueban: v.aprueban });
+      if (error) throw new Error(error.message);
+      avisar('Visto bueno guardado.');
+      ctx.refrescar();
+    },
+  });
 }

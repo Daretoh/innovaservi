@@ -2,14 +2,18 @@
 // Confirmar el pago (Remuneraciones 008, 2026-11-02): la semana se paga la semana siguiente; al pagar se confirma y
 // queda lo pagado a cada uno. Si después cambia algo de esa semana o faltó un saldo, la diferencia se lleva a la semana
 // actual o a la siguiente como extra o descuento con su motivo (remu_items.origen_semana), y la semana queda cuadrada.
-import { el } from '../../../core/ui/dom.js?v=b14673e';
-import { icono } from '../../../core/ui/iconos.js?v=b14673e';
-import { boton } from '../../../core/ui/tabla.js?v=b14673e';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
-import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
-import { dinero, horas, hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana } from '../../../core/ui/formato.js?v=b14673e';
-import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=b14673e';
-import { coloresFaenas } from '../../../core/ui/faena-color.js?v=b14673e';
+// Doble VB (Remuneraciones 014, 2026-11-29): si la empresa lo exige (remu_config.vb_pago), antes de pagar cada
+// trabajador lleva el VB de revisión (Innova: Jorge) y el de aprobación (otra persona, Innova: Cristopher); recién
+// aprobado se registra el pago, con su comprobante (se puede adjuntar después).
+import { el } from '../../../core/ui/dom.js?v=8bbc402';
+import { icono } from '../../../core/ui/iconos.js?v=8bbc402';
+import { boton } from '../../../core/ui/tabla.js?v=8bbc402';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=8bbc402';
+import { avisar } from '../../../core/ui/aviso.js?v=8bbc402';
+import { dinero, horas, hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana } from '../../../core/ui/formato.js?v=8bbc402';
+import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=8bbc402';
+import { coloresFaenas } from '../../../core/ui/faena-color.js?v=8bbc402';
+import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=8bbc402';
 
 const estado = { lunes: lunesDe(hoyISO()) };
 
@@ -20,12 +24,21 @@ export default async function vista(ctx) {
   const base = await cargarBase(ctx);
   const hoyLunes = lunesDe(hoyISO());
   // La semana, sus pagos y (al mirar la actual) si la pasada quedó sin confirmar, en paralelo
-  const [R, pagos, pasada] = await Promise.all([
+  const vbActivo = !!base.config.vb_pago;
+  const [R, pagos, pasada, vbs, nombres] = await Promise.all([
     calcularRango(ctx, base, { desde: lunes, hasta: domingo }),
     cargarPagos(ctx, lunes),
     lunes === hoyLunes ? pendientesDe(ctx, base, sumarDias(lunes, -7)) : 0,
+    vbActivo ? cargarVbs(ctx, lunes) : new Map(),
+    vbActivo ? cargarNombres(ctx) : new Map(),
   ]);
   const editar = ctx.puede('remu', 'editar');
+  // Quién da cada VB: las cuentas elegidas en Parámetros o, si no hay, quien tiene remu.editar / remu.aprobar
+  const toca = (lista, accion) => (lista?.length ? lista.includes(ctx.usuario.id) : ctx.puede('remu', accion));
+  const puedeRevisar = vbActivo && toca(base.config.vb_revisan, 'editar');
+  const puedeAprobar = vbActivo && toca(base.config.vb_aprueban, 'aprobar');
+  const vbDe = (f) => vbs.get(f.vinculo.persona_id) ?? null;
+  const cambio = (f) => { const v = vbDe(f); return v ? f.total - v.monto : 0; };
   const estadoPago = (f) => {
     const p = pagos.pago.get(f.vinculo.persona_id);
     if (!p) return { p: null, dif: 0 };
@@ -83,14 +96,22 @@ export default async function vista(ctx) {
       el('td', { class: 'pct-bien' }, m(f.extra)),
       el('td', { class: 'pct-mal' }, m(f.descuento, true)),
       el('td', { class: 'rs-tot' }, dinero(f.total), f.hayAjuste ? el('div', { class: 'rs-sub', title: 'Hay días con ajuste contable' }, `real ${dinero(f.real)}`) : null),
-      el('td', { class: 'rs-pago' }, celdaPago(ctx, f, estadoPago(f), lunes, editar)));
+      el('td', { class: 'rs-pago' }, celdaPago(ctx, f, estadoPago(f), lunes, editar, vbActivo ? { vb: vbDe(f), cambio: cambio(f), nombres, puede: puedeRevisar || puedeAprobar } : null)));
     fila.addEventListener('click', (ev) => { if (!ev.target.closest('a, button, input, details')) location.hash = href; });
     return fila;
   });
 
   const acciones = [];
   const porPagar = R.filas.filter((f) => !pagos.pago.has(f.vinculo.persona_id) && f.total !== 0);
-  if (editar && !pagos.sinTabla && porPagar.length) acciones.push(boton(`Confirmar pago (${porPagar.length})`, { icono: 'check', tipo: 'primario', onclick: () => confirmar(ctx, porPagar, lunes) }));
+  // Con doble VB: revisar (los que no tienen VB o cambiaron), aprobar (revisados por otra persona y sin cambios) y pagar (aprobados)
+  const revisables = porPagar.filter((f) => !vbDe(f)?.aprobado_at);
+  const aprobables = porPagar.filter((f) => { const v = vbDe(f); return v && !v.aprobado_at && !cambio(f) && v.revisado_por !== ctx.usuario.id; });
+  const pagables = porPagar.filter((f) => vbDe(f)?.aprobado_at && !cambio(f));
+  if (vbActivo) {
+    if (puedeRevisar && revisables.length) acciones.push(boton(`VB revisión (${revisables.length})`, { icono: 'check', onclick: () => darVb(ctx, 'revisar', revisables, lunes, vbDe, cambio) }));
+    if (puedeAprobar && aprobables.length) acciones.push(boton(`VB aprobación (${aprobables.length})`, { icono: 'check', onclick: () => darVb(ctx, 'aprobar', aprobables, lunes, vbDe, cambio) }));
+    if (editar && !pagos.sinTabla && pagables.length) acciones.push(boton(`Registrar pago (${pagables.length})`, { icono: 'dinero', tipo: 'primario', onclick: () => confirmar(ctx, pagables, lunes, true) }));
+  } else if (editar && !pagos.sinTabla && porPagar.length) acciones.push(boton(`Confirmar pago (${porPagar.length})`, { icono: 'check', tipo: 'primario', onclick: () => confirmar(ctx, porPagar, lunes) }));
   const pagadas = R.filas.filter((f) => pagos.pago.has(f.vinculo.persona_id));
   const conDif = R.filas.filter((f) => estadoPago(f).dif !== 0);
   if (ctx.puede('remu', 'exportar') && R.filas.length) {
@@ -106,6 +127,7 @@ export default async function vista(ctx) {
     totalBanda,
     pasada ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), `La semana pasada tiene ${pasada} pago${pasada === 1 ? '' : 's'} sin confirmar. `,
       el('a', { href: '#', onclick: (ev) => { ev.preventDefault(); mover(-1); } }, 'Ver semana pasada')) : null,
+    vbActivo && porPagar.length ? resumenVb(porPagar, vbDe, cambio, base.config, nombres) : null,
     pagadas.length ? el('p', { class: `aviso-bandeja${conDif.length ? '' : ' aviso-ok'}` }, icono(conDif.length ? 'alerta' : 'check', { tam: 16 }),
       `Pago confirmado a ${pagadas.length} de ${R.filas.length}${pagos.pagadoEl ? ` (pagado el ${fechaLarga(pagos.pagadoEl)})` : ''}`,
       conDif.length ? ` · ${conDif.length} con diferencia por llevar a otra semana.` : '.') : null,
@@ -149,34 +171,41 @@ async function pendientesDe(ctx, base, lunes) {
   } catch { return 0; }
 }
 
-function celdaPago(ctx, f, { p, dif }, lunes, editar) {
+function celdaPago(ctx, f, { p, dif }, lunes, editar, vbInfo = null) {
+  if (!p && vbInfo) return celdaVb(ctx, f, lunes, vbInfo);
   if (!p) return el('span', { class: 'chip chip-pend' }, 'Por pagar');
   return el('div', { class: 'remu-pago', onclick: (ev) => ev.stopPropagation() },
     el('button', { type: 'button', class: 'chip chip-ok remu-pago-chip', title: 'Ver el pago (o anularlo)', onclick: () => verPago(ctx, f, p, editar) }, `Pagado ${fechaCorta(p.pagado_el)}`),
+    p.comprobante_ruta ? el('button', { type: 'button', class: 'boton-icono', title: 'Ver comprobante', 'aria-label': 'Ver comprobante', onclick: (ev) => abrirComprobante(ctx, p, ev.currentTarget) }, icono('documento', { tam: 16 }))
+      : editar ? el('button', { type: 'button', class: 'boton-icono', title: 'Adjuntar comprobante', 'aria-label': 'Adjuntar comprobante', onclick: () => adjuntarComprobante(ctx, [p], f.persona) }, icono('arriba', { tam: 16 })) : null,
     dif ? el('span', { class: `texto-chico ${dif > 0 ? 'pct-bien' : 'pct-mal'}`, title: 'Cambió después de pagar: llévalo a la semana en que se paga' }, `${dif > 0 ? 'Falta' : 'Sobra'} ${dinero(Math.abs(dif))}`) : null,
     editar ? boton(dif ? 'Llevar' : 'Saldo', { icono: 'mas', onclick: () => llevar(ctx, f, lunes, dif) }) : null);
 }
 
-function confirmar(ctx, filas, lunes) {
+function confirmar(ctx, filas, lunes, conVb = false) {
   const total = filas.reduce((s, f) => s + f.total, 0);
   abrirFormulario({
-    titulo: `Confirmar pago · semana ${numSemana(lunes)}`,
-    mensaje: `${rango(lunes)}. Queda registrado lo pagado a cada uno con el detalle de hoy (${dinero(total)} en total). Si después cambia algo de la semana, la diferencia se lleva a otra semana con su motivo.`,
+    titulo: `${conVb ? 'Registrar pago' : 'Confirmar pago'} · semana ${numSemana(lunes)}`,
+    mensaje: `${rango(lunes)}. ${conVb ? 'Solo aparecen los que tienen los dos VB. ' : ''}Queda registrado lo pagado a cada uno con el detalle de hoy (${dinero(total)} en total). Si después cambia algo de la semana, la diferencia se lleva a otra semana con su motivo.`,
     campos: [
       { id: 'personas', etiqueta: 'Trabajadores pagados', tipo: 'checks', opciones: filas.map((f) => [f.vinculo.persona_id, `${nombreCompleto(f.persona)} · ${dinero(f.total)}`]), valor: filas.map((f) => f.vinculo.persona_id) },
       { id: 'fecha', etiqueta: 'Fecha de pago', tipo: 'date', requerido: true, valor: hoyISO() },
       { id: 'medio', etiqueta: 'Medio', opciones: MEDIOS, valor: 'transferencia' },
       { id: 'nota', etiqueta: 'Nota (opcional)' },
+      { id: 'comprobante', etiqueta: 'Comprobante de la transferencia (opcional, se puede adjuntar después)', tipo: 'file', accept: 'application/pdf,image/*', multiple: false },
     ],
-    textoGuardar: 'Confirmar pago',
+    textoGuardar: conVb ? 'Registrar pago' : 'Confirmar pago',
     alGuardar: async (v) => {
       const elegidas = filas.filter((f) => v.personas.includes(f.vinculo.persona_id));
       if (!elegidas.length) throw new Error('Marca al menos un trabajador.');
-      const { error } = await ctx.api.from('remu_pagos_semana').insert(elegidas.map((f) => ({
+      const { data, error } = await ctx.api.from('remu_pagos_semana').insert(elegidas.map((f) => ({
         empresa_id: ctx.empresa.id, persona_id: f.vinculo.persona_id, semana: lunes, monto: f.total, pagado_el: v.fecha, medio: v.medio, nota: v.nota.trim() || null,
         detalle: { dias: f.dias, min: f.totMin, base: f.baseContable, vueltas: f.montoVueltas, extra: f.extra, descuento: f.descuento, real: f.real },
-      })));
+      }))).select('id');
       if (error) throw new Error(error.message);
+      if (v.comprobante) {
+        try { await guardarComprobante(ctx, data ?? [], v.comprobante); } catch (e) { avisar(`El pago quedó registrado, pero el comprobante no se subió: ${e.message}`, 'error'); }
+      }
       avisar(`Pago confirmado: ${elegidas.length} trabajador${elegidas.length === 1 ? '' : 'es'}, ${dinero(elegidas.reduce((s, f) => s + f.total, 0))}.`);
       ctx.refrescar();
     },
@@ -219,7 +248,7 @@ function verPago(ctx, f, p, editar) {
     titulo: `Pago de ${nombreCompleto(f.persona)}`,
     mensaje: `Pagado el ${fechaLarga(p.pagado_el)}${p.medio ? ` por ${MEDIOS.find(([k]) => k === p.medio)?.[1].toLowerCase()}` : ''}: ${dinero(p.monto)}. `
       + `Al confirmar: ${d.dias ?? '—'} días, ${horas(d.min ?? 0)}, base ${dinero(d.base)}, vueltas ${dinero(d.vueltas)}, extras ${dinero(d.extra)}, descuentos ${dinero(d.descuento)}.`
-      + `${p.nota ? ` Nota: ${p.nota}.` : ''}${editar ? ' Para anularlo (p. ej. si se confirmó por error), escribe el motivo.' : ''}`,
+      + `${p.nota ? ` Nota: ${p.nota}.` : ''}${p.comprobante_nombre ? ` Comprobante: ${p.comprobante_nombre}.` : ' Sin comprobante.'}${editar ? ' Para anularlo (p. ej. si se confirmó por error), escribe el motivo.' : ''}`,
     campos: editar ? [{ id: 'motivo', etiqueta: 'Motivo para anular', tipo: 'textarea' }] : [],
     textoGuardar: editar ? 'Anular pago' : 'Cerrar',
     alGuardar: async (v) => {
@@ -233,10 +262,134 @@ function verPago(ctx, f, p, editar) {
   });
 }
 
+// ---------------------------------------------------------------- Doble VB (Remuneraciones 014)
+
+async function cargarVbs(ctx, lunes) {
+  const { data, error } = await ctx.api.from('remu_vb_semana').select('*').eq('empresa_id', ctx.empresa.id).eq('semana', lunes).is('anulado_at', null);
+  if (error) return new Map();
+  return new Map(data.map((v) => [v.persona_id, v]));
+}
+
+async function cargarNombres(ctx) {
+  const { data } = await ctx.api.rpc('nombres_usuarios', { p_empresa: ctx.empresa.id });
+  return new Map((data ?? []).map((x) => [x.user_id, String(x.nombre ?? '').split(' ')[0] || x.nombre]));
+}
+
+// Franja con el avance de los VB de la semana: quién revisa, quién aprueba y cuántos van en cada paso
+function resumenVb(porPagar, vbDe, cambio, cfg, nombres) {
+  const quien = (lista) => (lista?.length ? lista.map((u) => nombres.get(u) ?? 'otra cuenta').join(' o ') : null);
+  const sinVb = porPagar.filter((f) => !vbDe(f)).length;
+  const revisados = porPagar.filter((f) => vbDe(f) && !vbDe(f).aprobado_at).length;
+  const aprobados = porPagar.filter((f) => vbDe(f)?.aprobado_at).length;
+  const cambiaron = porPagar.filter((f) => vbDe(f) && cambio(f)).length;
+  const paso = (n, texto, hecho) => el('span', { class: `rs-vb-paso${hecho ? ' hecho' : ''}` }, el('b', {}, String(n)), texto);
+  return el('div', { class: 'rs-vb' },
+    el('div', { class: 'rs-vb-pasos' },
+      paso(1, `VB revisión${quien(cfg.vb_revisan) ? ` · ${quien(cfg.vb_revisan)}` : ''}`, !sinVb),
+      icono('derecha', { tam: 14 }),
+      paso(2, `VB aprobación${quien(cfg.vb_aprueban) ? ` · ${quien(cfg.vb_aprueban)}` : ''}`, !sinVb && !revisados),
+      icono('derecha', { tam: 14 }),
+      paso(3, 'Pago y comprobante', false)),
+    el('span', { class: 'texto-chico texto-suave' }, `Por pagar: ${sinVb} sin VB · ${revisados} revisados · ${aprobados} aprobados`,
+      cambiaron ? el('span', { class: 'pct-mal' }, ` · ${cambiaron} cambiaron después del VB (hay que revisarlos de nuevo)`) : null));
+}
+
+function celdaVb(ctx, f, lunes, { vb, cambio, nombres, puede }) {
+  const quien = (u) => nombres.get(u) ?? 'otra cuenta';
+  const chip = !vb ? el('span', { class: 'chip chip-pend' }, 'Por revisar')
+    : el('button', { type: 'button', class: `chip ${vb.aprobado_at ? 'chip-ok' : 'chip-prox'} remu-pago-chip`, title: 'Ver los VB (o quitarlos)', onclick: () => verVb(ctx, f, vb, lunes, nombres, puede) },
+      vb.aprobado_at ? 'Aprobado' : 'Revisado');
+  const sub = !vb ? null : vb.aprobado_at ? `por ${quien(vb.aprobado_por)} · por pagar` : `por ${quien(vb.revisado_por)} · falta aprobación`;
+  return el('div', { class: 'remu-pago remu-pago-vb', onclick: (ev) => ev.stopPropagation() }, chip,
+    sub ? el('span', { class: 'texto-chico texto-suave' }, sub) : null,
+    cambio ? el('span', { class: 'texto-chico pct-mal', title: 'El monto cambió después del VB: hay que revisarlo de nuevo' }, `cambió ${dinero(vb.monto)} → ${dinero(vb.monto + cambio)}`) : null);
+}
+
+function darVb(ctx, paso, filas, lunes, vbDe, cambio) {
+  const revisar = paso === 'revisar';
+  const total = filas.reduce((s, f) => s + f.total, 0);
+  abrirFormulario({
+    titulo: `${revisar ? 'VB de revisión' : 'VB de aprobación'} · semana ${numSemana(lunes)}`,
+    mensaje: revisar
+      ? `${rango(lunes)}. Confirmas que las horas, ajustes y extras de cada uno están ordenados y que el monto es el que se debe pagar (${dinero(total)} en total). Después otra persona da el VB de aprobación.`
+      : `${rango(lunes)}. Revisaste que no haya nada raro y apruebas el pago de cada uno (${dinero(total)} en total). Con este VB el pago queda confirmado y se puede pagar.`,
+    campos: [
+      { id: 'personas', etiqueta: 'Trabajadores', tipo: 'checks',
+        opciones: filas.map((f) => [f.vinculo.persona_id, `${nombreCompleto(f.persona)} · ${dinero(f.total)}${vbDe(f) && cambio(f) ? ` (antes ${dinero(vbDe(f).monto)})` : ''}`]),
+        valor: filas.map((f) => f.vinculo.persona_id) },
+    ],
+    textoGuardar: revisar ? 'Dar VB de revisión' : 'Dar VB de aprobación',
+    alGuardar: async (v) => {
+      const elegidas = filas.filter((f) => v.personas.includes(f.vinculo.persona_id));
+      if (!elegidas.length) throw new Error('Marca al menos un trabajador.');
+      const p_filas = elegidas.map((f) => ({ persona_id: f.vinculo.persona_id, monto: f.total,
+        detalle: { dias: f.dias, min: f.totMin, base: f.baseContable, vueltas: f.montoVueltas, extra: f.extra, descuento: f.descuento, real: f.real } }));
+      const { error } = await ctx.api.rpc(revisar ? 'remu_vb_revisar' : 'remu_vb_aprobar', { p_empresa: ctx.empresa.id, p_semana: lunes, p_filas });
+      if (error) throw new Error(error.message);
+      avisar(`${revisar ? 'VB de revisión' : 'VB de aprobación'}: ${elegidas.length} trabajador${elegidas.length === 1 ? '' : 'es'}.`);
+      ctx.refrescar();
+    },
+  });
+}
+
+function verVb(ctx, f, vb, lunes, nombres, puede) {
+  const quien = (u) => nombres.get(u) ?? 'otra cuenta';
+  const cuando = (t) => new Date(t).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  abrirFormulario({
+    titulo: `VB del pago de ${nombreCompleto(f.persona)}`,
+    mensaje: `Semana ${numSemana(lunes)} · monto ${dinero(vb.monto)}. Revisado por ${quien(vb.revisado_por)} el ${cuando(vb.revisado_at)}`
+      + `${vb.aprobado_at ? `; aprobado por ${quien(vb.aprobado_por)} el ${cuando(vb.aprobado_at)}.` : '; falta el VB de aprobación.'}`
+      + `${puede ? ' Si hay que corregir algo, quita el VB con el motivo: vuelve a quedar por revisar.' : ''}`,
+    campos: puede ? [{ id: 'motivo', etiqueta: 'Motivo para quitar el VB', tipo: 'textarea' }] : [],
+    textoGuardar: puede ? 'Quitar VB' : 'Cerrar',
+    alGuardar: async (v) => {
+      if (!puede) return;
+      if (!v.motivo?.trim()) throw new Error('Para quitar el VB, escribe el motivo.');
+      const { error } = await ctx.api.rpc('remu_vb_quitar', { p_empresa: ctx.empresa.id, p_semana: lunes, p_persona: f.vinculo.persona_id, p_motivo: v.motivo.trim() });
+      if (error) throw new Error(error.message);
+      avisar('VB quitado: vuelve a quedar por revisar.');
+      ctx.refrescar();
+    },
+  });
+}
+
+// ---------------------------------------------------------------- Comprobante de pago
+
+const TIPOS_COMPROBANTE = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+
+// Sube un archivo y lo deja como comprobante de uno o varios pagos (una transferencia puede pagar a varios)
+async function guardarComprobante(ctx, pagos, archivo) {
+  if (!pagos.length) return;
+  const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'remu', archivo, tabla: 'remu_pagos_semana', registroId: pagos[0].id, tipos: TIPOS_COMPROBANTE });
+  const { error } = await ctx.api.from('remu_pagos_semana').update({ comprobante_ruta: ruta, comprobante_nombre: archivo.name || 'comprobante' }).in('id', pagos.map((p) => p.id));
+  if (error) throw new Error(error.message);
+}
+
+function adjuntarComprobante(ctx, pagos, persona) {
+  abrirFormulario({
+    titulo: 'Adjuntar comprobante',
+    mensaje: `Comprobante de la transferencia a ${nombreCompleto(persona)}.`,
+    campos: [{ id: 'archivo', etiqueta: 'Comprobante (PDF o foto)', tipo: 'file', accept: 'application/pdf,image/*', multiple: false, requerido: true }],
+    textoGuardar: 'Adjuntar',
+    alGuardar: async (v) => {
+      if (!v.archivo) throw new Error('Elige el comprobante.');
+      await guardarComprobante(ctx, pagos, v.archivo);
+      avisar('Comprobante adjuntado.');
+      ctx.refrescar();
+    },
+  });
+}
+
+async function abrirComprobante(ctx, p, b) {
+  b.disabled = true;
+  try { window.open(await urlFirmada(ctx.api, p.comprobante_ruta, 300), '_blank', 'noopener'); }
+  catch (e) { avisar(e.message, 'error'); } finally { b.disabled = false; }
+}
+
 async function exportarPdf(ctx, R, lunes, domingo, b) {
   b.disabled = true;
   try {
-    const { nuevoPdf } = await import('../../../core/pdf.js?v=b14673e');
+    const { nuevoPdf } = await import('../../../core/pdf.js?v=8bbc402');
     const pdf = await nuevoPdf(ctx, { titulo: `Pago semanal · semana ${numSemana(lunes)}`, subtitulo: `${fechaCorta(lunes)} al ${fechaCorta(domingo)} · total ${dinero(R.total)}`, horizontal: true });
     pdf.tabla({
       columnas: ['Trabajador', 'RUT', 'Modo', 'Días', 'Horas', 'Base', 'Vueltas', 'Extras', 'Descuentos', 'Total'],
