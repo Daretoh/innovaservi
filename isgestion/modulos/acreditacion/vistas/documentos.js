@@ -1,15 +1,16 @@
 // Documentos de empresa: carpetas con sus documentos, estado de la versión vigente y avisos de vencimiento.
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { urlFirmada } from '../../../core/adjuntos.js?v=5ec3c84';
-import { fechaLarga } from '../../../core/ui/formato.js?v=5ec3c84';
-import { cargarDocumentos, CHIP, textoEstado } from '../datos.js?v=5ec3c84';
-import { CARPETAS } from '../sugeridos.js?v=5ec3c84';
-import { subirVersion } from './tipo.js?v=5ec3c84';
-import { plegable } from '../../../core/ui/plegable.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { urlFirmada } from '../../../core/adjuntos.js?v=b14673e';
+import { fechaLarga } from '../../../core/ui/formato.js?v=b14673e';
+import { cargarDocumentos, CHIP, textoEstado } from '../datos.js?v=b14673e';
+import { CARPETAS } from '../sugeridos.js?v=b14673e';
+import { subirVersion } from './tipo.js?v=b14673e';
+import { plegable } from '../../../core/ui/plegable.js?v=b14673e';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=b14673e';
 
 let buscar = '';
 
@@ -64,6 +65,7 @@ export default async function vista(ctx) {
 
   return el('section', { class: 'listado' },
     el('header', { class: 'listado-cabecera' }, el('h1', {}, 'Documentos de empresa'), el('div', { class: 'listado-acciones' }, acciones)),
+    await avisosIA(ctx, { origen: 'acreditacion' }),
     activos.length ? el('div', { class: 'resumen-chips' },
       cuenta('venc') ? el('span', { class: 'chip chip-venc' }, `${cuenta('venc')} vencidos`) : null,
       cuenta('prox') ? el('span', { class: 'chip chip-prox' }, `${cuenta('prox')} por vencer`) : null,

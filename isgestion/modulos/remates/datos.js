@@ -1,10 +1,10 @@
 // Datos compartidos de Remates: listas de valores, carga de oportunidades, costo total, descuento y puntaje,
 // casillas de revisión por tipo y enlaces útiles (SII, Poder Judicial, CBR, mapa, portales).
-import { el } from '../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../core/ui/iconos.js?v=5ec3c84';
-import { configModulo } from '../../core/modulos.js?v=5ec3c84';
-import { empresasCon, ctxDe } from '../grupo/empresas.js?v=5ec3c84';
-import manifiesto from './manifest.js?v=5ec3c84';
+import { el } from '../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../core/ui/iconos.js?v=b14673e';
+import { configModulo } from '../../core/modulos.js?v=b14673e';
+import { empresasCon, ctxDe } from '../grupo/empresas.js?v=b14673e';
+import manifiesto from './manifest.js?v=b14673e';
 
 export const TIPOS = [['inmueble', 'Inmueble'], ['vehiculo', 'Vehículo'], ['maquinaria', 'Maquinaria y activos'], ['otro', 'Otro']];
 export const ORIGENES = [
@@ -132,7 +132,7 @@ export function calcular(o, cfg = {}) {
   const ganancia = costo && mercado ? mercado - costo : null;
   const grande = o.tipo === 'maquinaria' || (Number(o.sup_terreno) || 0) >= 5000 || /galp|industrial|bodega/i.test(o.subtipo ?? '');
   const tope = Number(grande ? cfg.tope_grande : cfg.tope_normal) || null;
-  return { minimo, pct, gastos, costo, mercado, descuento, ganancia, grande, tope, enPresupuesto: tope ? minimo <= tope : null };
+  return { minimo, pct, gastos, costo, mercado, descuento, ganancia, grande, tope, enPresupuesto: tope && minimo ? minimo <= tope : null };
 }
 
 // Puntaje 0–100 (orientativo, no es una recomendación): descuento sobre el mercado (hasta 50), zona de interés (15),
@@ -189,7 +189,7 @@ export function fechaRemate(ts) {
 export function enlaces(o) {
   const lugar = [o.direccion, o.comuna, o.region ? `Región de ${o.region}` : '', 'Chile'].filter(Boolean).join(', ');
   const l = [];
-  if (o.url) l.push(['Aviso o ficha del remate', o.url]);
+  if (o.url && /^https?:\/\//i.test(o.url)) l.push(['Aviso o ficha del remate', o.url]);   // solo http(s): nada de javascript:
   if (o.lat && o.lng) l.push(['Mapa', `https://www.google.com/maps?q=${o.lat},${o.lng}`]);
   else if (o.direccion || o.comuna) l.push(['Mapa', `https://www.google.com/maps/search/${encodeURIComponent(lugar)}`]);
   if (o.tipo === 'inmueble') {
@@ -253,7 +253,7 @@ export async function mapa(nodo, puntos, cfg = {}, { zoom = 12 } = {}) {
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m);
   const css = getComputedStyle(document.documentElement);
   const color = (v) => css.getPropertyValue(v).trim() || '#1f4e8c';
-  L.circleMarker(centro(cfg), { radius: 6, color: color('--texto'), weight: 2, fillOpacity: 0.2 }).addTo(m).bindTooltip(cfg.centro_nombre || 'Centro');
+  L.circleMarker(centro(cfg), { radius: 6, color: color('--texto'), weight: 2, fillOpacity: 0.2 }).addTo(m).bindTooltip(el('span', {}, cfg.centro_nombre || 'Centro'));
   const capas = [];
   for (const p of puntos) {
     // Con etiqueta: una "pastilla" con el valor (ej. "$11,9 M") del color del dato; sin etiqueta, un círculo
@@ -262,7 +262,8 @@ export async function mapa(nodo, puntos, cfg = {}, { zoom = 12 } = {}) {
           html: `<span class="rem-pin" style="--pin: ${color(p.color ?? '--empresa')}">${String(p.etiqueta).replace(/[<>&"]/g, '')}</span>` }) }).addTo(m)
       : L.circleMarker([p.lat, p.lng], { radius: 9, color: color(p.color ?? '--empresa'), weight: 2, fillColor: color(p.color ?? '--empresa'), fillOpacity: 0.55 }).addTo(m);
     if (p.html) c.bindPopup(p.html);
-    if (p.titulo) c.bindTooltip(p.titulo);
+    // Leaflet pone un texto con innerHTML: los títulos vienen de la web (agentes), van como nodo de texto
+    if (p.titulo) c.bindTooltip(el('span', {}, p.titulo));
     if (p.alClic) c.on('click', p.alClic);
     capas.push(c);
   }
@@ -283,5 +284,5 @@ export async function geocodificar(texto) {
 
 export function cargarEstilos() {
   if (document.getElementById('remates-css')) return;
-  document.head.append(el('link', { id: 'remates-css', rel: 'stylesheet', href: new URL('./remates.css?v=5ec3c84', import.meta.url).href }));
+  document.head.append(el('link', { id: 'remates-css', rel: 'stylesheet', href: new URL('./remates.css?v=b14673e', import.meta.url).href }));
 }

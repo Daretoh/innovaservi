@@ -9,19 +9,19 @@
 // Bandeja "Por cargar" (Costos 008, 2026-11-10): con ?bandeja=<id> abre un documento ya subido a la bandeja, lo lee
 // igual y al registrar lo marca registrado y sigue con el siguiente pendiente (Saltar / Descartar de la bandeja).
 // Ruta: #/costos.lector · #/costos.lector?bandeja=<id>
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { subirArchivo, almacen, urlFirmada } from '../../../core/adjuntos.js?v=5ec3c84';
-import { pendientesBandeja, descartarDeBandeja } from './bandeja.js?v=5ec3c84';
-import { dinero, hoyISO, sumarDias, fechaLarga, lunesDe } from '../../../core/ui/formato.js?v=5ec3c84';
-import { TIPOS_DTE, docTipoDe, CAMPOS_DTE, leerParte, combinar, validar, escanearCamara, aJPEG, fmtRut, limpioRut, rutValido, num } from '../../../core/lector-dte.js?v=5ec3c84';
-import { cargarBase, nombreTercero, opcionesACuenta } from '../datos.js?v=5ec3c84';
-import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=5ec3c84';
-import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=5ec3c84';
-import { esImagen } from '../../../core/imagenes.js?v=5ec3c84';
-import { tomarFotos } from '../../../core/ui/camara.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { subirArchivo, almacen, urlFirmada } from '../../../core/adjuntos.js?v=b14673e';
+import { pendientesBandeja, descartarDeBandeja } from './bandeja.js?v=b14673e';
+import { dinero, hoyISO, sumarDias, fechaLarga, lunesDe } from '../../../core/ui/formato.js?v=b14673e';
+import { TIPOS_DTE, docTipoDe, CAMPOS_DTE, leerParte, combinar, validar, escanearCamara, aJPEG, fmtRut, limpioRut, rutValido, num } from '../../../core/lector-dte.js?v=b14673e';
+import { cargarBase, nombreTercero, opcionesACuenta } from '../datos.js?v=b14673e';
+import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=b14673e';
+import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=b14673e';
+import { esImagen } from '../../../core/imagenes.js?v=b14673e';
+import { tomarFotos } from '../../../core/ui/camara.js?v=b14673e';
 
 const ETIQUETA = { timbre: ['Timbre SII', 'chip-ok'], xml: ['XML', 'chip-ok'], ia: ['IA', 'chip-ok'], ocr: ['Revisar', 'chip-prox'], calc: ['Calculado', 'chip-pend'] };
 
@@ -32,7 +32,11 @@ export default async function vista(ctx) {
   const conTaller = ctx.puede('taller', 'ver');
   // (Costos 016) Compra para una venta cotizada (equipamiento): el gasto queda ligado al vehículo de la cotización
   const conCot = ctx.puede('cotizaciones', 'ver');
-  const [base, ruts, faenas, personas, remuCfg, vehiculos, ordenes, recs, cotGrupos] = await Promise.all([
+  // (Inventario 005) La compra que es stock entra al almacén en el mismo paso, ligada al gasto
+  const conInv = ctx.puede('inventario', 'crear');
+  const invMod = conInv ? await import('../../inventario/entrada-gasto.js?v=b14673e') : null;
+  const invDatos = conInv ? await invMod.datosEntrada(ctx) : null;
+  const [base, ruts, faenas, personas, remuCfg, vehiculos, ordenes, cotGrupos, recs] = await Promise.all([
     cargarBase(ctx),
     ctx.api.from('terceros').select('id, rut, razon_social, nombre_fantasia, tipo').eq('empresa_id', e).is('deleted_at', null).not('rut', 'is', null),
     conFaenas ? ctx.api.from('ope_faenas').select('id, titulo, fecha_inicio, fecha_fin').eq('empresa_id', e).is('deleted_at', null).neq('estado', 'cancelada')
@@ -41,10 +45,10 @@ export default async function vista(ctx) {
     conDescuento ? ctx.api.from('remu_config').select('periodo').eq('empresa_id', e).maybeSingle() : Promise.resolve({ data: null }),
     conTaller ? ctx.api.from('tal_vehiculos').select('id, patente, marca, modelo, terceros(razon_social, nombre_fantasia)').eq('empresa_id', e).is('deleted_at', null).order('patente') : Promise.resolve({ data: [] }),
     conTaller ? ctx.api.from('tal_ordenes').select('id, vehiculo_id').eq('empresa_id', e).not('estado', 'in', '(entregado,anulada)') : Promise.resolve({ data: [] }),
-    ctx.api.from('fin_recurrentes').select('id, concepto, tercero_id').eq('empresa_id', e).eq('activo', true).order('concepto'),
     conCot ? ctx.api.from('cot_grupos').select('id, titulo, patente, orden_id, cot_cotizaciones!inner(id, numero, cliente_nombre, estado, fecha, madre_id, deleted_at)')
       .eq('empresa_id', e).in('cot_cotizaciones.estado', ['borrador', 'enviada', 'aceptada']).is('cot_cotizaciones.deleted_at', null)
       .is('cot_cotizaciones.madre_id', null).gte('cot_cotizaciones.fecha', sumarDias(hoyISO(), -180)) : Promise.resolve({ data: [] }),
+    ctx.api.from('fin_recurrentes').select('id, concepto, tercero_id').eq('empresa_id', e).eq('activo', true).order('concepto'),
   ]);
   const gruposCot = (cotGrupos.data ?? []).sort((a, b) => b.cot_cotizaciones.numero - a.cot_cotizaciones.numero);
   const mensual = remuCfg.data?.periodo === 'mensual';
@@ -168,6 +172,29 @@ export default async function vista(ctx) {
   const abrirOtro = el('a', { href: '#', class: 'texto-chico', onclick: (ev) => { ev.preventDefault(); filaOtro.style.display = ''; abrirOtro.style.display = 'none'; } },
     '¿Es de otro proveedor? (ej.: la luz pagada en Servipag)');
   const categoria = el('select', { class: 'campo', id: 'lec-cat' }, categorias.map((c) => el('option', { value: c.id }, c.nombre)));
+  // Entra a inventario: almacén y líneas editables (ítem del documento → producto, cantidad y costo)
+  const catInv = categorias.find((c) => c.clase === 'inventario');
+  const entraInv = el('input', { type: 'checkbox', class: 'interruptor', id: 'lec-inv' });
+  const edInv = conInv && invDatos.almacenes.length ? invMod.editorEntrada(ctx, invDatos) : null;
+  const notaInv = el('p', { class: 'texto-suave texto-chico' });
+  const cajaInv = el('div', { class: 'lec-inventario', hidden: true }, notaInv, edInv?.nodo);
+  const pintarNotaInv = () => {
+    const c = categorias.find((x) => x.id === categoria.value);
+    notaInv.replaceChildren(c?.clase === 'inventario'
+      ? `Categoría "${c.nombre}": es stock, su costo va al resultado cuando se usa (salida o baja), no al comprar.`
+      : el('span', { class: 'texto-error' }, `Ojo: la categoría "${c?.nombre ?? ''}" va al resultado al comprar y además cuando se use del inventario (se contaría dos veces).${catInv ? ` Usa "${catInv.nombre}".` : ''}`));
+  };
+  const cargarInv = () => {
+    if (!edInv || !entraInv.checked) return;
+    if (!edInv.tocado) edInv.cargarItems(datos.items ?? []);
+    const v = valores(); edInv.ponerNeto(v.neto ?? v.total);
+  };
+  entraInv.addEventListener('change', () => {
+    cajaInv.hidden = !entraInv.checked;
+    if (entraInv.checked && catInv && categorias.find((x) => x.id === categoria.value)?.clase !== 'inventario') categoria.value = catInv.id;
+    pintarNotaInv(); cargarInv();
+  });
+  categoria.addEventListener('change', () => { if (entraInv.checked) pintarNotaInv(); });
   const centro = el('select', { class: 'campo', id: 'lec-cen' }, el('option', { value: '' }, 'Sin centro de costo'), base.centros.filter((c) => c.activo).map((c) => el('option', { value: c.id }, c.nombre)));
   const hoy = hoyISO();
   const aCuenta = el('select', { class: 'campo', id: 'lec-acu' }, opcionesACuenta(base).map(([v, t]) => el('option', { value: v }, t)));
@@ -234,6 +261,7 @@ export default async function vista(ctx) {
     detalle.replaceChildren(...(datos.items?.length ? datos.items.map((l) => el('tr', {}, el('td', {}, l.nombre ?? ''), el('td', { class: 'num' }, l.cant ?? ''), el('td', { class: 'num' }, l.precio != null ? dinero(l.precio) : ''), el('td', { class: 'num' }, l.monto != null ? dinero(l.monto) : '')))
       : [el('tr', {}, el('td', { colspan: 4, class: 'tabla-vacia' }, 'El detalle de ítems solo viene en el XML.'))]));
     textoLeido.textContent = datos.texto || '';
+    cargarInv();
     const leyendo = partes.some((p) => /Buscando|Leyendo|cola/.test(p.estado));
     if (leyendo) aviso('Leyendo… la primera vez tarda un poco más (se descargan los lectores).');
     else if (partes.length && Object.values(datos.origen).includes('ocr')) aviso('Listo. Revisa los datos marcados con "Revisar": salen del texto de la foto y pueden tener errores. Si el documento es largo, agrega otra foto.');
@@ -302,7 +330,8 @@ export default async function vista(ctx) {
       cuadre.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    if (exigirDestino) {
+    // Lo que entra a inventario va al almacén: no se pide a qué va
+    if (exigirDestino && !(edInv && entraInv.checked)) {
       const d = destino.value;
       const falta = !d ? 'Elige a qué va este gasto.' : d === 'vehiculo' && !vehiculo.value ? 'Elige el vehículo (patente).'
         : d === 'tercero' && !aCuenta.value ? 'Elige el tercero.' : d === 'faena' && !faena.value ? 'Elige la faena.'
@@ -311,6 +340,8 @@ export default async function vista(ctx) {
     }
     if (!concepto.value.trim()) { avisar('Escribe el concepto.', 'error'); return; }
     if (descontar.checked && !trabajador.value) { avisar('Elige a qué trabajador se le descuenta.', 'error'); return; }
+    let aInventario = null;
+    if (edInv && entraInv.checked) { try { aInventario = edInv.valores(); } catch (err) { avisar(err.message, 'error'); cajaInv.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } }
     b.disabled = true; b.classList.add('cargando');
     const subidas = [];   // archivos subidos ahora (se borran si falla)
     const rutas = [];     // todos los del gasto, en orden (incluye el de la bandeja, que ya estaba subido)
@@ -351,6 +382,14 @@ export default async function vista(ctx) {
         ...(recTocado && recurrente.value ? { recurrente_id: recurrente.value } : {}),   // sin tocar: la base lo liga sola (y no choca si el mes ya tiene uno)
       }).select('id').single();
       if (error) throw new Error(error.code === '23505' ? 'Este documento ya estaba registrado (mismo emisor, tipo y folio).' : error.message);
+      if (aInventario) {
+        const { error: ei } = await ctx.api.rpc('inv_entrada_de_gasto', { p_registro: data.id, p_almacen: aInventario.almacen, p_lineas: aInventario.lineas });
+        if (ei) {
+          if (deBandeja) await ctx.api.from('fin_bandeja').update({ estado: 'registrado', registro_id: data.id }).eq('id', deBandeja.id);
+          avisar(`Gasto registrado, pero no entró al inventario: ${ei.message}. Pásalo desde el gasto.`, 'error');
+          location.hash = ctx.ruta('costos.registro', { id: data.id }); return;
+        }
+      }
       // Bandeja: el documento queda registrado y se sigue con el siguiente
       let siguiente = null; let nota = '';
       if (deBandeja) {
@@ -371,7 +410,7 @@ export default async function vista(ctx) {
         irA(data.id, siguiente);
         return;
       }
-      avisar(`Gasto registrado desde el documento.${nota}`);
+      avisar(`Gasto registrado desde el documento${aInventario ? ' y la compra entró al inventario' : ''}.${nota}`);
       irA(data.id, siguiente);
     } catch (err) {
       for (const r of subidas) await almacen(ctx.api).remove([r]).catch(() => {});
@@ -418,6 +457,9 @@ export default async function vista(ctx) {
     exigirDestino ? fila('¿A qué va este gasto?', destino) : null,
     el('div', { class: 'rejilla-campos' }, fila('Categoría', categoria), ctx.config?.centros ? fila('Centro de costo', centro) : null, conFaenas ? filaFaena : null),
     el('div', { class: 'rejilla-campos' }, conTaller ? filaVehiculo : null, conCot ? filaCot : null, filaACuenta),
+    edInv ? el('div', { class: 'lec-descuento' },
+      el('label', { class: 'casilla' }, entraInv, 'Entra a inventario (es stock: la compra entra al almacén en el mismo paso)'),
+      cajaInv) : null,
     fila('Concepto', concepto),
     listaRec.length ? fila('Pago recurrente', recurrente, el('span', { class: 'texto-suave texto-chico' }, 'Arriendo, internet, luz, asesorías…: queda marcado en Recurrentes. Si es del proveedor del recurrente se elige solo.')) : null,
     el('label', { class: 'casilla' }, pagado, 'Ya está pagado (boletas y tickets quedan pagados solos; la factura queda por pagar)'),

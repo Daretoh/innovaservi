@@ -1,11 +1,11 @@
 // Condiciones de pago de cada trabajador en la empresa: modo, cargo/trato, jornada o turno, sueldo y vuelta.
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { listado } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { dinero, hhmm, fechaLarga } from '../../../core/ui/formato.js?v=5ec3c84';
-import { cargarBase, nombreCompleto } from '../datos.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { listado } from '../../../core/ui/tabla.js?v=b14673e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { dinero, hhmm, fechaLarga } from '../../../core/ui/formato.js?v=b14673e';
+import { cargarBase, nombreCompleto, modoPorDefecto } from '../datos.js?v=b14673e';
 
 const MODOS = [['hora', 'Por hora (spot): se pagan todas las horas'], ['fijo', 'Fijo: solo extras, findes y feriados'],
   ['externo', 'Factura sus servicios (externo): no se paga por planilla']];
@@ -19,7 +19,7 @@ export default async function vista(ctx) {
   const editable = ctx.puede('remu', 'editar') && ctx.puede('remu', 'crear');
   const ht = Number(base.config.horas_trato ?? 8);
 
-  const modoDe = (v) => v.condicion?.modo ?? (v.tipo_vinculo === 'contrato' ? 'fijo' : 'hora');
+  const modoDe = (v) => v.condicion?.modo ?? modoPorDefecto(v);
   const columnas = [
     { titulo: 'Trabajador', valor: (v) => el('span', {}, nombreCompleto(v.personas), !v.condicion ? el('span', { class: 'etiqueta etiqueta-apagada', title: 'Usa los valores generales' }, 'Sin configurar') : null,
       v.condicion?.socio ? el('span', { class: 'chip chip-na', title: 'No aparece en los pagos ni en el resumen mensual' }, 'Socio') : null) },
@@ -49,7 +49,7 @@ function editar(ctx, v, base) {
     titulo: `Condiciones de ${nombreCompleto(v.personas)}`,
     mensaje: 'Para un fijo, usa turno (hora de inicio y fin) o jornada en horas por día, no ambos.',
     campos: [
-      { id: 'modo', etiqueta: 'Modo de pago', opciones: MODOS, valor: c.modo ?? (v.tipo_vinculo === 'contrato' ? 'fijo' : v.tipo_vinculo === 'externo' ? 'externo' : 'hora') },
+      { id: 'modo', etiqueta: 'Modo de pago', opciones: MODOS, valor: c.modo ?? modoPorDefecto(v) },
       { id: 'tercero_id', etiqueta: 'Externo: proveedor que factura (Clientes y proveedores)', opciones: [['', 'Sin proveedor'],
         ...base.proveedores.map((t) => [t.id, `${t.nombre_fantasia || t.razon_social}${t.rut ? ` · ${t.rut}` : ''}`])], valor: c.tercero_id ?? '',
         ayuda: 'Solo para el modo externo: sus facturas en Costos se comparan con lo esperado en el Cierre del mes. Si no está, créalo en Clientes y proveedores como proveedor.' },

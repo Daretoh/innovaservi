@@ -1,10 +1,11 @@
 // Estado documental: por documento (desplegables con quién lo tiene y a quién le falta, como en InnovaGestión) o
 // matriz persona × tipo de documento, con resumen y filtros.
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { asignadosConPendientes, DIAS_PROXIMAS } from '../proximas.js?v=5ec3c84';
-import { cargarRrhh, cumplimiento, estadoDoc, iconoEstado, nombreCompleto, nivel } from '../datos.js?v=5ec3c84';
-import { plegable } from '../../../core/ui/plegable.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { asignadosConPendientes, DIAS_PROXIMAS } from '../proximas.js?v=b14673e';
+import { cargarRrhh, cumplimiento, estadoDoc, iconoEstado, nombreCompleto, nivel } from '../datos.js?v=b14673e';
+import { plegable } from '../../../core/ui/plegable.js?v=b14673e';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=b14673e';
 
 const filtro = { categoria: '', problemas: false, modo: 'documento' };
 const ORDEN = { venc: 0, pend: 1, prox: 2, ok: 3, na: 4 };
@@ -92,6 +93,7 @@ export default async function vista(ctx) {
     el('header', { class: 'listado-cabecera' },
       el('h1', {}, 'Estado documental'),
       el('div', { class: 'listado-acciones' }, selector, soloProblemas)),
+    await avisosIA(ctx, { origen: 'rrhh' }),
     el('div', { class: 'resumen-chips' },
       el('span', { class: 'chip chip-venc' }, icono('alerta', { tam: 14 }), `${total.venc} vencidos`),
       el('span', { class: 'chip chip-prox' }, icono('reloj', { tam: 14 }), `${total.prox} por vencer`),

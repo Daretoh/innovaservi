@@ -6,12 +6,12 @@
 // las horas se ponen después. "Agregar persona en esta faena" hace lo mismo con esa faena.
 // Mismos datos y reglas que la planilla de escritorio (horas.js): las del marcaje se corrigen en Marcajes y los fijos con
 // turno quedan presentes "según horario".
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=5ec3c84';
-import { estado, minutosRegistro, ausente, eliminar, campoFiltroFaena, pasaFiltroFaena, resumenDia, vinculosAsistencia, horaTs, registrarSalida, anularEntrada } from './horas.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=b14673e';
+import { estado, minutosRegistro, ausente, eliminar, campoFiltroFaena, pasaFiltroFaena, resumenDia, vinculosAsistencia, horaTs, registrarSalida, anularEntrada } from './horas.js?v=b14673e';
 
 const pantalla = { pestana: null, buscar: '', marcados: new Set(), cerradas: new Set(), diaAbierto: null, faenaDestino: null, nuevas: [], enfocar: null };   // faenaDestino: faena a la que se agrega desde Sin horas; nuevas: filas vacías por llenar   // cerradas: faenas plegadas a mano (día|faena)
 const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -243,8 +243,8 @@ export default async function asistenciaMovil(ctx) {
     const res = await ctx.api.from('asis_horas').insert(ids.map((persona_id) => ({
       persona_id, fecha: estado.dia, empresa_id: ctx.empresa.id, entrada: null, salida: null, faena: pantalla.faenaDestino || planDe(persona_id)?.faena || null, vueltas: 0,
     }))).select('id');
-    if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('cargando'); }
-    if (res.error || !res.data?.length) { avisar(res.error?.message ?? 'No tienes permiso para agregar.', 'error'); return; }
+    // Si se guardó, el botón sigue deshabilitado hasta que la recarga rearme la lista (un segundo toque duplicaba las filas)
+    if (res.error || !res.data?.length) { if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('cargando'); } avisar(res.error?.message ?? 'No tienes permiso para agregar.', 'error'); return; }
     avisar(ids.length === 1 ? 'Agregado. Toca su nombre en Con horas para ponerle las horas.' : `${ids.length} personas agregadas. Toca cada nombre en Con horas para ponerle las horas.`);
     recargar();
   }
@@ -283,7 +283,8 @@ export default async function asistenciaMovil(ctx) {
   // Fila vacía: se escribe el nombre (con buscador); al elegirlo queda guardada y se siguen poniendo las horas
   function filaNueva(n) {
     const quitar = () => { pantalla.nuevas = pantalla.nuevas.filter((x) => x !== n); pintarLista(); };
-    const nombreIn = el('input', { class: 'campo', list: 'asm-personas', placeholder: 'Nombre del trabajador', autocomplete: 'off', 'aria-label': 'Nombre del trabajador', 'data-enfocar': n.id });
+    const nombreIn = el('input', { class: 'campo', list: 'asm-personas', placeholder: 'Nombre del trabajador', autocomplete: 'off', 'aria-label': 'Nombre del trabajador', 'data-enfocar': n.id, value: n.texto ?? '' });
+    nombreIn.addEventListener('input', () => { n.texto = nombreIn.value; });   // lo escrito sobrevive si se rearma la lista
     let guardando = false;
     nombreIn.addEventListener('change', async () => {
       const k = clave(nombreIn.value); if (!k || guardando) return;
@@ -291,8 +292,8 @@ export default async function asistenciaMovil(ctx) {
       if (!v) { avisar('Elige un nombre de la lista.', 'error'); return; }
       guardando = true; nombreIn.disabled = true;
       const { data, error } = await ctx.api.from('asis_horas').insert({ persona_id: v.persona_id, fecha: estado.dia, empresa_id: ctx.empresa.id, entrada: null, salida: null, faena: n.faena || null, vueltas: 0 }).select('id');
-      guardando = false; nombreIn.disabled = false;
-      if (error || !data?.length) { avisar(error?.message ?? 'No tienes permiso para agregar.', 'error'); return; }
+      // Si se guardó, sigue deshabilitado hasta que la recarga cambie la fila nueva por la guardada (se podía insertar dos veces)
+      if (error || !data?.length) { guardando = false; nombreIn.disabled = false; avisar(error?.message ?? 'No tienes permiso para agregar.', 'error'); return; }
       pantalla.nuevas = pantalla.nuevas.filter((x) => x !== n);
       pantalla.enfocar = data[0].id;
       recargar();

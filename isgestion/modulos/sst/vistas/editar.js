@@ -3,16 +3,16 @@
 // o seguir pidiendo). Tocar un bloque lo marca para el chat. Lo que se edita queda como borrador (se guarda solo) hasta
 // "Guardar versión", que arma el PDF o Word con el logo y el color de la empresa y lo deja como versión nueva.
 // Ruta: #/sst.editar?id=<documento>
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { urlFirmada } from '../../../core/adjuntos.js?v=5ec3c84';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=5ec3c84';
-import { guardarVersion, estadoDocumento } from './documentos.js?v=5ec3c84';
-import { cargarFirmasDoc, vistaFirmas, nuevaFirma } from '../firmas-doc.js?v=5ec3c84';
-import { numeroItem, leerContenido, pedirIA, exportarWord, exportarPdf, descargar, nombreArchivo, esDocx, esPdf, MIME_DOCX } from '../revisar-ia.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { urlFirmada } from '../../../core/adjuntos.js?v=b14673e';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=b14673e';
+import { guardarVersion, estadoDocumento } from './documentos.js?v=b14673e';
+import { cargarFirmasDoc, vistaFirmas, nuevaFirma } from '../firmas-doc.js?v=b14673e';
+import { numeroItem, leerContenido, pedirIA, exportarWord, exportarPdf, descargar, nombreArchivo, esDocx, esPdf, MIME_DOCX } from '../revisar-ia.js?v=b14673e';
 
 const ACCION = { reemplazar: 'Cambiar', insertar_despues: 'Agregar', eliminar: 'Quitar', titulo_seccion: 'Cambiar título', nueva_seccion: 'Nueva sección' };
 const vacioBloque = () => ({ tipo: 'parrafo', texto: '', items: [], columnas: [], filas: [] });
@@ -45,7 +45,9 @@ export default async function vista(ctx) {
   if (error) throw error;
   const volver = el('a', { class: 'volver', href: d ? ctx.ruta('sst.documentos', { id: d.id }) : lista }, icono('volver', { tam: 16 }), d ? 'Documento' : 'Documentos preventivos');
   if (!d || d.deleted_at) return el('section', { class: 'listado' }, volver, el('h1', {}, 'Documento no encontrado'));
-  const editable = ctx.puede('sst', 'crear') || ctx.puede('sst', 'editar');
+  // Guardar el borrador o una versión es un update de sst_documentos, que la base pide con editar (SST 002): con solo crear
+  // el update no cambiaba nada y la pantalla decía "Borrador guardado"
+  const editable = ctx.puede('sst', 'editar');
   const s = estadoDocumento(d);
   const vig = s.vigente;
   const titulo = [d.codigo, d.titulo].filter(Boolean).join(' · ');
@@ -66,8 +68,8 @@ export default async function vista(ctx) {
     const hacer = async () => {
       if (!sucio || !editable) return;
       estadoGuardado.textContent = 'Guardando…';
-      const { error: e } = await ctx.api.from('sst_documentos').update({ borrador: doc }).eq('id', d.id);
-      if (e) { estadoGuardado.textContent = 'No se pudo guardar el borrador'; avisar(e.message, 'error'); return; }
+      const { data: g, error: e } = await ctx.api.from('sst_documentos').update({ borrador: doc }).eq('id', d.id).select('id');
+      if (e || !g?.length) { estadoGuardado.textContent = 'No se pudo guardar el borrador'; avisar(e?.message ?? 'Sin permiso para guardar: pide editar en Prevención SST.', 'error'); return; }
       sucio = false; estadoGuardado.textContent = `Borrador guardado ${new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}`;
     };
     if (ya) return hacer();

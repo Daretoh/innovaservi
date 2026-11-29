@@ -3,20 +3,20 @@
 // Rellenar: se escribe sobre el PDF del cliente (los campos detectados, o tocando cualquier parte de la hoja para un
 // texto suelto). Lo no rellenado queda en blanco para completarlo en terreno. "Imprimir PDF" escribe sobre el original:
 // queda el formato del cliente tal cual, sin nada de ISgestión.
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=5ec3c84';
-import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=5ec3c84';
-import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaena, faenasCercanas, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=b14673e';
+import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=b14673e';
+import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaena, faenasCercanas, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=b14673e';
 
 export const TIPOS_FORMATO = [['ast', 'AST (análisis seguro de trabajo)'], ['permiso', 'Permiso de trabajo'], ['otro', 'Otro formato']];
 const nombreTipo = { ast: 'AST', permiso: 'Permiso de trabajo', otro: 'Formato' };
 
 function css() {
-  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=5ec3c84', import.meta.url).href }));
+  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=b14673e', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {
@@ -142,6 +142,7 @@ async function hoja(ctx) {
   let reloj = null;
   const guardar = (ya = false) => {
     clearTimeout(reloj);
+    if (!ajustar && !ll) return Promise.resolve();   // vista del formato sin rellenado: no hay dónde guardar
     const hacer = async () => {
       estado.textContent = 'Guardando…';
       const r = ajustar ? await ctx.api.from('sst_formatos').update({ campos }).eq('id', f.id) : await ctx.api.from('sst_formato_llenados').update({ valores, extras }).eq('id', ll.id);
@@ -274,6 +275,7 @@ async function hoja(ctx) {
       const salida = await pdfRellenado(bytes, { campos }, { valores, extras });
       const archivo = new File([salida], `${f.nombre}${ll?.fecha ? ` ${ll.fecha}` : ''}.pdf`.replace(/[^\w .-]+/g, ' '), { type: 'application/pdf' });
       const u = URL.createObjectURL(archivo); window.open(u, '_blank', 'noopener');
+      if (!ll) return;   // vista del formato: solo se abre el PDF
       // Se guarda una copia del PDF generado (reemplaza la anterior)
       const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: ctx.puede('sst', 'crear') ? 'sst' : 'ope', archivo, tabla: 'sst_formato_llenados', registroId: ll.id, tipos: ['application/pdf'] });
       const anterior = ll.archivo;

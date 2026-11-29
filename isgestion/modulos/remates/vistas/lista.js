@@ -3,19 +3,19 @@
 // en mapa. Filtros por tipo, comuna (por defecto la primera comuna de interés), estado y región; las pasadas y
 // descartadas se ocultan salvo que se pidan.
 // Ruta: #/remates.lista
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { dinero } from '../../../core/ui/formato.js?v=5ec3c84';
-import { exportarExcel } from '../../../core/excel.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { dinero } from '../../../core/ui/formato.js?v=b14673e';
+import { exportarExcel } from '../../../core/excel.js?v=b14673e';
 import {
   TIPOS, ORIGENES, ESTADOS, OBJETIVOS, REGIONES, SUBTIPOS, nombreDe, cargarOportunidades, calcular, puntaje, pct,
   chipPuntaje, chipEstado, diasHasta, fechaRemate, cargarEstilos, contexto, distanciaKm, chipDistancia, km, cercania, mapa,
   botonEstrella, INTERESAN, chipEstudio, minimoSobreAvaluo, millones,
-} from '../datos.js?v=5ec3c84';
-import { marcaEmpresa } from '../../grupo/empresas.js?v=5ec3c84';
+} from '../datos.js?v=b14673e';
+import { marcaEmpresa } from '../../grupo/empresas.js?v=b14673e';
 
 // Se mantiene al refrescar; comuna = null hasta la primera vez (toma la primera comuna de interés de la configuración)
 const filtro = { tipo: '', estado: '', region: '', comuna: null, avaluo: '', texto: '', todas: false, orden: 'fecha', dir: 1, modo: 'lista', metrica: 'minimo' };
@@ -92,7 +92,7 @@ export default async function vista(ctx) {
     contador.textContent = `${l.length} de ${ops.length}`;
     pintarCabecera();
     cuerpo.replaceChildren(...(l.length ? l.map((o) => el('tr', { class: `fila-enlace ${o._d != null && o._d < 0 ? 'rem-pasada' : ''}`, title: 'Abrir', onclick: () => abrir(o) },
-      el('td', { class: 'rem-col-estrella' }, base.de(o.empresa_id)?.puede('remates', 'editar') ? botonEstrella(o, guardarDe(o)) : (INTERESAN.includes(o.estado) ? icono('estrella', { tam: 16 }) : null)),
+      el('td', { class: 'rem-col-estrella' }, base.de(o.empresa_id)?.puede('remates', 'editar') ? botonEstrella(o, guardarDe(o), pintar) : (INTERESAN.includes(o.estado) ? icono('estrella', { tam: 16 }) : null)),
       el('td', {}, el('div', {}, fechaRemate(o.fecha_remate)), o._d != null && o._d >= 0
         ? el('span', { class: `texto-chico ${o._d <= 7 ? 'rem-pronto' : 'texto-suave'}` }, o._d === 0 ? 'Hoy' : `En ${o._d} ${o._d === 1 ? 'día' : 'días'}`)
         : o._d != null ? el('span', { class: 'texto-chico texto-suave' }, 'Ya pasó') : null),

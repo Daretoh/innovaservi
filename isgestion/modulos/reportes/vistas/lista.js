@@ -1,13 +1,13 @@
 // Partes de trabajo: listado, pendientes de clientes que piden informe y creación desde las faenas.
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { listado, boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { hoyISO, sumarDias, fechaLarga } from '../../../core/ui/formato.js?v=5ec3c84';
-import { faenasSinParte, nombreTercero, cargarClientes, cargarFaenas } from '../datos.js?v=5ec3c84';
-import { esTelefono } from '../../../core/movil.js?v=5ec3c84';
-import { calendario } from './calendario.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { listado, boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { hoyISO, sumarDias, fechaLarga } from '../../../core/ui/formato.js?v=b14673e';
+import { faenasSinParte, nombreTercero, cargarClientes, cargarFaenas } from '../datos.js?v=b14673e';
+import { esTelefono } from '../../../core/movil.js?v=b14673e';
+import { calendario } from './calendario.js?v=b14673e';
 
 let estado = 'todos';
 // El filtro Todos / Borradores / Confirmados repinta con lo ya cargado (antes volvía a pedir todo y tardaba 2–3 s sin
@@ -110,7 +110,10 @@ export async function nuevo(ctx, preseleccion) {
   // La faena desde la que se creó va primera (marcada) y luego las del mismo cliente: antes quedaba marcada al fondo
   // de la lista, detrás de las futuras, y parecía que no se había elegido (Enzo, 2026-11-02)
   if (preseleccion) {
-    const k = (f) => (f.id === preseleccion.id && f.fecha === preseleccion.fecha ? 0 : f.tercero_id === preseleccion.tercero_id ? 1 : 2);
+    // Desde el Calendario se puede elegir una faena de otro mes (más de 6 semanas atrás o más de 2 adelante): si no
+    // está en la lista se agrega, si no el parte quedaba sin esa faena o pedía "Elige faenas o un cliente"
+    if (!disponibles.some((f) => f.id === preseleccion.id && f.fecha === preseleccion.fecha)) disponibles.push(preseleccion);
+    const k =(f) => (f.id === preseleccion.id && f.fecha === preseleccion.fecha ? 0 : f.tercero_id === preseleccion.tercero_id ? 1 : 2);
     disponibles.sort((a, b) => k(a) - k(b));
   }
   abrirFormulario({

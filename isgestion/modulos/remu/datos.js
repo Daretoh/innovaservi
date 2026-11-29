@@ -1,9 +1,11 @@
 // Carga lo necesario para calcular pagos de la empresa activa en un rango.
-import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=5ec3c84';
-import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=5ec3c84';
+import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=b14673e';
+import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=b14673e';
 
 // Externo: trabaja como cualquiera (horas, faenas) pero cobra con factura, no por planilla (Remuneraciones 010)
-export const esExterno = (v) => v.condicion?.modo === 'externo';
+// Modo cuando no hay condiciones guardadas: contrato = fijo, "Servicio externo (factura)" en RRHH = externo, el resto por hora
+export const modoPorDefecto = (v) => (v.tipo_vinculo === 'contrato' ? 'fijo' : v.tipo_vinculo === 'externo' ? 'externo' : 'hora');
+export const esExterno = (v) => (v.condicion?.modo ?? modoPorDefecto(v)) === 'externo';
 
 export const nombreCompleto = (p) => [p.nombres, p.apellido_paterno, p.apellido_materno].filter(Boolean).join(' ');
 
@@ -51,7 +53,8 @@ export async function calcularRango(ctx, base, { desde, hasta, itemsDesde = desd
       : ctx.api.from('remu_items').select('*').eq('empresa_id', e).gte('semana', itemsDesde).lte('semana', itemsHasta).is('clase', null),
     ctx.api.from('remu_ajustes').select('*').eq('empresa_id', e).gte('fecha', desde).lte('fecha', hasta),
     ctx.api.from('remu_feriados').select('fecha, nombre').eq('empresa_id', e).gte('fecha', desde).lte('fecha', hasta),
-    ctx.api.rpc('remu_vueltas_flota', { p_empresa: e, p_desde: desde, p_hasta: hasta }),
+    // Vueltas del chofer en Flota: la función exige remu.ver (Asistencia → Resumen del mes la usa sin ese permiso)
+    ctx.puede('remu', 'ver') ? ctx.api.rpc('remu_vueltas_flota', { p_empresa: e, p_desde: desde, p_hasta: hasta }) : Promise.resolve({ data: [] }),
   ]);
   for (const r of [horas, items, ajustes, feriados, flota]) if (r.error) throw r.error;
   const R = calcular({
@@ -117,7 +120,7 @@ export async function fijosDelMes(ctx, mes) {
 // Fila en cero para quien solo tiene movimientos en el mes (sin horas ni sueldo)
 function filaVacia(v, base) {
   const c = v.condicion ?? {};
-  return { vinculo: v, persona: v.personas, modo: c.modo ?? (v.tipo_vinculo === 'contrato' ? 'fijo' : 'hora'), cargo: c.cargo_id ? base.cargos.get(c.cargo_id) ?? null : null,
+  return { vinculo: v, persona: v.personas, modo: c.modo ?? modoPorDefecto(v), cargo: c.cargo_id ? base.cargos.get(c.cargo_id) ?? null : null,
     trato: 0, vh: 0, vv: 0, ventana: null, jornadaHoras: null, condicion: v.condicion ?? null, dias: 0, totMin: 0, pagoMin: 0, base: 0, baseContable: 0,
     vueltas: 0, montoVueltas: 0, extra: 0, descuento: 0, items: [], real: 0, total: 0, hayAjuste: false, detalle: [], sueldo: 0, bonoAutos: 0, totalMes: 0, realMes: 0 };
 }

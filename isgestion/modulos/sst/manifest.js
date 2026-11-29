@@ -10,23 +10,26 @@ export default {
   // Orden de Enzo (2026-11-26: Documentos preventivos primero, antes 2026-11-24): Preventivos, Entregas, En terreno (lo que lleva cada faena), Salidas médicas y al final la
   // estadística. Accidentes e Informe mensual se ocultan por empresa donde no se usan (en Innova, Salidas médicas los cubre).
   menu: [
-    { id: 'sst.documentos', label: 'Documentos preventivos', pestana: 'Documentos preventivos', vista: () => import('./vistas/documentos.js?v=5ec3c84') },
-    { id: 'sst.cargos', label: 'Documentos por cargo', oculto: true, padre: 'sst.documentos', icono: 'users', vista: () => import('./vistas/cargos.js?v=5ec3c84') },
-    { id: 'sst.editar', label: 'Editar documento', oculto: true, padre: 'sst.documentos', icono: 'editar', vista: () => import('./vistas/editar.js?v=5ec3c84') },
-    { id: 'sst.entregas', label: 'Registros de entrega', pestana: 'Entregas', vista: () => import('./vistas/entregas.js?v=5ec3c84') },
-    { id: 'sst.entrega', label: 'Registro de entrega', oculto: true, padre: 'sst.entregas', vista: () => import('./vistas/entrega.js?v=5ec3c84') },
-    { id: 'sst.lote', label: 'Entrega', oculto: true, padre: 'sst.entregas', vista: () => import('./vistas/lote.js?v=5ec3c84') },
-    { id: 'sst.terreno', label: 'Faenas en terreno', pestana: 'En terreno', icono: 'camion', vista: () => import('./vistas/terreno.js?v=5ec3c84') },
-    { id: 'sst.formatos', label: 'Formatos del cliente', pestana: 'Formatos del cliente', icono: 'documento', vista: () => import('./vistas/formatos.js?v=5ec3c84') },
-    { id: 'sst.salidas', label: 'Salidas médicas', vista: () => import('./vistas/salidas.js?v=5ec3c84') },
-    { id: 'sst.accidentes', label: 'Accidentes e incidentes', pestana: 'Accidentes', vista: () => import('./vistas/accidentes.js?v=5ec3c84') },
-    { id: 'sst.accidente', label: 'Accidente', oculto: true, padre: 'sst.accidentes', vista: () => import('./vistas/accidente.js?v=5ec3c84') },
-    { id: 'sst.informes', label: 'Informe mensual de accidentes', pestana: 'Informe mensual', vista: () => import('./vistas/informes.js?v=5ec3c84') },
-    { id: 'sst.estadistica', label: 'Estadística de accidentabilidad', pestana: 'Estadística', icono: 'grafico', vista: () => import('./vistas/estadistica.js?v=5ec3c84') },
+    { id: 'sst.documentos', label: 'Documentos preventivos', pestana: 'Documentos preventivos', vista: () => import('./vistas/documentos.js?v=b14673e') },
+    { id: 'sst.cargos', label: 'Documentos por cargo', oculto: true, padre: 'sst.documentos', icono: 'users', vista: () => import('./vistas/cargos.js?v=b14673e') },
+    { id: 'sst.editar', label: 'Editar documento', oculto: true, padre: 'sst.documentos', icono: 'editar', vista: () => import('./vistas/editar.js?v=b14673e') },
+    { id: 'sst.entregas', label: 'Registros de entrega', pestana: 'Entregas', vista: () => import('./vistas/entregas.js?v=b14673e') },
+    { id: 'sst.entrega', label: 'Registro de entrega', oculto: true, padre: 'sst.entregas', vista: () => import('./vistas/entrega.js?v=b14673e') },
+    { id: 'sst.lote', label: 'Entrega', oculto: true, padre: 'sst.entregas', vista: () => import('./vistas/lote.js?v=b14673e') },
+    { id: 'sst.terreno', label: 'Faenas en terreno', pestana: 'En terreno', icono: 'camion', vista: () => import('./vistas/terreno.js?v=b14673e') },
+    { id: 'sst.formatos', label: 'Formatos del cliente', pestana: 'Formatos del cliente', icono: 'documento', vista: () => import('./vistas/formatos.js?v=b14673e') },
+    { id: 'sst.salidas', label: 'Salidas médicas', vista: () => import('./vistas/salidas.js?v=b14673e') },
+    { id: 'sst.accidentes', label: 'Accidentes e incidentes', pestana: 'Accidentes', vista: () => import('./vistas/accidentes.js?v=b14673e') },
+    { id: 'sst.accidente', label: 'Accidente', oculto: true, padre: 'sst.accidentes', vista: () => import('./vistas/accidente.js?v=b14673e') },
+    { id: 'sst.informes', label: 'Informe mensual de accidentes', pestana: 'Informe mensual', vista: () => import('./vistas/informes.js?v=b14673e') },
+    { id: 'sst.estadistica', label: 'Estadística de accidentabilidad', pestana: 'Estadística', icono: 'grafico', vista: () => import('./vistas/estadistica.js?v=b14673e') },
     // Datos del representante y la prevencionista con sus firmas: los mismos de los documentos (gen_config)
-    { id: 'sst.config', ajustes: true, label: 'Datos y firmas', icono: 'ajustes', vista: () => import('../documentos/vistas/config.js?v=5ec3c84') },
-    { id: 'sst.mandantes', ajustes: true, label: 'Mandantes del informe mensual', oculto: true, padre: 'sst.informes', vista: () => import('./vistas/config.js?v=5ec3c84') },
+    { id: 'sst.config', ajustes: true, label: 'Datos y firmas', icono: 'ajustes', vista: () => import('../documentos/vistas/config.js?v=b14673e') },
+    { id: 'sst.mandantes', ajustes: true, label: 'Mandantes del informe mensual', oculto: true, padre: 'sst.informes', vista: () => import('./vistas/config.js?v=b14673e') },
   ],
-  config: {},
+  config: {
+    // Núcleo 035: la IA revisa la última versión en PDF de cada documento preventivo (gasta crédito de IA; tope en la Consola)
+    revision_ia: { tipo: 'bool', etiqueta: 'Revisión de documentos con IA', default: false },
+  },
   migraciones: ['db/001_sst.sql', 'db/002_documentos.sql', 'db/003_estadistica.sql', 'db/004_revisiones_ia.sql', 'db/005_documentos_entrega.sql', 'db/006_lote_acreditacion.sql', 'db/007_documento_editable.sql', 'db/008_categorias.sql', 'db/009_formatos_cliente.sql', 'db/010_documentos_por_cargo.sql'],
 };

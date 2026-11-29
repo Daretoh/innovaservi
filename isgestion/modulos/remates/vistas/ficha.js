@@ -2,18 +2,18 @@
 // detalle), datos del bien y del remate, revisión de riesgos (casillas por tipo), enlaces útiles, documentos y notas.
 // Los datos se guardan al salir de cada campo.
 // Ruta: #/remates.ficha?id=<id>
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { dinero } from '../../../core/ui/formato.js?v=5ec3c84';
-import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { dinero } from '../../../core/ui/formato.js?v=b14673e';
+import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=b14673e';
 import {
   TIPOS, ORIGENES, ESTADOS, OBJETIVOS, REGIONES, SUBTIPOS, REVISION, RIESGOS, nombreDe, calcular, puntaje, pct,
   chipPuntaje, chipEstado, diasHasta, fechaRemate, enlaces, cargarEstilos, contexto, distanciaKm, chipDistancia, km, mapa, geocodificar,
   TIPOS_JUICIO, OCUPACIONES, ESTUDIO_ESTADOS, ESTUDIO_CAMPOS, chipEstudio, minimoSobreAvaluo, botonEstrella,
-} from '../datos.js?v=5ec3c84';
+} from '../datos.js?v=b14673e';
 
 export default async function vista(ctx) {
   cargarEstilos();
@@ -71,7 +71,7 @@ export default async function vista(ctx) {
       control = Object.assign(el('textarea', { class: 'campo', rows: 4, disabled: !editable }), { value: valor });
     } else {
       const v = tipo === 'datetime-local' && valor ? aLocal(valor) : valor;
-      control = el('input', { class: 'campo', type: tipo, value: v, disabled: !editable, ...(tipo === 'number' ? { min: 0, step: 'any' } : {}) });
+      control = el('input', { class: 'campo', type: tipo, value: v, disabled: !editable, ...(tipo === 'number' ? { ...(k === 'lat' || k === 'lng' ? {} : { min: 0 }), step: 'any' } : {}) });
     }
     control.addEventListener('change', async () => {
       let v = control.value.trim();
@@ -216,7 +216,11 @@ export default async function vista(ctx) {
   selEstudio.addEventListener('change', async () => { if (await guardar({ estudio_estado: selEstudio.value })) refrescarEstudio(); else selEstudio.value = o.estudio_estado; });
   const pedir = editable && o.estudio_estado !== 'pedido' ? boton(o.estudio_estado === 'listo' ? 'Pedir que lo revise de nuevo' : 'Pedir estudio al agente', {
     icono: 'buscar', title: 'El agente de estudios busca el aviso, las bases, el tribunal y el rol, el avalúo, quién demanda y por qué está barato; lo que no pueda ver lo deja en "Falta revisar a mano"',
-    onclick: async (ev) => { ev.currentTarget.disabled = true; if (await guardar({ estudio_estado: 'pedido' })) { avisar('Pedido. El agente de estudios lo toma en su próxima vuelta.'); refrescarEstudio(); ev.currentTarget.remove(); } else ev.currentTarget.disabled = false; },
+    onclick: async (ev) => {
+      const b = ev.currentTarget;   // después del await currentTarget ya es null
+      b.disabled = true;
+      if (await guardar({ estudio_estado: 'pedido' })) { avisar('Pedido. El agente de estudios lo toma en su próxima vuelta.'); refrescarEstudio(); b.remove(); } else b.disabled = false;
+    },
   }) : null;
   const guiaOjv = el('details', { class: 'rem-guia-ojv' },
     el('summary', {}, 'Cómo estudiar la causa en la Oficina Judicial Virtual'),

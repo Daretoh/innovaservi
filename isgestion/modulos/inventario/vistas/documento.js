@@ -1,16 +1,17 @@
 // Documento de inventario.
 // - Ver:       #/inventario.documento?id=<id>   (líneas, archivo y anular)
 // - Registrar: #/inventario.documento?tipo=entrada|salida|ajuste|traslado[&producto=<id>][&solicitud=<id>]
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=5ec3c84';
-import { dinero, fechaLarga, hoyISO, diaLocal } from '../../../core/ui/formato.js?v=5ec3c84';
-import { nombreDoc, DOCS_COMPRA, cargarBase, cargarProductos, cargarStock, registrar, anular, nombreTercero, cant } from '../datos.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=b14673e';
+import { dinero, fechaLarga, hoyISO, diaLocal } from '../../../core/ui/formato.js?v=b14673e';
+import { nombreDoc, DOCS_COMPRA, cargarBase, cargarProductos, cargarStock, registrar, anular, nombreTercero, cant } from '../datos.js?v=b14673e';
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png'];
+const MASCULINO = new Set(['ajuste', 'traslado']);
 
 export default async function vista(ctx) {
   return ctx.params.id ? ver(ctx) : nuevo(ctx);
@@ -22,6 +23,9 @@ async function ver(ctx) {
     cargarBase(ctx),
   ]);
   if (error) throw error;
+  // (Inventario 005) Gasto de Costos ligado a esta entrada
+  const { data: gasto } = d?.tipo === 'entrada' && ctx.puede('costos', 'ver')
+    ? await ctx.api.from('fin_registros').select('id, concepto').eq('documento_id', d.id).is('deleted_at', null).maybeSingle() : { data: null };
   const volver = el('a', { class: 'volver', href: ctx.ruta('inventario.movimientos') }, icono('volver', { tam: 16 }), 'Movimientos');
   if (!d) return el('section', { class: 'listado' }, volver, el('h1', {}, 'Documento no encontrado'));
   const anulado = d.estado === 'anulado';
@@ -42,7 +46,7 @@ async function ver(ctx) {
     el('header', { class: 'listado-cabecera' },
       el('div', {}, el('h1', {}, `${nombreDoc[d.tipo]} N° ${d.numero}`),
         el('p', { class: 'texto-suave' }, [fechaLarga(d.fecha), base.almacenDe.get(d.almacen_id)?.nombre + (d.almacen_destino_id ? ` → ${base.almacenDe.get(d.almacen_destino_id)?.nombre}` : ''),
-          d.origen === 'taller' ? 'insumos de una orden de trabajo' : d.origen === 'pos' ? 'venta en mesón' : null].filter(Boolean).join(' · '))),
+          d.origen === 'taller' ? 'insumos de una orden de trabajo' : d.origen === 'pos' ? 'venta en mesón' : d.origen === 'costos' && d.tipo === 'entrada' ? 'compra cargada en Costos' : null].filter(Boolean).join(' · '))),
       el('div', { class: 'listado-acciones' }, el('span', { class: `chip ${anulado ? 'chip-na' : 'chip-ok'}` }, anulado ? 'Anulado' : 'Vigente'), acciones)),
     anulado ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), `Anulado el ${fechaLarga(diaLocal(d.anulado_at))}: ${d.anulado_motivo}`) : null,
     el('div', { class: 'ficha doc-grupo' },
@@ -50,7 +54,9 @@ async function ver(ctx) {
       [['Proveedor', nombreTercero(d.terceros)], ['Documento', d.doc_numero ? `${DOCS_COMPRA.find((x) => x[0] === d.doc_tipo)?.[1] ?? ''} ${d.doc_numero}` : null],
         ['Motivo', d.motivo], ['Solicitud de pedido', d.inv_solicitudes ? `N° ${d.inv_solicitudes.numero}` : null]]
         .filter(([, v]) => v).map(([k, v]) => el('p', {}, el('span', { class: 'texto-suave' }, `${k}: `), v)),
-      d.orden_id ? el('p', {}, el('span', { class: 'texto-suave' }, 'Orden de trabajo: '), el('a', { href: ctx.ruta('taller.orden', { id: d.orden_id }) }, 'ver orden')) : null),
+      d.orden_id ? el('p', {}, el('span', { class: 'texto-suave' }, 'Orden de trabajo: '), el('a', { href: ctx.ruta('taller.orden', { id: d.orden_id }) }, 'ver orden')) : null,
+      gasto ? el('p', {}, el('span', { class: 'texto-suave' }, 'Gasto: '), el('a', { href: ctx.ruta('costos.registro', { id: gasto.id }) }, gasto.concepto),
+        el('span', { class: 'texto-suave texto-chico' }, ' (el almacén y las líneas se corrigen desde el gasto)')) : null),
     el('div', { class: 'ficha doc-grupo' },
       el('h2', {}, `Productos (${lineas.length})`),
       lineas.map((m) => el('div', { class: 'doc-fila' },
@@ -93,23 +99,73 @@ async function nuevo(ctx) {
   const archivo = tipo === 'entrada' ? el('input', { class: 'campo', id: 'd-archivo', type: 'file', accept: ARCHIVOS.join(',') }) : null;
 
   const cuerpo = el('div', {});
-  const stockEn = (pid) => cant(stock.get(pid)?.[selAlmacen.value] ?? 0);
+  const stockNum = (pid) => Number(stock.get(pid)?.[selAlmacen.value] ?? 0);
+  const stockEn = (pid) => cant(stockNum(pid));
+  const nombreAlm = () => almacenes.find((a) => a.id === selAlmacen.value)?.nombre ?? 'el almacén';
+  // Salida y traslado: solo se elige lo que hay en el almacén de origen (con su cantidad al lado)
+  const soloConStock = tipo === 'salida' || tipo === 'traslado';
+  const conStock = () => productos.filter((p) => stockNum(p.id) > 0);
+  const vacia = () => ({ producto_id: '', cantidad: 1, costo: 0 });
   const pintar = () => {
+    const elegibles = soloConStock ? conStock() : productos;
     cuerpo.replaceChildren(
       el('div', { class: `inv-fila inv-fila-cab ${tipo === 'entrada' ? 'con-costo' : ''}` }, el('span', {}, 'Producto'), el('span', {}, tipo === 'ajuste' ? 'Ajuste (+/−)' : 'Cantidad'), tipo === 'entrada' ? el('span', {}, 'Costo unitario') : el('span', {}, 'En el almacén'), el('span')),
       ...lineas.map((l, i) => {
-        const sel = el('select', { class: 'campo', 'aria-label': 'Producto' }, el('option', { value: '' }, 'Elige un producto…'),
-          productos.map((p) => el('option', { value: p.id, selected: p.id === l.producto_id }, `${p.sku} · ${p.nombre}`)));
-        sel.addEventListener('change', () => { l.producto_id = sel.value; l.costo = prodDe.get(sel.value)?.costo ?? 0; pintar(); });
+        // El producto ya elegido se mantiene en la lista aunque no tenga stock en el almacén (si se cambió el almacén)
+        const opciones = l.producto_id && !elegibles.some((p) => p.id === l.producto_id) && prodDe.has(l.producto_id) ? [prodDe.get(l.producto_id), ...elegibles] : elegibles;
+        const sel = el('select', { class: 'campo', 'aria-label': 'Producto' },
+          el('option', { value: '' }, soloConStock && !elegibles.length ? `No hay productos en ${nombreAlm()}` : 'Elige un producto…'),
+          opciones.map((p) => el('option', { value: p.id, selected: p.id === l.producto_id },
+            `${p.sku} · ${p.nombre}${soloConStock ? ` (${stockEn(p.id)} ${p.udm ?? ''})`.replace(' )', ')') : ''}`)));
+        sel.addEventListener('change', () => {
+          // Mismo producto en otra línea: se suma a esa línea en vez de repetirlo
+          const otra = sel.value ? lineas.find((x, j) => j !== i && x.producto_id === sel.value) : null;
+          if (otra) {
+            otra.cantidad = Number(otra.cantidad || 0) + Number(l.cantidad || 0);
+            lineas.splice(i, 1);
+            if (!lineas.length) lineas.push(vacia());
+            avisar(`${prodDe.get(sel.value)?.nombre} ya estaba: se sumó a esa línea.`);
+          } else { l.producto_id = sel.value; l.costo = prodDe.get(sel.value)?.costo ?? 0; }
+          pintar();
+        });
         const q = el('input', { class: 'campo campo-num', type: 'number', step: 'any', value: l.cantidad, 'aria-label': 'Cantidad' });
-        q.addEventListener('change', () => { l.cantidad = Number(q.value); });
         const c = el('input', { class: 'campo campo-num', type: 'number', min: 0, value: l.costo, 'aria-label': 'Costo unitario' });
         c.addEventListener('change', () => { l.costo = Math.max(0, Math.round(Number(c.value) || 0)); });
+        // En rojo si se saca más de lo que hay (la base igual lo rechaza al registrar)
+        const falta = () => soloConStock && l.producto_id && Number(l.cantidad || 0) > stockNum(l.producto_id);
+        const enAlm = el('span', { class: falta() ? 'texto-error' : 'texto-suave', title: falta() ? 'Hay menos que eso en el almacén' : '' },
+          l.producto_id ? `${stockEn(l.producto_id)} ${prodDe.get(l.producto_id)?.udm ?? ''}` : '');
+        q.addEventListener('change', () => {
+          l.cantidad = Number(q.value);
+          enAlm.className = falta() ? 'texto-error' : 'texto-suave'; enAlm.title = falta() ? 'Hay menos que eso en el almacén' : '';
+        });
         return el('div', { class: `inv-fila ${tipo === 'entrada' ? 'con-costo' : ''}` }, sel, q,
-          tipo === 'entrada' ? c : el('span', { class: 'texto-suave' }, l.producto_id ? `${stockEn(l.producto_id)} ${prodDe.get(l.producto_id)?.udm ?? ''}` : ''),
+          tipo === 'entrada' ? c : enAlm,
           lineas.length > 1 ? el('button', { type: 'button', class: 'boton-icono', title: 'Quitar', 'aria-label': 'Quitar línea', onclick: () => { lineas.splice(i, 1); pintar(); } }, icono('cerrar', { tam: 14 })) : el('span'));
       }),
-      boton('Agregar producto', { icono: 'mas', onclick: () => { lineas.push({ producto_id: '', cantidad: 1, costo: 0 }); pintar(); } }));
+      el('div', { class: 'listado-acciones' },
+        boton('Agregar producto', { icono: 'mas', onclick: () => { lineas.push(vacia()); pintar(); } }),
+        soloConStock ? boton(`Ver lo que hay en ${nombreAlm()}`, { icono: 'caja', onclick: elegirVarios }) : null));
+  };
+  // Lista de lo que hay en el almacén de origen para marcar varios de una vez (entran con cantidad 1; las ya puestas no se tocan)
+  const elegirVarios = () => {
+    const hay = conStock();
+    if (!hay.length) { avisar(`No hay productos con stock en ${nombreAlm()}.`, 'error'); return; }
+    abrirFormulario({
+      titulo: `Lo que hay en ${nombreAlm()}`,
+      mensaje: 'Marca los productos que quieres agregar. Entran con cantidad 1; después ajustas cada cantidad.',
+      campos: [{ id: 'productos', etiqueta: 'Productos', tipo: 'checks', valor: lineas.map((l) => l.producto_id).filter(Boolean),
+        opciones: hay.map((p) => [p.id, `${p.sku} · ${p.nombre} (${stockEn(p.id)} ${p.udm ?? ''})`.replace(' )', ')')]) }],
+      textoGuardar: 'Agregar',
+      alGuardar: (v) => {
+        const ya = new Set(lineas.map((l) => l.producto_id));
+        const nuevos = (v.productos ?? []).filter((id) => !ya.has(id));
+        for (let k = lineas.length - 1; k >= 0; k--) if (!lineas[k].producto_id) lineas.splice(k, 1);
+        for (const id of nuevos) lineas.push({ producto_id: id, cantidad: 1, costo: prodDe.get(id)?.costo ?? 0 });
+        if (!lineas.length) lineas.push(vacia());
+        pintar();
+      },
+    });
   };
   selAlmacen.addEventListener('change', pintar);
   pintar();
@@ -129,7 +185,7 @@ async function nuevo(ctx) {
         tercero: selProv?.value || null, docTipo: selDocTipo?.value ?? null, docNumero: docNum?.value ?? null, motivo: motivo.value, archivo: ruta,
         solicitud: solicitud?.id ?? null,
       });
-      avisar(`${nombreDoc[tipo]} registrada.`);
+      avisar(`${nombreDoc[tipo]} ${MASCULINO.has(tipo) ? 'registrado' : 'registrada'}.`);
       location.hash = ctx.ruta('inventario.documento', { id });
     } catch (e) {
       if (ruta) await eliminarArchivo(ctx.api, ruta).catch(() => {});
@@ -142,7 +198,7 @@ async function nuevo(ctx) {
     ajuste: 'Corrige el stock contado: positivo suma, negativo resta.', traslado: 'Mueve productos de un almacén a otro.' }[tipo];
   return el('section', { class: 'listado' },
     volver,
-    el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, `Nueva ${nombreDoc[tipo].toLowerCase()}`), el('p', { class: 'texto-suave' }, ayuda)),
+    el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, `${MASCULINO.has(tipo) ? 'Nuevo' : 'Nueva'} ${nombreDoc[tipo].toLowerCase()}`), el('p', { class: 'texto-suave' }, ayuda)),
       el('div', { class: 'listado-acciones' }, boton('Registrar', { icono: 'check', tipo: 'primario', onclick: guardar }))),
     solicitud ? el('p', { class: 'aviso-bandeja' }, icono('check', { tam: 16 }), `Recepción de la solicitud N° ${solicitud.numero} (${solicitud.item}): al registrar queda recibida.`) : null,
     el('div', { class: 'plan-editor' },

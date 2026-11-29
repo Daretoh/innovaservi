@@ -1,10 +1,10 @@
 // Tarjeta de cliente (Marketing 007): sellos, premio, hora pedida y visitas del cliente, sin app ni cuenta.
 // URL: /tarjeta/?t=<token de la tarjeta>. Lee la Edge Function pública mkt-tarjeta. El cliente la guarda en la pantalla
 // de inicio del celular (se explica cómo según el teléfono).
-import { el } from '../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../core/ui/iconos.js?v=5ec3c84';
-import { nombreDia, fechaCorta, fechaLarga, dinero } from '../core/ui/formato.js?v=5ec3c84';
-import { comoGuardar } from './guardar.js?v=5ec3c84';
+import { el } from '../core/ui/dom.js?v=b14673e';
+import { icono } from '../core/ui/iconos.js?v=b14673e';
+import { nombreDia, fechaCorta, fechaLarga, dinero } from '../core/ui/formato.js?v=b14673e';
+import { comoGuardar } from './guardar.js?v=b14673e';
 
 const raiz = document.getElementById('app');
 const token = new URLSearchParams(location.search).get('t') ?? '';
@@ -37,7 +37,7 @@ function iconoInicio(empresa) {
     g.fillStyle = css.getPropertyValue('--empresa').trim() || '#ff6b00'; g.fillRect(0, 0, 180, 10);
     g.beginPath(); g.arc(90, 96, 52, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#fff'; g.font = '800 44px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(empresa.split(/s+/).filter(Boolean).map((x) => x[0]).join('').slice(0, 2).toUpperCase() || 'MI', 90, 98);
+    g.fillText(empresa.split(/\s+/).filter(Boolean).map((x) => x[0]).join('').slice(0, 2).toUpperCase() || 'MI', 90, 98);
     const url = c.toDataURL('image/png');
     for (const rel of ['apple-touch-icon', 'icon']) document.head.append(Object.assign(document.createElement('link'), { rel, href: url, sizes: '180x180' }));
   } catch { /* sin ícono propio */ }

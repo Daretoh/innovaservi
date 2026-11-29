@@ -5,13 +5,13 @@
 // Desde Consola 006 (2026-11-27) se mide por ciclo del crédito (del día de renovación al día anterior del mes
 // siguiente; ?mes=AAAA-MM es el mes en que empieza el ciclo) y se ven los topes por función, los umbrales y los avisos.
 // Ruta: #/ia (?mes=AAAA-MM). Solo el equipo (es_equipo()).
-import { el } from '../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../core/ui/tabla.js?v=5ec3c84';
-import { avisar } from '../../core/ui/aviso.js?v=5ec3c84';
-import { abrirFormulario } from '../../core/ui/modal.js?v=5ec3c84';
-import { moverMes } from '../../core/ui/formato.js?v=5ec3c84';
-import { nuevoExcel } from '../../core/excel.js?v=5ec3c84';
+import { el } from '../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../core/ui/tabla.js?v=b14673e';
+import { avisar } from '../../core/ui/aviso.js?v=b14673e';
+import { abrirFormulario } from '../../core/ui/modal.js?v=b14673e';
+import { moverMes } from '../../core/ui/formato.js?v=b14673e';
+import { nuevoExcel } from '../../core/excel.js?v=b14673e';
 
 const PERFORMANCE = '78270149-1000-4000-8000-000000000001';   // la organización de Anthropic que paga es IS Performance
 const MESES_ATRAS = 5;
@@ -58,12 +58,28 @@ function agrupar(filas, clave, nombre) {
   return [...m.values()].sort((a, b) => b.usd - a.usd || b.llamadas - a.llamadas);
 }
 
-function reparto(titulo, grupos, total) {
+// Filtro al tocar una fila de un reparto (2026-11-27, pedido de Enzo): por empresa, función, usuario y modelo a la
+// vez; los repartos, el gráfico por día y la lista de llamadas muestran solo esa selección
+const sel = {};
+const CLAVES = {
+  empresa: (c) => c.empresa_id ?? '-',
+  funcion: (c) => `${c.funcion}|${c.funcion === 'leer-documento' ? c.modulo : ''}`,
+  usuario: (c) => c.usuario_id ?? '-',
+  modelo: (c) => `${c.modelo}|${c.rapido}`,
+};
+const ETIQUETA = { empresa: 'Empresa', funcion: 'Función', usuario: 'Usuario', modelo: 'Modelo' };
+
+function reparto(titulo, grupos, total, dim, refrescar) {
   return el('section', { class: 'ficha ia-reparto' },
     el('h2', {}, titulo),
     grupos.length ? el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla' },
       el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', { class: 'num' }, 'Llamadas'), el('th', { class: 'num' }, 'Tokens'), el('th', { class: 'num' }, 'USD'), el('th', {}, ''))),
-      el('tbody', {}, grupos.map((g) => el('tr', {},
+      el('tbody', {}, grupos.map((g) => el('tr', {
+        class: sel[dim]?.clave === g.clave ? 'resaltada' : '', style: 'cursor:pointer', tabindex: '0',
+        title: sel[dim]?.clave === g.clave ? 'Quitar el filtro' : `Ver en qué se gasta: ${g.nombre}`,
+        onclick: () => { if (sel[dim]?.clave === g.clave) delete sel[dim]; else sel[dim] = { clave: g.clave, nombre: g.nombre }; refrescar(); },
+        onkeydown: (ev) => { if (ev.key === 'Enter') ev.currentTarget.click(); },
+      },
         el('td', {}, g.nombre),
         el('td', { class: 'num' }, miles(g.llamadas)),
         el('td', { class: 'num' }, miles(g.tokens)),
@@ -138,14 +154,37 @@ export default async function vista(ctx) {
   const ritmo = diasPasados ? gasto / diasPasados : 0;
   const proyeccion = esActual ? ritmo * dias : gasto;
   const diasAlcanza = esActual && queda != null && ritmo > 0 ? Math.floor(queda / ritmo) : null;
-  const porDia = {}; for (const c of delMes) porDia[c.dia] = (porDia[c.dia] || 0) + (c.costo_usd || 0);
+  const filtrando = Object.keys(sel).length > 0;
+  const vistas = delMes.filter((c) => Object.entries(sel).every(([d, v]) => CLAVES[d](c) === v.clave));
+  const gastoVisto = vistas.reduce((t, c) => t + (c.costo_usd || 0), 0);
+  const porDia = {}; for (const c of vistas) porDia[c.dia] = (porDia[c.dia] || 0) + (c.costo_usd || 0);
 
   const grupos = {
-    empresa: agrupar(delMes, (c) => c.empresa_id ?? '-', (c) => c.empresa ?? 'Sin empresa'),
-    funcion: agrupar(delMes, (c) => `${c.funcion}|${c.funcion === 'leer-documento' ? c.modulo : ''}`, nombreFuncion),
-    usuario: agrupar(delMes, (c) => c.usuario_id ?? '-', (c) => (c.usuario_id ? c.usuario ?? 'Cuenta eliminada' : 'Automático (sin cuenta)')),
-    modelo: agrupar(delMes, (c) => `${c.modelo}|${c.rapido}`, (c) => `${c.modelo}${c.rapido ? ' (modo rápido)' : ''}`),
+    empresa: agrupar(vistas, CLAVES.empresa, (c) => c.empresa ?? 'Sin empresa'),
+    funcion: agrupar(vistas, CLAVES.funcion, nombreFuncion),
+    usuario: agrupar(vistas, CLAVES.usuario, (c) => (c.usuario_id ? c.usuario ?? 'Cuenta eliminada' : 'Automático (sin cuenta)')),
+    modelo: agrupar(vistas, CLAVES.modelo, (c) => `${c.modelo}${c.rapido ? ' (modo rápido)' : ''}`),
   };
+  // Barra del filtro y llamadas de la selección (las más nuevas primero)
+  const barraFiltro = filtrando ? el('div', { class: 'ficha resumen-chips' },
+    el('strong', {}, 'Filtrado por:'),
+    Object.entries(sel).map(([d, v]) => el('button', { type: 'button', class: 'chip chip-buk activo', title: 'Quitar', onclick: () => { delete sel[d]; ctx.refrescar(); } },
+      `${ETIQUETA[d]}: ${v.nombre}`, icono('cerrar', { tam: 12 }))),
+    el('span', { class: 'texto-suave' }, `${usdFino(gastoVisto)} de ${usdFino(gasto)} (${gasto > 0 ? Math.round((gastoVisto / gasto) * 100) : 0} %) · ${miles(vistas.length)} llamadas`),
+    el('button', { type: 'button', class: 'boton boton-secundario boton-chico', onclick: () => { for (const k of Object.keys(sel)) delete sel[k]; ctx.refrescar(); } }, 'Quitar filtros'))
+    : el('p', { class: 'texto-suave texto-chico' }, 'Toca una fila de los repartos (por ejemplo un usuario o una empresa) para ver en qué se gasta.');
+  const LLAMADAS_MAX = 200;
+  const llamadas = filtrando ? el('section', { class: 'ficha ia-reparto' },
+    el('h2', {}, `Llamadas de la selección${vistas.length > LLAMADAS_MAX ? ` (las ${LLAMADAS_MAX} más nuevas de ${miles(vistas.length)})` : ''}`),
+    el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla' },
+      el('thead', {}, el('tr', {}, ['Fecha y hora', 'Usuario', 'Función', 'Detalle', 'Tokens', 'USD'].map((t, i) => el('th', { class: i >= 4 ? 'num' : '' }, t)))),
+      el('tbody', {}, [...vistas].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, LLAMADAS_MAX).map((c) => el('tr', {},
+        el('td', {}, fechaHora(c.created_at)),
+        el('td', {}, c.usuario_id ? c.usuario ?? 'Cuenta eliminada' : 'Automático'),
+        el('td', {}, nombreFuncion(c), c.rapido ? el('span', { class: 'texto-suave texto-chico' }, ' · rápido') : null),
+        el('td', { class: 'texto-suave texto-chico' }, [c.historico ? 'Estimado' : '', c.detalle ?? ''].filter(Boolean).join(' · ')),
+        el('td', { class: 'num' }, miles(tokens(c))),
+        el('td', { class: 'num' }, c.costo_usd == null ? '—' : usdFino(c.costo_usd)))))))) : null;
   const meses = []; for (let m = mesActual; m >= primero; m = moverMes(m, -1)) meses.push(m);
   const resumenMes = (m) => {
     const r = ciclo(m, DIA); const f = todas.filter((c) => c.dia >= r.desde && c.dia <= r.hasta);
@@ -268,12 +307,12 @@ export default async function vista(ctx) {
     try {
       let { data: emp } = await ctx.api.from('empresas').select('*').eq('id', PERFORMANCE).maybeSingle();
       emp ??= { razon_social: 'ISgestión', rut: '', color: '#1f4e8c' };
-      const x = await nuevoExcel({ api: ctx.api, empresa: emp }, { titulo: 'Consumo de IA (API de Claude)', subtitulo: `${nombreCiclo(C)} · emitido el ${new Date().toLocaleString('es-CL')}` });
+      const x = await nuevoExcel({ api: ctx.api, empresa: emp }, { titulo: 'Consumo de IA (API de Claude)', subtitulo: `${nombreCiclo(C)}${filtrando ? ` · ${Object.entries(sel).map(([d, v]) => `${ETIQUETA[d]}: ${v.nombre}`).join(', ')}` : ''} · emitido el ${new Date().toLocaleString('es-CL')}` });
       x.tabla({ titulo: 'Resumen', columnas: ['Concepto', { t: 'USD', tipo: 'usd' }], filas: [
         ['Gasto del ciclo', gasto], ['Crédito anotado', credito], ['Queda (estimado)', queda], [esActual ? 'Proyección al fin del ciclo' : 'Total del ciclo', proyeccion]] });
       const cols = ['', { t: 'Llamadas', tipo: 'numero' }, { t: 'Tokens', tipo: 'numero' }, { t: 'USD', tipo: 'usd' }];
       for (const [t, g] of [['Por empresa', grupos.empresa], ['Por función y módulo', grupos.funcion], ['Por usuario', grupos.usuario], ['Por modelo', grupos.modelo]]) {
-        x.tabla({ titulo: t, columnas: cols, filas: g.map((r) => [r.nombre, r.llamadas, r.tokens, r.usd]), total: ['Total', delMes.length, delMes.reduce((a, c) => a + tokens(c), 0), gasto] });
+        x.tabla({ titulo: t, columnas: cols, filas: g.map((r) => [r.nombre, r.llamadas, r.tokens, r.usd]), total: ['Total', vistas.length, vistas.reduce((a, c) => a + tokens(c), 0), gastoVisto] });
       }
       x.tabla({ hoja: 'Por día', titulo: 'Gasto diario', columnas: [{ t: 'Día', tipo: 'fecha' }, { t: 'USD', tipo: 'usd' }],
         filas: Object.keys(porDia).sort().map((d) => [d, porDia[d]]), total: ['Total', gasto] });
@@ -281,7 +320,7 @@ export default async function vista(ctx) {
         filas: meses.map(resumenMes).map((r) => [nombreCiclo(ciclo(r.mes, DIA)), r.llamadas, r.tokens, r.usd, r.saldo?.credito_usd == null ? null : Number(r.saldo.credito_usd)]) });
       x.tabla({ hoja: 'Llamadas', titulo: `Llamadas de ${nombreCiclo(C)}`,
         columnas: ['Fecha y hora', 'Empresa', 'Usuario', 'Función', 'Modelo', { t: 'Entrada', tipo: 'numero' }, { t: 'Salida', tipo: 'numero' }, { t: 'Caché escrita', tipo: 'numero' }, { t: 'Caché leída', tipo: 'numero' }, { t: 'USD', tipo: 'usd' }, 'Detalle'],
-        filas: delMes.map((c) => [new Date(c.created_at).toLocaleString('es-CL'), c.empresa ?? '', c.usuario_id ? c.usuario ?? '' : 'Automático', nombreFuncion(c),
+        filas: vistas.map((c) => [new Date(c.created_at).toLocaleString('es-CL'), c.empresa ?? '', c.usuario_id ? c.usuario ?? '' : 'Automático', nombreFuncion(c),
           `${c.modelo}${c.rapido ? ' (rápido)' : ''}`, c.entrada, c.salida, c.cache_5m + c.cache_1h, c.cache_lectura, c.costo_usd, [c.historico ? 'Estimado' : '', c.detalle ?? ''].filter(Boolean).join(' · ')]) });
       await x.guardar(`consumo-ia-${mes}`);
     } catch (e) { avisar(e.message, 'error'); }
@@ -336,11 +375,12 @@ export default async function vista(ctx) {
       el('div', { class: 'listado-acciones' }, boton('Anotar crédito o saldo', { icono: 'dinero', tipo: 'primario', onclick: anotar }), excel)),
     el('p', { class: 'texto-suave ia-intro' }, 'Gasto estimado en la API de Claude (créditos de la organización IS Performance) con los tokens que anota cada función y los precios de abajo. Lo que cobra Anthropic puede diferir en centavos.'),
     pestanas, ...avisos, tarjetas, proteccion,
-    el('section', { class: 'ficha ia-reparto ia-tendencia' }, el('h2', {}, `Gasto por día · ${nombreCiclo(C)}`), tendencia(C, porDia, esActual ? hoy : d1)),
+    barraFiltro,
+    el('section', { class: 'ficha ia-reparto ia-tendencia' }, el('h2', {}, `Gasto por día · ${nombreCiclo(C)}${filtrando ? ' · selección' : ''}`), tendencia(C, porDia, esActual ? hoy : d1)),
     el('div', { class: 'ia-repartos' },
-      reparto('Por empresa', grupos.empresa, gasto),
-      reparto('Por función y módulo', grupos.funcion, gasto),
-      reparto('Por usuario', grupos.usuario, gasto),
-      reparto('Por modelo', grupos.modelo, gasto)),
-    tablaMeses, tablaPrecios);
+      reparto('Por empresa', grupos.empresa, gastoVisto, 'empresa', ctx.refrescar),
+      reparto('Por función y módulo', grupos.funcion, gastoVisto, 'funcion', ctx.refrescar),
+      reparto('Por usuario', grupos.usuario, gastoVisto, 'usuario', ctx.refrescar),
+      reparto('Por modelo', grupos.modelo, gastoVisto, 'modelo', ctx.refrescar)),
+    llamadas, tablaMeses, tablaPrecios);
 }

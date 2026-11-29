@@ -1,6 +1,6 @@
 // Aviso breve en la esquina (toast).
-import { el } from './dom.js?v=5ec3c84';
-import { icono } from './iconos.js?v=5ec3c84';
+import { el } from './dom.js?v=b14673e';
+import { icono } from './iconos.js?v=b14673e';
 
 export function avisar(texto, tipo = 'ok') {
   const nodo = el('div', { class: `aviso aviso-${tipo}`, role: 'status' },

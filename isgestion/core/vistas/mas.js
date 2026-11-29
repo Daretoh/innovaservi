@@ -1,9 +1,9 @@
 // "Más" en el teléfono (pestaña de la barra de abajo): la cuenta y la empresa, todos los módulos que el rol ve,
 // la apariencia (claro, oscuro o como el sistema), notificaciones y cerrar sesión. En pantallas grandes también se
 // puede abrir (#/mas), pero ahí el menú lateral ya lo tiene todo.
-import { el } from '../ui/dom.js?v=5ec3c84';
-import { icono } from '../ui/iconos.js?v=5ec3c84';
-import { nombreEmpresa } from '../empresas.js?v=5ec3c84';
+import { el } from '../ui/dom.js?v=b14673e';
+import { icono } from '../ui/iconos.js?v=b14673e';
+import { nombreEmpresa } from '../empresas.js?v=b14673e';
 
 const TEMAS = [['claro', 'Claro', 'sol'], ['oscuro', 'Oscuro', 'luna'], ['sistema', 'Sistema', 'pantalla']];
 const AYUDA = { claro: 'Fondo claro: mejor a pleno sol.', oscuro: 'Fondo oscuro: descansa la vista y ahorra batería.', sistema: 'Sigue el modo del teléfono o del computador.' };
@@ -11,7 +11,9 @@ const AYUDA = { claro: 'Fondo claro: mejor a pleno sol.', oscuro: 'Fondo oscuro:
 export default function mas(ctx, { empresas, cambiarEmpresa, apartados, modo, cambiarModo, abrirNotificaciones, salir, iconoDe }) {
   const nombre = el('strong', {}, ctx.usuario.email.split('@')[0]);
   const iniciales = el('span', { class: 'mas-avatar', 'aria-hidden': 'true' }, ctx.usuario.email.slice(0, 2).toUpperCase());
-  ctx.api.rpc('nombres_usuarios', { p_empresa: ctx.empresa.id }).then(({ data }) => {
+  // En el espacio Grupo ctx.empresa.id es 'grupo' (no es uuid): el nombre se busca en la primera empresa real
+  const empresaNombres = ctx.empresa.grupo ? empresas.find((e) => !e.grupo)?.id : ctx.empresa.id;
+  if (empresaNombres) ctx.api.rpc('nombres_usuarios', { p_empresa: empresaNombres }).then(({ data }) => {
     const n = (data ?? []).find((x) => x.user_id === ctx.usuario.id)?.nombre;
     if (n && n !== ctx.usuario.email.split('@')[0]) {
       nombre.textContent = n;

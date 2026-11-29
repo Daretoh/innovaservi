@@ -4,15 +4,15 @@
 // Pestañas: Resumen mensual (solo lectura, como la planilla "Resumen D&P": por mes sus trabajos, compras y pagos con
 // saldo acumulado) y Movimientos (registrar pago, dejar al día). Se abre desde Pagos (sin opción nueva en el menú).
 // Ruta: #/costos.cuenta?t=<tercero>
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=5ec3c84';
-import { comprimirFoto, esPdf } from '../../../core/imagenes.js?v=5ec3c84';
-import { dinero, fechaLarga, hoyISO, nombreMes } from '../../../core/ui/formato.js?v=5ec3c84';
-import { nombreTercero, nombreMedio, MEDIOS } from '../datos.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=b14673e';
+import { comprimirFoto, esPdf } from '../../../core/imagenes.js?v=b14673e';
+import { dinero, fechaLarga, hoyISO, nombreMes } from '../../../core/ui/formato.js?v=b14673e';
+import { nombreTercero, nombreMedio, MEDIOS } from '../datos.js?v=b14673e';
 
 let pestana = 'resumen', tercero = null, mesFiltro = '', buscar = '';   // vuelve al resumen (todos los meses) al abrir otra cuenta
 const TIPO = { trabajo: ['Factura o trabajo', 'chip-ok'], compra: ['Compra a su cuenta', 'chip-prox'], abono: ['Pago', 'chip-pend'] };
@@ -22,10 +22,12 @@ export default async function vista(ctx) {
   const t = ctx.params.t;
   if (t !== tercero) { tercero = t; pestana = 'resumen'; mesFiltro = ''; buscar = ''; }
   const volver = el('a', { class: 'volver', href: ctx.ruta('costos.pagos') }, icono('volver', { tam: 16 }), 'Proveedores y cuentas');
-  const [{ data: ter }, mov] = await Promise.all([
+  const [{ data: ter }, mov, vls] = await Promise.all([
     ctx.api.from('terceros').select('id, razon_social, nombre_fantasia, rut').eq('id', t).maybeSingle(),
     ctx.api.rpc('fin_cuenta_tercero', { p_empresa: e, p_tercero: t }),
+    ctx.api.from('fin_vales').select('id, numero, fecha, estado, total, firmado, anulado_motivo').eq('empresa_id', e).eq('tercero_id', t).order('fecha', { ascending: false }),
   ]);
+  const vales = vls.error ? [] : vls.data ?? [];
   if (!ter) return el('section', { class: 'listado' }, volver, el('h1', {}, 'Proveedor no encontrado'));
   if (mov.error) throw mov.error;
   const movs = mov.data ?? [];
@@ -110,7 +112,7 @@ export default async function vista(ctx) {
       avisar('Cuenta al día.'); ctx.refrescar();
     },
   });
-  const excel = () => import('../../../core/excel.js?v=5ec3c84').then(({ nuevoExcel }) => nuevoExcel(ctx, { titulo: `Cuenta de ${nombreTercero(ter)}`, subtitulo: `Saldo ${saldo >= 0 ? 'a pagarle' : 'a favor de la empresa'}: ${dinero(Math.abs(saldo))}` }))
+  const excel = () => import('../../../core/excel.js?v=b14673e').then(({ nuevoExcel }) => nuevoExcel(ctx, { titulo: `Cuenta de ${nombreTercero(ter)}`, subtitulo: `Saldo ${saldo >= 0 ? 'a pagarle' : 'a favor de la empresa'}: ${dinero(Math.abs(saldo))}` }))
     .then(async (x) => {
       x.tabla({ titulo: 'Resumen mensual (saldo)', columnas: ['Mes', { t: 'Saldo inicial', tipo: 'dinero' }, { t: 'Trabajos', tipo: 'dinero' }, { t: 'Compras a su cuenta', tipo: 'dinero' }, { t: 'Pagos', tipo: 'dinero' }, { t: 'Saldo final', tipo: 'dinero' }],
         filas: resumen.map((r) => [nombreMes(r.m), r.saldo - r.neto, r.trabajos, -r.compras, -r.abonos, r.saldo]) });
@@ -217,12 +219,23 @@ export default async function vista(ctx) {
     compras: () => porMes('Compras por su cuenta', enFiltro('compra'), COL_COMPRAS),
     pagos: () => porMes('Pagos', enFiltro('abono'), COL_PAGOS),
     movimientos: vistaMovimientos,
+    material: () => el('div', { class: 'ficha doc-grupo' }, el('h2', {}, 'Material del taller'),
+      el('p', { class: 'texto-suave texto-chico' }, 'Lo que se lleva del taller queda en un vale con su precio; al entregarlo se descuenta de su cuenta (aparece en Pagos con el vale como comprobante).'),
+      vales.length ? el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla' },
+        el('thead', {}, el('tr', {}, ['N°', 'Fecha', 'Estado', 'Total'].map((h, i) => el('th', { class: i === 3 ? 'num' : null }, h)))),
+        el('tbody', {}, vales.map((v) => el('tr', {},
+          el('td', {}, el('a', { href: ctx.ruta('costos.vale', { id: v.id }) }, v.numero ? `Vale N° ${v.numero}` : 'Borrador')),
+          el('td', {}, fechaLarga(v.fecha)),
+          el('td', {}, el('span', { class: `chip ${v.estado === 'anulado' ? 'chip-venc' : v.estado === 'borrador' ? '' : v.firmado ? 'chip-ok' : 'chip-prox'}` },
+            v.estado === 'anulado' ? 'Anulado' : v.estado === 'borrador' ? 'Borrador' : v.firmado ? 'Firmado' : 'Falta firmar')),
+          el('td', { class: 'num' }, dinero(v.total))))))) : el('p', { class: 'texto-suave' }, 'Sin vales todavía.')),
   };
 
   // Las mismas acciones en todas las pestañas
   const acciones = [];
   if (ctx.puede('costos', 'exportar') && movs.length) acciones.push(boton('Excel', { icono: 'descargar', onclick: excel }));
   if (ctx.puede('costos', 'editar') && movs.some((m) => m.tipo === 'trabajo' && m.estado !== 'pagado')) acciones.push(boton('Dejar al día', { icono: 'check', onclick: alDia }));
+  if (ctx.puede('costos', 'crear')) acciones.push(boton('Entregar material', { icono: 'caja', title: 'Vale por lo que se lleva del taller: se descuenta de su cuenta', onclick: () => { location.hash = ctx.ruta('costos.vale', { t }); } }));
   if (ctx.puede('costos', 'crear')) acciones.push(boton('Registrar pago', { icono: 'mas', tipo: 'primario', onclick: abono }));
   // Al buscar desde el Resumen se ven las coincidencias de Trabajos, Compras y Pagos; se repinta sin perder el foco
   const contenido = () => (buscar.trim() && pestana === 'resumen' ? [VISTAS.trabajos(), VISTAS.compras(), VISTAS.pagos()] : (VISTAS[pestana] ?? vistaResumen)());
@@ -230,7 +243,7 @@ export default async function vista(ctx) {
   const buscador = el('input', { class: 'campo', type: 'search', placeholder: 'Buscar patente, vehículo, trabajo…', 'aria-label': 'Buscar en la cuenta', value: buscar,
     oninput: (ev) => { buscar = ev.target.value; cuerpo.replaceChildren(...[contenido()].flat()); } });
   const barra = el('div', { class: 'cue-barra' },
-    el('div', { class: 'pestanas', role: 'tablist' }, [['resumen', 'Resumen mensual'], ['trabajos', 'Trabajos'], ['compras', 'Compras'], ['pagos', 'Pagos'], ['movimientos', 'Movimientos']].map(([id, txt]) =>
+    el('div', { class: 'pestanas', role: 'tablist' }, [['resumen', 'Resumen mensual'], ['trabajos', 'Trabajos'], ['compras', 'Compras'], ['pagos', 'Pagos'], ['material', `Material del taller${vales.length ? ` (${vales.length})` : ''}`], ['movimientos', 'Movimientos']].map(([id, txt]) =>
       el('button', { type: 'button', role: 'tab', 'aria-selected': String(pestana === id), onclick: () => { pestana = id; ctx.refrescar(); } }, txt))),
     el('div', { class: 'listado-acciones' }, el('label', { class: 'buscador' }, icono('buscar', { tam: 16 }), buscador), pestana !== 'movimientos' && resumen.length ? filtroMes : null));
   return el('section', { class: 'listado' },

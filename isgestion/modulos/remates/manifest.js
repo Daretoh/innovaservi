@@ -13,10 +13,10 @@ export default {
   rubros: ['todos'],
   acciones: ['ver', 'crear', 'editar', 'eliminar', 'exportar'],
   menu: [
-    { id: 'remates.lista', label: 'Remates', pestana: 'Oportunidades', icono: 'martillo', requiere: ['remates', 'ver'], vista: () => import('./vistas/lista.js?v=5ec3c84') },
-    { id: 'remates.ficha', label: 'Oportunidad', oculto: true, padre: 'remates.lista', requiere: ['remates', 'ver'], vista: () => import('./vistas/ficha.js?v=5ec3c84') },
-    { id: 'remates.aprender', label: 'Aprender', pestana: 'Aprender', icono: 'birrete', requiere: ['remates', 'ver'], vista: () => import('./vistas/aprender.js?v=5ec3c84') },
-    { id: 'remates.guia', label: 'Cómo funciona', pestana: 'Cómo funciona y fuentes', icono: 'documento', requiere: ['remates', 'ver'], vista: () => import('./vistas/guia.js?v=5ec3c84') },
+    { id: 'remates.lista', label: 'Remates', pestana: 'Oportunidades', icono: 'martillo', requiere: ['remates', 'ver'], vista: () => import('./vistas/lista.js?v=b14673e') },
+    { id: 'remates.ficha', label: 'Oportunidad', oculto: true, padre: 'remates.lista', requiere: ['remates', 'ver'], vista: () => import('./vistas/ficha.js?v=b14673e') },
+    { id: 'remates.aprender', label: 'Aprender', pestana: 'Aprender', icono: 'birrete', requiere: ['remates', 'ver'], vista: () => import('./vistas/aprender.js?v=b14673e') },
+    { id: 'remates.guia', label: 'Cómo funciona', pestana: 'Cómo funciona y fuentes', icono: 'documento', requiere: ['remates', 'ver'], vista: () => import('./vistas/guia.js?v=b14673e') },
   ],
   config: {
     comunas: { tipo: 'text', etiqueta: 'Comunas de interés (separadas por coma; la primera es el filtro por defecto y suman puntaje)', default: 'Puerto Montt' },
@@ -28,5 +28,5 @@ export default {
     gastos_inmueble: { tipo: 'number', etiqueta: 'Gastos de compra estimados de un inmueble: escritura, CBR, abogado (% del mínimo)', default: 4 },
     gastos_otros: { tipo: 'number', etiqueta: 'Gastos de compra estimados de vehículos y maquinaria: comisión del martillero con IVA, transferencia (% del mínimo)', default: 12 },
   },
-  migraciones: ['db/001_remates.sql'],
+  migraciones: ['db/001_remates.sql', 'db/002_completar.sql', 'db/003_estudio.sql'],
 };

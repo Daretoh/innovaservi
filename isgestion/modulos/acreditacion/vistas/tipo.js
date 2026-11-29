@@ -1,15 +1,16 @@
 // Un documento de empresa: versiones (la vigente arriba), subir una nueva y ajustes del documento.
 // Ruta: #/acreditacion.tipo?id=<tipo>
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5ec3c84';
-import { leerVence } from '../../../core/ui/leer-vence.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=5ec3c84';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=5ec3c84';
-import { cargarDocumentos, estadoVersion, vigentes, CHIP, textoEstado } from '../datos.js?v=5ec3c84';
-import { abrir } from './documentos.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
+import { leerVence } from '../../../core/ui/leer-vence.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=b14673e';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=b14673e';
+import { cargarDocumentos, estadoVersion, vigentes, CHIP, textoEstado } from '../datos.js?v=b14673e';
+import { abrir } from './documentos.js?v=b14673e';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=b14673e';
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png',
   'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -55,6 +56,7 @@ export default async function vista(ctx) {
       el('div', {}, el('h1', {}, t.nombre), el('p', { class: 'texto-suave' }, [carpetas.find((c) => c.id === t.carpeta_id)?.nombre,
         t.vence ? `vence · aviso ${t.dias_aviso} días antes` : 'no vence', t.multi ? 'varios vigentes (uno por titular)' : null, t.activo ? null : 'desactivado'].filter(Boolean).join(' · '))),
       el('div', { class: 'listado-acciones' }, el('span', { class: `chip ${CHIP[t.estado.k][0]}` }, textoEstado(t.estado)), acciones)),
+    await avisosIA(ctx, { origen: 'acreditacion', documentos: versiones.map((d) => d.id) }),
     el('div', { class: 'ficha doc-grupo' },
       el('h2', {}, `Versiones (${versiones.length})`),
       filas.length ? filas : el('p', { class: 'texto-suave' }, 'Aún no hay archivos.')));

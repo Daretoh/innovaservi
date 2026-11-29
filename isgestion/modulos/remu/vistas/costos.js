@@ -5,14 +5,14 @@
 // El reparto está en ../manoobra.js; el total de cada mes cuadra con Remuneraciones.
 // Grupo → Mano de obra del grupo usa la misma vista con todas las empresas (vistaManoObra con empresas; Enzo,
 // 2026-11-02): suma Innova y Performance, cada una con sus permisos, con filtro y tarjeta por empresa.
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { nombreEmpresa } from '../../../core/empresas.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { dinero, horas, hoyISO, rangoMes, sumarDias, lunesDe, numSemana, nombreDia, fechaCorta, fechaLarga, moverMes, nombreMes } from '../../../core/ui/formato.js?v=5ec3c84';
-import { cargarBase, nombreCompleto } from '../datos.js?v=5ec3c84';
-import { COMPONENTES, SIN_FAENA, periodo, libroPeriodo, sumar, agrupar } from '../manoobra.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { nombreEmpresa } from '../../../core/empresas.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { dinero, horas, hoyISO, rangoMes, sumarDias, lunesDe, numSemana, nombreDia, fechaCorta, fechaLarga, moverMes, nombreMes } from '../../../core/ui/formato.js?v=b14673e';
+import { cargarBase, nombreCompleto, modoPorDefecto } from '../datos.js?v=b14673e';
+import { COMPONENTES, SIN_FAENA, periodo, libroPeriodo, sumar, agrupar } from '../manoobra.js?v=b14673e';
 
 const estado = { per: 'mes', ref: hoyISO().slice(0, 7), cliente: '', empresa: '', tabla: 'faenas', q: '', orden: { faenas: ['m', -1], personas: ['m', -1] }, abierto: null };
 const MES3 = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -41,7 +41,7 @@ export async function vistaManoObra(ctx, { empresas = null } = {}) {
     if (personas.has(v.persona_id)) continue;
     const c = v.condicion;
     const cargo = (c?.cargo_id ? base.cargos.get(c.cargo_id)?.nombre : null) ?? v.cargo ?? '';
-    const modo = c?.modo ?? (v.tipo_vinculo === 'contrato' ? 'fijo' : 'hora');
+    const modo = c?.modo ?? modoPorDefecto(v);
     personas.set(v.persona_id, { nombre: nombreCompleto(v.personas), cargo, fijo: modo === 'fijo', etq: modo === 'fijo' ? 'Fijo' : modo === 'externo' ? 'Externo' : 'Spot' });
   }
   const persona = (pid) => personas.get(pid) ?? { nombre: '—', cargo: '', fijo: false, etq: 'Spot' };
@@ -264,7 +264,7 @@ function panelDetalle(modo, g, P, S, persona) {
 
 // Excel: cada movimiento del período (filtro de cliente incluido) y el resumen por componente
 async function exportar(ctx, rows, P, persona, nombreEmp = null) {
-  const { nuevoExcel } = await import('../../../core/excel.js?v=5ec3c84');
+  const { nuevoExcel } = await import('../../../core/excel.js?v=b14673e');
   const nombres = Object.fromEntries([...COMPONENTES.map(([k, t]) => [k, t]), ['de', 'Descuentos']]);
   const S = sumar(rows);
   const x = await nuevoExcel(ctx, { titulo: nombreEmp ? 'Mano de obra del grupo' : 'Costos de mano de obra', subtitulo: P.etiqueta });

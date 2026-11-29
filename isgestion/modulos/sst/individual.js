@@ -4,15 +4,15 @@
 // por trabajador y se envía a firmar por WhatsApp: con una sola firma su sello queda bajo cada documento (función firmar).
 // Los documentos salen de Prevención SST → Documentos preventivos (última versión en PDF) o de un PDF que se sube aquí.
 // pdf-lib 1.17.1 fijo desde cdnjs, se carga solo al usarlo.
-import { el } from '../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../core/ui/tabla.js?v=5ec3c84';
-import { avisar } from '../../core/ui/aviso.js?v=5ec3c84';
-import { hoyISO, fechaLarga } from '../../core/ui/formato.js?v=5ec3c84';
-import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=5ec3c84';
-import { enviarVarios } from '../../core/firmas.js?v=5ec3c84';
-import { cargarPlantillas, pdfDePlantilla } from '../documentos/editor.js?v=5ec3c84';
-import { cargarDestinos, selectDestino, leerDestino } from './acreditacion.js?v=5ec3c84';
+import { el } from '../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../core/ui/tabla.js?v=b14673e';
+import { avisar } from '../../core/ui/aviso.js?v=b14673e';
+import { hoyISO, fechaLarga } from '../../core/ui/formato.js?v=b14673e';
+import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=b14673e';
+import { enviarVarios } from '../../core/firmas.js?v=b14673e';
+import { cargarPlantillas, pdfDePlantilla } from '../documentos/editor.js?v=b14673e';
+import { cargarDestinos, selectDestino, leerDestino } from './acreditacion.js?v=b14673e';
 
 const PDFLIB = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
 const MM = 72 / 25.4;
@@ -157,7 +157,7 @@ const bajar = async (ctx, ruta) => {
 
 // lote / destino: agregar trabajadores a una entrega que ya existe (mismo lote y acreditación); personas: preelegidas
 export async function abrirEntregaIndividual(ctx, { alGuardado = null, lote: loteFijo = null, destino: destinoFijo = null, personas: preelegidas = [] } = {}) {
-  if (!document.getElementById('sst-individual-css')) document.head.append(el('link', { id: 'sst-individual-css', rel: 'stylesheet', href: new URL('./individual.css?v=5ec3c84', import.meta.url).href }));
+  if (!document.getElementById('sst-individual-css')) document.head.append(el('link', { id: 'sst-individual-css', rel: 'stylesheet', href: new URL('./individual.css?v=b14673e', import.meta.url).href }));
   const e = ctx.empresa.id;
   const [vinc, docsR, gen] = await Promise.all([
     ctx.api.from('persona_empresa').select('persona_id, cargo, estado, personas(nombres, apellido_paterno, apellido_materno, rut, telefono)').eq('empresa_id', e).is('deleted_at', null),
@@ -224,7 +224,7 @@ export async function abrirEntregaIndividual(ctx, { alGuardado = null, lote: lot
 
   // Documentos por cargo (SST 010): cada trabajador recibe los de su cargo (para la acreditación elegida, o los generales),
   // más los que se marquen abajo para todos. "IRL propia" pide subir la IRL de cada persona, en el formato que usan.
-  const { matrizCargos } = await import('./vistas/cargos.js?v=5ec3c84');
+  const { matrizCargos } = await import('./vistas/cargos.js?v=b14673e');
   let matriz = { filas: [], docsDe: () => [] };
   const irlDe = new Map();   // persona → { titulo, bytes }
   const porCargo = el('input', { type: 'checkbox', checked: true });
@@ -239,9 +239,18 @@ export async function abrirEntregaIndividual(ctx, { alGuardado = null, lote: lot
   const docPorId = (id) => [...docs, ...plantillas].find((d) => d.id === id);
   // IRL propia ya cargada en Documentos preventivos (tipo IRL, con su nombre en el título): se usa sola
   const normal = (x) => String(x ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  // Palabras completas (antes "Ana Rojas" tomaba la IRL de "Mariana Rojas"): el primer nombre y otra palabra del nombre.
+  // Si calzan dos IRL, o la misma IRL calza con otro trabajador de la lista, no se adivina: se sube a mano.
+  const palabras = (x) => new Set(normal(x).split(/[^a-z0-9ñ]+/).filter((p) => p.length > 2));
+  const calza = (t, d) => {
+    const partes = [...palabras(t.nombre)];
+    const en = palabras(`${d.codigo} ${d.titulo}`);
+    return partes.length >= 2 && en.has(partes[0]) && partes.slice(1).some((x) => en.has(x));
+  };
   const irlCargada = (t) => {
-    const partes = normal(t.nombre).split(/\s+/).filter((x) => x.length > 2);
-    return docs.find((d) => d.tipo === 'irl' && partes.length >= 2 && normal(`${d.codigo} ${d.titulo}`).includes(partes[0]) && partes.slice(1).some((x) => normal(`${d.codigo} ${d.titulo}`).includes(x))) ?? null;
+    const l = docs.filter((d) => d.tipo === 'irl' && calza(t, d));
+    if (l.length !== 1) return null;
+    return gente.some((o) => o.id !== t.id && calza(o, l[0])) ? null : l[0];
   };
   const deCargo = (t) => (porCargo.checked ? matriz.docsDe(t.cargo) : []);
   function pintarResumen() {
@@ -329,6 +338,8 @@ export async function abrirEntregaIndividual(ctx, { alGuardado = null, lote: lot
       b.disabled = true;
       const rel = await relator(); const f = fecha.value || hoyISO();
       const lotes = []; let primero = null; const lote = loteFijo ?? crypto.randomUUID(); const destino = leerDestino(selDest?.value);
+      // Si falla uno, se sigue con los demás y se avisa quiénes faltaron (se agregan después con "Agregar trabajadores")
+      const fallas = [];
       for (const t of gente.filter((p) => elegidosT.has(p.id))) {
         // Cada uno con lo de su cargo (Documentos por cargo) más lo marcado para todos
         const ds = docsPara(t);
@@ -336,13 +347,17 @@ export async function abrirEntregaIndividual(ctx, { alGuardado = null, lote: lot
         const tema = `Entrega individual: ${conT.join(', ')} ${t.nombre}`.slice(0, 200);
         const tipo = ds.every((d) => d.tipo === 'pts') ? 'pts' : 'otro';
         avisar(`Armando el documento de ${t.nombre}…`);
-        const id = await guardarEntrega(ctx, { id: crypto.randomUUID(), t, ds: await conDatos(ds, t), rel, fecha: f, tipo, tema, lote, destino,
-          contenido: ds.map((d) => [d.codigo, d.titulo, d.version ? `versión ${d.version}` : ''].filter(Boolean).join(' · ')).join('\n') });
-        primero ??= id;
-        lotes.push({ origen: 'sst_entrega', id, personas: [t], titulo: tema });
+        try {
+          const id = await guardarEntrega(ctx, { id: crypto.randomUUID(), t, ds: await conDatos(ds, t), rel, fecha: f, tipo, tema, lote, destino,
+            contenido: ds.map((d) => [d.codigo, d.titulo, d.version ? `versión ${d.version}` : ''].filter(Boolean).join(' · ')).join('\n') });
+          primero ??= id;
+          lotes.push({ origen: 'sst_entrega', id, personas: [t], titulo: tema });
+        } catch (err) { fallas.push(`${t.nombre}: ${err.message}`); }
       }
+      if (!lotes.length) throw new Error(fallas.join(' · ') || 'No se pudo guardar.');
       cerrar();
       avisar(`${lotes.length} registro${lotes.length === 1 ? '' : 's'} guardado${lotes.length === 1 ? '' : 's'} en Prevención SST → Registros de entrega.`);
+      if (fallas.length) avisar(`No se guard${fallas.length === 1 ? 'ó' : 'aron'} ${fallas.length}: ${fallas.join(' · ')}. Créalos de nuevo solo para esas personas.`, 'error');
       if (ctx.puede('sst', 'editar')) {
         try { await enviarVarios(ctx, lotes, () => ctx.refrescar?.()); }
         catch (err) { avisar(`Quedaron guardados, pero no se pudo preparar el envío: ${err.message}. Envíalos desde cada registro.`, 'error'); }

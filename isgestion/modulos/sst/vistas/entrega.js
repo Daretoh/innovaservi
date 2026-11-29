@@ -1,16 +1,16 @@
 // Registro de entrega: participantes, imprimir para firmar, subir el escaneo firmado (marca RRHH) y reabrir.
 // Ruta: #/sst.entrega?id=<id>
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=5ec3c84';
-import { fechaLarga } from '../../../core/ui/formato.js?v=5ec3c84';
-import { TIPOS_ENTREGA, nombreDe, cargarPersonas } from '../datos.js?v=5ec3c84';
-import { tiposRrhh } from './entregas.js?v=5ec3c84';
-import { seccionFirmasEntrega, verPdf } from '../../../core/firmas.js?v=5ec3c84';
-import { cargarDestinos, elegirAcreditacion, valorDestino } from '../acreditacion.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=b14673e';
+import { fechaLarga } from '../../../core/ui/formato.js?v=b14673e';
+import { TIPOS_ENTREGA, nombreDe, cargarPersonas } from '../datos.js?v=b14673e';
+import { tiposRrhh } from './entregas.js?v=b14673e';
+import { seccionFirmasEntrega, verPdf } from '../../../core/firmas.js?v=b14673e';
+import { cargarDestinos, elegirAcreditacion, valorDestino } from '../acreditacion.js?v=b14673e';
 
 const ESCANEOS = ['application/pdf', 'image/jpeg', 'image/png'];
 
@@ -54,7 +54,7 @@ export default async function vista(ctx) {
   // El PDF con las firmas que haya (las electrónicas se estampan en su casilla, aunque falte gente por firmar)
   if (docs) acciones.push(boton('Descargar ZIP', { icono: 'descargar', onclick: async (ev) => {
     const b = ev.currentTarget;
-    const { descargarEntregasZip } = await import('../zip.js?v=5ec3c84');
+    const { descargarEntregasZip } = await import('../zip.js?v=b14673e');
     await descargarEntregasZip(ctx, [ent.id], { nombre: `Entrega ${participantes[0]?.nombre ?? ''}`.trim(), boton: b });
   } }));
   if (ent.archivo && !docs) acciones.push(boton(firmado ? 'Ver firmado' : 'Ver PDF', { icono: 'ojo', onclick: () => verPdf(ctx, ent) }));
@@ -68,7 +68,8 @@ export default async function vista(ctx) {
     docs.map((d, k) => el('div', { class: 'doc-fila' },
       el('div', { class: 'doc-nombre' }, el('strong', {}, `${k + 1}. ${d.titulo}`), d.archivo_firmado ? el('span', { class: 'chip chip-ok' }, icono('check', { tam: 14 }), 'Firmado') : el('span', { class: 'chip chip-prox' }, 'Por firmar')),
       el('div', { class: 'doc-acciones' }, boton(d.archivo_firmado ? 'Ver firmado' : 'Ver PDF', { icono: 'ojo', onclick: () => verDoc(d) }))))) : null;
-  if (!firmado && ctx.puede('sst', 'editar')) acciones.push(boton('Subir registro firmado', { icono: 'check', tipo: 'primario', onclick: () => subirFirmado(ctx, ent, participantes, tipoDoc) }));
+  // Entrega individual: se firma por WhatsApp (subir un escaneo dejaría los documentos sin firma y borraría el primero)
+  if (!firmado && !docs && ctx.puede('sst', 'editar')) acciones.push(boton('Subir registro firmado', { icono: 'check', tipo: 'primario', onclick: () => subirFirmado(ctx, ent, participantes, tipoDoc) }));
   // Entrega individual: reabrir dejaría su firma electrónica vigente y los PDF firmados; eso se corrige anulando la firma
   if (firmado && !docs && ctx.puede('sst', 'editar')) acciones.push(boton('Volver a por firmar', { icono: 'editar', onclick: () => reabrir(ctx, ent) }));
   if (!firmado && ctx.puede('sst', 'eliminar')) acciones.push(boton('Eliminar', { icono: 'basura', onclick: () => abrirFormulario({
@@ -125,7 +126,7 @@ export default async function vista(ctx) {
 async function imprimir(ctx, ent, participantes, b) {
   b.disabled = true;
   try {
-    const { pdfEntrega } = await import('../documentos.js?v=5ec3c84');
+    const { pdfEntrega } = await import('../documentos.js?v=b14673e');
     const doc = await pdfEntrega(ctx, ent, participantes);
     window.open(doc.output('bloburl'), '_blank', 'noopener');
   } catch (e) { avisar(`No se pudo generar: ${e.message}`, 'error'); } finally { b.disabled = false; }
@@ -136,7 +137,7 @@ async function prepararPdf(ctx, ent, participantes, b) {
   if (!participantes.length) { avisar('Agrega los participantes antes de enviar a firmar.', 'error'); return; }
   b.disabled = true;
   try {
-    const { pdfEntrega } = await import('../documentos.js?v=5ec3c84');
+    const { pdfEntrega } = await import('../documentos.js?v=b14673e');
     const doc = await pdfEntrega(ctx, ent, participantes);
     const archivo = new File([doc.output('blob')], `registro-${ent.id}.pdf`, { type: 'application/pdf' });
     const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'sst', archivo, tabla: 'sst_entregas', registroId: ent.id, tipos: ['application/pdf'] });

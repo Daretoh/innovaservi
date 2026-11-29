@@ -1,13 +1,14 @@
 // Documentos preventivos con control de versiones: lista por tipo con la versión vigente y la próxima
 // revisión; detalle con el historial de versiones, subir nueva versión y ver cualquiera.
 // Rutas: #/sst.documentos · #/sst.documentos?id=<documento>
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=5ec3c84';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=b14673e';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=b14673e';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=b14673e';
 
 export const TIPOS_DOC = [['pts', 'Procedimiento de trabajo seguro (PTS)'], ['iper', 'Matriz IPER y procedimiento'], ['programa', 'Programa preventivo'],
   ['ley_karin', 'Protocolo Ley Karin'], ['matriz_epp', 'Matriz de EPP'], ['capacitacion', 'Material de capacitación'], ['evaluacion', 'Evaluación de aprendizaje'],
@@ -224,6 +225,7 @@ async function lista(ctx) {
         el('a', { class: 'boton', href: ctx.ruta('sst.cargos') }, icono('users', { tam: 16 }), 'Documentos por cargo'),
         puede.crear ? boton('Nueva carpeta', { icono: 'carpeta', onclick: nuevaCategoria }) : null,
         puede.crear ? boton('Nuevo documento', { icono: 'mas', tipo: 'primario', onclick: () => formDocumento(ctx) }) : null)),
+    await avisosIA(ctx, { origen: 'sst' }),
     el('div', { class: 'sd-barra' },
       el('label', { class: 'sd-buscar-caja' }, icono('buscar', { tam: 16 }), buscador),
       filtros,
@@ -234,7 +236,7 @@ async function lista(ctx) {
 }
 
 function css() {
-  if (!document.getElementById('sst-documentos-css')) document.head.append(el('link', { id: 'sst-documentos-css', rel: 'stylesheet', href: new URL('../documentos.css?v=5ec3c84', import.meta.url).href }));
+  if (!document.getElementById('sst-documentos-css')) document.head.append(el('link', { id: 'sst-documentos-css', rel: 'stylesheet', href: new URL('../documentos.css?v=b14673e', import.meta.url).href }));
 }
 
 function eliminar(ctx, d) {
@@ -295,6 +297,7 @@ async function detalle(ctx) {
         ctx.puede('sst', 'crear') ? boton('Subir archivo como versión', { icono: 'mas', onclick: nueva }) : null,
         ctx.puede('sst', 'editar') ? boton('Nombre y datos', { icono: 'ajustes', onclick: () => formDocumento(ctx, d) }) : null,
         ctx.puede('sst', 'eliminar') ? boton('Eliminar', { icono: 'basura', onclick: () => eliminar(ctx, d) }) : null)),
+    await avisosIA(ctx, { origen: 'sst', documentos: [d.id] }),
     d.borrador ? el('p', { class: 'aviso-bandeja' }, icono('editar', { tam: 16 }), `Hay un borrador sin guardar como versión (${new Date(d.borrador_at).toLocaleString('es-CL')}).`) : null,
     // Versiones (sugerencia #65): la vigente a la vista y las anteriores plegadas en "Versiones anteriores" (se guardan
     // todas; solo no saturan la ficha)

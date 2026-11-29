@@ -3,15 +3,15 @@
 // (Costos 008) con su archivo en R2 (<empresa>/costos/…). "Cargar" abre el lector con la foto ya puesta; al registrar
 // el gasto la foto pasa a ser su archivo y el lector sigue con la siguiente de la bandeja.
 // Ruta: #/costos.bandeja
-import { el } from '../../../core/ui/dom.js?v=5ec3c84';
-import { icono } from '../../../core/ui/iconos.js?v=5ec3c84';
-import { boton } from '../../../core/ui/tabla.js?v=5ec3c84';
-import { avisar } from '../../../core/ui/aviso.js?v=5ec3c84';
-import { subirArchivo, urlsFirmadas, eliminarArchivo } from '../../../core/adjuntos.js?v=5ec3c84';
-import { botonesFotos, tomarFotos } from '../../../core/ui/camara.js?v=5ec3c84';
-import { comprimirFoto, esImagen, esPdf } from '../../../core/imagenes.js?v=5ec3c84';
-import { fechaLarga, diaLocal, dinero, hoyISO } from '../../../core/ui/formato.js?v=5ec3c84';
-import { llamarDte, estadoDte, NOMBRE_DTE } from '../../../core/dte.js?v=5ec3c84';
+import { el } from '../../../core/ui/dom.js?v=b14673e';
+import { icono } from '../../../core/ui/iconos.js?v=b14673e';
+import { boton } from '../../../core/ui/tabla.js?v=b14673e';
+import { avisar } from '../../../core/ui/aviso.js?v=b14673e';
+import { subirArchivo, urlsFirmadas, eliminarArchivo } from '../../../core/adjuntos.js?v=b14673e';
+import { botonesFotos, tomarFotos } from '../../../core/ui/camara.js?v=b14673e';
+import { comprimirFoto, esImagen, esPdf } from '../../../core/imagenes.js?v=b14673e';
+import { fechaLarga, diaLocal, dinero, hoyISO } from '../../../core/ui/formato.js?v=b14673e';
+import { llamarDte, estadoDte, NOMBRE_DTE } from '../../../core/dte.js?v=b14673e';
 
 // Pendientes de la empresa en orden de llegada (RLS: quien solo carga ve las suyas)
 // Las compras del SII (origen 'sii', Núcleo 021) traen además su XML y sus datos (dte)
@@ -106,6 +106,12 @@ export default async function vista(ctx) {
   if (error) throw error;
   const filas = data ?? [];
   const parecido = new Map((par.data ?? []).map((x) => [x.bandeja_id, x]));
+  // Juntar en lote solo lo seguro: la factura de un pago que la esperaba, o mismo RUT con el mismo N° (o el gasto sin N°).
+  // "Mismo monto y fecha" (gasto sin RUT) o el mismo proveedor con otro N° (arriendo, internet: una factura por mes) se miran uno por uno.
+  const sinCeros = (x) => String(x ?? '').replace(/^0+/, '');
+  const folioDe = (id) => (filas.find((f) => f.id === id)?.dte ?? {}).folio;
+  const seguros = () => [...parecido.values()].filter((p) => p.certeza === 'factura'
+    || (p.certeza === 'rut' && (!p.folio || sinCeros(p.folio) === sinCeros(folioDe(p.bandeja_id)))));
   const quien = new Map((us.data ?? []).map((u) => [u.user_id, u.nombre]));
   const urls = await urlsFirmadas(ctx.api, filas.map((f) => f.ruta)).catch(() => new Map());
 
@@ -164,13 +170,13 @@ export default async function vista(ctx) {
   const juntarTodos = async (ev) => {
     const b = ev.currentTarget;
     if (b.dataset.seguro !== '1') {
-      b.dataset.seguro = '1'; b.textContent = `Toca de nuevo: juntar ${parecido.size} con su gasto`;
-      setTimeout(() => { if (b.isConnected) { b.dataset.seguro = ''; b.textContent = `Juntar los que ya están en Gastos (${parecido.size})`; } }, 4000);
+      b.dataset.seguro = '1'; b.textContent = `Toca de nuevo: juntar ${seguros().length} con su gasto`;
+      setTimeout(() => { if (b.isConnected) { b.dataset.seguro = ''; b.textContent = `Juntar los que ya están en Gastos (${seguros().length})`; } }, 4000);
       return;
     }
     b.disabled = true;
     let ok = 0; const usados = new Set();
-    for (const p of parecido.values()) {
+    for (const p of seguros()) {
       if (usados.has(p.registro_id)) continue;   // un gasto se junta con un solo documento
       const { error: er } = await ctx.api.rpc('fin_bandeja_es_el_mismo', { p_bandeja: p.bandeja_id, p_registro: p.registro_id });
       if (!er) { ok += 1; usados.add(p.registro_id); }
@@ -267,14 +273,14 @@ export default async function vista(ctx) {
       el('div', {}, el('strong', {}, 'Subir'),
         el('p', { class: 'texto-suave texto-chico' }, 'Saca o elige todas las fotos o PDF de una vez (ej.: las boletas al volver de terreno); quedan aquí y después se cargan una por una.')),
       el('div', { class: 'listado-acciones' }, fotos.camara, fotos.galeria,
-        boton('Gasto sin papel', { icono: 'dinero', title: 'Solo si no hay boleta, factura ni ticket (ej.: propina, feria). No es declarable.', onclick: () => import('./subir.js?v=5ec3c84').then((m) => m.sinDocumento(ctx)) }),
+        boton('Gasto sin papel', { icono: 'dinero', title: 'Solo si no hay boleta, factura ni ticket (ej.: propina, feria). No es declarable.', onclick: () => import('./subir.js?v=b14673e').then((m) => m.sinDocumento(ctx)) }),
         el('a', { class: 'boton boton-secundario', href: ctx.ruta('costos.registro', { tipo: 'gasto' }), title: 'Escribir todos los datos, sin foto' }, icono('editar', { tam: 16 }), 'A mano'),
         progreso)) : null,
     el('div', { class: 'listado-acciones ban-barra' },
       filtro(),
       puedeSii ? boton('Traer del SII', { icono: 'descargar', onclick: traer }) : null,
       // (2026-11-24, pedido de Enzo: que salgan de la Bandeja los que ya están subidos) Junta todos los avisos de una vez
-      puedeSii && parecido.size ? boton(`Juntar los que ya están en Gastos (${parecido.size})`, { icono: 'check', title: 'Cada gasto ya cargado toma el N°, el RUT y el PDF del SII y el documento sale de la Bandeja', onclick: juntarTodos }) : null,
+      puedeSii && seguros().length ? boton(`Juntar los que ya están en Gastos (${seguros().length})`, { icono: 'check', title: 'Cada gasto ya cargado toma el N°, el RUT y el PDF del SII y el documento sale de la Bandeja. Los de mismo monto y fecha, o del mismo proveedor con otro N°, se revisan uno por uno', onclick: juntarTodos }) : null,
       deOrigen().length ? boton(`Cargar el primero (${deOrigen().length})`, { icono: 'derecha', tipo: 'primario', onclick: () => cargar(deOrigen()[0]) }) : null),
     puedeSii ? estadoSii : null,
     el('p', { class: 'texto-suave texto-chico' }, AYUDA[origen]),
