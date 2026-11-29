@@ -3,15 +3,15 @@
 // (si la empresa tiene Taller) y si está en el embudo. Acciones: WhatsApp con respuesta guardada, "Al embudo" (crea el
 // contacto ligado al cliente para una oportunidad nueva) y "Revisar datos" (nombres y teléfonos con formato estándar,
 // se aplican con un clic; necesita editar clientes).
-import { el } from '../../../core/ui/dom.js?v=8bbc402';
-import { icono } from '../../../core/ui/iconos.js?v=8bbc402';
-import { boton } from '../../../core/ui/tabla.js?v=8bbc402';
-import { avisar } from '../../../core/ui/aviso.js?v=8bbc402';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=8bbc402';
-import { revisarTelefono, nombrePropio, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=8bbc402';
-import { exportarExcel } from '../../../core/excel.js?v=8bbc402';
-import { cargarBase, cargarCss, enlaceWhatsapp, diasDesde } from '../datos.js?v=8bbc402';
-import { formContacto } from '../formularios.js?v=8bbc402';
+import { el } from '../../../core/ui/dom.js?v=6fd67db';
+import { icono } from '../../../core/ui/iconos.js?v=6fd67db';
+import { boton } from '../../../core/ui/tabla.js?v=6fd67db';
+import { avisar } from '../../../core/ui/aviso.js?v=6fd67db';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=6fd67db';
+import { revisarTelefono, nombrePropio, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=6fd67db';
+import { exportarExcel } from '../../../core/excel.js?v=6fd67db';
+import { cargarBase, cargarCss, enlaceWhatsapp, diasDesde } from '../datos.js?v=6fd67db';
+import { formContacto } from '../formularios.js?v=6fd67db';
 
 const estado = { ver: 'todos', buscar: '' };
 const nombreDe = (t) => t.nombre_fantasia || t.razon_social || '';

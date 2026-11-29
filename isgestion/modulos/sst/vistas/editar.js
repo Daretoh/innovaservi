@@ -3,16 +3,16 @@
 // o seguir pidiendo). Tocar un bloque lo marca para el chat. Lo que se edita queda como borrador (se guarda solo) hasta
 // "Guardar versión", que arma el PDF o Word con el logo y el color de la empresa y lo deja como versión nueva.
 // Ruta: #/sst.editar?id=<documento>
-import { el } from '../../../core/ui/dom.js?v=8bbc402';
-import { icono } from '../../../core/ui/iconos.js?v=8bbc402';
-import { boton } from '../../../core/ui/tabla.js?v=8bbc402';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=8bbc402';
-import { avisar } from '../../../core/ui/aviso.js?v=8bbc402';
-import { urlFirmada } from '../../../core/adjuntos.js?v=8bbc402';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=8bbc402';
-import { guardarVersion, estadoDocumento } from './documentos.js?v=8bbc402';
-import { cargarFirmasDoc, vistaFirmas, nuevaFirma } from '../firmas-doc.js?v=8bbc402';
-import { numeroItem, leerContenido, pedirIA, exportarWord, exportarPdf, descargar, nombreArchivo, esDocx, esPdf, MIME_DOCX } from '../revisar-ia.js?v=8bbc402';
+import { el } from '../../../core/ui/dom.js?v=6fd67db';
+import { icono } from '../../../core/ui/iconos.js?v=6fd67db';
+import { boton } from '../../../core/ui/tabla.js?v=6fd67db';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=6fd67db';
+import { avisar } from '../../../core/ui/aviso.js?v=6fd67db';
+import { urlFirmada } from '../../../core/adjuntos.js?v=6fd67db';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=6fd67db';
+import { guardarVersion, estadoDocumento } from './documentos.js?v=6fd67db';
+import { cargarFirmasDoc, vistaFirmas, nuevaFirma } from '../firmas-doc.js?v=6fd67db';
+import { numeroItem, leerContenido, pedirIA, exportarWord, exportarPdf, descargar, nombreArchivo, esDocx, esPdf, MIME_DOCX } from '../revisar-ia.js?v=6fd67db';
 
 const ACCION = { reemplazar: 'Cambiar', insertar_despues: 'Agregar', eliminar: 'Quitar', titulo_seccion: 'Cambiar título', nueva_seccion: 'Nueva sección' };
 const vacioBloque = () => ({ tipo: 'parrafo', texto: '', items: [], columnas: [], filas: [] });

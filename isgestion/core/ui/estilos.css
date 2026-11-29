@@ -3895,3 +3895,4 @@ html[data-espacio="consola"][data-modo="oscuro"] { --consola-puntos: rgba(255, 2
 .rs-vb-paso.hecho { color: var(--texto); font-weight: 600; }
 .rs-vb-paso.hecho b { background: var(--empresa); color: var(--sobre-empresa); }
 .remu-pago-vb { flex-wrap: wrap !important; }
+.rs-vb-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
