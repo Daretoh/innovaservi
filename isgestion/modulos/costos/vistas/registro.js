@@ -1,16 +1,16 @@
 // Gasto u otro ingreso.
 // - Nuevo:  #/costos.registro?tipo=gasto|ingreso
 // - Ver y editar: #/costos.registro?id=<id>
-import { el } from '../../../core/ui/dom.js?v=d278ed8';
-import { icono } from '../../../core/ui/iconos.js?v=d278ed8';
-import { boton } from '../../../core/ui/tabla.js?v=d278ed8';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=d278ed8';
-import { avisar } from '../../../core/ui/aviso.js?v=d278ed8';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=d278ed8';
-import { dinero, hoyISO, fechaLarga, sumarDias } from '../../../core/ui/formato.js?v=d278ed8';
-import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=d278ed8';
-import { cargarBase, nombreTercero, DOCS, MEDIOS, netoDe, estadosDe, estadoInicial, nombreEstado, opcionesACuenta } from '../datos.js?v=d278ed8';
-import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=d278ed8';
+import { el } from '../../../core/ui/dom.js?v=4f44a8b';
+import { icono } from '../../../core/ui/iconos.js?v=4f44a8b';
+import { boton } from '../../../core/ui/tabla.js?v=4f44a8b';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=4f44a8b';
+import { avisar } from '../../../core/ui/aviso.js?v=4f44a8b';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=4f44a8b';
+import { dinero, hoyISO, fechaLarga, sumarDias } from '../../../core/ui/formato.js?v=4f44a8b';
+import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=4f44a8b';
+import { cargarBase, nombreTercero, DOCS, MEDIOS, netoDe, estadosDe, estadoInicial, nombreEstado, opcionesACuenta } from '../datos.js?v=4f44a8b';
+import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=4f44a8b';
 
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -223,7 +223,7 @@ export default async function vista(ctx) {
   if (r && ctx.puede('costos', 'eliminar')) acciones.push(boton('Eliminar', { icono: 'basura', onclick: eliminar }));
   // (Inventario 005) Si la compra es stock: su entrada al inventario (ver, corregir almacén y líneas, quitar) o pasarla
   const secInv = r && r.tipo === 'gasto' && ctx.puede('inventario', 'ver')
-    ? await import('../../inventario/entrada-gasto.js?v=d278ed8').then((m) => m.seccionInventarioGasto(ctx, r)).catch((e) => el('p', { class: 'texto-error' }, e.message)) : null;
+    ? await import('../../inventario/entrada-gasto.js?v=4f44a8b').then((m) => m.seccionInventarioGasto(ctx, r)).catch((e) => el('p', { class: 'texto-error' }, e.message)) : null;
   const origen = [r?.fin_recurrentes ? `Generado del recurrente "${r.fin_recurrentes.concepto}" (${r.periodo})` : null,
     r?.documento_id ? 'Compra ligada a una entrada de Inventario' : null,
     r?.moneda === 'USD' ? `US$ ${r.monto_origen} × ${dinero(r.tipo_cambio)}` : null].filter(Boolean);

@@ -1,12 +1,12 @@
 // Carga los manifiestos y arma el menú según la empresa activa.
-import ids from './config/modulos.js?v=d278ed8';
+import ids from './config/modulos.js?v=4f44a8b';
 
 let manifiestos = null;
 
 export async function cargarManifiestos() {
   if (manifiestos) return manifiestos;
   manifiestos = await Promise.all(
-    ids.map((id) => import(`../modulos/${id}/manifest.js?v=d278ed8`).then((m) => m.default)),
+    ids.map((id) => import(`../modulos/${id}/manifest.js?v=4f44a8b`).then((m) => m.default)),
   );
   return manifiestos;
 }

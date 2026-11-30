@@ -1,19 +1,19 @@
 // Requisitos de un mandante: tabla de requisitos mensuales por mes, requisitos únicos y su configuración.
 // Ruta: #/acreditacion.mandante?id=<tercero>
-import { el } from '../../../core/ui/dom.js?v=d278ed8';
-import { icono } from '../../../core/ui/iconos.js?v=d278ed8';
-import { boton } from '../../../core/ui/tabla.js?v=d278ed8';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=d278ed8';
-import { avisar } from '../../../core/ui/aviso.js?v=d278ed8';
-import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=d278ed8';
-import { fechaLarga, hoyISO, moverMes, nombreMes } from '../../../core/ui/formato.js?v=d278ed8';
-import { cargarDocumentos, cumplimientoMandante, nombreTercero, mesActual, CHIP, textoEstado } from '../datos.js?v=d278ed8';
-import { REQUISITOS } from '../sugeridos.js?v=d278ed8';
-import { abrir } from './documentos.js?v=d278ed8';
-import { esNomina, generarNomina } from '../nomina.js?v=d278ed8';
-import { seccionTrabajadores } from '../trabajadores.js?v=d278ed8';
-import { seccionEntregas } from '../entregas.js?v=d278ed8';
-import { barraAvance } from '../../sst/acreditacion.js?v=d278ed8';
+import { el } from '../../../core/ui/dom.js?v=4f44a8b';
+import { icono } from '../../../core/ui/iconos.js?v=4f44a8b';
+import { boton } from '../../../core/ui/tabla.js?v=4f44a8b';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=4f44a8b';
+import { avisar } from '../../../core/ui/aviso.js?v=4f44a8b';
+import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=4f44a8b';
+import { fechaLarga, hoyISO, moverMes, nombreMes } from '../../../core/ui/formato.js?v=4f44a8b';
+import { cargarDocumentos, cumplimientoMandante, nombreTercero, mesActual, CHIP, textoEstado } from '../datos.js?v=4f44a8b';
+import { REQUISITOS } from '../sugeridos.js?v=4f44a8b';
+import { abrir } from './documentos.js?v=4f44a8b';
+import { esNomina, generarNomina } from '../nomina.js?v=4f44a8b';
+import { seccionTrabajadores } from '../trabajadores.js?v=4f44a8b';
+import { seccionEntregas } from '../entregas.js?v=4f44a8b';
+import { barraAvance } from '../../sst/acreditacion.js?v=4f44a8b';
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png',
   'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
