@@ -2,10 +2,10 @@
 // colores de la marca (Reportes → Diseño del informe) y el logo grande, datos del servicio, trabajo realizado,
 // observaciones, fotos por etapa (12 por página) y contraportada con teléfonos, correos, web y dirección con iconos.
 // Las fotos "sin ordenar" y los videos no van al informe.
-import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=d3a226f';
-import { nombreEmpresa } from '../../core/empresas.js?v=d3a226f';
-import { fechaLarga } from '../../core/ui/formato.js?v=d3a226f';
-import { nombreEtapa, nombreTercero, urlsFirmadas, faenasDistintas } from './datos.js?v=d3a226f';
+import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=108e1d5';
+import { nombreEmpresa } from '../../core/empresas.js?v=108e1d5';
+import { fechaLarga } from '../../core/ui/formato.js?v=108e1d5';
+import { nombreEtapa, nombreTercero, urlsFirmadas, faenasDistintas } from './datos.js?v=108e1d5';
 
 const M = 15;                 // margen
 const TEXTO = [28, 35, 48];

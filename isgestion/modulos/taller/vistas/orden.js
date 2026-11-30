@@ -2,31 +2,31 @@
 // Cabecera con placa y línea de avance por estado (con la hora de cada paso); checklist táctil con avance;
 // fotos con zona para arrastrar y soltar.
 // Ruta: #/taller.orden?id=<id>
-import { el } from '../../../core/ui/dom.js?v=d3a226f';
-import { icono } from '../../../core/ui/iconos.js?v=d3a226f';
-import { boton } from '../../../core/ui/tabla.js?v=d3a226f';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=d3a226f';
-import { avisar } from '../../../core/ui/aviso.js?v=d3a226f';
-import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada, limiteVideo, megas } from '../../../core/adjuntos.js?v=d3a226f';
-import { prepararVideo } from '../../../core/video.js?v=d3a226f';
-import { panelSubida } from '../../../core/ui/subida.js?v=d3a226f';
-import { comprimirFoto } from '../../../core/imagenes.js?v=d3a226f';
-import { dinero, fechaLarga, fechaCorta, hhmm, diaLocal } from '../../../core/ui/formato.js?v=d3a226f';
+import { el } from '../../../core/ui/dom.js?v=108e1d5';
+import { icono } from '../../../core/ui/iconos.js?v=108e1d5';
+import { boton } from '../../../core/ui/tabla.js?v=108e1d5';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=108e1d5';
+import { avisar } from '../../../core/ui/aviso.js?v=108e1d5';
+import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada, limiteVideo, megas } from '../../../core/adjuntos.js?v=108e1d5';
+import { prepararVideo } from '../../../core/video.js?v=108e1d5';
+import { panelSubida } from '../../../core/ui/subida.js?v=108e1d5';
+import { comprimirFoto } from '../../../core/imagenes.js?v=108e1d5';
+import { dinero, fechaLarga, fechaCorta, hhmm, diaLocal } from '../../../core/ui/formato.js?v=108e1d5';
 import {
   ESTADOS, nombreEstado, PRIORIDADES, TIPOS_VENTA, MODOS_PAGO, CATEGORIAS_MEDIA, SELECT_ORDEN,
   verPatente, nombreVehiculo, nombreTercero, precioTalla, totales, minutosTrabajo, textoMinutos, cargarServicios, cargarTrabajadores, hora,
-} from '../datos.js?v=d3a226f';
-import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=d3a226f';
-import { formPedirFactura, quitarPedido } from '../factura.js?v=d3a226f';
-import { tarjetaTuu, traerDeTuu } from '../boleta-tuu.js?v=d3a226f';
-import { cargarAbonos, seccionAbonos } from '../abonos.js?v=d3a226f';
-import { seccionInsumos } from '../insumos.js?v=d3a226f';
-import { seccionCostosPatente } from '../costos.js?v=d3a226f';
-import { pasosEtapa, tiempoOrden } from '../movil.js?v=d3a226f';
-import { avisoTarjeta } from '../pedidas.js?v=d3a226f';
-import { avance as avanceOrden, detalleVehiculo } from '../seguimiento.js?v=d3a226f';
-import { placa } from '../../../core/ui/placa.js?v=d3a226f';
-import { esTelefono } from '../../../core/movil.js?v=d3a226f';
+} from '../datos.js?v=108e1d5';
+import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=108e1d5';
+import { formPedirFactura, quitarPedido } from '../factura.js?v=108e1d5';
+import { tarjetaTuu, traerDeTuu } from '../boleta-tuu.js?v=108e1d5';
+import { cargarAbonos, seccionAbonos } from '../abonos.js?v=108e1d5';
+import { seccionInsumos } from '../insumos.js?v=108e1d5';
+import { seccionCostosPatente } from '../costos.js?v=108e1d5';
+import { pasosEtapa, tiempoOrden } from '../movil.js?v=108e1d5';
+import { avisoTarjeta } from '../pedidas.js?v=108e1d5';
+import { avance as avanceOrden, detalleVehiculo } from '../seguimiento.js?v=108e1d5';
+import { placa } from '../../../core/ui/placa.js?v=108e1d5';
+import { esTelefono } from '../../../core/movil.js?v=108e1d5';
 
 let categoriaSubida = 'exterior';
 
@@ -54,7 +54,7 @@ export default async function vista(ctx) {
     // Lista de precios del cliente (Cotizaciones): manda sobre el precio del catálogo
     o.tercero_id && ctx.puede('cotizaciones', 'ver') ? ctx.api.from('cot_precios').select('*').eq('tercero_id', o.tercero_id) : Promise.resolve({ data: [] }),
     // ¿Se cobra en un cierre mensual o una cuenta corriente?
-    ctx.puede('cierres', 'ver') ? import('../../cierres/taller.js?v=d3a226f').then((m) => m.cobroExterno(ctx, o)) : Promise.resolve(null),
+    ctx.puede('cierres', 'ver') ? import('../../cierres/taller.js?v=108e1d5').then((m) => m.cobroExterno(ctx, o)) : Promise.resolve(null),
   ]);
   // Factura ligada a la orden, cliente y a quién se factura (Cotizaciones 008)
   const [{ data: factura }, { data: datosCliente }] = await Promise.all([
@@ -558,18 +558,18 @@ export default async function vista(ctx) {
 async function cotizar(ctx, o, lineas, b) {
   b.disabled = true;
   try {
-    const { nueva } = await import('../../cotizaciones/vistas/lista.js?v=d3a226f');
+    const { nueva } = await import('../../cotizaciones/vistas/lista.js?v=108e1d5');
     const { data: t } = o.tercero_id ? await ctx.api.from('terceros').select('*').eq('id', o.tercero_id).maybeSingle() : { data: null };
     const v = o.tal_vehiculos;
     // Sin servicios con precio ("Pendiente de cotización"): las tareas, con la lista de precios del cliente y la talla
-    const { trabajosOrden, listaCliente } = await import('../../cotizaciones/trabajos-orden.js?v=d3a226f');
+    const { trabajosOrden, listaCliente } = await import('../../cotizaciones/trabajos-orden.js?v=108e1d5');
     const trabajos = trabajosOrden(o, lineas, await listaCliente(ctx, o.tercero_id), v.talla);
     await nueva(ctx, {
       tercero: t ?? null,
       grupo: { titulo: [v.marca, v.modelo].filter(Boolean).join(' ') || null, patente: v.patente, anio: v.anio, talla: v.talla, vehiculo_id: v.id },
       // Más los costos de la orden (trabajo de terceros, compras con la patente, insumos) como ítems con costo y precio 0
       lineas: [...trabajos.map((x) => ({ tipo: 'item', descripcion: x.descripcion, cantidad: 1, precio: x.precio })),
-        ...await import('../../cotizaciones/costos-orden.js?v=d3a226f').then(async (m) => m.lineasCosto((await m.costosDeOrdenes(ctx, [{ ...o, patente: v.patente }])).get(o.id) ?? []))],
+        ...await import('../../cotizaciones/costos-orden.js?v=108e1d5').then(async (m) => m.lineasCosto((await m.costosDeOrdenes(ctx, [{ ...o, patente: v.patente }])).get(o.id) ?? []))],
       ordenId: o.id,
     });
   } catch (e) { avisar(e.message, 'error'); b.disabled = false; }

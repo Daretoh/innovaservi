@@ -1,9 +1,9 @@
 // Acciones sobre una cotización: duplicar, dividir por vehículo, pasar a orden de trabajo (Taller) y, al cobrarla,
 // dejar cobradas las órdenes ligadas (005).
-import { avisar } from '../../core/ui/aviso.js?v=d3a226f';
-import { abrirFormulario } from '../../core/ui/modal.js?v=d3a226f';
-import { hoyISO, diaLocal } from '../../core/ui/formato.js?v=d3a226f';
-import { totalLinea, numeroTexto, siguienteNumero, verPatente } from './datos.js?v=d3a226f';
+import { avisar } from '../../core/ui/aviso.js?v=108e1d5';
+import { abrirFormulario } from '../../core/ui/modal.js?v=108e1d5';
+import { hoyISO, diaLocal } from '../../core/ui/formato.js?v=108e1d5';
+import { totalLinea, numeroTexto, siguienteNumero, verPatente } from './datos.js?v=108e1d5';
 
 const CAMPOS_COT = ['fecha_hasta', 'validez_dias', 'tercero_id', 'cliente_nombre', 'cliente_rut', 'cliente_giro', 'cliente_contacto', 'cliente_correo', 'cliente_telefono', 'con_iva', 'desc_adic_pct', 'mostrar_valores', 'agrupar_secciones'];
 const CAMPOS_GRUPO = ['titulo', 'patente', 'anio', 'talla', 'vehiculo_id'];

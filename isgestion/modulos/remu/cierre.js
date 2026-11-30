@@ -14,16 +14,16 @@
 //   mensual de la persona.
 // - Personas ocultas del cierre (remu_cierres.ocultos) y mes enviado (remu_cierres.cerrado_at): no cambian pagos.
 // Columnas, su orden y las secciones que van se recuerdan en este navegador (isg.remu.cierre).
-import { el } from '../../core/ui/dom.js?v=d3a226f';
-import { icono } from '../../core/ui/iconos.js?v=d3a226f';
-import { boton } from '../../core/ui/tabla.js?v=d3a226f';
-import { avisar } from '../../core/ui/aviso.js?v=d3a226f';
-import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=d3a226f';
-import { abrirFormulario } from '../../core/ui/modal.js?v=d3a226f';
-import { nombreEmpresa } from '../../core/empresas.js?v=d3a226f';
-import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=d3a226f';
-import { diasDelMes } from './calculo.js?v=d3a226f';
-import { chipsAvisos } from './avisos.js?v=d3a226f';
+import { el } from '../../core/ui/dom.js?v=108e1d5';
+import { icono } from '../../core/ui/iconos.js?v=108e1d5';
+import { boton } from '../../core/ui/tabla.js?v=108e1d5';
+import { avisar } from '../../core/ui/aviso.js?v=108e1d5';
+import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=108e1d5';
+import { abrirFormulario } from '../../core/ui/modal.js?v=108e1d5';
+import { nombreEmpresa } from '../../core/empresas.js?v=108e1d5';
+import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=108e1d5';
+import { diasDelMes } from './calculo.js?v=108e1d5';
+import { chipsAvisos } from './avisos.js?v=108e1d5';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const CLAVE = 'isg.remu.cierre';
@@ -276,7 +276,7 @@ function pagosDelMes(ctx, datos, mes, secs) {
             if (!(monto > 0)) throw new Error('El total debe ser mayor a cero.');
             let ruta = null;
             if (x.archivo?.size) {
-              const { subirArchivo } = await import('../../core/adjuntos.js?v=d3a226f');
+              const { subirArchivo } = await import('../../core/adjuntos.js?v=108e1d5');
               ruta = (await subirArchivo(ctx.api, { empresaId: d.empresa.id, modulo: 'costos', archivo: x.archivo, tabla: 'fin_registros' })).ruta;
             }
             const { error } = await ctx.api.rpc('remu_pago_mes', { p_empresa: d.empresa.id, p_mes: mes, p_monto: monto, p_fecha: x.fecha, p_medio: x.medio, p_archivo: ruta, p_nota: x.nota?.trim() || null });
@@ -432,8 +432,10 @@ async function quitarMovimiento(ctx, it) {
 
 // ---------------------------------------------------------------- Excel y PDF
 
-async function exportar(ctx, { secs, cols, mes, titulo, grupo }, formato, b) {
+async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
   b.disabled = true;
+  // Documentos del Grupo: membrete y pie con el nombre del grupo (ISgroup), no "Grupo · todas las empresas"
+  const ctx = grupo ? { ...ctx0, empresa: { ...ctx0.empresa, nombre_fantasia: 'ISgroup', razon_social: 'ISgroup' } } : ctx0;
   try {
     const todas = secs.flatMap((s) => s.filas);
     const total = todas.reduce((x, r) => x + aPagar(r), 0);
@@ -444,7 +446,7 @@ async function exportar(ctx, { secs, cols, mes, titulo, grupo }, formato, b) {
     const cab = ['Trabajador', ...cols.map((c) => c.t)];
     const sumar = (filas) => cols.map((c) => (c.suma ? filas.reduce((x, r) => x + (Number(c.v(r)) || 0), 0) : null));
     if (formato === 'excel') {
-      const { nuevoExcel } = await import('../../core/excel.js?v=d3a226f');
+      const { nuevoExcel } = await import('../../core/excel.js?v=108e1d5');
       const x = await nuevoExcel(ctx, { titulo: tituloDoc, subtitulo });
       const valor = (c, v) => (c.tipo === 'horas' ? (v == null ? null : Math.round(v / 6) / 10) : c.neg && v ? -v : v);
       const tipo = (c) => (c.tipo === 'horas' ? 'numero' : c.tipo);
@@ -458,10 +460,16 @@ async function exportar(ctx, { secs, cols, mes, titulo, grupo }, formato, b) {
       await x.guardar(nombreArchivo);
       return;
     }
-    const { nuevoPdf } = await import('../../core/pdf.js?v=d3a226f');
+    const { nuevoPdf } = await import('../../core/pdf.js?v=108e1d5');
     const pdf = await nuevoPdf(ctx, { titulo: tituloDoc, subtitulo, horizontal: true });
     const doc = pdf.doc;
     const tam = cols.length > 16 ? 6.3 : cols.length > 12 ? 7 : 8;
+    const enPdf = (c, v) => String(texto(c, v)).replace(/\u2212/g, '-');
+    // Mismo ancho para cada columna en todas las secciones (Trabajador más ancho), para que las tablas queden alineadas
+    const anchoUtil = doc.internal.pageSize.getWidth() - 30;
+    const anchoNombre = Math.min(52, anchoUtil * 0.2);
+    const anchoCol = (anchoUtil - anchoNombre) / cols.length;
+    const anchos = { 0: { cellWidth: anchoNombre }, ...Object.fromEntries(cols.map((c, i) => [i + 1, { cellWidth: anchoCol, halign: c.tipo === 'texto' ? 'left' : 'right', fontStyle: c.fuerte ? 'bold' : 'normal' }])) };
     const color = (ctx.empresa.color || '#1f4e8c').match(/\w\w/g).map((h) => parseInt(h, 16));
     for (const s of secs) {
       if (pdf.y > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); pdf.saltar(15 - pdf.y); }
@@ -469,17 +477,19 @@ async function exportar(ctx, { secs, cols, mes, titulo, grupo }, formato, b) {
       const tot = sumar(s.filas);
       doc.autoTable({
         startY: pdf.y + 2, head: [cab],
-        body: [...s.filas.map((r) => [nombreCompleto(r.f.persona), ...cols.map((c) => texto(c, c.v(r)))]),
-          ['Subtotal', ...cols.map((c, i) => (tot[i] == null ? '' : texto(c, tot[i])))]],
+        body: [...s.filas.map((r) => [nombreCompleto(r.f.persona), ...cols.map((c) => enPdf(c, c.v(r)))]),
+          ['Subtotal', ...cols.map((c, i) => (tot[i] == null ? '' : enPdf(c, tot[i])))]],
         margin: { left: 15, right: 15, bottom: 18 },
         styles: { font: 'helvetica', fontSize: tam, cellPadding: 1.4, textColor: [28, 35, 48], lineColor: [221, 225, 231], lineWidth: 0.1, overflow: 'linebreak' },
         headStyles: { fillColor: color, textColor: 255, fontStyle: 'bold', halign: 'center', valign: 'middle' },
         alternateRowStyles: { fillColor: [247, 248, 250] },
-        columnStyles: Object.fromEntries(cols.map((c, i) => [i + 1, { halign: c.tipo === 'texto' ? 'left' : 'right', fontStyle: c.fuerte ? 'bold' : 'normal' }])),
+        columnStyles: anchos,
         didParseCell: (h) => { if (h.section === 'body' && h.row.index === s.filas.length) { h.cell.styles.fontStyle = 'bold'; h.cell.styles.fillColor = [236, 239, 244]; } },
       });
       pdf.saltar(doc.lastAutoTable.finalY + 8 - pdf.y);
     }
+    // El resumen de totales no se parte entre páginas
+    if (secs.length > 1 && pdf.y + (secs.length + 2) * 8 + 10 > doc.internal.pageSize.getHeight() - 20) { doc.addPage(); pdf.saltar(15 - pdf.y); }
     if (secs.length > 1) pdf.tabla({ columnas: ['Total a pagar', 'Monto'], filas: [...secs.map((s) => [s.titulo, dinero(s.filas.reduce((x, r) => x + aPagar(r), 0))]), ['Total', dinero(total)]] });
     if (notas.length) pdf.tabla({ columnas: ['Notas'], filas: notas.map((n) => [n]) });
     if (formato === 'pdf') { pdf.guardar(nombreArchivo); return; }
