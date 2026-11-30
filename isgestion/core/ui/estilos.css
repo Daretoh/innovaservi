@@ -3917,3 +3917,8 @@ html[data-espacio="consola"][data-modo="oscuro"] { --consola-puntos: rgba(255, 2
 /* Remuneraciones: horas que se pisan con otra empresa del grupo (Remuneraciones 016) */
 .rs-cruce { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; color: var(--prox); background: var(--prox-fondo); cursor: help; }
 .rd-cruce { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; padding: 6px 10px; border-radius: var(--radio-control); color: var(--prox); background: var(--prox-fondo); font-size: .82rem; }
+
+/* Remuneraciones: avisos en la fila de cada persona (sin salida, sin entrada, horas que se pisan, sin valor hora) */
+.remu-avisos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.remu-aviso { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; color: var(--venc); background: var(--venc-fondo); text-decoration: none; }
+.remu-aviso:hover { text-decoration: underline; }

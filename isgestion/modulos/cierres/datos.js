@@ -1,8 +1,8 @@
 // Datos compartidos de Cierres y cuentas.
-import { el } from '../../core/ui/dom.js?v=4f44a8b';
-import { abrirFormulario } from '../../core/ui/modal.js?v=4f44a8b';
-import { avisar } from '../../core/ui/aviso.js?v=4f44a8b';
-import { dinero, fechaLarga, diaLocal } from '../../core/ui/formato.js?v=4f44a8b';
+import { el } from '../../core/ui/dom.js?v=3de279d';
+import { abrirFormulario } from '../../core/ui/modal.js?v=3de279d';
+import { avisar } from '../../core/ui/aviso.js?v=3de279d';
+import { dinero, fechaLarga, diaLocal } from '../../core/ui/formato.js?v=3de279d';
 
 export const ESTADOS = [['borrador', 'Borrador'], ['emitido', 'Emitido'], ['oc', 'OC recibida'], ['facturado', 'Facturado'], ['cobrado', 'Cobrado']];
 export const nombreEstado = { ...Object.fromEntries(ESTADOS), anulado: 'Anulado' };

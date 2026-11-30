@@ -1,10 +1,10 @@
 // Navegador de semana común (2026-11-24, pedido de Enzo: "Semana 48 · 23-11-2026 al 29-11-2026" en una sola línea se
 // leía saturado). Una tarjeta con la flecha a cada lado, arriba "Semana 48" chico y abajo el rango "23 – 29 nov 2026";
 // "Hoy" solo si no es la semana actual. Y la cabecera de cada día como "Martes 24 nov" (con "Hoy" si corresponde).
-import { el } from './dom.js?v=4f44a8b';
-import { icono } from './iconos.js?v=4f44a8b';
-import { boton } from './tabla.js?v=4f44a8b';
-import { numSemana, sumarDias, lunesDe, hoyISO, diaSemana, fechaCorta } from './formato.js?v=4f44a8b';
+import { el } from './dom.js?v=3de279d';
+import { icono } from './iconos.js?v=3de279d';
+import { boton } from './tabla.js?v=3de279d';
+import { numSemana, sumarDias, lunesDe, hoyISO, diaSemana, fechaCorta } from './formato.js?v=3de279d';
 
 const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 export const nombreDiaLargo = (iso) => DIAS_LARGOS[diaSemana(iso)];

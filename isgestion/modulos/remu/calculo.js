@@ -8,7 +8,7 @@
 // - Registros que se pisan el mismo día se unen (el tiempo repetido cuenta una vez).
 // - Vueltas × valor (propio o general). Extras y descuentos por semana.
 // - Ajuste contable por día: reemplaza el monto de ese día (se muestra real y contable).
-import { aMin, diaSemana, sumarDias } from '../../core/ui/formato.js?v=4f44a8b';
+import { aMin, diaSemana, sumarDias } from '../../core/ui/formato.js?v=3de279d';
 
 // Intervalos [inicio, fin] en minutos del día; si la salida es <= entrada, termina al día siguiente.
 function intervalo(h) {
@@ -99,12 +99,13 @@ export function calcular(D) {
     const flota = flotaPorPersona.get(v.persona_id) ?? new Map();
     for (const fecha of flota.keys()) if (!dias.has(fecha)) dias.set(fecha, []);
     let totMin = 0; let pagoMin = 0; let real = 0; let contable = 0; let vueltas = 0; let hayAjuste = false;
+    const repetidos = [];   // días con horas que se pisan (aviso en la fila de la persona)
     const detalle = [];
     for (const [fecha, rs] of [...dias].sort(([a], [b]) => a.localeCompare(b))) {
       const ivs = rs.map(intervalo);
       const unidos = unir(ivs);
       const min = suma(unidos);
-      if (suma(ivs) > min) diasRepetidos += 1;
+      if (suma(ivs) > min) { diasRepetidos += 1; repetidos.push(fecha); }
       const especial = diaSemana(fecha) >= 5 || D.feriados.has(fecha);
       let pmin = min;
       // Contrato fijo desde: antes de esa fecha el día se paga como spot
@@ -155,7 +156,7 @@ export function calcular(D) {
       dias: detalle.filter((d) => d.min > 0).length, totMin, pagoMin,
       base: real, baseContable: contable, vueltas, montoVueltas,
       extra: it.extra, descuento: it.descuento, items: it.lista,
-      real: real + otros, total: contable + otros, hayAjuste, detalle,
+      real: real + otros, total: contable + otros, hayAjuste, detalle, repetidos,
     });
   }
 
