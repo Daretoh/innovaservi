@@ -1,11 +1,11 @@
 // Condiciones de pago de cada trabajador en la empresa: modo, cargo/trato, jornada o turno, sueldo y vuelta.
-import { el } from '../../../core/ui/dom.js?v=3de279d';
-import { icono } from '../../../core/ui/iconos.js?v=3de279d';
-import { listado } from '../../../core/ui/tabla.js?v=3de279d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=3de279d';
-import { avisar } from '../../../core/ui/aviso.js?v=3de279d';
-import { dinero, hhmm, fechaLarga } from '../../../core/ui/formato.js?v=3de279d';
-import { cargarBase, nombreCompleto, modoPorDefecto } from '../datos.js?v=3de279d';
+import { el } from '../../../core/ui/dom.js?v=1fc7610';
+import { icono } from '../../../core/ui/iconos.js?v=1fc7610';
+import { listado } from '../../../core/ui/tabla.js?v=1fc7610';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=1fc7610';
+import { avisar } from '../../../core/ui/aviso.js?v=1fc7610';
+import { dinero, hhmm, fechaLarga } from '../../../core/ui/formato.js?v=1fc7610';
+import { cargarBase, nombreCompleto, modoPorDefecto } from '../datos.js?v=1fc7610';
 
 const MODOS = [['hora', 'Por hora (spot): se pagan todas las horas'], ['fijo', 'Fijo: solo extras, findes y feriados'],
   ['externo', 'Factura sus servicios (externo): no se paga por planilla']];
@@ -60,6 +60,7 @@ function editar(ctx, v, base) {
       { id: 'salida_viernes', etiqueta: 'Turno: salida del viernes (si es distinta)', tipo: 'time', valor: c.salida_viernes ? hhmm(c.salida_viernes) : '' },
       { id: 'turno_desde', etiqueta: 'Turno desde (vacío = siempre)', tipo: 'date', valor: c.turno_desde ?? '', ayuda: 'Antes de esta fecha se calcula con la jornada en horas por día (si la tiene).' },
       { id: 'jornada_horas', etiqueta: 'O jornada en horas por día', tipo: 'number', valor: c.jornada_horas != null ? String(c.jornada_horas) : '' },
+      { id: 'paga_extras', etiqueta: 'Horas fuera del turno', opciones: [['si', 'Se pagan aparte (trato o horas extra)'], ['no', 'No se pagan: solo su sueldo']], valor: c.paga_extras === false ? 'no' : 'si' },
       { id: 'art22', etiqueta: 'Artículo 22 (sin jornada)', opciones: [['no', 'No'], ['si', 'Sí: sin asistencia ni horas extra, solo su sueldo']], valor: c.art22 ? 'si' : 'no' },
       { id: 'controla_asistencia', etiqueta: 'Revisar atrasos y ausencias', opciones: [['si', 'Sí: marca en la tablet'], ['no', 'No: no marca; su turno solo separa lo del contrato de lo que se paga por trato']], valor: c.controla_asistencia === false ? 'no' : 'si' },
       { id: 'asistencia_desde', etiqueta: 'Asistencia automática según turno desde (vacío = desde hoy)', tipo: 'date', valor: c.asistencia_desde ?? '', ayuda: 'Solo con la asistencia automática de fijos activa (Administración → Módulos → Asistencia). Si no, marca en la tablet.' },
@@ -80,7 +81,7 @@ function editar(ctx, v, base) {
         modo: f.modo, cargo_id: f.cargo_id || null, valor_hora: num(f.valor_hora),
         jornada_ini: f.jornada_ini || null, jornada_fin: f.jornada_fin || null, jornada_horas: num(f.jornada_horas),
         sueldo_base: num(f.sueldo_base), sueldo_desde: f.sueldo_desde || null, valor_vuelta: num(f.valor_vuelta), fijo_desde: f.fijo_desde || null,
-        salida_viernes: f.salida_viernes || null, turno_desde: f.jornada_ini ? (f.turno_desde || null) : null, art22: f.art22 === 'si', controla_asistencia: f.controla_asistencia !== 'no', asistencia_desde: f.asistencia_desde || null, socio: f.socio === 'si',
+        salida_viernes: f.salida_viernes || null, turno_desde: f.jornada_ini ? (f.turno_desde || null) : null, art22: f.art22 === 'si', controla_asistencia: f.controla_asistencia !== 'no', paga_extras: f.paga_extras !== 'no', asistencia_desde: f.asistencia_desde || null, socio: f.socio === 'si',
         tercero_id: f.modo === 'externo' ? (f.tercero_id || null) : null,
       };
       const r = v.condicion

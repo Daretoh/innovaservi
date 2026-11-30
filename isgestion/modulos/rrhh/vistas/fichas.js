@@ -1,10 +1,10 @@
 // Bandeja de fichas de ingreso + enlace público para postulantes.
-import { urlApp } from '../../../core/api.js?v=3de279d';
-import { el } from '../../../core/ui/dom.js?v=3de279d';
-import { icono } from '../../../core/ui/iconos.js?v=3de279d';
-import { listado, boton } from '../../../core/ui/tabla.js?v=3de279d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=3de279d';
-import { avisar } from '../../../core/ui/aviso.js?v=3de279d';
+import { urlApp } from '../../../core/api.js?v=1fc7610';
+import { el } from '../../../core/ui/dom.js?v=1fc7610';
+import { icono } from '../../../core/ui/iconos.js?v=1fc7610';
+import { listado, boton } from '../../../core/ui/tabla.js?v=1fc7610';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=1fc7610';
+import { avisar } from '../../../core/ui/aviso.js?v=1fc7610';
 
 const ESTADOS = [['pendiente', 'Pendientes'], ['postulante', 'En Postulantes'], ['incorporada', 'Incorporadas'], ['descartada', 'Descartadas']];
 let estado = 'pendiente';

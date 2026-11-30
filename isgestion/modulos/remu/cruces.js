@@ -1,9 +1,9 @@
 // Horas que se pisan con otra empresa del grupo (Remuneraciones 016): para avisar a quien revisa el pago.
 // Ej.: Ignacio es fijo en Performance (09:00–18:15) y en Innova tiene horas por trato dentro de ese horario: se
 // registran igual, pero quien revisa decide si se pagan (corrige el monto del día con su motivo).
-import { el } from '../../core/ui/dom.js?v=3de279d';
-import { icono } from '../../core/ui/iconos.js?v=3de279d';
-import { horas } from '../../core/ui/formato.js?v=3de279d';
+import { el } from '../../core/ui/dom.js?v=1fc7610';
+import { icono } from '../../core/ui/iconos.js?v=1fc7610';
+import { horas } from '../../core/ui/formato.js?v=1fc7610';
 
 const ORIGEN = { horario: 'horario automático', turno: 'su turno', marcaje: 'marcó en la tablet', manual: 'cargado a mano', migracion: 'cargado a mano' };
 const hm = (t) => String(t ?? '').slice(0, 5);
@@ -26,5 +26,6 @@ export function crucesDe(cruces, personaId) {
 export const textoCruce = (c) => `${c.otra_empresa}: ${hm(c.entrada)}–${hm(c.salida)} (${ORIGEN[c.origen] ?? c.origen}) · se pisan ${horas(c.minutos)}`;
 
 // Línea de aviso para un día del detalle
-export const avisoDia = (lista) => (lista?.length ? el('div', { class: 'rd-nota rd-cruce' }, icono('alerta', { tam: 14 }),
-  ` Ese día también tiene horario en ${lista.map(textoCruce).join(' · ')}. Si ese tiempo no trabajó aquí, corrige el monto del día.`) : null);
+// estadoMonto: si el monto del día ya se corrigió (y quién) o se paga completo
+export const avisoDia = (lista, estadoMonto = '') => (lista?.length ? el('div', { class: 'rd-nota rd-cruce' }, icono('alerta', { tam: 14 }),
+  ` Ese día también tiene horario en ${lista.map(textoCruce).join(' · ')}. ${estadoMonto}`) : null);

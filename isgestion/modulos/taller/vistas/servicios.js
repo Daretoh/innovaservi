@@ -1,11 +1,11 @@
 // Servicios y precios por talla (S/M/L/XL), con los pasos que incluye cada uno (la ficha tiene pasos y químicos).
-import { el } from '../../../core/ui/dom.js?v=3de279d';
-import { listado, boton } from '../../../core/ui/tabla.js?v=3de279d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=3de279d';
-import { avisar } from '../../../core/ui/aviso.js?v=3de279d';
-import { dinero } from '../../../core/ui/formato.js?v=3de279d';
-import { cargarServicios, TALLAS } from '../datos.js?v=3de279d';
-import { SERVICIOS } from '../sugeridos.js?v=3de279d';
+import { el } from '../../../core/ui/dom.js?v=1fc7610';
+import { listado, boton } from '../../../core/ui/tabla.js?v=1fc7610';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=1fc7610';
+import { avisar } from '../../../core/ui/aviso.js?v=1fc7610';
+import { dinero } from '../../../core/ui/formato.js?v=1fc7610';
+import { cargarServicios, TALLAS } from '../datos.js?v=1fc7610';
+import { SERVICIOS } from '../sugeridos.js?v=1fc7610';
 
 export default async function vista(ctx) {
   const [servicios, pq] = await Promise.all([

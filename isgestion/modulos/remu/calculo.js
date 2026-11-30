@@ -8,7 +8,7 @@
 // - Registros que se pisan el mismo día se unen (el tiempo repetido cuenta una vez).
 // - Vueltas × valor (propio o general). Extras y descuentos por semana.
 // - Ajuste contable por día: reemplaza el monto de ese día (se muestra real y contable).
-import { aMin, diaSemana, sumarDias } from '../../core/ui/formato.js?v=3de279d';
+import { aMin, diaSemana, sumarDias } from '../../core/ui/formato.js?v=1fc7610';
 
 // Intervalos [inicio, fin] en minutos del día; si la salida es <= entrada, termina al día siguiente.
 function intervalo(h) {
@@ -119,12 +119,15 @@ export function calcular(D) {
       }
       // Artículo 22 (sin jornada): no se pagan horas extra, ni en fines de semana o feriados; solo el sueldo
       if (fijoHoy && c.art22) pmin = 0;
+      // Fijo sin horas extra (Remuneraciones 017): solo su sueldo, aunque trabaje fuera del turno
+      if (fijoHoy && c.paga_extras === false) pmin = 0;
       const dReal = Math.round((pmin / 60) * vh);
       // Por faena (como InnovaGestión): cada faena con su monto; si el día se paga completo, sus horas × valor hora;
       // si no (fijo en día hábil), el monto del día se reparte entre las faenas según sus horas.
       const grupos = new Map();
       for (const h of rs) { const k = String(h.faena ?? '').trim(); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(h); }
-      const faenas = [...grupos].map(([faena, hs]) => ({ faena, min: suma(hs.map(intervalo)), real: 0, contable: 0, ajuste: null }));
+      // Registros de la misma faena que se pisan: el tiempo repetido cuenta una vez (como el día)
+      const faenas = [...grupos].map(([faena, hs]) => ({ faena, min: suma(unir(hs.map(intervalo))), real: 0, contable: 0, ajuste: null }));
       const totF = faenas.reduce((a, x) => a + x.min, 0);
       if (pmin === min) for (const x of faenas) x.real = Math.round((x.min / 60) * vh);
       else { let resto = dReal; faenas.forEach((x, i) => { x.real = i === faenas.length - 1 ? resto : (totF ? Math.round((dReal * x.min) / totF) : 0); resto -= x.real; }); }
