@@ -1,17 +1,17 @@
 // Proyectos → Lista detallada: tabla clásica por zona y área con miniatura, filtros (zona, categoría, estado, solo
 // cambios del modelo), ficha completa, duplicar, eliminar y Excel.
 // Ruta: #/proyectos.lista?p=<proyecto>
-import { el } from '../../../core/ui/dom.js?v=1fc7610';
-import { icono } from '../../../core/ui/iconos.js?v=1fc7610';
-import { boton } from '../../../core/ui/tabla.js?v=1fc7610';
-import { avisar } from '../../../core/ui/aviso.js?v=1fc7610';
+import { el } from '../../../core/ui/dom.js?v=d3a226f';
+import { icono } from '../../../core/ui/iconos.js?v=d3a226f';
+import { boton } from '../../../core/ui/tabla.js?v=d3a226f';
+import { avisar } from '../../../core/ui/aviso.js?v=d3a226f';
 import {
   ESTADOS, FUENTES, NO_SUMA, clp, subtotal, suma, sinPrecioN, tienePrecio, gDe, alerta, esArchivo, ordenGrupos, zonasDe, fmtNum, leerNum, hoyISO, fechaCL,
   plegado, cargarTodo, cargarEstilos, selectorProyecto, sinProyectos, guardarPartida, insertarPartidas, mapasInv, estadoModelo, m3dDe, chipModelo,
   abrirLink, urlsImagenes, fichaPartida, ordenEntre,
-} from '../datos.js?v=1fc7610';
-import { ventana3d } from '../visor3d.js?v=1fc7610';
-import { excelProyecto } from '../exportar.js?v=1fc7610';
+} from '../datos.js?v=d3a226f';
+import { ventana3d } from '../visor3d.js?v=d3a226f';
+import { excelProyecto } from '../exportar.js?v=d3a226f';
 
 const filtro = { texto: '', zona: '', cat: '', estado: '', cambios: false };
 

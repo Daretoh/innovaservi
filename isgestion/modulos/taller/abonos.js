@@ -2,16 +2,16 @@
 // cada abono (anticipo cobrado en la TUU) con fecha, medio, monto, nota y su boleta (foto o PDF subido, o traída del
 // SII con "Boleta de la TUU"). La base suma los abonos vigentes en tal_ordenes.abono (saldo, caja y resultados igual).
 // Con la orden cobrada o anulada no se agregan ni quitan abonos; la boleta de un abono sí se adjunta o cambia.
-import { el } from '../../core/ui/dom.js?v=1fc7610';
-import { icono } from '../../core/ui/iconos.js?v=1fc7610';
-import { boton } from '../../core/ui/tabla.js?v=1fc7610';
-import { abrirFormulario } from '../../core/ui/modal.js?v=1fc7610';
-import { avisar } from '../../core/ui/aviso.js?v=1fc7610';
-import { subirArchivo, eliminarArchivo, urlFirmada } from '../../core/adjuntos.js?v=1fc7610';
-import { comprimirFoto } from '../../core/imagenes.js?v=1fc7610';
-import { dinero, fechaLarga, hoyISO } from '../../core/ui/formato.js?v=1fc7610';
-import { MODOS_PAGO } from './datos.js?v=1fc7610';
-import { traerDeTuu } from './boleta-tuu.js?v=1fc7610';
+import { el } from '../../core/ui/dom.js?v=d3a226f';
+import { icono } from '../../core/ui/iconos.js?v=d3a226f';
+import { boton } from '../../core/ui/tabla.js?v=d3a226f';
+import { abrirFormulario } from '../../core/ui/modal.js?v=d3a226f';
+import { avisar } from '../../core/ui/aviso.js?v=d3a226f';
+import { subirArchivo, eliminarArchivo, urlFirmada } from '../../core/adjuntos.js?v=d3a226f';
+import { comprimirFoto } from '../../core/imagenes.js?v=d3a226f';
+import { dinero, fechaLarga, hoyISO } from '../../core/ui/formato.js?v=d3a226f';
+import { MODOS_PAGO } from './datos.js?v=d3a226f';
+import { traerDeTuu } from './boleta-tuu.js?v=d3a226f';
 
 const MEDIOS = MODOS_PAGO.filter(([k]) => k);
 const nombreMedio = (k) => MEDIOS.find(([m]) => m === k)?.[1] ?? '';

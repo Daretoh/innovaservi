@@ -3,17 +3,17 @@
 // tiene varias y la suma cuadra) y se guardan al salir del campo; extras y descuentos se editan en la lista.
 // El ajuste contable (real vs. contable) es una opción de la empresa (Parámetros); apagada, se paga lo calculado.
 // Rutas: #/remu.detalle?p=<persona_id>&s=<lunes> (semanal) · #/remu.detalle?p=<persona_id>&m=<aaaa-mm> (mensual)
-import { el } from '../../../core/ui/dom.js?v=1fc7610';
-import { icono } from '../../../core/ui/iconos.js?v=1fc7610';
-import { boton } from '../../../core/ui/tabla.js?v=1fc7610';
-import { avisar } from '../../../core/ui/aviso.js?v=1fc7610';
-import { dinero, horas, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, hhmm, hoyISO, rangoMes, moverMes, nombreMes } from '../../../core/ui/formato.js?v=1fc7610';
-import { cargarBase, calcularRango, pagoMensual, nombreCompleto } from '../datos.js?v=1fc7610';
-import { sueldoDelMes, semanaEnMes } from '../calculo.js?v=1fc7610';
-import { coloresFaenas } from '../../../core/ui/faena-color.js?v=1fc7610';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=1fc7610';
-import { cargarCruces, avisoDia } from '../cruces.js?v=1fc7610';
-import { ensayo, prepararEnsayo, permisosVb, cargarVbs, cargarNombres, filaVb, darVbFilas, quitarVbPersona, pagoDe } from '../vb.js?v=1fc7610';
+import { el } from '../../../core/ui/dom.js?v=d3a226f';
+import { icono } from '../../../core/ui/iconos.js?v=d3a226f';
+import { boton } from '../../../core/ui/tabla.js?v=d3a226f';
+import { avisar } from '../../../core/ui/aviso.js?v=d3a226f';
+import { dinero, horas, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, hhmm, hoyISO, rangoMes, moverMes, nombreMes } from '../../../core/ui/formato.js?v=d3a226f';
+import { cargarBase, calcularRango, pagoMensual, nombreCompleto } from '../datos.js?v=d3a226f';
+import { sueldoDelMes, semanaEnMes } from '../calculo.js?v=d3a226f';
+import { coloresFaenas } from '../../../core/ui/faena-color.js?v=d3a226f';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=d3a226f';
+import { cargarCruces, avisoDia } from '../cruces.js?v=d3a226f';
+import { ensayo, prepararEnsayo, permisosVb, cargarVbs, cargarNombres, filaVb, darVbFilas, quitarVbPersona, pagoDe } from '../vb.js?v=d3a226f';
 
 export default async function vista(ctx) {
   const personaId = ctx.params.p;
@@ -128,8 +128,7 @@ export default async function vista(ctx) {
           d.vueltas ? el('span', { class: 'rd-vueltas' }, `${d.vueltas} vuelta${plural(d.vueltas)}`) : null,
           feriado ? el('span', { class: 'texto-suave texto-chico' }, ` · ${feriado}`) : null),
         faenas.length ? el('div', { class: 'rd-faenas' }, faenas) : null, flota, notaFijo, avisoDia(cruces.get(`${personaId}|${fecha}`), d.ajuste ? `Monto del día corregido a mano${quien(d.ajuste) ? ` por ${quien(d.ajuste)}` : ''}: se paga ${dinero(d.contable)} (calculado ${dinero(d.real)}).` : `Monto sin corregir: se paga ${dinero(d.contable)}.`),
-        (f?.repetidos ?? []).includes(fecha) ? el('div', { class: 'rd-nota rd-cruce' }, icono('alerta', { tam: 14 }),
-          ` Registros que se pisan: ${d.registros.filter((r) => r.entrada && r.salida).map((r) => `${hhmm(r.entrada)}–${hhmm(r.salida)}`).join(' y ')}. El tiempo repetido se cuenta una vez (${horas(d.min)}). Si uno sobra, bórralo en Asistencia → Registro de horas.`) : null,
+        (f?.repetidos ?? []).includes(fecha) ? notaRepetidos(ctx, d) : null,
         contable && d.ajDiaManda && d.faenas.length > 1 ? el('div', { class: 'rd-nota pct-medio' }, `Monto del día ajustado a ${dinero(d.contable)}${d.ajuste?.obs ? ` · ${d.ajuste.obs}` : ''}: no cuadra con la suma de las faenas.`) : null),
       derecha);
   });
@@ -221,7 +220,7 @@ export default async function vista(ctx) {
   const liquidacion = !mes && f ? boton('Liquidación PDF', { icono: 'descargar', title: 'Descargar la liquidación de la semana en PDF', onclick: async (ev) => {
     const b = ev.currentTarget; b.classList.add('cargando');
     try {
-      const { liquidacionPdf } = await import('../liquidacion.js?v=1fc7610');
+      const { liquidacionPdf } = await import('../liquidacion.js?v=d3a226f');
       await liquidacionPdf(ctx, { f, persona: v.personas, cargo: cargo?.nombre ?? v.cargo, lunes, domingo, contable });
     } catch (e) { avisar(`No se pudo generar el PDF: ${e.message}`, 'error'); } finally { b.classList.remove('cargando'); }
   } }) : null;
@@ -405,4 +404,18 @@ async function tarjetaVb(ctx, base, f, lunes) {
       puedeRevisar ? boton(vb ? 'Revisar de nuevo' : `Dar VB de revisión · ${dinero(f.total)}`, { icono: 'check', tipo: puedeAprobar ? null : 'primario', onclick: (ev) => dar('revisar', ev.currentTarget) }) : null,
       puedeAprobar ? boton(`Dar VB de aprobación · ${dinero(f.total)}`, { icono: 'check', tipo: 'primario', onclick: (ev) => dar('aprobar', ev.currentTarget) }) : null,
       puedeQuitar ? boton('Quitar VB', { onclick: quitar }) : null) : null);
+}
+
+// Día con registros que se pisan: cuáles son, cuándo se cargó cada uno (el que sobra suele ser el cargado después) y
+// un botón para eliminar el que sobra ahí mismo (permiso asistencia.eliminar), sin ir a Asistencia
+function notaRepetidos(ctx, d) {
+  const regs = d.registros.filter((r) => r.entrada && r.salida);
+  const cargado = (r) => (r.created_at ? new Date(r.created_at).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }) : null);
+  const puede = ctx.puede('asistencia', 'eliminar');
+  return el('div', { class: 'rd-nota rd-cruce rd-repetidos' },
+    el('div', {}, icono('alerta', { tam: 14 }), ` Este día tiene ${regs.length} registros que se pisan; el tiempo repetido se cuenta una vez (${horas(d.min)}). `,
+      puede ? 'Si uno sobra, elimínalo:' : 'Si uno sobra, pide que lo eliminen en Asistencia → Registro de horas.'),
+    el('div', { class: 'rd-repetidos-lista' }, regs.map((r) => el('div', { class: 'rd-repetido' },
+      el('span', {}, el('strong', {}, `${hhmm(r.entrada)}–${hhmm(r.salida)}`), cargado(r) ? el('span', { class: 'texto-suave' }, ` · cargado el ${cargado(r)}`) : null),
+      puede && r.id ? boton('Eliminar', { icono: 'basura', onclick: async () => { const { eliminar } = await import('../../asistencia/vistas/horas.js?v=d3a226f'); eliminar(ctx, r); } }) : null))));
 }

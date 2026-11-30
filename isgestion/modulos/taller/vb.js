@@ -2,10 +2,10 @@
 // quien tiene taller.aprobar la pasa a Entregado después de revisar lo cargado. Sin PIN desde Taller 016 (decisión de
 // Enzo, 2026-11-24): basta la sesión y queda anotado quién lo dio. También devuelve a Terminado una entregada sin
 // cobrar, con motivo. La base lo exige (tal_vb); aquí está la ventana.
-import { abrirFormulario } from '../../core/ui/modal.js?v=1fc7610';
-import { avisar } from '../../core/ui/aviso.js?v=1fc7610';
-import { dinero } from '../../core/ui/formato.js?v=1fc7610';
-import { SELECT_ORDEN, totales, verPatente, nombreVehiculo } from './datos.js?v=1fc7610';
+import { abrirFormulario } from '../../core/ui/modal.js?v=d3a226f';
+import { avisar } from '../../core/ui/aviso.js?v=d3a226f';
+import { dinero } from '../../core/ui/formato.js?v=d3a226f';
+import { SELECT_ORDEN, totales, verPatente, nombreVehiculo } from './datos.js?v=d3a226f';
 
 export const pideVb = (ctx) => ctx.config?.vb_entrega === true;
 export const puedeVb = (ctx) => ctx.puede('taller', 'aprobar');

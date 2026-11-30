@@ -1,11 +1,11 @@
 // Entregas de Prevención SST para la acreditación de un mandante (SST 006: sst_entregas.acr_tercero_id / acr_sitio_id).
 // Trazabilidad: qué se entregó, a quién, para qué lugar, quién firmó; avance por entrega y ZIP por entrega o por lugar.
 // Se ve con permiso de Prevención SST (ver); sin él la sección no aparece.
-import { el } from '../../core/ui/dom.js?v=1fc7610';
-import { icono } from '../../core/ui/iconos.js?v=1fc7610';
-import { boton } from '../../core/ui/tabla.js?v=1fc7610';
-import { fechaLarga } from '../../core/ui/formato.js?v=1fc7610';
-import { cargarDestinos, agrupar, barraAvance, claveDoc } from '../sst/acreditacion.js?v=1fc7610';
+import { el } from '../../core/ui/dom.js?v=d3a226f';
+import { icono } from '../../core/ui/iconos.js?v=d3a226f';
+import { boton } from '../../core/ui/tabla.js?v=d3a226f';
+import { fechaLarga } from '../../core/ui/formato.js?v=d3a226f';
+import { cargarDestinos, agrupar, barraAvance, claveDoc } from '../sst/acreditacion.js?v=d3a226f';
 
 const SEL = 'id, tipo, tema, fecha, relator, estado, lote_id, acr_tercero_id, acr_sitio_id, documentos, created_at, sst_entrega_personas(persona_id)';
 
@@ -30,13 +30,13 @@ export async function avancePorMandante(ctx) {
 const zipDoc = (ctx, ids, nombre, soloDoc) => boton('ZIP', { icono: 'descargar', title: 'Carpeta por trabajador (firmado si ya firmó), en partes de hasta 19 MB', onclick: async (ev) => {
   ev.preventDefault(); ev.stopPropagation();
   const b = ev.currentTarget;
-  const { descargarEntregasZip } = await import('../sst/zip.js?v=1fc7610');
+  const { descargarEntregasZip } = await import('../sst/zip.js?v=d3a226f');
   await descargarEntregasZip(ctx, ids, { nombre, soloDoc, boton: b });
 } });
 const zip = (ctx, ids, nombre) => boton('ZIP', { icono: 'descargar', title: 'Carpeta por trabajador con cada documento (firmado si ya firmó), en partes de hasta 19 MB', onclick: async (ev) => {
   ev.preventDefault(); ev.stopPropagation();
   const b = ev.currentTarget;
-  const { descargarEntregasZip } = await import('../sst/zip.js?v=1fc7610');
+  const { descargarEntregasZip } = await import('../sst/zip.js?v=d3a226f');
   await descargarEntregasZip(ctx, ids, { nombre, boton: b });
 } });
 
