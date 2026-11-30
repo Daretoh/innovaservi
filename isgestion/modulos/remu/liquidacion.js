@@ -1,9 +1,9 @@
 // Liquidación de pago semanal en PDF de un trabajador (como en InnovaGestión): datos del trabajador, días trabajados
 // (faena, horario, horas, vueltas y monto; con el motivo si el monto se ajustó), haberes, descuentos y total a pagar.
 // Usa los mismos montos que la pantalla (contables si la empresa usa el ajuste contable). Documento informativo.
-import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=6fd67db';
-import { dinero, horas, nombreDia, fechaCorta, fechaLarga, numSemana, hhmm, hoyISO } from '../../core/ui/formato.js?v=6fd67db';
-import { nombreEmpresa } from '../../core/empresas.js?v=6fd67db';
+import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=d278ed8';
+import { dinero, horas, nombreDia, fechaCorta, fechaLarga, numSemana, hhmm, hoyISO } from '../../core/ui/formato.js?v=d278ed8';
+import { nombreEmpresa } from '../../core/empresas.js?v=d278ed8';
 
 const X = 16;
 const W = 178;
@@ -59,7 +59,7 @@ export async function liquidacionPdf(ctx, { f, persona, cargo, lunes, domingo, c
     const ajuste = contable && d.contable !== d.real ? `\nAjustado (real ${dinero(d.real)})${d.ajuste?.obs ? `: ${d.ajuste.obs}` : ''}` : '';
     return [
       `${nombreDia(d.fecha)} ${fechaCorta(d.fecha)}`,
-      (faenas.join(' / ') || (d.min ? 'Sin faena' : 'Vueltas')) + ajuste,
+      (faenas.join(' / ') || (d.min ? '' : 'Vueltas')) + ajuste,
       d.registros.filter((r) => r.entrada && r.salida).map((r) => `${hhmm(r.entrada)}-${hhmm(r.salida)}`).join('\n') || '—',
       d.min ? horas(d.min) : '—',
       d.vueltas ? String(d.vueltas) : '—',

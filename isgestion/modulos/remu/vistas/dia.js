@@ -1,12 +1,12 @@
 // Detalle de un día (como en InnovaGestión al tocar un día de la semana): faenas planificadas, trabajadores
 // agrupados por faena con sus horarios, horas y monto (real y contable editable si la empresa usa ajuste contable),
 // y totales del día. Ruta: #/remu.dia?f=<aaaa-mm-dd>
-import { coloresFaenas } from '../../../core/ui/faena-color.js?v=6fd67db';
-import { el } from '../../../core/ui/dom.js?v=6fd67db';
-import { icono } from '../../../core/ui/iconos.js?v=6fd67db';
-import { dinero, horas, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana, hhmm, hoyISO } from '../../../core/ui/formato.js?v=6fd67db';
-import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=6fd67db';
-import { campoContable } from './detalle.js?v=6fd67db';
+import { coloresFaenas } from '../../../core/ui/faena-color.js?v=d278ed8';
+import { el } from '../../../core/ui/dom.js?v=d278ed8';
+import { icono } from '../../../core/ui/iconos.js?v=d278ed8';
+import { dinero, horas, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana, hhmm, hoyISO } from '../../../core/ui/formato.js?v=d278ed8';
+import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=d278ed8';
+import { campoContable } from './detalle.js?v=d278ed8';
 
 export default async function vista(ctx) {
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(ctx.params.f ?? '') ? ctx.params.f : hoyISO();
@@ -27,9 +27,9 @@ export default async function vista(ctx) {
   // Quién trabajó ese día, agrupados por su primera faena (como InnovaGestión)
   const filas = R.filas.map((f) => ({ f, d: f.detalle.find((x) => x.fecha === fecha) })).filter((x) => x.d && (x.d.min > 0 || x.d.vueltas));
   const grupos = new Map();
-  for (const x of filas) { const k = x.d.faenas[0]?.faena || 'Sin faena asignada'; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(x); }
+  for (const x of filas) { const k = x.d.faenas[0]?.faena || 'Otras horas'; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(x); }
   const colorFaena = coloresFaenas(filas.flatMap((x) => x.d.registros.map((r) => r.faena)));
-  const orden = [...grupos.keys()].sort((a, b) => (a === 'Sin faena asignada') - (b === 'Sin faena asignada') || a.localeCompare(b));
+  const orden = [...grupos.keys()].sort((a, b) => (a === 'Otras horas') - (b === 'Otras horas') || a.localeCompare(b));
 
   const persona = ({ f, d }) => {
     const varias = d.faenas.length > 1;

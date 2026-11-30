@@ -1,14 +1,14 @@
 // Embudo: contactos en columnas por etapa (como Kommo o Leadsales). Arrastrar una tarjeta a otra columna cambia la
 // etapa (la base lo anota en la actividad); la tarjeta abre la ficha. Filtros por responsable, origen y campaña.
 // "Sin atender": en la primera etapa y sin actividad en DIAS_SIN_ATENDER días.
-import { el } from '../../../core/ui/dom.js?v=6fd67db';
-import { icono } from '../../../core/ui/iconos.js?v=6fd67db';
-import { boton } from '../../../core/ui/tabla.js?v=6fd67db';
-import { avisar } from '../../../core/ui/aviso.js?v=6fd67db';
-import { dinero, fechaCorta } from '../../../core/ui/formato.js?v=6fd67db';
-import { cargarBase, cargarCss, nombreOrigen, ORIGENES, diasDesde, diasHasta, DIAS_SIN_ATENDER, opcionesUsuarios, MOTIVOS } from '../datos.js?v=6fd67db';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=6fd67db';
-import { formContacto } from '../formularios.js?v=6fd67db';
+import { el } from '../../../core/ui/dom.js?v=d278ed8';
+import { icono } from '../../../core/ui/iconos.js?v=d278ed8';
+import { boton } from '../../../core/ui/tabla.js?v=d278ed8';
+import { avisar } from '../../../core/ui/aviso.js?v=d278ed8';
+import { dinero, fechaCorta } from '../../../core/ui/formato.js?v=d278ed8';
+import { cargarBase, cargarCss, nombreOrigen, ORIGENES, diasDesde, diasHasta, DIAS_SIN_ATENDER, opcionesUsuarios, MOTIVOS } from '../datos.js?v=d278ed8';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=d278ed8';
+import { formContacto } from '../formularios.js?v=d278ed8';
 
 const estado = { responsable: '', origen: '', campana: '', buscar: '', cerradas: false };
 

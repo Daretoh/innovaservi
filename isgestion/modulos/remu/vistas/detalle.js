@@ -3,14 +3,17 @@
 // tiene varias y la suma cuadra) y se guardan al salir del campo; extras y descuentos se editan en la lista.
 // El ajuste contable (real vs. contable) es una opción de la empresa (Parámetros); apagada, se paga lo calculado.
 // Rutas: #/remu.detalle?p=<persona_id>&s=<lunes> (semanal) · #/remu.detalle?p=<persona_id>&m=<aaaa-mm> (mensual)
-import { el } from '../../../core/ui/dom.js?v=6fd67db';
-import { icono } from '../../../core/ui/iconos.js?v=6fd67db';
-import { boton } from '../../../core/ui/tabla.js?v=6fd67db';
-import { avisar } from '../../../core/ui/aviso.js?v=6fd67db';
-import { dinero, horas, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, hhmm, hoyISO, rangoMes, moverMes, nombreMes } from '../../../core/ui/formato.js?v=6fd67db';
-import { cargarBase, calcularRango, pagoMensual, nombreCompleto } from '../datos.js?v=6fd67db';
-import { sueldoDelMes, semanaEnMes } from '../calculo.js?v=6fd67db';
-import { coloresFaenas } from '../../../core/ui/faena-color.js?v=6fd67db';
+import { el } from '../../../core/ui/dom.js?v=d278ed8';
+import { icono } from '../../../core/ui/iconos.js?v=d278ed8';
+import { boton } from '../../../core/ui/tabla.js?v=d278ed8';
+import { avisar } from '../../../core/ui/aviso.js?v=d278ed8';
+import { dinero, horas, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, hhmm, hoyISO, rangoMes, moverMes, nombreMes } from '../../../core/ui/formato.js?v=d278ed8';
+import { cargarBase, calcularRango, pagoMensual, nombreCompleto } from '../datos.js?v=d278ed8';
+import { sueldoDelMes, semanaEnMes } from '../calculo.js?v=d278ed8';
+import { coloresFaenas } from '../../../core/ui/faena-color.js?v=d278ed8';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=d278ed8';
+import { cargarCruces, avisoDia } from '../cruces.js?v=d278ed8';
+import { ensayo, prepararEnsayo, permisosVb, cargarVbs, cargarNombres, filaVb, darVbFilas, quitarVbPersona, pagoDe } from '../vb.js?v=d278ed8';
 
 export default async function vista(ctx) {
   const personaId = ctx.params.p;
@@ -82,6 +85,8 @@ export default async function vista(ctx) {
   const campoAjuste = (d, faena, real, ajuste) => campoContable(ctx, personaId, d.fecha, faena, real, ajuste, quien(ajuste));
   const plural = (n) => (n > 1 ? 's' : '');
   const vh = f?.vh || 0;
+  // Horas que se pisan con su horario en otra empresa del grupo (Remuneraciones 016)
+  const cruces = f ? await cargarCruces(ctx, mes ? rm.desde : lunes, mes ? rm.hasta : domingo) : new Map();
   const filasDias = fechas.map((fecha) => {
     const d = porFecha.get(fecha);
     const feriado = R.feriados.get(fecha);
@@ -92,7 +97,7 @@ export default async function vista(ctx) {
       const completo = Math.round((x.min / 60) * vh);
       return el('div', { class: 'rd-faena', style: `--faena:${colorFaena(x.faena)}` },
         el('div', { class: 'rd-faena-txt' },
-          el('strong', {}, x.faena || 'Sin faena asignada'),
+          x.faena ? el('strong', {}, x.faena) : null,
           el('span', {}, `${horarios} · ${horas(x.min)}`),
           esFijo && completo > x.real ? el('span', { class: 'rd-faena-fijo' }, `valor trato ${dinero(completo)} · ${x.real ? `se paga ${dinero(x.real)} (horas fuera del turno)` : 'cubierto por el sueldo'}`) : null),
         editarFaenas
@@ -121,12 +126,12 @@ export default async function vista(ctx) {
         el('div', { class: 'rd-dia-cabeza' }, el('strong', {}, `${nombreDia(fecha)} ${fechaCorta(fecha)}`), el('span', { class: 'texto-suave' }, ` · ${horas(d.min)}`),
           d.vueltas ? el('span', { class: 'rd-vueltas' }, `${d.vueltas} vuelta${plural(d.vueltas)}`) : null,
           feriado ? el('span', { class: 'texto-suave texto-chico' }, ` · ${feriado}`) : null),
-        faenas.length ? el('div', { class: 'rd-faenas' }, faenas) : null, flota, notaFijo,
+        faenas.length ? el('div', { class: 'rd-faenas' }, faenas) : null, flota, notaFijo, avisoDia(cruces.get(`${personaId}|${fecha}`)),
         contable && d.ajDiaManda && d.faenas.length > 1 ? el('div', { class: 'rd-nota pct-medio' }, `Monto del día ajustado a ${dinero(d.contable)}${d.ajuste?.obs ? ` · ${d.ajuste.obs}` : ''}: no cuadra con la suma de las faenas.`) : null),
       derecha);
   });
 
-  const editarItems = ctx.puede('remu', 'editar');
+  const editarItems = ctx.puede('remu', 'editar') && !ensayo.activo;   // en el ensayo no se tocan extras ni descuentos (escriben en la base)
   const items = (f?.items ?? []).map((it) => {
     const neg = it.tipo === 'descuento';
     const tipo = el('span', { class: 'texto-suave texto-chico' }, neg ? 'Descuento' : 'Extra');
@@ -146,7 +151,7 @@ export default async function vista(ctx) {
       }, icono('basura', { tam: 16 })) : null);
   });
   // Agregar en la misma tarjeta (como InnovaGestión): tipo, monto y observación
-  const puedeAgregar = ctx.puede('remu', 'crear') && (!mes || P);
+  const puedeAgregar = ctx.puede('remu', 'crear') && (!mes || P) && !ensayo.activo;
   const formItem = puedeAgregar ? (() => {
     const tipo = el('select', { class: 'campo', 'aria-label': 'Tipo' }, el('option', { value: 'extra' }, 'Extra'), el('option', { value: 'descuento' }, 'Descuento'));
     const monto = el('input', { type: 'number', min: '1', step: '1', class: 'campo campo-num', placeholder: '0', 'aria-label': 'Monto ($)' });
@@ -173,12 +178,13 @@ export default async function vista(ctx) {
   // Por faena (en el mes): días, horas y monto de cada faena
   const porFaena = new Map();
   if (mes) for (const d of f?.detalle ?? []) for (const x of d.faenas ?? []) {
+    if (!x.faena) continue;   // horas sin faena (tablet, horario, taller): no van en "Por faena"
     const o = porFaena.get(x.faena) ?? { dias: new Set(), min: 0, monto: 0 };
     o.dias.add(d.fecha); o.min += x.min; o.monto += base.config.ajuste_contable ? x.contable : x.real; porFaena.set(x.faena, o);
   }
   const resumenFaenas = porFaena.size ? el('div', { class: 'ficha rd-tarjeta' }, el('h2', {}, 'Por faena'),
     [...porFaena].sort((a, b) => b[1].min - a[1].min).map(([fa, o]) => el('div', { class: 'rd-lin' },
-      el('span', {}, el('strong', {}, fa || 'Sin faena'), el('span', { class: 'texto-suave texto-chico' }, ` · ${o.dias.size} día${o.dias.size > 1 ? 's' : ''} · ${horas(o.min)}`)),
+      el('span', {}, el('strong', {}, fa), el('span', { class: 'texto-suave texto-chico' }, ` · ${o.dias.size} día${o.dias.size > 1 ? 's' : ''} · ${horas(o.min)}`)),
       el('strong', {}, dinero(o.monto))))) : null;
 
   // Desglose (como InnovaGestión): en fijos, el trato completo si fuera spot y lo que cubre el sueldo
@@ -207,7 +213,7 @@ export default async function vista(ctx) {
   const liquidacion = !mes && f ? boton('Liquidación PDF', { icono: 'descargar', title: 'Descargar la liquidación de la semana en PDF', onclick: async (ev) => {
     const b = ev.currentTarget; b.classList.add('cargando');
     try {
-      const { liquidacionPdf } = await import('../liquidacion.js?v=6fd67db');
+      const { liquidacionPdf } = await import('../liquidacion.js?v=d278ed8');
       await liquidacionPdf(ctx, { f, persona: v.personas, cargo: cargo?.nombre ?? v.cargo, lunes, domingo, contable });
     } catch (e) { avisar(`No se pudo generar el PDF: ${e.message}`, 'error'); } finally { b.classList.remove('cargando'); }
   } }) : null;
@@ -223,6 +229,7 @@ export default async function vista(ctx) {
       el('button', { type: 'button', class: 'boton-icono', 'aria-label': mes ? 'Mes anterior' : 'Semana anterior', onclick: () => irSemana(-1) }, icono('volver')),
       el('div', { class: 'rs-semana-txt' }, el('span', {}, mes ? 'Mes' : `Semana ${numSemana(lunes)}`), el('strong', {}, mes ? nombreMes(mes) : `${fechaCorta(lunes)} – ${fechaCorta(domingo)}`)),
       el('button', { type: 'button', class: 'boton-icono', 'aria-label': mes ? 'Mes siguiente' : 'Semana siguiente', onclick: () => irSemana(1) }, icono('derecha'))),
+    !mes && f ? await tarjetaVb(ctx, base, f, lunes) : null,
     !c ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), 'Esta persona no tiene condiciones de pago: se usan los valores generales. Configúralas en "Condiciones de pago".') : null,
     sinTurno && c ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }),
       c.jornada_horas
@@ -247,6 +254,8 @@ export default async function vista(ctx) {
 
 // Campo de monto contable + motivo de un día (faena '') o de una faena; guarda al salir del campo
 export function campoContable(ctx, personaId, fecha, faena, real, ajuste, quien = null) {
+  // En el ensayo (solo local) no se corrigen montos: este campo sí escribe en la base
+  if (ensayo.activo) return el('div', { class: 'remu-ajuste' }, el('strong', { title: 'En el ensayo no se corrigen montos' }, dinero(ajuste ? ajuste.monto : real)), el('span', { class: 'texto-chico texto-suave' }, 'ensayo: no se edita'));
   const monto = el('input', { type: 'number', min: '0', step: '1', class: `campo campo-num${ajuste ? ' campo-ajustado' : ''}`, value: String(ajuste ? ajuste.monto : real),
     'aria-label': `Monto a pagar ${faena || 'del día'} ${fechaCorta(fecha)}`, title: `Calculado ${dinero(real)}` });
   const obs = el('input', { type: 'text', class: 'campo campo-motivo', value: ajuste?.obs ?? '', placeholder: ajuste ? 'motivo de la corrección' : 'motivo (si lo cambias)', 'aria-label': `Motivo ${faena || 'del día'} ${fechaCorta(fecha)}` });
@@ -314,4 +323,78 @@ async function quitarItem(ctx, it) {
   if (error || !data?.length) { avisar(error?.message ?? 'No tienes permiso.', 'error'); return; }
   avisar('Eliminado.');
   ctx.refrescar();
+}
+
+
+// ---------------------------------------------------------------- Doble VB en el detalle (Remuneraciones 014)
+// Quien revisa o aprueba entra a cada persona a ver sus días: aquí mismo da el VB, lo quita si hay dudas y sigue con
+// la siguiente que le falta, sin volver a Pago semanal. El pago se registra en Pago semanal (o con la nómina al banco).
+async function tarjetaVb(ctx, base, f, lunes) {
+  prepararEnsayo(ctx, base.config);
+  const pv = permisosVb(ctx, base.config);
+  if (!pv.activo) return null;
+  const pid = f.vinculo.persona_id;
+  // La semana de todos (para saber quién sigue) con sus VB y pagos, y los nombres de las cuentas
+  const [todos, vbs, pagosSem, nombres, pago] = await Promise.all([
+    calcularRango(ctx, base, { desde: lunes, hasta: sumarDias(lunes, 6) }),
+    cargarVbs(ctx, lunes),
+    ctx.api.from('remu_pagos_semana').select('persona_id').eq('empresa_id', ctx.empresa.id).eq('semana', lunes).is('anulado_at', null),
+    cargarNombres(ctx),
+    pagoDe(ctx, lunes, pid),
+  ]);
+  const pagados = new Set((pagosSem.data ?? []).map((x) => x.persona_id));
+  if (ensayo.activo) for (const x of ensayo.pagos.values()) if (x.semana === lunes) pagados.add(x.persona_id);
+  const vb = vbs.get(pid) ?? null;
+  const cambio = vb ? f.total - vb.monto : 0;
+  const quien = (u) => nombres.get(u) ?? 'otra cuenta';
+  const cuando = (t) => new Date(t).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const puedeRevisar = pv.revisar && !pago && f.total !== 0 && !vb?.aprobado_at;
+  const puedeAprobar = pv.aprobar && !pago && vb && !vb.aprobado_at && !cambio && (ensayo.activo || vb.revisado_por !== ctx.usuario.id);
+  const puedeQuitar = (pv.revisar || pv.aprobar) && vb && !pago;
+
+  // Siguiente persona de la semana (en el orden de Pago semanal) a la que le falta un VB que esta cuenta puede dar
+  const falta = (x) => {
+    if (x.total === 0 || pagados.has(x.vinculo.persona_id)) return false;
+    const v = vbs.get(x.vinculo.persona_id);
+    const cambio = v ? x.total - v.monto : 0;
+    return (pv.revisar && (!v || (!v.aprobado_at && cambio))) || (pv.aprobar && v && !v.aprobado_at && !cambio && (ensayo.activo || v.revisado_por !== ctx.usuario.id));
+  };
+  const orden = todos.filas;
+  const i = orden.findIndex((x) => x.vinculo.persona_id === pid);
+  const siguiente = [...orden.slice(i + 1), ...orden.slice(0, Math.max(0, i))].find(falta) ?? null;
+  const irSiguiente = () => { location.hash = siguiente ? ctx.ruta('remu.detalle', { p: siguiente.vinculo.persona_id, s: lunes }) : ctx.ruta('remu.semana', { s: lunes }); };
+
+  const dar = async (paso, b) => {
+    b.disabled = true;
+    try {
+      await darVbFilas(ctx, paso, lunes, [filaVb(f)]);
+      avisar(`${paso === 'revisar' ? 'VB de revisión' : 'VB de aprobación'} dado${ensayo.activo ? ' (ensayo, no se guardó)' : ''}.`);
+      ctx.refrescar();
+    } catch (e) { avisar(e.message, 'error'); b.disabled = false; }
+  };
+  const quitar = () => abrirFormulario({
+    titulo: 'Quitar el VB',
+    mensaje: 'Vuelve a quedar por revisar. Escribe qué hay que corregir: queda anotado.',
+    campos: [{ id: 'motivo', etiqueta: 'Motivo', tipo: 'textarea', requerido: true }],
+    textoGuardar: 'Quitar VB',
+    alGuardar: async (v) => { await quitarVbPersona(ctx, lunes, pid, v.motivo); avisar('VB quitado.'); ctx.refrescar(); },
+  });
+
+  const paso = (n, titulo, estado, hecho) => el('div', { class: `rd-vb-paso${hecho ? ' hecho' : ''}` },
+    el('b', {}, String(n)), el('div', {}, el('strong', {}, titulo), el('span', { class: 'texto-chico texto-suave' }, estado)));
+  return el('div', { class: 'ficha rd-tarjeta rd-vb' },
+    el('div', { class: 'rd-tarjeta-cabeza' },
+      el('h2', {}, icono('check', { tam: 18 }), ' Visto bueno del pago', ensayo.activo ? el('span', { class: 'chip chip-prox' }, 'Ensayo') : null),
+      siguiente || pv.revisar || pv.aprobar ? boton(siguiente ? `Siguiente: ${siguiente.persona.nombres.split(' ')[0]} ${siguiente.persona.apellido_paterno}` : 'Volver a Pago semanal',
+        { icono: 'derecha', onclick: irSiguiente, title: siguiente ? 'La siguiente persona a la que le falta tu VB' : 'Ya no te falta nadie esta semana' }) : null),
+    el('div', { class: 'rd-vb-pasos' },
+      paso(1, 'VB de revisión', vb ? `${quien(vb.revisado_por)} · ${cuando(vb.revisado_at)}` : 'Pendiente', !!vb),
+      paso(2, 'VB de aprobación', vb?.aprobado_at ? `${quien(vb.aprobado_por)} · ${cuando(vb.aprobado_at)}` : 'Pendiente', !!vb?.aprobado_at),
+      paso(3, 'Pago', pago ? `Pagado el ${fechaCorta(pago.pagado_el)}${pago.comprobante_nombre ? ' · con comprobante' : ''}` : vb?.aprobado_at ? 'Listo para pagar en Pago semanal' : 'Después de los dos VB', !!pago)),
+    cambio && !pago ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }),
+      `El monto cambió después del VB: ${dinero(vb.monto)} → ${dinero(f.total)}. ${vb.aprobado_at ? 'Quita el VB y revísalo de nuevo.' : 'Hay que dar de nuevo el VB de revisión.'}`) : null,
+    puedeRevisar || puedeAprobar || puedeQuitar ? el('div', { class: 'rd-vb-acciones' },
+      puedeRevisar ? boton(vb ? 'Revisar de nuevo' : `Dar VB de revisión · ${dinero(f.total)}`, { icono: 'check', tipo: puedeAprobar ? null : 'primario', onclick: (ev) => dar('revisar', ev.currentTarget) }) : null,
+      puedeAprobar ? boton(`Dar VB de aprobación · ${dinero(f.total)}`, { icono: 'check', tipo: 'primario', onclick: (ev) => dar('aprobar', ev.currentTarget) }) : null,
+      puedeQuitar ? boton('Quitar VB', { onclick: quitar }) : null) : null);
 }

@@ -5,47 +5,44 @@
 // Doble VB (Remuneraciones 014, 2026-11-29): si la empresa lo exige (remu_config.vb_pago), antes de pagar cada
 // trabajador lleva el VB de revisión (Innova: Jorge) y el de aprobación (otra persona, Innova: Cristopher); recién
 // aprobado se registra el pago, con su comprobante (se puede adjuntar después).
-import { el } from '../../../core/ui/dom.js?v=6fd67db';
-import { icono } from '../../../core/ui/iconos.js?v=6fd67db';
-import { boton } from '../../../core/ui/tabla.js?v=6fd67db';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=6fd67db';
-import { avisar } from '../../../core/ui/aviso.js?v=6fd67db';
-import { dinero, horas, hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana } from '../../../core/ui/formato.js?v=6fd67db';
-import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=6fd67db';
-import { coloresFaenas } from '../../../core/ui/faena-color.js?v=6fd67db';
-import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=6fd67db';
+import { el } from '../../../core/ui/dom.js?v=d278ed8';
+import { icono } from '../../../core/ui/iconos.js?v=d278ed8';
+import { boton } from '../../../core/ui/tabla.js?v=d278ed8';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=d278ed8';
+import { avisar } from '../../../core/ui/aviso.js?v=d278ed8';
+import { dinero, horas, hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana } from '../../../core/ui/formato.js?v=d278ed8';
+import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=d278ed8';
+import { coloresFaenas } from '../../../core/ui/faena-color.js?v=d278ed8';
+import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=d278ed8';
+import { enLocal, ensayo, claveE, cargarVbs, cargarNombres, prepararEnsayo, permisosVb } from '../vb.js?v=d278ed8';
+import { cargarCruces, crucesDe, textoCruce } from '../cruces.js?v=d278ed8';
 
 const estado = { lunes: lunesDe(hoyISO()) };
 
-// Modo ensayo (solo en local, #/remu.semana?ensayo=1): da los dos VB y registra pagos en memoria, sin escribir nada en la
-// base, para aprender el flujo con una sola cuenta. Se borra al recargar; ?ensayo=0 lo apaga.
-const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
-const ensayo = { activo: false, vbs: new Map(), pagos: new Map(), revisor: null, aprobador: null, n: 0 };
-const claveE = (lunes, pid) => `${lunes}|${pid}`;
 
 export default async function vista(ctx) {
-  if (enLocal && ctx.params.ensayo) ensayo.activo = ctx.params.ensayo === '1';
   if (ctx.params.s) { estado.lunes = lunesDe(ctx.params.s); history.replaceState(null, '', ctx.ruta('remu.semana')); }
   const lunes = estado.lunes;
   const domingo = sumarDias(lunes, 6);
   const base = await cargarBase(ctx);
   const hoyLunes = lunesDe(hoyISO());
   // La semana, sus pagos y (al mirar la actual) si la pasada quedó sin confirmar, en paralelo
+  prepararEnsayo(ctx, base.config);
   const vbActivo = !!base.config.vb_pago || ensayo.activo;
-  ensayo.revisor = base.config.vb_revisan?.[0] ?? ctx.usuario.id;
-  ensayo.aprobador = base.config.vb_aprueban?.[0] ?? ctx.usuario.id;
-  const [R, pagos, pasada, vbs, nombres] = await Promise.all([
+  const [R, pagos, pasada, vbs, nombres, cruces] = await Promise.all([
     calcularRango(ctx, base, { desde: lunes, hasta: domingo }),
     cargarPagos(ctx, lunes),
     lunes === hoyLunes ? pendientesDe(ctx, base, sumarDias(lunes, -7)) : 0,
     vbActivo ? cargarVbs(ctx, lunes) : new Map(),
     vbActivo ? cargarNombres(ctx) : new Map(),
+    // Horas que se pisan con su horario en otra empresa del grupo (Remuneraciones 016): aviso para quien revisa
+    cargarCruces(ctx, lunes, domingo),
   ]);
   const editar = ctx.puede('remu', 'editar');
   // Quién da cada VB: las cuentas elegidas en Parámetros o, si no hay, quien tiene remu.editar / remu.aprobar
-  const toca = (lista, accion) => (lista?.length ? lista.includes(ctx.usuario.id) : ctx.puede('remu', accion));
-  const puedeRevisar = ensayo.activo || vbActivo && toca(base.config.vb_revisan, 'editar');
-  const puedeAprobar = ensayo.activo || vbActivo && toca(base.config.vb_aprueban, 'aprobar');
+  const pv = permisosVb(ctx, base.config);
+  const puedeRevisar = pv.revisar;
+  const puedeAprobar = pv.aprobar;
   const vbDe = (f) => vbs.get(f.vinculo.persona_id) ?? null;
   const cambio = (f) => { const v = vbDe(f); return v ? f.total - v.monto : 0; };
   const estadoPago = (f) => {
@@ -79,12 +76,12 @@ export default async function vista(ctx) {
   const colorFaena = coloresFaenas(R.filas.flatMap((f) => f.detalle.flatMap((d) => (d.faenas ?? []).map((x) => x.faena))));
   const faenasDe = (f) => {
     const por = new Map();
-    for (const d of f.detalle) for (const x of d.faenas ?? []) { const o = por.get(x.faena) ?? []; o.push(`${nombreDia(d.fecha)} ${Number(d.fecha.slice(8))} · ${horas(x.min)}`); por.set(x.faena, o); }
+    for (const d of f.detalle) for (const x of d.faenas ?? []) { if (!x.faena) continue; const o = por.get(x.faena) ?? []; o.push(`${nombreDia(d.fecha)} ${Number(d.fecha.slice(8))} · ${horas(x.min)}`); por.set(x.faena, o); }
     if (!por.size) return null;
     return el('details', { class: 'rs-faenas', onclick: (ev) => ev.stopPropagation() },
       el('summary', {}, icono('abajo', { tam: 12 }), `ver ${por.size} faena${por.size > 1 ? 's' : ''}`),
       el('div', { class: 'rs-faenas-lista' }, [...por].map(([fa, ds]) => el('div', { class: 'rs-faena', style: `--faena:${colorFaena(fa)}` },
-        el('strong', {}, fa || 'Sin faena'), el('span', {}, ds.join('  ·  '))))));
+        el('strong', {}, fa), el('span', {}, ds.join('  ·  '))))));
   };
   const m = (v, neg) => (v ? `${neg ? '−' : ''}${dinero(v)}` : el('span', { class: 'rs-cero' }, '—'));
 
@@ -96,7 +93,8 @@ export default async function vista(ctx) {
       el('td', { class: 'rs-nombre' },
         el('div', { class: 'rs-persona' },
           el('div', {}, el('a', { href }, nombreCompleto(f.persona)),
-            el('div', { class: 'rs-sub' }, desc || '—', f.vh ? null : el('span', { class: 'pct-mal', title: 'Sin trato ni valor hora' }, ' · sin valor hora')))),
+            el('div', { class: 'rs-sub' }, desc || '—', f.vh ? null : el('span', { class: 'pct-mal', title: 'Sin trato ni valor hora' }, ' · sin valor hora')),
+            chipCruce(crucesDe(cruces, f.vinculo.persona_id)))),
         faenasDe(f)),
       el('td', {}, String(f.dias)),
       el('td', {}, horas(f.totMin), fijo ? el('div', { class: 'rs-sub rs-sub-fijo' }, `− ${horas(f.totMin - f.pagoMin)} = ${horas(f.pagoMin)} extra`) : null),
@@ -113,15 +111,15 @@ export default async function vista(ctx) {
   const acciones = [];
   const porPagar = R.filas.filter((f) => !pagos.pago.has(f.vinculo.persona_id) && f.total !== 0);
   // Con doble VB: revisar (los que no tienen VB o cambiaron), aprobar (revisados por otra persona y sin cambios) y pagar (aprobados)
-  const revisables = porPagar.filter((f) => !vbDe(f)?.aprobado_at);
+  const revisables = porPagar.filter((f) => { const v = vbDe(f); return !v || (!v.aprobado_at && cambio(f)); });   // sin VB o que cambiaron después de revisarlos
   const aprobables = porPagar.filter((f) => { const v = vbDe(f); return v && !v.aprobado_at && !cambio(f) && (ensayo.activo || v.revisado_por !== ctx.usuario.id); });
   const pagables = porPagar.filter((f) => vbDe(f)?.aprobado_at && !cambio(f));
   const vbAcciones = [];
   if (vbActivo) {
     // Los botones de los VB van en la franja de los pasos (donde se mira), no arriba junto al título
-    if (puedeRevisar && revisables.length) vbAcciones.push(boton(`VB revisión (${revisables.length})`, { icono: 'check', onclick: () => darVb(ctx, 'revisar', revisables, lunes, vbDe, cambio) }));
-    if (puedeAprobar && aprobables.length) vbAcciones.push(boton(`VB aprobación (${aprobables.length})`, { icono: 'check', onclick: () => darVb(ctx, 'aprobar', aprobables, lunes, vbDe, cambio) }));
-    if (editar && !pagos.sinTabla && pagables.length) vbAcciones.push(boton(`Registrar pago (${pagables.length})`, { icono: 'dinero', tipo: 'primario', onclick: () => confirmar(ctx, pagables, lunes, true) }));
+    if (puedeRevisar && revisables.length) vbAcciones.push(boton(`Dar VB de revisión a ${revisables.length === 1 ? 'el que falta' : `los ${revisables.length} que faltan`}`, { icono: 'check', onclick: () => darVb(ctx, 'revisar', revisables, lunes, vbDe, cambio) }));
+    if (puedeAprobar && aprobables.length) vbAcciones.push(boton(`Aprobar ${aprobables.length === 1 ? 'el revisado' : `los ${aprobables.length} revisados`}`, { icono: 'check', onclick: () => darVb(ctx, 'aprobar', aprobables, lunes, vbDe, cambio) }));
+    if (editar && pv.pagar && !pagos.sinTabla && pagables.length) vbAcciones.push(boton(`Registrar pago de ${pagables.length === 1 ? 'el aprobado' : `los ${pagables.length} aprobados`}`, { icono: 'dinero', tipo: 'primario', onclick: () => confirmar(ctx, pagables, lunes, true) }));
   } else if (editar && !pagos.sinTabla && porPagar.length) acciones.push(boton(`Confirmar pago (${porPagar.length})`, { icono: 'check', tipo: 'primario', onclick: () => confirmar(ctx, porPagar, lunes) }));
   const pagadas = R.filas.filter((f) => pagos.pago.has(f.vinculo.persona_id));
   const conDif = R.filas.filter((f) => estadoPago(f).dif !== 0);
@@ -134,12 +132,12 @@ export default async function vista(ctx) {
       el('h1', {}, 'Remuneraciones', el('span', { class: 'rs-cnt' }, `${R.filas.length} ${R.filas.length === 1 ? 'trabajador' : 'trabajadores'}`)),
       el('div', { class: 'listado-acciones' }, acciones)),
     base.config.periodo === 'mensual' ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), 'Esta empresa paga mensual: el pago (con bono por autos y extras del mes) está en ', ctx.hayVista?.('remu.pagomes') ? el('a', { href: ctx.ruta('remu.pagomes') }, 'Pago mensual') : el('a', { href: ctx.ruta('remu.mes') }, 'Cierre del mes'), '.') : null,
-    ensayo.activo ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), 'Modo ensayo (solo en este navegador, en local): los VB y los pagos de esta pantalla no se guardan en la base. Los VB salen a nombre de quien los da en Innova para que se vea como lo verán ellos. Al recargar se borra todo; ',
-      el('a', { href: ctx.ruta('remu.semana', { ensayo: '0' }) }, 'salir del ensayo'), '.') : null,
+    ensayo.activo ? barraEnsayo(ctx, base.config, nombres) : null,
     nav,
     totalBanda,
     pasada ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), `La semana pasada tiene ${pasada} pago${pasada === 1 ? '' : 's'} sin confirmar. `,
       el('a', { href: '#', onclick: (ev) => { ev.preventDefault(); mover(-1); } }, 'Ver semana pasada')) : null,
+    avisoCruces(R.filas, cruces),
     vbActivo && porPagar.length ? resumenVb(porPagar, vbDe, cambio, base.config, nombres, vbAcciones) : null,
     pagadas.length ? el('p', { class: `aviso-bandeja${conDif.length ? '' : ' aviso-ok'}` }, icono(conDif.length ? 'alerta' : 'check', { tam: 16 }),
       `Pago confirmado a ${pagadas.length} de ${R.filas.length}${pagos.pagadoEl ? ` (pagado el ${fechaLarga(pagos.pagadoEl)})` : ''}`,
@@ -186,7 +184,7 @@ async function pendientesDe(ctx, base, lunes) {
 }
 
 function celdaPago(ctx, f, { p, dif }, lunes, editar, vbInfo = null) {
-  if (!p && vbInfo) return celdaVb(ctx, f, lunes, vbInfo);
+  if (!p && vbInfo) return f.total === 0 ? el('span', { class: 'rs-cero', title: 'Sin monto esta semana: no necesita VB ni pago' }, 'Sin monto') : celdaVb(ctx, f, lunes, vbInfo);
   if (!p) return el('span', { class: 'chip chip-pend' }, 'Por pagar');
   return el('div', { class: 'remu-pago', onclick: (ev) => ev.stopPropagation() },
     el('button', { type: 'button', class: 'chip chip-ok remu-pago-chip', title: 'Ver el pago (o anularlo)', onclick: () => verPago(ctx, f, p, editar) }, `Pagado ${fechaCorta(p.pagado_el)}`),
@@ -288,19 +286,40 @@ function verPago(ctx, f, p, editar) {
   });
 }
 
+// ---------------------------------------------------------------- Horas que se pisan con otra empresa (Remuneraciones 016)
+
+function chipCruce({ dias, min }) {
+  if (!dias.length) return null;
+  const detalle = dias.map((d) => `${nombreDia(d.fecha)} ${Number(d.fecha.slice(8))}: ${d.lista.map(textoCruce).join(' · ')}`).join('\n');
+  return el('div', { class: 'rs-cruce', title: detalle }, icono('alerta', { tam: 12 }),
+    ` Se pisa con ${dias[0].lista[0].otra_empresa}: ${dias.length} día${dias.length > 1 ? 's' : ''}, ${horas(min)}`);
+}
+
+function avisoCruces(filas, cruces) {
+  const con = filas.filter((f) => crucesDe(cruces, f.vinculo.persona_id).dias.length);
+  if (!con.length) return null;
+  return el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }),
+    `${con.length === 1 ? nombreCompleto(con[0].persona) + ' tiene' : `${con.length} trabajadores tienen`} horas que se pisan con su horario en otra empresa del grupo. `,
+    'Revísalo antes de dar el VB: si ese tiempo no trabajó aquí, corrige el monto del día (entra a la persona para ver cada día).');
+}
+
 // ---------------------------------------------------------------- Doble VB (Remuneraciones 014)
 
-async function cargarVbs(ctx, lunes) {
-  if (ensayo.activo) return new Map([...ensayo.vbs.values()].filter((v) => v.semana === lunes).map((v) => [v.persona_id, v]));
-  const { data, error } = await ctx.api.from('remu_vb_semana').select('*').eq('empresa_id', ctx.empresa.id).eq('semana', lunes).is('anulado_at', null);
-  if (error) return new Map();
-  return new Map(data.map((v) => [v.persona_id, v]));
+// Ensayo (solo en local): se ve la pantalla como la verá cada uno; nada se guarda en la base
+function barraEnsayo(ctx, cfg, nombres) {
+  const quien = (lista, otro) => (lista?.length ? nombres.get(lista[0]) ?? otro : otro);
+  const rol = (r, texto) => el('button', { type: 'button', class: `pestana${ensayo.rol === r ? ' activa' : ''}`, 'aria-pressed': String(ensayo.rol === r),
+    onclick: () => { ensayo.rol = r; ctx.refrescar(); } }, texto);
+  return el('div', { class: 'aviso-bandeja rs-ensayo' },
+    el('div', {}, el('strong', {}, 'Ensayo: '), 'nada de esta pantalla se guarda en la base; al recargar se borra. Elige cómo verla:'),
+    el('div', { class: 'pestanas rs-ensayo-roles' },
+      rol('revisa', `Como ${quien(cfg.vb_revisan, 'quien revisa')} (revisa)`),
+      rol('aprueba', `Como ${quien(cfg.vb_aprueban, 'quien aprueba')} (aprueba)`),
+      rol('paga', 'Como quien paga')),
+    el('a', { href: ctx.ruta('remu.semana', { ensayo: '0' }) }, 'Salir del ensayo'));
 }
 
-async function cargarNombres(ctx) {
-  const { data } = await ctx.api.rpc('nombres_usuarios', { p_empresa: ctx.empresa.id });
-  return new Map((data ?? []).map((x) => [x.user_id, String(x.nombre ?? '').split(' ')[0] || x.nombre]));
-}
+
 
 // Franja con el avance de los VB de la semana: quién revisa, quién aprueba y cuántos van en cada paso
 function resumenVb(porPagar, vbDe, cambio, cfg, nombres, botones = []) {
@@ -319,7 +338,10 @@ function resumenVb(porPagar, vbDe, cambio, cfg, nombres, botones = []) {
       paso(3, 'Pago y comprobante', false)),
     el('span', { class: 'texto-chico texto-suave' }, `Por pagar: ${sinVb} sin VB · ${revisados} revisados · ${aprobados} aprobados`,
       cambiaron ? el('span', { class: 'pct-mal' }, ` · ${cambiaron} cambiaron después del VB (hay que revisarlos de nuevo)`) : null),
-    botones.length ? el('div', { class: 'rs-vb-acciones' }, botones) : null);
+    botones.length ? el('div', { class: 'rs-vb-acciones' }, botones)
+      : el('span', { class: 'texto-chico rs-vb-espera' }, sinVb ? `Te toca esperar: falta el VB de revisión${quien(cfg.vb_revisan) ? ` de ${quien(cfg.vb_revisan)}` : ''}.`
+        : revisados ? `Te toca esperar: falta el VB de aprobación${quien(cfg.vb_aprueban) ? ` de ${quien(cfg.vb_aprueban)}` : ''}.`
+        : aprobados ? 'Te toca esperar: los aprobados los paga quien registra el pago.' : ''));
 }
 
 function celdaVb(ctx, f, lunes, { vb, cambio, nombres, puede }) {
@@ -437,7 +459,7 @@ async function abrirComprobante(ctx, p, b) {
 async function exportarPdf(ctx, R, lunes, domingo, b) {
   b.disabled = true;
   try {
-    const { nuevoPdf } = await import('../../../core/pdf.js?v=6fd67db');
+    const { nuevoPdf } = await import('../../../core/pdf.js?v=d278ed8');
     const pdf = await nuevoPdf(ctx, { titulo: `Pago semanal · semana ${numSemana(lunes)}`, subtitulo: `${fechaCorta(lunes)} al ${fechaCorta(domingo)} · total ${dinero(R.total)}`, horizontal: true });
     pdf.tabla({
       columnas: ['Trabajador', 'RUT', 'Modo', 'Días', 'Horas', 'Base', 'Vueltas', 'Extras', 'Descuentos', 'Total'],

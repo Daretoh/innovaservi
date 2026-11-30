@@ -2,10 +2,10 @@
 // Cloudflare, OpenFactura, Meta, Anthropic) las hace el guion local supervisor/revisar.mjs, que tiene los tokens; las
 // internas de la base (pg_cron, push, tamaño, RLS, consultas lentas) corren cada día con pg_cron o con el botón.
 // Esta pantalla solo lee con_salud_* (es_equipo()); no llama a ningún servicio externo.
-import { el } from '../../core/ui/dom.js?v=6fd67db';
-import { icono } from '../../core/ui/iconos.js?v=6fd67db';
-import { boton } from '../../core/ui/tabla.js?v=6fd67db';
-import { avisar } from '../../core/ui/aviso.js?v=6fd67db';
+import { el } from '../../core/ui/dom.js?v=d278ed8';
+import { icono } from '../../core/ui/iconos.js?v=d278ed8';
+import { boton } from '../../core/ui/tabla.js?v=d278ed8';
+import { avisar } from '../../core/ui/aviso.js?v=d278ed8';
 
 const ORDEN = ['Sitio', 'GitHub', 'Supabase', 'Seguridad', 'Pruebas', 'Migraciones', 'Edge Functions', 'Calidad', 'Rendimiento',
   'pg_cron', 'Push', 'Cloudflare', 'OpenFactura', 'WhatsApp', 'Anthropic', 'Correo', 'Respaldos'];
