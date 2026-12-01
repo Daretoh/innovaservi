@@ -3982,3 +3982,14 @@ html[data-espacio="consola"][data-modo="oscuro"] { --consola-puntos: rgba(255, 2
 .ubic-sep { opacity: .55; }
 .ubic-tambien { opacity: .9; }
 .chip-vive { background: var(--fondo-sutil); border-color: var(--borde); color: inherit; }
+/* Remuneraciones: liquidaciones en sombra (solo local) */
+.remu-liquidaciones .liq-fila { cursor: pointer; }
+.remu-liquidaciones .liq-detalle { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; padding: 8px 4px; white-space: normal; }
+.remu-liquidaciones .liq-detalle h3 { font-size: .85rem; margin: 0 0 6px; color: var(--texto-suave); }
+.remu-liquidaciones details { margin-top: 6px; }
+
+/* Detalle del bono por autos en el Cierre (Remuneraciones 020) */
+.bono-autos { scroll-margin-top: 80px; }
+.bono-tabla td.texto-chico { white-space: normal; min-width: 160px; max-width: 320px; }
+.bono-otros { margin-top: 10px; }
+.bono-otros > summary { cursor: pointer; padding: 6px 0; }

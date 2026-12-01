@@ -1,6 +1,6 @@
 // Carga lo necesario para calcular pagos de la empresa activa en un rango.
-import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=79b4c1f';
-import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=79b4c1f';
+import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=565f2a8';
+import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=565f2a8';
 
 // Externo: trabaja como cualquiera (horas, faenas) pero cobra con factura, no por planilla (Remuneraciones 010)
 // Modo cuando no hay condiciones guardadas: contrato = fijo, "Servicio externo (factura)" en RRHH = externo, el resto por hora
@@ -82,7 +82,11 @@ export async function pagoMensual(ctx, base, mes) {
   ]);
   if (autos.error) throw new Error(autos.error.message);
   const excluidos = new Set((sinBono.data ?? []).map((x) => x.persona_id));
-  const nAutos = (autos.data ?? []).length;
+  // remu_autos_mes (Remuneraciones 020): grupo 'cuenta' = autos del bono de este mes; 'otro_mes' = terminados en el mes que
+  // cuentan en otro (se cobraron en otro cierre); 'proceso' = siguen en proceso. Cada auto cuenta una sola vez.
+  const todos = autos.data ?? [];
+  const delMes = todos.filter((a) => (a.grupo ?? 'cuenta') === 'cuenta');
+  const nAutos = delMes.length;
   const filas = R.filas.map((f) => {
     const sueldo = sueldoDelMes(f, mes);
     const sin = excluidos.has(f.vinculo.persona_id);
@@ -91,7 +95,7 @@ export async function pagoMensual(ctx, base, mes) {
     const bonoAutos = valorAuto && trabajo && !sin ? (tope ? Math.min(nAutos * valorAuto, tope) : nAutos * valorAuto) : 0;
     return { ...f, sueldo, sinBono: sin, bonoAutos, totalMes: f.total + sueldo + bonoAutos, realMes: f.real + sueldo + bonoAutos };
   });
-  return { R, filas, autos: autos.data ?? [], valorAuto, tope, total: filas.reduce((s, f) => s + f.totalMes, 0) };
+  return { R, filas, autos: delMes, autosOtros: todos.filter((a) => a.grupo === 'otro_mes'), autosProceso: todos.filter((a) => a.grupo === 'proceso'), valorAuto, tope, total: filas.reduce((s, f) => s + f.totalMes, 0) };
 }
 
 // Movimientos del mes (remu_items.clase, migración 007), para cualquier trabajador: g = 'hab' se suma al total (costo),
