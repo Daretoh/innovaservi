@@ -14,16 +14,16 @@
 //   mensual de la persona.
 // - Personas ocultas del cierre (remu_cierres.ocultos) y mes enviado (remu_cierres.cerrado_at): no cambian pagos.
 // Columnas, su orden y las secciones que van se recuerdan en este navegador (isg.remu.cierre).
-import { el } from '../../core/ui/dom.js?v=92f73a0';
-import { icono } from '../../core/ui/iconos.js?v=92f73a0';
-import { boton } from '../../core/ui/tabla.js?v=92f73a0';
-import { avisar } from '../../core/ui/aviso.js?v=92f73a0';
-import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=92f73a0';
-import { abrirFormulario } from '../../core/ui/modal.js?v=92f73a0';
-import { nombreEmpresa } from '../../core/empresas.js?v=92f73a0';
-import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=92f73a0';
-import { diasDelMes } from './calculo.js?v=92f73a0';
-import { chipsAvisos } from './avisos.js?v=92f73a0';
+import { el } from '../../core/ui/dom.js?v=997661f';
+import { icono } from '../../core/ui/iconos.js?v=997661f';
+import { boton } from '../../core/ui/tabla.js?v=997661f';
+import { avisar } from '../../core/ui/aviso.js?v=997661f';
+import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=997661f';
+import { abrirFormulario } from '../../core/ui/modal.js?v=997661f';
+import { nombreEmpresa } from '../../core/empresas.js?v=997661f';
+import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=997661f';
+import { diasDelMes, diasLicenciaMes } from './calculo.js?v=997661f';
+import { chipsAvisos } from './avisos.js?v=997661f';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
@@ -37,6 +37,23 @@ const semanal = (r) => esFijo(r) && !r.mensual;                    // fijos de p
 const pagadoSemanal = (r) => (semanal(r) ? r.f.total : 0);
 const aPagar = (r) => r.f.aPagar - pagadoSemanal(r);
 const sinSemanal = (r, v) => (semanal(r) ? null : v);
+// Licencia médica de un fijo en el mes (núcleo 017): días descontados del sueldo, con fechas y tipo, para que el
+// descuento quede a la vista en pantalla, PDF y Excel. null si no tiene.
+const TIPO_LIC = { comun: 'enfermedad común', laboral: 'accidente laboral', maternal: 'pre y postnatal', otra: 'otra' };
+function licenciaMes(r) {
+  if (!esFijo(r)) return null;
+  const lic = (r.f.vinculo?.licencias ?? r.f.licencias ?? []).filter((l) => l.desde <= `${r.mes}-31` && l.hasta >= `${r.mes}-01`);
+  const dias = diasLicenciaMes(lic, r.mes);
+  if (!dias) return null;
+  const f = (d) => new Date(`${d}T12:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }).replace('.', '');
+  const tramos = lic.map((l) => { const a = l.desde < `${r.mes}-01` ? `${r.mes}-01` : l.desde; const b = l.hasta.slice(0, 7) > r.mes ? null : l.hasta;
+    return `${b && b !== a ? `${f(a)} al ${f(b)}` : f(a)}${b ? '' : ' (sigue en el mes siguiente)'}`; });
+  const base = Number(r.f.condicion?.sueldo_base) || 0;
+  const monto = base ? Math.round(base * dias / 30) : 0;
+  const tipo = [...new Set(lic.map((l) => TIPO_LIC[l.tipo] ?? l.tipo))].join(', ');
+  const corto = `${dias} ${dias === 1 ? 'día' : 'días'} · ${lic.map((l) => { const a = l.desde < `${r.mes}-01` ? `${r.mes}-01` : l.desde; const b = l.hasta.slice(0, 7) > r.mes ? `${r.mes}-30` : l.hasta; return b !== a ? `${f(a)} al ${f(b)}` : f(a); }).join(', ')} (${tipo})`;
+  return { dias, monto, corto, texto: `Licencia (${tipo}) ${tramos.join(', ')}: ${dias} ${dias === 1 ? 'día' : 'días'}${monto ? `, −${dinero(monto)} de sueldo` : ''}` };
+}
 const diasLiq = (r) => (esFijo(r) ? diasDelMes(r.f, r.mes) : r.f.vh ? Math.round(r.f.totalMes / (r.f.vh * r.horasTrato)) : null);
 
 export const COLUMNAS = [
@@ -48,6 +65,8 @@ export const COLUMNAS = [
   { k: 'htrato', t: 'Horas trato', tipo: 'horas', suma: true, v: (r) => (esHX(r) ? null : sinSemanal(r, r.f.pagoMin)), nota: 'Horas trato: spot, todas; fijos de pago mensual, las de fuera de su jornada, fines de semana y feriados. Los fijos de pago semanal las ven en su detalle.' },
   { k: 'hextra', t: 'Horas extras', tipo: 'horas', suma: true, v: (r) => (esHX(r) ? r.f.pagoMin : null), nota: 'Horas extras (fijos de pago mensual): las de fuera de su jornada; su monto va en "$ Horas extras".' },
   { k: 'sueldo', t: 'Sueldo base', tipo: 'dinero', suma: true, v: (r) => r.f.sueldo },
+  { k: 'lic', t: 'Licencia', tipo: 'texto', v: (r) => licenciaMes(r)?.corto ?? null, nota: 'Licencia: días de licencia médica del mes (los paga la mutual o la ISAPRE/FONASA, no la empresa).' },
+  { k: 'desclic', t: 'Desc. licencia', tipo: 'dinero', suma: true, neg: true, v: (r) => licenciaMes(r)?.monto || 0, nota: 'Desc. licencia: lo que se descuenta del sueldo por esos días (el Sueldo base ya viene descontado).' },
   { k: 'tratos', t: 'Tratos', tipo: 'dinero', suma: true, v: (r) => (esHX(r) ? 0 : sinSemanal(r, r.f.baseContable)) },
   { k: 'mextra', t: '$ Horas extras', tipo: 'dinero', suma: true, v: (r) => (esHX(r) ? r.f.baseContable : 0) },
   { k: 'nvueltas', t: 'N° vueltas', tipo: 'numero', suma: true, v: (r) => sinSemanal(r, r.f.vueltas) },
@@ -61,7 +80,7 @@ export const COLUMNAS = [
   { k: 'antic', t: 'Anticipos', tipo: 'dinero', suma: true, neg: true, v: (r) => r.f.movPag || 0, nota: 'Anticipos y quincenas ya pagados: se restan de A pagar, no del total.' },
   { k: 'pagar', t: 'A pagar', tipo: 'dinero', suma: true, fuerte: true, v: aPagar },
 ];
-const PORDEFECTO = ['rut', 'dias', 'dliq', 'horas', 'htrato', 'hextra', 'sueldo', 'tratos', 'mextra', 'vueltas', 'autos', 'bonoautos', 'extras', 'bonos', 'desc', 'total', 'antic', 'pagar'];
+const PORDEFECTO = ['rut', 'dias', 'dliq', 'horas', 'htrato', 'hextra', 'sueldo', 'lic', 'desclic', 'tratos', 'mextra', 'vueltas', 'autos', 'bonoautos', 'extras', 'bonos', 'desc', 'total', 'antic', 'pagar'];
 const PRESETS = [['cierre', 'Cierre del mes'], ['todo', 'Todo'], ['fijos', 'Solo fijos'], ['spot', 'Solo spot']];
 
 function leerPrefs() {
@@ -73,7 +92,10 @@ function leerPrefs() {
   // (a Cristopher no le salían Anticipos ni A pagar). Se agregan las de PORDEFECTO que ese navegador aún no conocía.
   const conocidas = new Set(Array.isArray(p.conocidas) ? p.conocidas : Array.isArray(p.cols) ? p.cols : PORDEFECTO);
   if (!Array.isArray(p.conocidas)) ['total', 'antic', 'pagar'].forEach((k) => conocidas.delete(k));
-  for (const k of PORDEFECTO) if (!conocidas.has(k) && !cols.includes(k)) cols.push(k);
+  for (const [i, k] of PORDEFECTO.entries()) if (!conocidas.has(k) && !cols.includes(k)) {
+    const antes = PORDEFECTO.slice(0, i).reverse().find((x) => cols.includes(x));   // junto a la que va antes de ella
+    cols.splice(antes ? cols.indexOf(antes) + 1 : cols.length, 0, k);
+  }
   return { preset: p.preset ?? 'cierre', secs: p.secs ?? {}, cols, vacias: p.vacias ?? true };
 }
 const guardarPrefs = (p) => { try { localStorage.setItem(CLAVE, JSON.stringify({ ...p, conocidas: COLUMNAS.map((c) => c.k) })); } catch { /* sin almacenamiento */ } };
@@ -326,7 +348,7 @@ function pagosDelMes(ctx, datos, mes, secs) {
             if (!(monto > 0)) throw new Error('El total debe ser mayor a cero.');
             let ruta = null;
             if (x.archivo?.size) {
-              const { subirArchivo } = await import('../../core/adjuntos.js?v=92f73a0');
+              const { subirArchivo } = await import('../../core/adjuntos.js?v=997661f');
               ruta = (await subirArchivo(ctx.api, { empresaId: d.empresa.id, modulo: 'costos', archivo: x.archivo, tabla: 'fin_registros' })).ruta;
             }
             const { error } = await ctx.api.rpc('remu_pago_mes', { p_empresa: d.empresa.id, p_mes: mes, p_monto: monto, p_fecha: x.fecha, p_medio: x.medio, p_archivo: ruta, p_nota: x.nota?.trim() || null });
@@ -497,7 +519,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
     const cab = ['Trabajador', ...cols.map((c) => c.t)];
     const sumar = (filas) => cols.map((c) => (c.suma ? filas.reduce((x, r) => x + (Number(c.v(r)) || 0), 0) : null));
     if (formato === 'excel') {
-      const { nuevoExcel } = await import('../../core/excel.js?v=92f73a0');
+      const { nuevoExcel } = await import('../../core/excel.js?v=997661f');
       const x = await nuevoExcel(ctx, { titulo: tituloDoc, subtitulo });
       const valor = (c, v) => (c.tipo === 'horas' ? (v == null ? null : Math.round(v / 6) / 10) : c.neg && v ? -v : v);
       const tipo = (c) => (c.tipo === 'horas' ? 'numero' : c.tipo);
@@ -511,7 +533,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
       await x.guardar(nombreArchivo);
       return;
     }
-    const { nuevoPdf } = await import('../../core/pdf.js?v=92f73a0');
+    const { nuevoPdf } = await import('../../core/pdf.js?v=997661f');
     const pdf = await nuevoPdf(ctx, { titulo: tituloDoc, subtitulo, horizontal: true });
     const doc = pdf.doc;
     const tam = cols.length > 16 ? 6.3 : cols.length > 12 ? 7 : 8;

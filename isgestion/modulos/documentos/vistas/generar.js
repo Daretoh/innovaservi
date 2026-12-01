@@ -2,14 +2,14 @@
 // datos, entrega de EPP, IRL y registros de entrega de PTS), formatos para firmar (registro de capacitación,
 // evaluación de aprendizaje, entrega de EPP e IRL en blanco) y documentos de la empresa (PTS, matriz e instructivo
 // IPER, programa preventivo, Ley Karin, emergencias y accidentes, matriz de EPP y capacitaciones).
-import { el } from '../../../core/ui/dom.js?v=92f73a0';
-import { icono } from '../../../core/ui/iconos.js?v=92f73a0';
-import { boton } from '../../../core/ui/tabla.js?v=92f73a0';
-import { avisar } from '../../../core/ui/aviso.js?v=92f73a0';
-import { abrirDocumento } from '../editor.js?v=92f73a0';
-import { generador } from '../servicios.js?v=92f73a0';
-import { enviarAFirmar } from '../../../core/firmas.js?v=92f73a0';
-import { guardarEnRrhh, puedeGuardarRrhh, puedeGuardarSst } from '../acciones.js?v=92f73a0';
+import { el } from '../../../core/ui/dom.js?v=997661f';
+import { icono } from '../../../core/ui/iconos.js?v=997661f';
+import { boton } from '../../../core/ui/tabla.js?v=997661f';
+import { avisar } from '../../../core/ui/aviso.js?v=997661f';
+import { abrirDocumento } from '../editor.js?v=997661f';
+import { generador } from '../servicios.js?v=997661f';
+import { enviarAFirmar } from '../../../core/firmas.js?v=997661f';
+import { guardarEnRrhh, puedeGuardarRrhh, puedeGuardarSst } from '../acciones.js?v=997661f';
 
 const estado = { persona: '' };
 const DEL_TRABAJADOR = ['contrato', 'perfil', 'datos', 'epp', 'odi'];

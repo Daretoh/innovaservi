@@ -1,11 +1,11 @@
 // Categorías y marcas del catálogo: nombre, orden y frase de la categoría; nombre, presentación y logo de la marca.
 // Ruta: #/catalogo.ajustes
-import { el } from '../../../core/ui/dom.js?v=92f73a0';
-import { icono } from '../../../core/ui/iconos.js?v=92f73a0';
-import { boton } from '../../../core/ui/tabla.js?v=92f73a0';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=92f73a0';
-import { avisar } from '../../../core/ui/aviso.js?v=92f73a0';
-import { cargarCatalogo, urlsFotos, subirFoto, cargarEstilos } from '../datos.js?v=92f73a0';
+import { el } from '../../../core/ui/dom.js?v=997661f';
+import { icono } from '../../../core/ui/iconos.js?v=997661f';
+import { boton } from '../../../core/ui/tabla.js?v=997661f';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=997661f';
+import { avisar } from '../../../core/ui/aviso.js?v=997661f';
+import { cargarCatalogo, urlsFotos, subirFoto, cargarEstilos } from '../datos.js?v=997661f';
 
 export default async function vista(ctx) {
   cargarEstilos();
