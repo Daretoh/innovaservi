@@ -1,18 +1,18 @@
 // Planificar una faena en un día: horario, dotación del día, cuadrilla, vehículos, notas,
 // enviar / reabrir y generar las horas en Asistencia.
 // Ruta: #/ope.plan?f=<faena_id>&d=<fecha>
-import { el } from '../../../core/ui/dom.js?v=7ef8313';
-import { icono } from '../../../core/ui/iconos.js?v=7ef8313';
-import { boton } from '../../../core/ui/tabla.js?v=7ef8313';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=7ef8313';
-import { avisar } from '../../../core/ui/aviso.js?v=7ef8313';
-import { hhmm, nombreDia, fechaLarga, hoyISO, sumarDias } from '../../../core/ui/formato.js?v=7ef8313';
-import { seccionPreparacion } from './preparacion.js?v=7ef8313';
-import { cargarBase, cargarSemana, etiquetaFaena, horarioDe, dotacionDe, dotTotal, dotTexto, ocupacion, ROLES, nombreRol, nombreCompleto, partesDeRango, estadoParte, pideInformeFaena, carpetaTerreno } from '../datos.js?v=7ef8313';
+import { el } from '../../../core/ui/dom.js?v=eaef0a8';
+import { icono } from '../../../core/ui/iconos.js?v=eaef0a8';
+import { boton } from '../../../core/ui/tabla.js?v=eaef0a8';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=eaef0a8';
+import { avisar } from '../../../core/ui/aviso.js?v=eaef0a8';
+import { hhmm, nombreDia, fechaLarga, hoyISO, sumarDias } from '../../../core/ui/formato.js?v=eaef0a8';
+import { seccionPreparacion } from './preparacion.js?v=eaef0a8';
+import { cargarBase, cargarSemana, etiquetaFaena, horarioDe, dotacionDe, dotTotal, dotTexto, ocupacion, ROLES, nombreRol, nombreCompleto, partesDeRango, estadoParte, pideInformeFaena, carpetaTerreno } from '../datos.js?v=eaef0a8';
 
 export default async function vista(ctx) {
   const { f: faenaId, d: fecha } = ctx.params;
-  const [base, semana, partes, flota] = await Promise.all([cargarBase(ctx), cargarSemana(ctx, fecha, fecha), partesDeRango(ctx, fecha, fecha), cargarFlotaOpe(ctx)]);
+  const [base, semana, partes] = await Promise.all([cargarBase(ctx), cargarSemana(ctx, fecha, fecha), partesDeRango(ctx, fecha, fecha)]);
   const f = semana.faenas.find((x) => x.id === faenaId);
   const volver = el('a', { class: 'volver', href: ctx.ruta('ope.planificacion') }, icono('volver', { tam: 16 }), 'Planificación semanal');
   if (!f) return el('section', { class: 'listado' }, volver, el('h1', {}, 'Faena no encontrada para ese día'));
@@ -88,31 +88,13 @@ export default async function vista(ctx) {
     if (v) asignarTrabajador(v);
   });
 
-  // ---- Vehículos
-  const filasVeh = (p?.ope_plan_vehiculos ?? []).map((veh) => {
-    const ch = veh.chofer_id ? base.personas.get(veh.chofer_id) : null;
-    const fv = veh.vehiculo_id ? flota?.de.get(veh.vehiculo_id) : null;
-    return el('div', { class: 'doc-fila' },
-      el('div', { class: 'doc-nombre' },
-        fv ? el('a', { href: ctx.ruta('flota.vehiculo', { id: fv.id }) }, el('strong', {}, veh.vehiculo)) : el('strong', {}, veh.vehiculo),
-        ch ? el('span', { class: 'texto-suave' }, `Chofer: ${nombreCompleto(ch.personas)}`) : null,
-        fv ? flota.avisos(fv).map((t) => el('span', { class: 'chip chip-venc' }, t)) : null),
-      editable ? el('div', { class: 'doc-acciones' }, el('button', {
-        type: 'button', class: 'boton-icono', title: 'Quitar', 'aria-label': `Quitar ${veh.vehiculo}`,
-        onclick: accion(async () => { const { error } = await ctx.api.from('ope_plan_vehiculos').delete().eq('id', veh.id); if (error) throw new Error(error.message); }, 'Vehículo quitado.'),
-      }, icono('basura', { tam: 16 }))) : null);
-  });
-
-  // ---- Horario y notas (se guardan al salir del campo)
-  const ini = el('input', { type: 'time', class: 'campo', value: h.ini ? hhmm(h.ini) : '', disabled: !editable, 'aria-label': 'Hora de inicio' });
-  const fin = el('input', { type: 'time', class: 'campo', value: h.fin ? hhmm(h.fin) : '', disabled: !editable, 'aria-label': 'Hora de término' });
+  // ---- Notas (se guardan al salir del campo). Sin horario del día ni vehículos (Enzo, 2026-11-30): el horario es el de la faena (Calendario)
   const notas = Object.assign(el('textarea', { class: 'campo', rows: 3, disabled: !editable, 'aria-label': 'Notas' }), { value: p?.notas ?? '' });
   const guardarCampos = accion(async () => {
     const planId = await asegurarPlan();
-    const { error } = await ctx.api.from('ope_plan').update({ hora_inicio: ini.value || null, hora_fin: fin.value || null, notas: notas.value.trim() || null }).eq('id', planId);
+    const { error } = await ctx.api.from('ope_plan').update({ notas: notas.value.trim() || null }).eq('id', planId);
     if (error) throw new Error(error.message);
   }, 'Guardado.');
-  for (const c of [ini, fin]) c.addEventListener('change', guardarCampos);
   const enCuadrilla = asignados.map((x) => base.personas.get(x.persona_id)).filter(Boolean);
   const otros = base.activos.filter((v) => !yaAsignados.has(v.persona_id));
   const preparador = el('select', { class: 'campo', disabled: !editable, 'aria-label': 'Preparador' },
@@ -164,7 +146,7 @@ export default async function vista(ctx) {
       el('div', {},
         el('span', { class: 'faena-fecha' }, `${nombreDia(fecha)} ${fechaLarga(fecha)}${fecha === hoyISO() ? ' · hoy' : ''}`),
         el('h1', {}, f.titulo),
-        el('p', { class: 'texto-suave' }, el('span', { class: 'punto', style: `background:${e.color}` }), ` ${e.texto}`), navDia),
+        el('p', { class: 'texto-suave' }, el('span', { class: 'punto', style: `background:${e.color}` }), ` ${e.texto}`, h.ini ? ` · ${hhmm(h.ini)}${h.fin ? `–${hhmm(h.fin)}` : ''}` : ''), navDia),
       el('div', { class: 'listado-acciones' }, el('span', { class: `chip ${enviada ? 'chip-ok' : 'chip-pend'}` }, enviada ? 'Enviada' : 'Borrador'), acciones)),
     enviada ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), 'Planificación enviada: está bloqueada. Para cambiarla, reábrela.') : null,
     el('div', { class: 'plan-editor' },
@@ -178,14 +160,8 @@ export default async function vista(ctx) {
         filasCuadrilla.length ? filasCuadrilla : el('p', { class: 'texto-suave' }, 'Nadie asignado todavía.'),
         editable ? selector : null),
       el('div', { class: 'ficha doc-grupo' },
-        el('h2', {}, 'Horario del día'),
-        el('div', { class: 'rejilla-campos' },
-          el('div', { class: 'form-fila' }, el('label', {}, 'Inicio'), ini),
-          el('div', { class: 'form-fila' }, el('label', {}, 'Término'), fin)),
-        el('div', { class: 'form-fila' }, el('label', {}, 'Preparador (prepara la carga)'), preparador),
-        el('h2', {}, 'Vehículos'),
-        filasVeh.length ? filasVeh : el('p', { class: 'texto-suave' }, 'Sin vehículos.'),
-        editable ? boton('Agregar vehículo', { icono: 'mas', onclick: () => agregarVehiculo(ctx, base, asignados, asegurarPlan, flota) }) : null,
+        el('h2', {}, 'Preparador'),
+        el('div', { class: 'form-fila' }, el('label', {}, 'Prepara la carga'), preparador),
         el('h2', {}, 'Notas'), notas),
       el('div', { class: 'ficha doc-grupo' },
         el('h2', {}, 'Lo que pide la faena'),
@@ -200,7 +176,7 @@ export default async function vista(ctx) {
 
 // Carpeta a terreno (Faenas 006): AST y permiso de trabajo que hay que imprimir y llevar. Por omisión, lo del cliente.
 async function seccionCarpeta(ctx, f, base, fecha) {
-  const { cargarDocsTerreno, bloqueDocsTerreno, formatosParaImprimir, bloqueFormatosImprimir } = await import('../terreno-docs.js?v=7ef8313');
+  const { cargarDocsTerreno, bloqueDocsTerreno, formatosParaImprimir, bloqueFormatosImprimir } = await import('../terreno-docs.js?v=eaef0a8');
   const nuestros = await formatosParaImprimir(ctx).catch(() => []);
   const docs = (await cargarDocsTerreno(ctx, fecha, fecha).catch(() => new Map())).get(`${f.id}|${fecha}`) ?? [];
   const cli = base.clientes.find((c) => c.id === f.tercero_id) ?? {};
@@ -322,48 +298,10 @@ function ajustarDotacion(ctx, f, p, asegurarPlan) {
   });
 }
 
-// Vehículos de la flota (si la empresa tiene el módulo Flota) con sus avisos: en taller o documentos vencidos
-async function cargarFlotaOpe(ctx) {
-  if (!ctx.puede('flota', 'ver')) return null;
-  const { cargarFlota, alertas, textoVence, etiquetaVehiculo } = await import('../../flota/datos.js?v=7ef8313');
-  const lista = await cargarFlota(ctx);
-  const avisos = (v) => [...(v.estado === 'taller' ? ['En taller'] : []), ...alertas(v.registros).filter((a) => a.k === 'venc').map(textoVence)];
-  return { lista, de: new Map(lista.map((v) => [v.id, v])), avisos, etiqueta: etiquetaVehiculo };
-}
-
-function agregarVehiculo(ctx, base, asignados, asegurarPlan, flota) {
-  const choferes = asignados.map((x) => base.personas.get(x.persona_id)).filter(Boolean);
-  const deFlota = (flota?.lista ?? []).filter((v) => v.estado !== 'inactivo');
-  abrirFormulario({
-    titulo: 'Agregar vehículo',
-    mensaje: deFlota.length ? 'Elige un vehículo de la flota; si es otro (arrendado, particular), escríbelo.' : null,
-    campos: [
-      ...(deFlota.length ? [{ id: 'vehiculo_id', etiqueta: 'Vehículo de la flota', opciones: [['', 'Otro (escribirlo abajo)'],
-        ...deFlota.map((v) => { const a = flota.avisos(v); return [v.id, `${flota.etiqueta(v)}${a.length ? ` · ${a.join(', ')}` : ''}`]; })] }] : []),
-      { id: 'vehiculo', etiqueta: deFlota.length ? 'Otro vehículo (nombre o patente)' : 'Vehículo (nombre o patente)', requerido: !deFlota.length },
-      { id: 'chofer', etiqueta: 'Chofer (de la cuadrilla)', opciones: [['', 'Sin chofer'], ...choferes.map((v) => [v.persona_id, nombreCompleto(v.personas)])] },
-    ],
-    textoGuardar: 'Agregar',
-    alGuardar: async (v) => {
-      const fv = v.vehiculo_id ? flota.de.get(v.vehiculo_id) : null;
-      const texto = fv ? flota.etiqueta(fv) : v.vehiculo.trim();
-      if (!texto) throw new Error('Elige un vehículo de la flota o escribe cuál.');
-      const planId = await asegurarPlan();
-      const { error } = await ctx.api.from('ope_plan_vehiculos').insert({
-        plan_id: planId, empresa_id: ctx.empresa.id, vehiculo: texto, chofer_id: v.chofer || null, ...(fv ? { vehiculo_id: fv.id } : {}),
-      });
-      if (error) throw new Error(error.message);
-      const avisos = fv ? flota.avisos(fv) : [];
-      avisar(avisos.length ? `Vehículo agregado. Ojo: ${avisos.join(', ')}.` : 'Vehículo agregado.', avisos.length ? 'error' : undefined);
-      ctx.refrescar();
-    },
-  });
-}
-
 // Crea los registros de horas de la cuadrilla en Asistencia (una vez por planificación).
 function generarHoras(ctx, f, p, e, base) {
   const h = horarioDe(f, p);
-  if (!h.ini || !h.fin) { avisar('Indica la hora de inicio y término del día antes de generar las horas.', 'error'); return; }
+  if (!h.ini || !h.fin) { avisar('La faena no tiene horario: agrégalo en el Calendario antes de generar las horas.', 'error'); return; }
   const n = p.ope_plan_personas.length;
   abrirFormulario({
     titulo: 'Generar horas en Asistencia',

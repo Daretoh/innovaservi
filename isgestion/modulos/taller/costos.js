@@ -5,13 +5,13 @@
 // gasto suyo ligado a la orden, por pagar (y en su cuenta si la lleva: Costos → Proveedores y cuentas). Las compras hechas por cuenta de un tercero
 // (fin_registros.a_cuenta_de) se muestran aparte: no son costo de la empresa, se le descuentan a él.
 // Cada fila dice qué es (Mano de obra del contratista o Material) y cómo se paga; "A servicios" la cobra en la orden con nuestro margen.
-import { el } from '../../core/ui/dom.js?v=7ef8313';
-import { boton } from '../../core/ui/tabla.js?v=7ef8313';
-import { abrirFormulario } from '../../core/ui/modal.js?v=7ef8313';
-import { avisar } from '../../core/ui/aviso.js?v=7ef8313';
-import { dinero, fechaLarga, diaLocal, hoyISO } from '../../core/ui/formato.js?v=7ef8313';
-import { nombreVehiculo } from './datos.js?v=7ef8313';
-import { botonesCompra } from './abonos.js?v=7ef8313';
+import { el } from '../../core/ui/dom.js?v=eaef0a8';
+import { boton } from '../../core/ui/tabla.js?v=eaef0a8';
+import { abrirFormulario } from '../../core/ui/modal.js?v=eaef0a8';
+import { avisar } from '../../core/ui/aviso.js?v=eaef0a8';
+import { dinero, fechaLarga, diaLocal, hoyISO } from '../../core/ui/formato.js?v=eaef0a8';
+import { nombreVehiculo } from './datos.js?v=eaef0a8';
+import { botonesCompra } from './abonos.js?v=eaef0a8';
 
 const nombreT = (t) => t?.nombre_fantasia || t?.razon_social || '';
 

@@ -1,5 +1,5 @@
 // Datos y reglas compartidas de Faenas y planificación.
-import { aMin, hhmm, sumarDias, numSemana, fechaCorta } from '../../core/ui/formato.js?v=7ef8313';
+import { aMin, hhmm, sumarDias, numSemana, fechaCorta } from '../../core/ui/formato.js?v=eaef0a8';
 
 // Roles operativos (Faenas 008, 2026-11-27: Capataz es rol propio; antes contaba como supervisor)
 export const ROLES = [['op', 'Operario', 'Operarios'], ['cap', 'Capataz', 'Capataces'], ['sup', 'Supervisor', 'Supervisores'], ['prev', 'Prevencionista', 'Prevencionistas']];
@@ -56,7 +56,8 @@ async function leerBase(ctx) {
     .map((v) => ({ ...v, rol: rolDe.get(v.id) ?? rolPorCargo(v.cargo), rolElegido: rolDe.has(v.id) }))
     .sort((a, b) => nombreCompleto(a.personas).localeCompare(nombreCompleto(b.personas)));
   return {
-    clientes: clientes.data.map((c) => ({ ...c, color: color.get(c.id) ?? '#5b6576', pideInforme: pide.has(c.id), pideAst: !!cfgCli.get(c.id)?.pide_ast, pidePermiso: !!cfgCli.get(c.id)?.pide_permiso, nombre: c.nombre_fantasia || c.razon_social })),
+    clientes: clientes.data.map((c) => ({ ...c, color: color.get(c.id) ?? '#5b6576', pideInforme: pide.has(c.id), pideAst: cfgCli.get(c.id)?.pide_ast ?? true,   // Faenas 010: AST predeterminado (sin configurar = lleva AST)
+       pidePermiso: !!cfgCli.get(c.id)?.pide_permiso, nombre: c.nombre_fantasia || c.razon_social })),
     sitios: sitios.data,
     activos,
     personas: new Map(vinculos.data.map((v) => [v.persona_id, v])),

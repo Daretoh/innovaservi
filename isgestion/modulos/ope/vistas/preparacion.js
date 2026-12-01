@@ -1,16 +1,21 @@
 // Preparación de una faena en un día: checklist (matrices + ropa por talla + ítems sueltos),
 // link para que la cuadrilla marque desde el celular y fotos de la carga general.
 // Se puede preparar aunque la planificación esté enviada (es lo que pasa después de enviarla).
-import { urlApp } from '../../../core/api.js?v=7ef8313';
-import { el } from '../../../core/ui/dom.js?v=7ef8313';
-import { icono } from '../../../core/ui/iconos.js?v=7ef8313';
-import { boton } from '../../../core/ui/tabla.js?v=7ef8313';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=7ef8313';
-import { avisar } from '../../../core/ui/aviso.js?v=7ef8313';
-import { urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=7ef8313';
-import { fechaLarga } from '../../../core/ui/formato.js?v=7ef8313';
-import { nombreCorto } from '../datos.js?v=7ef8313';
-import { TIPOS_ITEM } from './matrices.js?v=7ef8313';
+// Faenas 009 (Enzo, 2026-11-30): cada ítem se edita ahí mismo solo para esta faena-día (nombre y cantidad se guardan al
+// salir del campo), "Agregar" en cada sección y "Guardar en la matriz" lleva la lista a una matriz (o crea una nueva)
+// con ope_matriz_guardar (todo o nada). La preparación de cada día es propia: no cambia la de otros días.
+import { urlApp } from '../../../core/api.js?v=eaef0a8';
+import { el } from '../../../core/ui/dom.js?v=eaef0a8';
+import { icono } from '../../../core/ui/iconos.js?v=eaef0a8';
+import { boton } from '../../../core/ui/tabla.js?v=eaef0a8';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=eaef0a8';
+import { avisar } from '../../../core/ui/aviso.js?v=eaef0a8';
+import { urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=eaef0a8';
+import { fechaLarga } from '../../../core/ui/formato.js?v=eaef0a8';
+import { nombreCorto } from '../datos.js?v=eaef0a8';
+import { TIPOS_ITEM } from './matrices.js?v=eaef0a8';
+
+if (!document.getElementById('ope-prep-css')) document.head.append(el('link', { id: 'ope-prep-css', rel: 'stylesheet', href: new URL('../preparacion.css?v=eaef0a8', import.meta.url).href }));
 
 const SECCIONES = [['epp', 'EPP'], ['ropa', 'Ropa de trabajo'], ['herramienta', 'Herramientas'], ['maquinaria', 'Maquinaria'], ['material', 'Materiales']];
 const PRENDAS = [['Overol', 'ropa'], ['Botas', 'botas']];
@@ -36,6 +41,28 @@ export async function seccionPreparacion(ctx, { f, p, base, asegurarPlan }) {
       onclick: async (ev) => { ev.preventDefault(); const { error } = await ctx.api.from('ope_prep_items').delete().in('id', ids); if (error) avisar(error.message, 'error'); ctx.refrescar(); },
     }, icono('basura', { tam: 15 })) : null);
 
+  // Ítem editable (EPP, herramientas, maquinaria, materiales): nombre y cantidad en la misma fila
+  const guardarCampo = async (i, campo, entrada, valor) => {
+    const { error } = await ctx.api.from('ope_prep_items').update({ [campo]: valor }).eq('id', i.id);
+    if (error) { avisar(`No se guardó: ${error.message}`, 'error'); entrada.value = campo === 'cantidad' ? String(Number(i[campo])) : i[campo]; return; }
+    i[campo] = valor;
+  };
+  const filaEditable = (i) => {
+    const nombre = el('input', { class: 'campo prep-item', value: i.item, 'aria-label': 'Ítem', maxlength: '120' });
+    const cant = el('input', { class: 'campo prep-cant', type: 'number', min: '0.01', step: 'any', value: String(Number(i.cantidad)), 'aria-label': `Cantidad de ${i.item}` });
+    nombre.addEventListener('change', () => { const v = nombre.value.trim(); if (!v) { nombre.value = i.item; avisar('El ítem necesita un nombre.', 'error'); return; } if (v !== i.item) guardarCampo(i, 'item', nombre, v); });
+    cant.addEventListener('change', () => { const v = Number(cant.value); if (!(v > 0)) { cant.value = String(Number(i.cantidad)); avisar('La cantidad debe ser mayor que cero.', 'error'); return; } if (v !== Number(i.cantidad)) guardarCampo(i, 'cantidad', cant, v); });
+    for (const n of [nombre, cant]) n.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); n.blur(); } });
+    return el('div', { class: `check-fila prep-fila ${i.cargado ? 'listo' : ''}` },
+      el('input', { type: 'checkbox', checked: i.cargado, 'aria-label': `Cargado: ${i.item}`, onchange: (ev) => marcar([i.id], ev.target.checked) }),
+      el('span', { class: 'check-texto' }, nombre, i.cargado && i.cargado_por ? el('span', { class: 'texto-suave texto-chico' }, i.cargado_por) : null),
+      el('span', { class: 'prep-x texto-suave' }, '×'), cant,
+      ctx.puede('ope', 'eliminar') ? el('button', {
+        type: 'button', class: 'boton-icono', title: 'Quitar de esta faena', 'aria-label': `Quitar ${i.item}`,
+        onclick: async () => { const { error } = await ctx.api.from('ope_prep_items').delete().eq('id', i.id); if (error) avisar(error.message, 'error'); ctx.refrescar(); },
+      }, icono('basura', { tam: 15 })) : null);
+  };
+
   const bloques = SECCIONES.map(([tipo, titulo]) => {
     const lista = items.filter((i) => i.tipo === tipo);
     if (!lista.length) return null;
@@ -51,22 +78,27 @@ export async function seccionPreparacion(ctx, { f, p, base, asegurarPlan }) {
       filas = [...grupos.values()].map((g) => fila(g.map((i) => i.id), `${g[0].item}${g[0].talla ? ` talla ${g[0].talla}` : ''}`, `× ${g.length}`, g.every((i) => i.cargado),
         g[0].talla ? null : el('span', { class: 'chip chip-venc' }, `sin talla: ${g.map((i) => { const v = base.personas.get(i.persona_id); return v ? nombreCorto(v.personas) : '?'; }).join(', ')}`)));
     } else {
-      filas = lista.map((i) => fila([i.id], i.item, `× ${Number(i.cantidad)}`, i.cargado, i.cargado && i.cargado_por ? el('span', { class: 'texto-suave texto-chico' }, ` · ${i.cargado_por}`) : null));
+      filas = lista.map((i) => (editable
+        ? filaEditable(i)
+        : fila([i.id], i.item, `× ${Number(i.cantidad)}`, i.cargado, i.cargado && i.cargado_por ? el('span', { class: 'texto-suave texto-chico' }, ` · ${i.cargado_por}`) : null)));
     }
     const ok = lista.filter((i) => i.cargado).length;
-    return el('div', { class: 'check-seccion' }, el('h3', {}, `${titulo} `, el('span', { class: `chip ${ok === lista.length ? 'chip-ok' : 'chip-pend'}` }, `${ok}/${lista.length}`)), filas);
+    return el('div', { class: 'check-seccion' }, el('h3', {}, `${titulo} `, el('span', { class: `chip ${ok === lista.length ? 'chip-ok' : 'chip-pend'}` }, `${ok}/${lista.length}`),
+      editable && tipo !== 'ropa' ? el('button', { type: 'button', class: 'boton-enlace texto-chico prep-agregar', onclick: () => agregarItem(ctx, asegurarPlan, tipo) }, icono('mas', { tam: 13 }), 'Agregar') : null), filas);
   }).filter(Boolean);
 
   const acciones = editable ? [
     boton('Aplicar matriz', { icono: 'copiar', onclick: () => aplicarMatriz(ctx, f, items, asegurarPlan) }),
     boton('Ropa desde la cuadrilla', { onclick: () => ropaCuadrilla(ctx, p, base, items) }),
     boton('Agregar ítem', { icono: 'mas', onclick: () => agregarItem(ctx, asegurarPlan) }),
-  ] : [];
+    items.some((i) => i.tipo !== 'ropa') ? boton('Guardar en la matriz', { icono: 'caja', onclick: () => guardarEnMatriz(ctx, f, items) }) : null,
+  ].filter(Boolean) : [];
 
   return el('div', { class: 'ficha doc-grupo seccion-prep' },
     el('div', { class: 'listado-cabecera' },
       el('h2', {}, 'Preparación ', items.length ? el('span', { class: `chip ${listos === items.length ? 'chip-ok' : 'chip-prox'}` }, `${listos}/${items.length} listos`) : null),
       el('div', { class: 'listado-acciones' }, acciones)),
+    bloques.length && editable ? el('p', { class: 'texto-suave texto-chico' }, 'Los cambios valen solo para esta faena y este día. Para usarlos la próxima vez, Guardar en la matriz.') : null,
     bloques.length ? bloques : el('p', { class: 'texto-suave' }, 'Checklist vacío. Aplica una matriz, agrega la ropa de la cuadrilla o ítems sueltos.'),
     p ? await cajaLink(ctx, p, editable) : null);
 }
@@ -155,11 +187,12 @@ async function ropaCuadrilla(ctx, p, base, items) {
   ctx.refrescar();
 }
 
-function agregarItem(ctx, asegurarPlan) {
+function agregarItem(ctx, asegurarPlan, tipo = 'epp') {
   abrirFormulario({
     titulo: 'Agregar ítem',
+    mensaje: 'Solo para esta faena y este día.',
     campos: [
-      { id: 'tipo', etiqueta: 'Tipo', opciones: TIPOS_ITEM },
+      { id: 'tipo', etiqueta: 'Tipo', opciones: TIPOS_ITEM, valor: tipo },
       { id: 'item', etiqueta: 'Ítem', requerido: true },
       { id: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', valor: '1' },
     ],
@@ -170,6 +203,46 @@ function agregarItem(ctx, asegurarPlan) {
       if (error) throw new Error(error.message);
       avisar('Ítem agregado.');
       ctx.refrescar();
+    },
+  });
+}
+
+// Lleva la lista de esta faena-día a una matriz (reemplaza sus ítems) o crea una matriz nueva para este cliente y sitio
+async function guardarEnMatriz(ctx, f, items) {
+  const lista = items.filter((i) => i.tipo !== 'ropa');
+  const { data, error } = await ctx.api.from('ope_matrices').select('id, nombre, tercero_id, sitio_id').eq('empresa_id', ctx.empresa.id).eq('activo', true).order('nombre');
+  if (error) { avisar(error.message, 'error'); return; }
+  const usadas = new Set(lista.map((i) => i.matriz_id).filter(Boolean));
+  const aplicables = data.filter((m) => usadas.has(m.id) || ((!m.tercero_id || m.tercero_id === f.tercero_id) && (!m.sitio_id || m.sitio_id === f.sitio_id)));
+  aplicables.sort((a, b) => Number(usadas.has(b.id)) - Number(usadas.has(a.id)));
+  const nombreTipo = Object.fromEntries(TIPOS_ITEM);
+  abrirFormulario({
+    titulo: 'Guardar en la matriz',
+    mensaje: 'Los ítems marcados reemplazan los de la matriz elegida (para las próximas faenas). Las preparaciones ya hechas no cambian.',
+    campos: [
+      { id: 'matriz', etiqueta: 'Matriz', requerido: true, opciones: [...aplicables.map((m) => [m.id, `${m.nombre}${usadas.has(m.id) ? ' · aplicada aquí' : ''}`]), ['nueva', 'Crear una matriz nueva']],
+        valor: aplicables.find((m) => usadas.has(m.id))?.id ?? (aplicables.length ? aplicables[0].id : 'nueva') },
+      { id: 'nombre', etiqueta: 'Nombre de la matriz nueva', ayuda: 'Solo si eliges crear una nueva (queda para este cliente y sitio).' },
+      { id: 'items', etiqueta: 'Ítems', tipo: 'checks', opciones: lista.map((i) => [i.id, `${nombreTipo[i.tipo] ?? i.tipo} · ${i.item} × ${Number(i.cantidad)}`]), valor: lista.map((i) => i.id) },
+    ],
+    textoGuardar: 'Guardar en la matriz',
+    alGuardar: async (v) => {
+      const elegidos = lista.filter((i) => v.items.includes(i.id));
+      if (!elegidos.length) throw new Error('Marca al menos un ítem.');
+      let matrizId = v.matriz;
+      if (matrizId === 'nueva') {
+        const nombre = (v.nombre ?? '').trim();
+        if (!nombre) throw new Error('Escribe el nombre de la matriz nueva.');
+        const { data: m, error: e1 } = await ctx.api.from('ope_matrices').insert({ empresa_id: ctx.empresa.id, tercero_id: f.tercero_id ?? null, sitio_id: f.sitio_id ?? null, nombre }).select('id').single();
+        if (e1) throw new Error(e1.message);
+        matrizId = m.id;
+      }
+      const orden = TIPOS_ITEM.map(([k]) => k);
+      const filas = [...elegidos].sort((a, b) => orden.indexOf(a.tipo) - orden.indexOf(b.tipo) || a.orden - b.orden)
+        .map((i) => ({ tipo: i.tipo, item: i.item, cantidad: Number(i.cantidad) }));
+      const { data: n, error: e2 } = await ctx.api.rpc('ope_matriz_guardar', { p_matriz: matrizId, p_items: filas });
+      if (e2) throw new Error(e2.message);
+      avisar(`Matriz guardada con ${n} ítem${n === 1 ? '' : 's'}.`);
     },
   });
 }
