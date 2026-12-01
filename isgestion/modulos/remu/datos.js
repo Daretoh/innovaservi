@@ -1,6 +1,6 @@
 // Carga lo necesario para calcular pagos de la empresa activa en un rango.
-import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=997661f';
-import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=997661f';
+import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=a4e0c5d';
+import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=a4e0c5d';
 
 // Externo: trabaja como cualquiera (horas, faenas) pero cobra con factura, no por planilla (Remuneraciones 010)
 // Modo cuando no hay condiciones guardadas: contrato = fijo, "Servicio externo (factura)" en RRHH = externo, el resto por hora

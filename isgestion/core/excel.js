@@ -9,8 +9,8 @@
 // 'usd' (dólares con 2 decimales).
 // Varias tablas van una debajo de otra en la misma hoja; { hoja: 'Otra' } abre otra hoja con su membrete.
 // ExcelJS 4.4.0 (cdnjs, versión fija; 08 Seguridad §5) se carga solo al exportar.
-import { cargarLogo, contactoEmpresa } from './pdf.js?v=997661f';
-import { nombreEmpresa } from './empresas.js?v=997661f';
+import { cargarLogo, contactoEmpresa } from './pdf.js?v=a4e0c5d';
+import { nombreEmpresa } from './empresas.js?v=a4e0c5d';
 
 const EXCELJS = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
 let carga = null;

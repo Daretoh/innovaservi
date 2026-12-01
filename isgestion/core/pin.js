@@ -1,7 +1,7 @@
 // PIN personal (núcleo 010): 4 a 6 dígitos que solo sabe cada usuario, para pasos clave como el VB del taller.
 // La base guarda solo el hash y bloquea 15 minutos tras 5 errores; aquí solo se define o cambia.
-import { abrirFormulario } from './ui/modal.js?v=997661f';
-import { avisar } from './ui/aviso.js?v=997661f';
+import { abrirFormulario } from './ui/modal.js?v=a4e0c5d';
+import { avisar } from './ui/aviso.js?v=a4e0c5d';
 
 export async function estadoPin(api) {
   const { data, error } = await api.rpc('pin_estado');
