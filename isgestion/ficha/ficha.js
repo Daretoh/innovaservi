@@ -1,7 +1,7 @@
 // Ficha pública de ingreso: el postulante la llena sin cuenta desde el enlace que le da RRHH.
 // URL: /ficha/?t=<token de la empresa>. Envía todo a la Edge Function ficha-ingreso.
-import { el } from '../core/ui/dom.js?v=a4e0c5d';
-import { icono } from '../core/ui/iconos.js?v=a4e0c5d';
+import { el } from '../core/ui/dom.js?v=0a7795b';
+import { icono } from '../core/ui/iconos.js?v=0a7795b';
 
 const raiz = document.getElementById('app');
 const token = new URLSearchParams(location.search).get('t') ?? '';

@@ -2,16 +2,16 @@
 // carrusel de vista previa, traer fotos desde un enlace), versiones por camioneta con precio, costo y margen.
 // Los costos y márgenes solo se ven con el permiso aprobar. Los datos se guardan al salir del campo.
 // Ruta: #/catalogo.producto?id=<id>&p=<pestaña>
-import { el } from '../../../core/ui/dom.js?v=a4e0c5d';
-import { icono } from '../../../core/ui/iconos.js?v=a4e0c5d';
-import { boton } from '../../../core/ui/tabla.js?v=a4e0c5d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=a4e0c5d';
-import { avisar } from '../../../core/ui/aviso.js?v=a4e0c5d';
-import { dinero } from '../../../core/ui/formato.js?v=a4e0c5d';
+import { el } from '../../../core/ui/dom.js?v=0a7795b';
+import { icono } from '../../../core/ui/iconos.js?v=0a7795b';
+import { boton } from '../../../core/ui/tabla.js?v=0a7795b';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=0a7795b';
+import { avisar } from '../../../core/ui/aviso.js?v=0a7795b';
+import { dinero } from '../../../core/ui/formato.js?v=0a7795b';
 import {
   cargarCatalogo, cargarProducto, urlsFotos, subirFoto, cargarEstilos, guardarCosto, margen, nombreVersion, anios,
   traerDesdeEnlace, abrirCarrusel, MARCAS_VEHICULO, CABINAS,
-} from '../datos.js?v=a4e0c5d';
+} from '../datos.js?v=0a7795b';
 
 let pestana = 'datos';   // se mantiene al refrescar
 

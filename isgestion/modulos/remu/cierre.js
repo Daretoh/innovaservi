@@ -14,16 +14,16 @@
 //   mensual de la persona.
 // - Personas ocultas del cierre (remu_cierres.ocultos) y mes enviado (remu_cierres.cerrado_at): no cambian pagos.
 // Columnas, su orden y las secciones que van se recuerdan en este navegador (isg.remu.cierre).
-import { el } from '../../core/ui/dom.js?v=a4e0c5d';
-import { icono } from '../../core/ui/iconos.js?v=a4e0c5d';
-import { boton } from '../../core/ui/tabla.js?v=a4e0c5d';
-import { avisar } from '../../core/ui/aviso.js?v=a4e0c5d';
-import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=a4e0c5d';
-import { abrirFormulario } from '../../core/ui/modal.js?v=a4e0c5d';
-import { nombreEmpresa } from '../../core/empresas.js?v=a4e0c5d';
-import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=a4e0c5d';
-import { diasDelMes, diasLicenciaMes } from './calculo.js?v=a4e0c5d';
-import { chipsAvisos } from './avisos.js?v=a4e0c5d';
+import { el } from '../../core/ui/dom.js?v=0a7795b';
+import { icono } from '../../core/ui/iconos.js?v=0a7795b';
+import { boton } from '../../core/ui/tabla.js?v=0a7795b';
+import { avisar } from '../../core/ui/aviso.js?v=0a7795b';
+import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=0a7795b';
+import { abrirFormulario } from '../../core/ui/modal.js?v=0a7795b';
+import { nombreEmpresa } from '../../core/empresas.js?v=0a7795b';
+import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=0a7795b';
+import { diasDelMes, diasLicenciaMes } from './calculo.js?v=0a7795b';
+import { chipsAvisos } from './avisos.js?v=0a7795b';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
@@ -348,7 +348,7 @@ function pagosDelMes(ctx, datos, mes, secs) {
             if (!(monto > 0)) throw new Error('El total debe ser mayor a cero.');
             let ruta = null;
             if (x.archivo?.size) {
-              const { subirArchivo } = await import('../../core/adjuntos.js?v=a4e0c5d');
+              const { subirArchivo } = await import('../../core/adjuntos.js?v=0a7795b');
               ruta = (await subirArchivo(ctx.api, { empresaId: d.empresa.id, modulo: 'costos', archivo: x.archivo, tabla: 'fin_registros' })).ruta;
             }
             const { error } = await ctx.api.rpc('remu_pago_mes', { p_empresa: d.empresa.id, p_mes: mes, p_monto: monto, p_fecha: x.fecha, p_medio: x.medio, p_archivo: ruta, p_nota: x.nota?.trim() || null });
@@ -519,7 +519,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
     const cab = ['Trabajador', ...cols.map((c) => c.t)];
     const sumar = (filas) => cols.map((c) => (c.suma ? filas.reduce((x, r) => x + (Number(c.v(r)) || 0), 0) : null));
     if (formato === 'excel') {
-      const { nuevoExcel } = await import('../../core/excel.js?v=a4e0c5d');
+      const { nuevoExcel } = await import('../../core/excel.js?v=0a7795b');
       const x = await nuevoExcel(ctx, { titulo: tituloDoc, subtitulo });
       const valor = (c, v) => (c.tipo === 'horas' ? (v == null ? null : Math.round(v / 6) / 10) : c.neg && v ? -v : v);
       const tipo = (c) => (c.tipo === 'horas' ? 'numero' : c.tipo);
@@ -533,16 +533,29 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
       await x.guardar(nombreArchivo);
       return;
     }
-    const { nuevoPdf } = await import('../../core/pdf.js?v=a4e0c5d');
+    const { nuevoPdf } = await import('../../core/pdf.js?v=0a7795b');
     const pdf = await nuevoPdf(ctx, { titulo: tituloDoc, subtitulo, horizontal: true });
     const doc = pdf.doc;
     const tam = cols.length > 16 ? 6.3 : cols.length > 12 ? 7 : 8;
     const enPdf = (c, v) => String(texto(c, v)).replace(/\u2212/g, '-');
-    // Mismo ancho para cada columna en todas las secciones (Trabajador más ancho), para que las tablas queden alineadas
+    // Anchos iguales en todas las secciones (las tablas quedan alineadas) y según lo que hay que escribir: Trabajador
+    // con el nombre más largo en una línea; el resto del ancho se reparte entre las columnas según su contenido.
     const anchoUtil = doc.internal.pageSize.getWidth() - 30;
-    const anchoNombre = Math.min(52, anchoUtil * 0.2);
-    const anchoCol = (anchoUtil - anchoNombre) / cols.length;
-    const anchos = { 0: { cellWidth: anchoNombre }, ...Object.fromEntries(cols.map((c, i) => [i + 1, { cellWidth: anchoCol, halign: c.tipo === 'texto' ? 'left' : 'right', fontStyle: c.fuerte ? 'bold' : 'normal' }])) };
+    const pad = 1.4 * 2 + 1;
+    doc.setFont('helvetica', 'normal').setFontSize(tam);
+    const ancho = (t) => doc.getTextWidth(String(t ?? ''));
+    const filasPdf = secs.flatMap((s) => s.filas);
+    const anchoNombre = Math.min(anchoUtil * 0.3, Math.max(28, ...filasPdf.map((r) => ancho(nombreCompleto(r.f.persona)) + pad), ancho('Subtotal') + pad));
+    doc.setFont('helvetica', 'bold');
+    const necesita = cols.map((c) => Math.max(12,
+      ...String(c.tipo === 'horas' ? c.t : c.t).split(/s+/).map((w) => ancho(w) + pad),   // la cabecera puede partirse en palabras
+      ...filasPdf.map((r) => ancho(enPdf(c, c.v(r))) + pad),
+      ...secs.map((s) => { const t = sumar(s.filas)[cols.indexOf(c)]; return t == null ? 0 : ancho(enPdf(c, t)) + pad; })));
+    doc.setFont('helvetica', 'normal');
+    const totalNec = necesita.reduce((x, n) => x + n, 0);
+    const resto = anchoUtil - anchoNombre;
+    const anchosCol = necesita.map((n) => (totalNec ? n * resto / totalNec : resto / cols.length));
+    const anchos = { 0: { cellWidth: anchoNombre }, ...Object.fromEntries(cols.map((c, i) => [i + 1, { cellWidth: anchosCol[i], halign: c.tipo === 'texto' ? 'left' : 'right', fontStyle: c.fuerte ? 'bold' : 'normal' }])) };
     const color = (ctx.empresa.color || '#1f4e8c').match(/\w\w/g).map((h) => parseInt(h, 16));
     for (const s of secs) {
       if (pdf.y > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); pdf.saltar(15 - pdf.y); }
