@@ -1,26 +1,29 @@
 // Un documento de empresa: versiones (la vigente arriba), subir una nueva y ajustes del documento.
 // Ruta: #/acreditacion.tipo?id=<tipo>
-import { el } from '../../../core/ui/dom.js?v=c32edcc';
-import { icono } from '../../../core/ui/iconos.js?v=c32edcc';
-import { boton } from '../../../core/ui/tabla.js?v=c32edcc';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=c32edcc';
-import { leerVence } from '../../../core/ui/leer-vence.js?v=c32edcc';
-import { avisar } from '../../../core/ui/aviso.js?v=c32edcc';
-import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=c32edcc';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=c32edcc';
-import { cargarDocumentos, estadoVersion, vigentes, CHIP, textoEstado } from '../datos.js?v=c32edcc';
-import { abrir } from './documentos.js?v=c32edcc';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=c32edcc';
+import { el } from '../../../core/ui/dom.js?v=7ef8313';
+import { icono } from '../../../core/ui/iconos.js?v=7ef8313';
+import { boton } from '../../../core/ui/tabla.js?v=7ef8313';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=7ef8313';
+import { leerVence } from '../../../core/ui/leer-vence.js?v=7ef8313';
+import { avisar } from '../../../core/ui/aviso.js?v=7ef8313';
+import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=7ef8313';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=7ef8313';
+import { cargarDocumentos, estadoVersion, vigentes, CHIP, textoEstado } from '../datos.js?v=7ef8313';
+import { abrir } from './documentos.js?v=7ef8313';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=7ef8313';
+import { ubicacion } from '../../../core/ui/ubicacion.js?v=7ef8313';
+import { puedeVerPrevencion, sugerirPreventivo, nombrePreventivo, firmasDePreventivo } from '../preventivo.js?v=7ef8313';
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png',
   'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
 
 export default async function vista(ctx) {
-  const { carpetas, tipos } = await cargarDocumentos(ctx);
+  const { carpetas, tipos, preventivos } = await cargarDocumentos(ctx);
   const t = tipos.find((x) => x.id === ctx.params.id);
   const volver = el('a', { class: 'volver', href: ctx.ruta('acreditacion.documentos') }, icono('volver', { tam: 16 }), 'Documentos de empresa');
   if (!t) return el('section', { class: 'listado' }, volver, el('h1', {}, 'Documento no encontrado'));
+  if (t.preventivo && !t.preventivo.sinPermiso) return vistaPreventivo(ctx, t, carpetas, tipos, preventivos, volver);
   const vig = new Set(vigentes(t, t.docs).map((d) => d.id));
   const versiones = [...t.docs].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.created_at.localeCompare(a.created_at));
 
@@ -48,14 +51,25 @@ export default async function vista(ctx) {
 
   const acciones = [];
   if (ctx.puede('acreditacion', 'crear')) acciones.push(boton('Subir nueva versión', { icono: 'descargar', tipo: 'primario', onclick: () => subirVersion(ctx, t) }));
-  if (ctx.puede('acreditacion', 'editar')) acciones.push(boton('Ajustes', { icono: 'editar', onclick: () => ajustes(ctx, t, carpetas) }));
+  if (ctx.puede('acreditacion', 'editar')) acciones.push(boton('Ajustes', { icono: 'editar', onclick: () => ajustes(ctx, t, carpetas, tipos, preventivos) }));
+  // ¿Es un documento que la empresa redacta? Sugerir ligarlo a su preventivo (así vive en un solo lugar)
+  const ligados = new Set(tipos.map((x) => x.sst_documento_id).filter(Boolean));
+  const sug = !t.preventivo && puedeVerPrevencion(ctx) && ctx.puede('acreditacion', 'editar') ? sugerirPreventivo(t, preventivos, ligados) : null;
 
   return el('section', { class: 'listado' },
     volver,
     el('header', { class: 'listado-cabecera' },
-      el('div', {}, el('h1', {}, t.nombre), el('p', { class: 'texto-suave' }, [carpetas.find((c) => c.id === t.carpeta_id)?.nombre,
+      el('div', {}, el('h1', {}, t.nombre),
+        ubicacion({ vive: [{ texto: 'Acreditación' }, { texto: 'Documentos de empresa', href: ctx.ruta('acreditacion.documentos') }, { texto: carpetas.find((c) => c.id === t.carpeta_id)?.nombre ?? 'Sin carpeta' }] }),
+        t.preventivo?.sinPermiso ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), 'Este documento vive en Prevención SST: para ver su versión vigente y editarlo necesitas ver Prevención SST.') : null,
+        el('p', { class: 'texto-suave' }, [
         t.vence ? `vence · aviso ${t.dias_aviso} días antes` : 'no vence', t.multi ? 'varios vigentes (uno por titular)' : null, t.activo ? null : 'desactivado'].filter(Boolean).join(' · '))),
       el('div', { class: 'listado-acciones' }, el('span', { class: `chip ${CHIP[t.estado.k][0]}` }, textoEstado(t.estado)), acciones)),
+    sug ? el('div', { class: 'ficha doc-grupo' },
+      el('h2', {}, '¿Es el mismo documento de Prevención?'),
+      el('p', {}, 'En Prevención SST → Documentos preventivos está ', el('strong', {}, nombrePreventivo(sug)), ` (carpeta ${sug.carpeta}). Si es el mismo, lígalo: vivirá solo allá (se edita y se versiona en un lugar) y aquí se verá su versión vigente, su estado y quién lo firmó. Lo subido aquí queda como historial.`),
+      el('div', { class: 'listado-acciones' }, boton('Ligar a ese documento', { icono: 'enlace', tipo: 'primario', onclick: (ev) => ligar(ctx, t, sug.id, ev.currentTarget) }),
+        boton('Elegir otro', { icono: 'editar', onclick: () => ajustes(ctx, t, carpetas, tipos, preventivos) }))) : null,
     await avisosIA(ctx, { origen: 'acreditacion', documentos: versiones.map((d) => d.id) }),
     el('div', { class: 'ficha doc-grupo' },
       el('h2', {}, `Versiones (${versiones.length})`),
@@ -87,10 +101,18 @@ export function subirVersion(ctx, t) {
   });
 }
 
-function ajustes(ctx, t, carpetas) {
+function ajustes(ctx, t, carpetas, tipos = [], preventivos = new Map()) {
+  // Dónde vive: se sube aquí, o es un documento preventivo (vive y se edita en Prevención SST)
+  const otros = new Set(tipos.filter((x) => x.id !== t.id).map((x) => x.sst_documento_id).filter(Boolean));
+  const opcionesPrev = [...preventivos.values()].filter((p) => !otros.has(p.id) && (p.activo || p.id === t.sst_documento_id))
+    .sort((a, b) => a.carpeta.localeCompare(b.carpeta) || nombrePreventivo(a).localeCompare(nombrePreventivo(b)))
+    .map((p) => [p.id, `${p.carpeta} › ${nombrePreventivo(p)}`]);
+  const conPrev = puedeVerPrevencion(ctx) && (opcionesPrev.length > 0 || !!t.sst_documento_id);
   abrirFormulario({
     titulo: `Ajustes · ${t.nombre}`,
     campos: [
+      ...(conPrev ? [{ id: 'sst_documento_id', etiqueta: 'Dónde vive este documento', opciones: [['', 'Aquí: sus archivos se suben en Acreditación'], ...opcionesPrev], valor: t.sst_documento_id ?? '',
+        ayuda: 'Si la empresa lo redacta (PTS, matriz, programa, procedimiento), elige su documento preventivo: vivirá solo en Prevención SST y aquí se verá ligado.' }] : []),
       { id: 'nombre', etiqueta: 'Nombre', requerido: true, valor: t.nombre },
       { id: 'carpeta_id', etiqueta: 'Carpeta', opciones: carpetas.map((c) => [c.id, c.nombre]), valor: t.carpeta_id },
       { id: 'vence', etiqueta: '¿Vence?', opciones: [['no', 'No'], ['si', 'Sí']], valor: t.vence ? 'si' : 'no' },
@@ -102,9 +124,74 @@ function ajustes(ctx, t, carpetas) {
       const { error } = await ctx.api.from('acr_tipos').update({
         nombre: v.nombre.trim(), carpeta_id: v.carpeta_id, vence: v.vence === 'si', dias_aviso: Math.min(365, Math.max(0, Number(v.dias_aviso) || 0)),
         multi: v.multi === 'si', activo: v.activo === 'true',
+        ...(conPrev ? { sst_documento_id: v.sst_documento_id || null } : {}),
       }).eq('id', t.id);
       if (error) throw new Error(error.code === '23505' ? 'Ya existe ese documento en la carpeta.' : error.message);
       avisar('Ajustes guardados.'); ctx.refrescar();
     },
   });
+}
+
+async function ligar(ctx, t, sstId, b) {
+  if (b) b.disabled = true;
+  const { error } = await ctx.api.from('acr_tipos').update({ sst_documento_id: sstId }).eq('id', t.id);
+  if (error) { if (b) b.disabled = false; avisar(error.code === '23505' ? 'Ese documento preventivo ya está ligado a otro documento de empresa.' : error.message, 'error'); return; }
+  avisar('Ligado: ahora vive en Prevención y aquí se ve su versión vigente.'); ctx.refrescar();
+}
+
+// Documento ligado a un preventivo (Acreditación 005): vive en Prevención SST; aquí su versión vigente, el estado,
+// el mismo editor, quién lo firmó y lo que se subió aquí antes de ligarlo
+async function vistaPreventivo(ctx, t, carpetas, tipos, preventivos, volver) {
+  const p = t.preventivo;
+  const carpetaAcr = carpetas.find((c) => c.id === t.carpeta_id)?.nombre ?? 'Sin carpeta';
+  const vig = p.versiones[0];
+  const fichaPrev = ctx.ruta('sst.documentos', { id: p.id });
+  const firmas = await firmasDePreventivo(ctx, p).catch(() => []);
+  const filaV = (v, vigente) => el('div', { class: 'doc-fila' },
+    el('div', { class: 'doc-nombre' }, el('strong', {}, `Versión ${v.version} · ${fechaLarga(v.fecha)}`),
+      el('span', { class: 'texto-suave texto-chico' }, [v.aprobado_por ? `aprobó ${v.aprobado_por}` : null, v.cambios].filter(Boolean).join(' · '))),
+    vigente ? el('span', { class: `chip ${CHIP[t.estado.k][0]}` }, textoEstado(t.estado)) : el('span', { class: 'chip chip-na' }, 'Anterior'),
+    el('div', { class: 'doc-acciones' }, v.archivo ? el('button', { type: 'button', class: 'boton-icono', title: 'Ver', 'aria-label': 'Ver archivo', onclick: () => abrir(ctx, v.archivo) }, icono('ojo', { tam: 16 })) : null));
+  const filaF = (g) => {
+    const href = g.lote ? ctx.ruta('sst.lote', { id: g.lote, doc: g.clave }) : ctx.ruta('sst.entrega', { id: g.primero.id });
+    const ok = g.lote ? g.docFirmados === g.docTotal : g.primero.estado === 'firmado';
+    return el('a', { class: 'doc-fila', href },
+      el('div', { class: 'doc-nombre' }, el('strong', {}, `${fechaLarga(g.fecha)} · ${g.primero.tema}`),
+        el('span', { class: 'texto-suave texto-chico' }, [g.primero.relator ? `relator ${g.primero.relator}` : null,
+          g.lote ? `${g.docTotal} trabajador${g.docTotal === 1 ? '' : 'es'}` : `${g.personas} persona${g.personas === 1 ? '' : 's'}`].filter(Boolean).join(' · '))),
+      el('span', { class: `chip ${ok ? 'chip-ok' : 'chip-prox'}` }, g.lote ? `${g.docFirmados}/${g.docTotal} firmados` : ok ? 'Firmado' : 'Por firmar'),
+      icono('derecha', { tam: 16 }));
+  };
+  return el('section', { class: 'listado' },
+    volver,
+    el('header', { class: 'listado-cabecera' },
+      el('div', {}, el('h1', {}, t.nombre),
+        ubicacion({
+          vive: [{ texto: 'Prevención SST' }, { texto: 'Documentos preventivos', href: ctx.ruta('sst.documentos') }, { texto: p.carpeta }, { texto: nombrePreventivo(p), href: fichaPrev }],
+          tambien: [[{ texto: 'Acreditación' }, { texto: 'Documentos de empresa', href: ctx.ruta('acreditacion.documentos') }, { texto: carpetaAcr }]],
+        })),
+      el('div', { class: 'listado-acciones' },
+        el('span', { class: `chip ${CHIP[t.estado.k][0]}` }, textoEstado(t.estado)),
+        vig?.archivo ? boton('Ver vigente', { icono: 'ojo', onclick: () => abrir(ctx, vig.archivo) }) : null,
+        el('a', { class: 'boton boton-primario', href: ctx.ruta('sst.editar', { id: p.id }) }, icono('editar', { tam: 16 }),
+          ctx.puede('sst', 'crear') || ctx.puede('sst', 'editar') ? (p.borrador ? 'Seguir editando' : 'Editar') : 'Ver documento'),
+        ctx.puede('acreditacion', 'editar') ? boton('Ajustes', { icono: 'ajustes', onclick: () => ajustes(ctx, t, carpetas, tipos, preventivos) }) : null)),
+    p.borrador ? el('p', { class: 'aviso-bandeja' }, icono('editar', { tam: 16 }), 'Hay un borrador en el editor sin guardar como versión.') : null,
+    await avisosIA(ctx, { origen: 'sst', documentos: [p.id] }),
+    el('div', { class: 'ficha doc-grupo' },
+      el('h2', {}, 'Versión vigente'),
+      vig ? filaV(vig, true) : el('p', { class: 'texto-suave' }, 'Aún no tiene versión en Prevención. Ábrelo en el editor para escribirlo o sube su archivo en Prevención.'),
+      p.versiones.length > 1 ? el('details', { class: 'doc-anteriores' },
+        el('summary', {}, icono('abajo', { tam: 14 }), `Versiones anteriores (${p.versiones.length - 1})`),
+        p.versiones.slice(1).map((v) => filaV(v, false))) : null,
+      el('p', { class: 'texto-suave texto-chico' }, 'Las versiones se guardan en Prevención: al editarlo o subir una versión allá, aquí se ve al tiro.')),
+    el('div', { class: 'ficha doc-grupo' },
+      el('h2', {}, `Quién lo firmó (${firmas.length} ${firmas.length === 1 ? 'entrega' : 'entregas'})`),
+      firmas.length ? firmas.map(filaF) : el('p', { class: 'texto-suave' }, 'Aún no se entrega para firmar. Las entregas se hacen en Prevención SST → Registros de entrega.')),
+    t.propios.length ? el('details', { class: 'ficha doc-grupo doc-anteriores' },
+      el('summary', {}, icono('abajo', { tam: 14 }), `Subidos aquí antes de ligarlo (${t.propios.length})`),
+      el('p', { class: 'texto-suave texto-chico' }, 'Historial: ya no cuentan para el estado; manda la versión de Prevención.'),
+      [...t.propios].sort((a, b) => b.fecha.localeCompare(a.fecha)).map((d) => el('div', { class: 'doc-fila' },
+        el('div', { class: 'doc-nombre' }, el('strong', {}, `${d.titular ? `${d.titular} · ` : ''}${fechaLarga(d.fecha)}`), el('span', { class: 'texto-suave texto-chico' }, d.nota ?? '')),
+        el('div', { class: 'doc-acciones' }, d.archivo ? el('button', { type: 'button', class: 'boton-icono', title: 'Ver', 'aria-label': 'Ver archivo', onclick: () => abrir(ctx, d.archivo) }, icono('ojo', { tam: 16 })) : null)))) : null);
 }
