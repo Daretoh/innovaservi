@@ -3895,3 +3895,33 @@ html[data-espacio="consola"][data-modo="oscuro"] { --consola-puntos: rgba(255, 2
 .rs-vb-paso.hecho { color: var(--texto); font-weight: 600; }
 .rs-vb-paso.hecho b { background: var(--empresa); color: var(--sobre-empresa); }
 .remu-pago-vb { flex-wrap: wrap !important; }
+.rs-vb-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+
+/* Detalle de pago: VB de la persona (Remuneraciones 014) */
+.rd-vb { border-left: 4px solid var(--empresa); }
+.rd-vb-pasos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 8px 0; }
+.rd-vb-paso { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: var(--radio-control); background: var(--fondo-sutil); }
+.rd-vb-paso > div { display: flex; flex-direction: column; gap: 2px; }
+.rd-vb-paso b { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--fondo-hundido); color: var(--texto); font-size: .75rem; }
+.rd-vb-paso.hecho { border-color: color-mix(in srgb, var(--empresa) 40%, var(--borde)); background: color-mix(in srgb, var(--empresa) 6%, var(--superficie)); }
+.rd-vb-paso.hecho b { background: var(--empresa); color: var(--sobre-empresa); }
+.rd-vb-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-vb h2 .chip { margin-left: 8px; font-size: .7rem; }
+.rs-ensayo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.rs-ensayo-roles { margin: 0; }
+.rs-ensayo-roles { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--fondo-hundido); }
+.rs-ensayo-roles .pestana { border: 0; background: transparent; color: var(--texto); font: inherit; font-size: .85rem; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.rs-ensayo-roles .pestana.activa { background: var(--empresa); color: var(--sobre-empresa); font-weight: 600; }
+.rs-vb-espera { margin-left: auto; color: var(--texto-suave); font-style: italic; }
+
+/* Remuneraciones: horas que se pisan con otra empresa del grupo (Remuneraciones 016) */
+.rs-cruce { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; color: var(--prox); background: var(--prox-fondo); cursor: help; }
+.rd-cruce { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; padding: 6px 10px; border-radius: var(--radio-control); color: var(--prox); background: var(--prox-fondo); font-size: .82rem; }
+
+/* Remuneraciones: avisos en la fila de cada persona (sin salida, sin entrada, horas que se pisan, sin valor hora) */
+.remu-avisos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.remu-aviso { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; color: var(--venc); background: var(--venc-fondo); text-decoration: none; }
+.remu-aviso:hover { text-decoration: underline; }
+.rd-repetidos { flex-direction: column; align-items: stretch; }
+.rd-repetidos-lista { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.rd-repetido { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 8px; border-radius: var(--radio-control); background: var(--superficie); color: var(--texto); }

@@ -27,9 +27,9 @@ export default async function vista(ctx) {
   // Quién trabajó ese día, agrupados por su primera faena (como InnovaGestión)
   const filas = R.filas.map((f) => ({ f, d: f.detalle.find((x) => x.fecha === fecha) })).filter((x) => x.d && (x.d.min > 0 || x.d.vueltas));
   const grupos = new Map();
-  for (const x of filas) { const k = x.d.faenas[0]?.faena || 'Sin faena asignada'; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(x); }
+  for (const x of filas) { const k = x.d.faenas[0]?.faena || 'Otras horas'; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(x); }
   const colorFaena = coloresFaenas(filas.flatMap((x) => x.d.registros.map((r) => r.faena)));
-  const orden = [...grupos.keys()].sort((a, b) => (a === 'Sin faena asignada') - (b === 'Sin faena asignada') || a.localeCompare(b));
+  const orden = [...grupos.keys()].sort((a, b) => (a === 'Otras horas') - (b === 'Otras horas') || a.localeCompare(b));
 
   const persona = ({ f, d }) => {
     const varias = d.faenas.length > 1;

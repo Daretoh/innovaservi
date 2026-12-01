@@ -1,12 +1,12 @@
 // Indicadores del mes: contactos nuevos, clientes ganados, conversión, sin atender, por origen, por campaña y resultados
 // de las publicaciones; abajo WhatsApp, bot, agenda en línea, tarjeta y avisos (canales-ind.js). Excel con el membrete de la empresa.
-import { el } from '../../../core/ui/dom.js?v=0a4d008';
-import { icono } from '../../../core/ui/iconos.js?v=0a4d008';
-import { boton } from '../../../core/ui/tabla.js?v=0a4d008';
-import { dinero, hoyISO, rangoMes, moverMes, nombreMes } from '../../../core/ui/formato.js?v=0a4d008';
-import { nuevoExcel } from '../../../core/excel.js?v=0a4d008';
-import { cargarCanales, panelesCanales, filasCanales } from '../canales-ind.js?v=0a4d008';
-import { cargarBase, cargarCss, nombreOrigen, diasDesde, DIAS_SIN_ATENDER } from '../datos.js?v=0a4d008';
+import { el } from '../../../core/ui/dom.js?v=c32edcc';
+import { icono } from '../../../core/ui/iconos.js?v=c32edcc';
+import { boton } from '../../../core/ui/tabla.js?v=c32edcc';
+import { dinero, hoyISO, rangoMes, moverMes, nombreMes } from '../../../core/ui/formato.js?v=c32edcc';
+import { nuevoExcel } from '../../../core/excel.js?v=c32edcc';
+import { cargarCanales, panelesCanales, filasCanales } from '../canales-ind.js?v=c32edcc';
+import { cargarBase, cargarCss, nombreOrigen, diasDesde, DIAS_SIN_ATENDER } from '../datos.js?v=c32edcc';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 

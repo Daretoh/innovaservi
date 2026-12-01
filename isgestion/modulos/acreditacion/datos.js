@@ -1,6 +1,5 @@
 // Datos y reglas compartidas de Acreditación.
-import { hoyISO, moverMes } from '../../core/ui/formato.js?v=0a4d008';
-import { cargarPreventivos, estadoPreventivo } from './preventivo.js?v=0a4d008';
+import { hoyISO, moverMes } from '../../core/ui/formato.js?v=c32edcc';
 
 export const nombreTercero = (t) => t?.nombre_fantasia || t?.razon_social || '';
 export const mesActual = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -21,10 +20,7 @@ export function estadoVersion(doc, tipo) {
   if (n <= tipo.dias_aviso) return { k: 'prox', n };
   return { k: 'ok', n };
 }
-export const textoEstado = (e) => (e.porRevision && e.k === 'prox' ? `Revisar en ${e.n} ${e.n === 1 ? 'día' : 'días'}`
-  : e.porRevision && e.k === 'venc' ? `Revisión vencida hace ${-e.n} ${e.n === -1 ? 'día' : 'días'}`
-    : e.porRevision && e.k === 'ok' ? 'Vigente'
-      : e.k === 'prox' ? `Vence en ${e.n} ${e.n === 1 ? 'día' : 'días'}` : e.k === 'venc' ? `Venció hace ${-e.n} ${e.n === -1 ? 'día' : 'días'}` : CHIP[e.k][1]);
+export const textoEstado = (e) => (e.k === 'prox' ? `Vence en ${e.n} ${e.n === 1 ? 'día' : 'días'}` : e.k === 'venc' ? `Venció hace ${-e.n} ${e.n === -1 ? 'día' : 'días'}` : CHIP[e.k][1]);
 
 // Versiones vigentes de un tipo: la más reciente, o una por titular si el tipo admite varios
 export function vigentes(tipo, docs) {
@@ -50,20 +46,9 @@ export async function cargarDocumentos(ctx) {
   ]);
   for (const r of [carpetas, tipos, docs]) if (r.error) throw r.error;
   const docsDe = (id) => docs.data.filter((d) => d.tipo_id === id);
-  // Acreditación 005: los ligados a un documento preventivo toman su versión y estado de Prevención (las versiones
-  // subidas aquí antes de ligarlos quedan en `propios`, como historial). Sin permiso para ver Prevención se muestran
-  // con lo subido aquí y la marca de que viven allá.
-  const ligados = tipos.data.some((t) => t.sst_documento_id);
-  const prev = ligados ? await cargarPreventivos(ctx).catch(() => new Map()) : new Map();
   return {
     carpetas: carpetas.data,
-    preventivos: prev,
-    tipos: tipos.data.map((t) => {
-      const propios = docsDe(t.id);
-      const p = t.sst_documento_id ? prev.get(t.sst_documento_id) : null;
-      if (p) return { ...t, preventivo: p, propios, docs: p.versiones.map((v) => ({ ...v, preventivo: true })), estado: estadoPreventivo(p) };
-      return { ...t, preventivo: t.sst_documento_id ? { sinPermiso: true } : null, propios, docs: propios, estado: estadoTipo(t, propios) };
-    }),
+    tipos: tipos.data.map((t) => ({ ...t, docs: docsDe(t.id), estado: estadoTipo(t, docsDe(t.id)) })),
   };
 }
 

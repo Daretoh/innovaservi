@@ -7,6 +7,7 @@ import { avisar } from '../../../core/ui/aviso.js';
 import { dinero, fechaLarga } from '../../../core/ui/formato.js';
 import { TALLAS, verPatente, normalizarPatente, nombreVehiculo, nombreTercero, nombreEstado, totales } from '../datos.js';
 import { recepcion } from '../recepcion.js';
+import { cierresDeOrdenes, chipCierre } from '../../cierres/en-cierre.js';
 
 export default async function vista(ctx) {
   const [{ data: v, error }, ords, clientes] = await Promise.all([
@@ -61,6 +62,7 @@ export default async function vista(ctx) {
     el('div', { class: 'form-fila' }, selUnir),
     boton('Unir con el vehículo elegido', { onclick: () => { const o = candidatos.find((x) => x.id === selUnir.value); if (!o) { avisar('Elige el vehículo correcto.', 'error'); return; } unir(o); } })) : null;
 
+  const enCierre = await cierresDeOrdenes(ctx, (ords.data ?? []).map((o) => o.id)); // orden → cierre mensual
   const historial = (ords.data ?? []).map((o) => {
     const t = totales(o, o.tal_orden_servicios);
     return el('div', { class: 'doc-fila' },
@@ -68,6 +70,7 @@ export default async function vista(ctx) {
         el('a', { href: ctx.ruta('taller.orden', { id: o.id }) }, el('strong', {}, `N° ${o.numero} · ${o.fecha_cita ? fechaLarga(o.fecha_cita) : 'sin fecha'}`)),
         el('span', { class: 'texto-suave texto-chico' }, o.tal_orden_servicios.map((s) => s.nombre).join(', ') || 'Sin servicios')),
       el('span', { class: `chip ${o.estado === 'anulada' ? 'chip-na' : o.estado === 'entregado' ? 'chip-ok' : 'chip-prox'}` }, nombreEstado[o.estado]),
+      enCierre?.get(o.id) ? chipCierre(ctx, enCierre.get(o.id)) : null,
       el('strong', {}, o.estado === 'anulada' ? '' : dinero(t.ingreso)));
   });
 

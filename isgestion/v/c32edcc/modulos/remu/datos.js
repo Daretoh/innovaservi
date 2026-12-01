@@ -46,7 +46,7 @@ export async function cargarBase(ctx) {
 export async function calcularRango(ctx, base, { desde, hasta, itemsDesde = desde, itemsHasta = desde, incluirFijosSinActividad = false, filtroItems = null, itemsMes = null }) {
   const e = ctx.empresa.id;
   const [horas, items, ajustes, feriados, flota] = await Promise.all([
-    ctx.api.from('asis_horas').select('persona_id, fecha, entrada, salida, faena, vueltas').eq('empresa_id', e)
+    ctx.api.from('asis_horas').select('id, persona_id, fecha, entrada, salida, faena, vueltas, created_at').eq('empresa_id', e)
       .is('deleted_at', null).gte('fecha', desde).lte('fecha', hasta).limit(10000),
     // Aguinaldo y anticipo (clase) van aparte: los suma resumenMes
     itemsMes ? ctx.api.from('remu_items').select('*').eq('empresa_id', e).eq('mes', itemsMes).is('clase', null)

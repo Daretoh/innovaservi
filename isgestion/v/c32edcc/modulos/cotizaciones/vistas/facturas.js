@@ -17,6 +17,7 @@ import { estadoPago, ESTADOS_PAGO, RESPALDOS, formFactura, formPago, anularPago,
 import { formEmitir, anularConNota } from '../emitir.js';
 import { panelEmitidas } from '../emitidas.js';
 import { NOMBRE_DTE } from '../../../core/dte.js';
+import { nombreFactura, conNombre } from '../descargar.js';
 
 const filtro = { estado: 'todas', cliente: '', anio: '', sinRespaldo: false, buscar: '' };
 const fecha = (d) => (d ? fechaLarga(d) : '');
@@ -102,10 +103,12 @@ export default async function vista(ctx) {
   const suma = (lista, k = 'total') => lista.reduce((s, f) => s + Number(f[k] || 0), 0);
 
   // Celdas
-  const verArchivo = async (ruta) => { try { window.open(await urlFirmada(ctx.api, ruta, 300), '_blank', 'noopener'); } catch (err) { avisar(err.message, 'error'); } };
+  const verArchivo = async (ruta, nombre = null) => { try { window.open(conNombre(await urlFirmada(ctx.api, ruta, 300), nombre), '_blank', 'noopener'); } catch (err) { avisar(err.message, 'error'); } };
+  const nombreDe = (f, tipo, ruta) => nombreFactura(f, { cot: numCot.get(f.cotizacion_id), patente: ordenDe.get(f.orden_id)?.tal_vehiculos?.patente, tipo, ruta });
+  const TIPO_RESPALDO = { archivo: 'factura', oc_archivo: 'oc', pago_archivo: 'pago' };
   const corto = (n) => (n === 'Comprobante de pago' ? 'Pago' : n === 'Factura' ? 'Fac.' : n);
   const respaldos = (f) => el('div', { class: 'fac-respaldos' }, RESPALDOS.map(([k, n]) => {
-    if (f[k]) return el('button', { type: 'button', class: 'fac-respaldo fac-ok', title: `Ver ${n.toLowerCase()}`, onclick: (ev) => { ev.stopPropagation(); verArchivo(f[k]); } }, corto(n));
+    if (f[k]) return el('button', { type: 'button', class: 'fac-respaldo fac-ok', title: `Ver ${n.toLowerCase()}`, onclick: (ev) => { ev.stopPropagation(); verArchivo(f[k], nombreDe(f, TIPO_RESPALDO[k], f[k])); } }, corto(n));
     const falta = (k !== 'pago_archivo' || f.fecha_pago) && (k !== 'oc_archivo' || f.oc_numero);
     if (!falta || !editar) return null;
     return el('button', { type: 'button', class: 'fac-respaldo fac-falta', title: `Subir ${n.toLowerCase()}`, onclick: (ev) => { ev.stopPropagation(); subirRespaldo(ctx, f, k, { alGuardar: refrescar }); } }, icono('mas', { tam: 12 }), corto(n));
@@ -132,7 +135,7 @@ export default async function vista(ctx) {
     const d = dteDe.get(f.id);
     return el('td', {}, el('strong', {}, f.numero),
       d ? el('span', { class: 'chip chip-ok fac-sii', title: 'Emitida en el SII desde ISgestión' }, 'SII') : null,
-      d?.xml_ruta ? el('button', { type: 'button', class: 'fac-respaldo fac-ok', title: 'Ver el XML del SII', onclick: (ev) => { ev.stopPropagation(); verArchivo(d.xml_ruta); } }, 'XML') : null);
+      d?.xml_ruta ? el('button', { type: 'button', class: 'fac-respaldo fac-ok', title: 'Ver el XML del SII', onclick: (ev) => { ev.stopPropagation(); verArchivo(d.xml_ruta, nombreDe(f, 'xml', d.xml_ruta)); } }, 'XML') : null);
   };
   const fila = (f) => el('tr', { class: `fila-enlace fac-${f.estado}`, title: editar ? 'Abrir factura' : null, onclick: () => abrir(f) },
     celdaNumero(f), el('td', {}, cot(f)),

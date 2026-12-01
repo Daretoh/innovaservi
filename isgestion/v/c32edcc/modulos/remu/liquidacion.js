@@ -59,7 +59,7 @@ export async function liquidacionPdf(ctx, { f, persona, cargo, lunes, domingo, c
     const ajuste = contable && d.contable !== d.real ? `\nAjustado (real ${dinero(d.real)})${d.ajuste?.obs ? `: ${d.ajuste.obs}` : ''}` : '';
     return [
       `${nombreDia(d.fecha)} ${fechaCorta(d.fecha)}`,
-      (faenas.join(' / ') || (d.min ? 'Sin faena' : 'Vueltas')) + ajuste,
+      (faenas.join(' / ') || (d.min ? '' : 'Vueltas')) + ajuste,
       d.registros.filter((r) => r.entrada && r.salida).map((r) => `${hhmm(r.entrada)}-${hhmm(r.salida)}`).join('\n') || '—',
       d.min ? horas(d.min) : '—',
       d.vueltas ? String(d.vueltas) : '—',

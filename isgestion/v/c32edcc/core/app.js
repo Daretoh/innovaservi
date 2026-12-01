@@ -506,6 +506,9 @@ function contexto(query = decodeURIComponent(location.hash.replace(/^#\/?/, ''))
 async function navegar() {
   if (!estado.contenido) return;
   const [id, query = ''] = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('?');
+  // Volver a una pantalla del Grupo desde una empresa (ej.: el detalle de una persona abierto desde Grupo → Cierre):
+  // se vuelve al espacio Grupo en vez de mostrar "Sección no disponible"
+  if (id.startsWith('grupo.') && !estado.empresa?.grupo && !estado.rutas.has(id) && (estado.empresas?.length ?? 0) > 1) { activarGrupo(); return; }
   const actual = estado.rutas.get(id);
   // Se marca el apartado de la vista (las vistas ocultas, ej.: la ficha, marcan el de su vista padre).
   const resaltar = actual?.item.padre ?? id;

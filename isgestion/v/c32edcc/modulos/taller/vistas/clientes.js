@@ -10,6 +10,7 @@ import { avisar } from '../../../core/ui/aviso.js';
 import { dinero, fechaLarga, hoyISO, diaLocal, telefono, nombrePropio } from '../../../core/ui/formato.js';
 import { nombreEmpresa } from '../../../core/empresas.js';
 import { nombreEstado, verPatente, nombreVehiculo, totales, esEmpresa } from '../datos.js';
+import { cierresDeOrdenes, chipCierre } from '../../cierres/en-cierre.js';
 
 const estado = { q: '', clase: 'todos', orden: 'reciente', sel: null, ordenBitacora: 'desc' };
 const RESULTADOS = ['Contactado', 'Contestó', 'No contestó', 'Agendó', 'No interesado', 'Volver a contactar'];
@@ -43,6 +44,7 @@ export default async function vista(ctx) {
   ]);
   for (const r of [ter, ord, veh, cot, con]) if (r.error) throw r.error;
   const vehiculo = new Map(veh.data.map((v) => [v.id, v]));
+  const enCierre = await cierresDeOrdenes(ctx); // orden → cierre mensual (null sin permiso de Cierres)
 
   // Un registro por cliente con sus visitas (órdenes), total gastado (cobrado), última visita, vehículos y servicios
   const clientes = ter.data.map((t) => {
@@ -108,8 +110,9 @@ export default async function vista(ctx) {
     const filas = c.items.map((o) => el('tr', {},
       el('td', {}, fechaLarga(o.fecha)),
       el('td', {}, o.v ? el('a', { href: ctx.ruta('taller.vehiculo', { id: o.v.id }) }, el('strong', {}, nombreVehiculo(o.v)), o.v.patente ? ` · ${verPatente(o.v.patente)}` : '') : '—'),
-      el('td', {}, o.tal_orden_servicios.map((s) => servicioCorto(s.nombre)).join(' + ') || '—', o.tipo_venta !== 'normal' ? el('span', { class: 'chip chip-pend', style: 'margin-left:6px' }, o.tipo_venta) : null),
+      el('td', { style: 'white-space:normal;min-width:220px' }, o.tal_orden_servicios.map((s) => servicioCorto(s.nombre)).join(' + ') || '—', o.tipo_venta !== 'normal' ? el('span', { class: 'chip chip-pend', style: 'margin-left:6px' }, o.tipo_venta) : null),
       el('td', {}, el('span', { class: `chip ${o.cobrado ? 'chip-ok' : 'chip-pend'}` }, o.cobrado ? 'Cobrado' : nombreEstado[o.estado] ?? o.estado)),
+      enCierre ? el('td', {}, chipCierre(ctx, enCierre.get(o.id))) : null,
       el('td', { class: 'num' }, dinero(totales(o, o.tal_orden_servicios).total)),
       el('td', {}, el('a', { class: 'boton boton-secundario boton-chico', href: ctx.ruta('taller.orden', { id: o.id }) }, `N° ${o.numero}`))));
     const tbody = el('tbody', {}, filas.length ? filas : el('tr', {}, el('td', { colspan: 6, class: 'tabla-vacia' }, 'Sin visitas al taller.')));
@@ -239,7 +242,7 @@ export default async function vista(ctx) {
           kpi('Total gastado', dinero(c.total)), kpi('Visitas', String(c.visitas)),
           kpi('Última visita', c.ultima ? fechaLarga(c.ultima) : '—'), kpi('Ticket promedio', dinero(c.visitas ? c.total / c.visitas : 0)))),
       seccion(`Historial de servicios (${c.items.length})`, el('div', {}, histBuscar, el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla' },
-        el('thead', {}, el('tr', {}, ['Fecha', 'Vehículo', 'Servicio', 'Estado', 'Monto', ''].map((x, i) => el('th', { class: i === 4 ? 'num' : '' }, x)))), tbody))), true),
+        el('thead', {}, el('tr', {}, ['Fecha', 'Vehículo', 'Servicio', 'Estado', ...(enCierre ? ['Cierre'] : []), 'Monto', ''].map((x) => el('th', { class: x === 'Monto' ? 'num' : '' }, x)))), tbody))), true),
       seccion(`Vehículos (${c.vehs.length})`, el('div', { class: 'crm-chips' }, c.vehs.length ? c.vehs.map((x) => el('a', { class: 'chip chip-na', href: ctx.ruta('taller.vehiculo', { id: x.v.id }) }, `${nombreVehiculo(x.v)} · ${verPatente(x.v.patente) || 'sin patente'}${x.n > 1 ? ` (${x.n}×)` : ''}`)) : el('span', { class: 'texto-suave' }, 'Sin vehículos.'))),
       seccion(`Servicios usados (${c.servicios.size})`, el('div', { class: 'crm-chips' }, c.servicios.size ? [...c.servicios].sort((a, b) => b[1] - a[1]).map(([n, k]) => el('span', { class: 'chip chip-na' }, `${servicioCorto(n)}${k > 1 ? ` (${k}×)` : ''}`)) : el('span', { class: 'texto-suave' }, '—'))),
       conCot ? seccion(`Cotizaciones (${c.cots.length})`, cotizaciones, c.cots.length > 0) : null,

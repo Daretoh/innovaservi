@@ -28,7 +28,7 @@ export default async function vista(ctx) {
     { titulo: 'Cargo', valor: (v) => { const c = v.condicion?.cargo_id ? base.cargos.get(v.condicion.cargo_id) : null; return c ? c.nombre : '—'; } },
     { titulo: 'Valor hora', valor: (v) => { const c = v.condicion?.cargo_id ? base.cargos.get(v.condicion.cargo_id) : null; const vh = c?.trato ? Math.round(c.trato / ht) : (v.condicion?.valor_hora || base.config.valor_hora); return vh ? dinero(vh) : el('span', { class: 'pct-mal' }, 'Sin valor'); } },
     { titulo: 'Jornada', valor: (v) => { const c = v.condicion; if (modoDe(v) !== 'fijo') return '—'; if (c?.art22) return el('span', { class: 'chip chip-na', title: 'Sin jornada: sin asistencia ni horas extra' }, 'Artículo 22');
-      return c?.jornada_ini ? el('span', {}, `Turno ${hhmm(c.jornada_ini)}–${hhmm(c.jornada_fin)}${c.salida_viernes ? ` (vie ${hhmm(c.salida_viernes)})` : ''}${c.turno_desde ? ` desde ${fechaLarga(c.turno_desde)}${c.jornada_horas ? ` (antes ${Number(c.jornada_horas)} h/día)` : ''}` : ''}`, c.asistencia_desde ? el('div', { class: 'texto-suave texto-chico' }, `Asistencia automática desde ${fechaLarga(c.asistencia_desde)}`) : null)
+      return c?.jornada_ini ? el('span', {}, `Turno ${hhmm(c.jornada_ini)}–${hhmm(c.jornada_fin)}${c.salida_viernes ? ` (vie ${hhmm(c.salida_viernes)})` : ''}${c.turno_desde ? ` desde ${fechaLarga(c.turno_desde)}${c.jornada_horas ? ` (antes ${Number(c.jornada_horas)} h/día)` : ''}` : ''}`, c.controla_asistencia === false ? el('div', { class: 'texto-suave texto-chico' }, 'No marca: sin revisión de atrasos') : c.asistencia_desde ? el('div', { class: 'texto-suave texto-chico' }, `Asistencia automática desde ${fechaLarga(c.asistencia_desde)}`) : null)
         : c?.jornada_horas ? `${Number(c.jornada_horas)} h/día` : el('span', { class: 'texto-suave' }, 'Sin jornada'); } },
     { titulo: 'Sueldo base', valor: (v) => (v.condicion?.sueldo_base ? `${dinero(v.condicion.sueldo_base)}${v.condicion.sueldo_desde ? ` desde ${fechaLarga(v.condicion.sueldo_desde)}` : ''}` : '—') },
     { titulo: 'Vuelta', valor: (v) => (v.condicion?.valor_vuelta != null ? dinero(v.condicion.valor_vuelta) : el('span', { class: 'texto-suave' }, 'General')) },
@@ -60,7 +60,9 @@ function editar(ctx, v, base) {
       { id: 'salida_viernes', etiqueta: 'Turno: salida del viernes (si es distinta)', tipo: 'time', valor: c.salida_viernes ? hhmm(c.salida_viernes) : '' },
       { id: 'turno_desde', etiqueta: 'Turno desde (vacío = siempre)', tipo: 'date', valor: c.turno_desde ?? '', ayuda: 'Antes de esta fecha se calcula con la jornada en horas por día (si la tiene).' },
       { id: 'jornada_horas', etiqueta: 'O jornada en horas por día', tipo: 'number', valor: c.jornada_horas != null ? String(c.jornada_horas) : '' },
+      { id: 'paga_extras', etiqueta: 'Horas fuera del turno', opciones: [['si', 'Se pagan aparte (trato o horas extra)'], ['no', 'No se pagan: solo su sueldo']], valor: c.paga_extras === false ? 'no' : 'si' },
       { id: 'art22', etiqueta: 'Artículo 22 (sin jornada)', opciones: [['no', 'No'], ['si', 'Sí: sin asistencia ni horas extra, solo su sueldo']], valor: c.art22 ? 'si' : 'no' },
+      { id: 'controla_asistencia', etiqueta: 'Revisar atrasos y ausencias', opciones: [['si', 'Sí: marca en la tablet'], ['no', 'No: no marca; su turno solo separa lo del contrato de lo que se paga por trato']], valor: c.controla_asistencia === false ? 'no' : 'si' },
       { id: 'asistencia_desde', etiqueta: 'Asistencia automática según turno desde (vacío = desde hoy)', tipo: 'date', valor: c.asistencia_desde ?? '', ayuda: 'Solo con la asistencia automática de fijos activa (Administración → Módulos → Asistencia). Si no, marca en la tablet.' },
       { id: 'fijo_desde', etiqueta: 'Fijo desde (antes se paga por hora; vacío = siempre)', tipo: 'date', valor: c.fijo_desde ?? '' },
       { id: 'sueldo_base', etiqueta: 'Sueldo base mensual', tipo: 'number', valor: c.sueldo_base != null ? String(c.sueldo_base) : '' },
@@ -79,7 +81,7 @@ function editar(ctx, v, base) {
         modo: f.modo, cargo_id: f.cargo_id || null, valor_hora: num(f.valor_hora),
         jornada_ini: f.jornada_ini || null, jornada_fin: f.jornada_fin || null, jornada_horas: num(f.jornada_horas),
         sueldo_base: num(f.sueldo_base), sueldo_desde: f.sueldo_desde || null, valor_vuelta: num(f.valor_vuelta), fijo_desde: f.fijo_desde || null,
-        salida_viernes: f.salida_viernes || null, turno_desde: f.jornada_ini ? (f.turno_desde || null) : null, art22: f.art22 === 'si', asistencia_desde: f.asistencia_desde || null, socio: f.socio === 'si',
+        salida_viernes: f.salida_viernes || null, turno_desde: f.jornada_ini ? (f.turno_desde || null) : null, art22: f.art22 === 'si', controla_asistencia: f.controla_asistencia !== 'no', paga_extras: f.paga_extras !== 'no', asistencia_desde: f.asistencia_desde || null, socio: f.socio === 'si',
         tercero_id: f.modo === 'externo' ? (f.tercero_id || null) : null,
       };
       const r = v.condicion

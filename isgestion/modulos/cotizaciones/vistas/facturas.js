@@ -3,20 +3,21 @@
 // cliente, detalle, estado de pago, neto, IVA y total, y los respaldos (factura, OC, comprobante) con botón para subir
 // lo que falta. Filtros por estado, cliente, año y "sin respaldo"; totales y Excel. La fila abre la factura.
 // Busca también por patente y RUT. Arriba, los vehículos que pidieron factura y falta registrarla (008).
-import { el } from '../../../core/ui/dom.js?v=0a4d008';
-import { icono } from '../../../core/ui/iconos.js?v=0a4d008';
-import { boton } from '../../../core/ui/tabla.js?v=0a4d008';
-import { avisar } from '../../../core/ui/aviso.js?v=0a4d008';
-import { dinero, fechaLarga, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=0a4d008';
-import { normalizar } from '../../../core/ui/combo.js?v=0a4d008';
-import { urlFirmada } from '../../../core/adjuntos.js?v=0a4d008';
-import { numeroTexto, nombreTercero, verPatente, IVA } from '../datos.js?v=0a4d008';
-import { totales } from '../../taller/datos.js?v=0a4d008';
-import { ordenesExternas } from '../../taller/vistas/cobros.js?v=0a4d008';
-import { estadoPago, ESTADOS_PAGO, RESPALDOS, formFactura, formPago, anularPago, eliminarFactura, subirRespaldo } from '../facturas.js?v=0a4d008';
-import { formEmitir, anularConNota } from '../emitir.js?v=0a4d008';
-import { panelEmitidas } from '../emitidas.js?v=0a4d008';
-import { NOMBRE_DTE } from '../../../core/dte.js?v=0a4d008';
+import { el } from '../../../core/ui/dom.js?v=c32edcc';
+import { icono } from '../../../core/ui/iconos.js?v=c32edcc';
+import { boton } from '../../../core/ui/tabla.js?v=c32edcc';
+import { avisar } from '../../../core/ui/aviso.js?v=c32edcc';
+import { dinero, fechaLarga, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=c32edcc';
+import { normalizar } from '../../../core/ui/combo.js?v=c32edcc';
+import { urlFirmada } from '../../../core/adjuntos.js?v=c32edcc';
+import { numeroTexto, nombreTercero, verPatente, IVA } from '../datos.js?v=c32edcc';
+import { totales } from '../../taller/datos.js?v=c32edcc';
+import { ordenesExternas } from '../../taller/vistas/cobros.js?v=c32edcc';
+import { estadoPago, ESTADOS_PAGO, RESPALDOS, formFactura, formPago, anularPago, eliminarFactura, subirRespaldo } from '../facturas.js?v=c32edcc';
+import { formEmitir, anularConNota } from '../emitir.js?v=c32edcc';
+import { panelEmitidas } from '../emitidas.js?v=c32edcc';
+import { NOMBRE_DTE } from '../../../core/dte.js?v=c32edcc';
+import { nombreFactura, conNombre } from '../descargar.js?v=c32edcc';
 
 const filtro = { estado: 'todas', cliente: '', anio: '', sinRespaldo: false, buscar: '' };
 const fecha = (d) => (d ? fechaLarga(d) : '');
@@ -102,10 +103,12 @@ export default async function vista(ctx) {
   const suma = (lista, k = 'total') => lista.reduce((s, f) => s + Number(f[k] || 0), 0);
 
   // Celdas
-  const verArchivo = async (ruta) => { try { window.open(await urlFirmada(ctx.api, ruta, 300), '_blank', 'noopener'); } catch (err) { avisar(err.message, 'error'); } };
+  const verArchivo = async (ruta, nombre = null) => { try { window.open(conNombre(await urlFirmada(ctx.api, ruta, 300), nombre), '_blank', 'noopener'); } catch (err) { avisar(err.message, 'error'); } };
+  const nombreDe = (f, tipo, ruta) => nombreFactura(f, { cot: numCot.get(f.cotizacion_id), patente: ordenDe.get(f.orden_id)?.tal_vehiculos?.patente, tipo, ruta });
+  const TIPO_RESPALDO = { archivo: 'factura', oc_archivo: 'oc', pago_archivo: 'pago' };
   const corto = (n) => (n === 'Comprobante de pago' ? 'Pago' : n === 'Factura' ? 'Fac.' : n);
   const respaldos = (f) => el('div', { class: 'fac-respaldos' }, RESPALDOS.map(([k, n]) => {
-    if (f[k]) return el('button', { type: 'button', class: 'fac-respaldo fac-ok', title: `Ver ${n.toLowerCase()}`, onclick: (ev) => { ev.stopPropagation(); verArchivo(f[k]); } }, corto(n));
+    if (f[k]) return el('button', { type: 'button', class: 'fac-respaldo fac-ok', title: `Ver ${n.toLowerCase()}`, onclick: (ev) => { ev.stopPropagation(); verArchivo(f[k], nombreDe(f, TIPO_RESPALDO[k], f[k])); } }, corto(n));
     const falta = (k !== 'pago_archivo' || f.fecha_pago) && (k !== 'oc_archivo' || f.oc_numero);
     if (!falta || !editar) return null;
     return el('button', { type: 'button', class: 'fac-respaldo fac-falta', title: `Subir ${n.toLowerCase()}`, onclick: (ev) => { ev.stopPropagation(); subirRespaldo(ctx, f, k, { alGuardar: refrescar }); } }, icono('mas', { tam: 12 }), corto(n));
@@ -132,7 +135,7 @@ export default async function vista(ctx) {
     const d = dteDe.get(f.id);
     return el('td', {}, el('strong', {}, f.numero),
       d ? el('span', { class: 'chip chip-ok fac-sii', title: 'Emitida en el SII desde ISgestión' }, 'SII') : null,
-      d?.xml_ruta ? el('button', { type: 'button', class: 'fac-respaldo fac-ok', title: 'Ver el XML del SII', onclick: (ev) => { ev.stopPropagation(); verArchivo(d.xml_ruta); } }, 'XML') : null);
+      d?.xml_ruta ? el('button', { type: 'button', class: 'fac-respaldo fac-ok', title: 'Ver el XML del SII', onclick: (ev) => { ev.stopPropagation(); verArchivo(d.xml_ruta, nombreDe(f, 'xml', d.xml_ruta)); } }, 'XML') : null);
   };
   const fila = (f) => el('tr', { class: `fila-enlace fac-${f.estado}`, title: editar ? 'Abrir factura' : null, onclick: () => abrir(f) },
     celdaNumero(f), el('td', {}, cot(f)),
@@ -218,7 +221,7 @@ export default async function vista(ctx) {
     const btn = ev.currentTarget; btn.disabled = true;
     const { filas } = calcular();
     try {
-      const { exportarExcel } = await import('../../../core/excel.js?v=0a4d008');
+      const { exportarExcel } = await import('../../../core/excel.js?v=c32edcc');
       await exportarExcel(ctx, {
         titulo: 'Control de facturas', subtitulo: [filtro.anio || 'Todos los años', `${filas.length} facturas`].join(' · '), nombre: 'control-facturas',
         columnas: ['N° factura', 'Cotización', { t: 'Emisión', tipo: 'fecha' }, { t: 'Pago estimado', tipo: 'fecha' }, { t: 'Pago real', tipo: 'fecha' }, { t: 'Ejecución', tipo: 'fecha' },
@@ -253,7 +256,7 @@ export default async function vista(ctx) {
 // Anular pago y eliminar quedan en un menú aparte (poco frecuentes): se elige la factura por número
 function accionesFila(ctx, facturas, refrescar, dteDe) {
   const pagadas = facturas.filter((f) => f.fecha_pago);
-  const elegir = (titulo, lista, accion) => import('../../../core/ui/modal.js?v=0a4d008').then(({ abrirFormulario }) => abrirFormulario({
+  const elegir = (titulo, lista, accion) => import('../../../core/ui/modal.js?v=c32edcc').then(({ abrirFormulario }) => abrirFormulario({
     titulo, textoGuardar: 'Seguir', campos: [{ id: 'f', etiqueta: 'Factura', requerido: true, opciones: [['', 'Elegir…'], ...lista.map((f) => [f.id, `N° ${f.numero} · ${f.cliente_nombre ?? ''} · ${dinero(f.total)}`])] }],
     alGuardar: (v) => { const f = lista.find((x) => x.id === v.f); if (f) setTimeout(() => accion(ctx, f, { alGuardar: refrescar }), 50); },
   }));

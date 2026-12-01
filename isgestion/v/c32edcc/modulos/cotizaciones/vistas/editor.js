@@ -21,6 +21,7 @@ import { avance } from '../../taller/seguimiento.js';
 import { soloCosto, costosDeGrupos, costoFuera, sinRepetir, sumaCostos, yaTraidos } from '../costos-orden.js';
 import { nombreEstado as estadoOrden } from '../../taller/datos.js';
 import { margenPct } from '../costos-linea.js';
+import { verPdf, descargarPdf, descargarConHijas } from '../descargar.js';
 const margenTexto = (venta, costo) => { const m = margenPct(venta, costo); return `${dinero(venta - costo)}${m == null ? '' : ` (${m.toLocaleString('es-CL', { maximumFractionDigits: 1 })} %)`}`; };
 
 // Celda a enfocar después de recargar (ej.: la línea recién creada)
@@ -525,7 +526,8 @@ export default async function vista(ctx) {
   };
 
   // ---- Acciones según estado
-  const acciones = [boton('Ver PDF', { icono: 'ojo', onclick: (ev) => pdf(ctx, c, ev.currentTarget) })];
+  const acciones = [boton('Ver PDF', { icono: 'ojo', onclick: (ev) => verPdf(ctx, c, ev.currentTarget) }),
+    boton('Descargar PDF', { icono: 'descargar', onclick: (ev) => descargarPdf(ctx, c, ev.currentTarget) })];
   // Como el OS (2026-10-22): siempre queda claro que se está editando esta cotización, y se puede empezar una nueva
   if (ctx.puede('cotizaciones', 'crear')) acciones.push(boton('Nueva cotización', { icono: 'mas', onclick: async () => { const { nueva } = await import('./lista.js'); nueva(ctx); } }));
   const puedeEditar = ctx.puede('cotizaciones', 'editar') && !c.madre_id;
@@ -562,6 +564,8 @@ export default async function vista(ctx) {
     c.madre_id ? ctx.api.from('cot_cotizaciones').select('id, numero, notas').eq('id', c.madre_id).maybeSingle().then((r) => r.data) : null,
     ctx.api.from('cot_cotizaciones').select('id, numero, estado, cot_grupos(patente, titulo)').eq('madre_id', c.id).is('deleted_at', null).order('numero').then((r) => r.data ?? []),
   ]);
+  // La del mes: descargar todo junto (2026-12-01)
+  if (hijasMes.length) acciones.splice(2, 0, boton('Descargar con sus cotizaciones (ZIP)', { icono: 'descargar', onclick: (ev) => descargarConHijas(ctx, c, hijasMes, ev.currentTarget) }));
   // Abonos y cobro de la venta sin orden de trabajo (Cotizaciones 013): con orden, se cobra en la orden
   const sinOrden = !grupos.some((g) => g.orden_id);
   const pagos = ['enviada', 'aceptada'].includes(c.estado) && sinOrden && !c.madre_id && !hijasMes.length ? await cargarPagos(ctx, c.id).catch(() => null) : null;
@@ -645,11 +649,3 @@ function resumenHijas(grupos, hijaDe) {
     el('p', { class: 'texto-suave texto-chico' }, 'La OC, la factura y el cobro se registran en la cotización de cada vehículo. Todas las facturas están en Cotizaciones → Facturas.'));
 }
 
-async function pdf(ctx, c, b) {
-  b.disabled = true;
-  try {
-    const { pdfCotizacion } = await import('../documento.js');
-    const doc = await pdfCotizacion(ctx, c);
-    window.open(doc.output('bloburl'), '_blank', 'noopener');
-  } catch (e) { avisar(`No se pudo generar: ${e.message}`, 'error'); } finally { b.disabled = false; }
-}

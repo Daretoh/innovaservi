@@ -1,9 +1,9 @@
 // Horas que se pisan con otra empresa del grupo (Remuneraciones 016): para avisar a quien revisa el pago.
 // Ej.: Ignacio es fijo en Performance (09:00–18:15) y en Innova tiene horas por trato dentro de ese horario: se
 // registran igual, pero quien revisa decide si se pagan (corrige el monto del día con su motivo).
-import { el } from '../../core/ui/dom.js?v=0a4d008';
-import { icono } from '../../core/ui/iconos.js?v=0a4d008';
-import { horas } from '../../core/ui/formato.js?v=0a4d008';
+import { el } from '../../core/ui/dom.js?v=c32edcc';
+import { icono } from '../../core/ui/iconos.js?v=c32edcc';
+import { horas } from '../../core/ui/formato.js?v=c32edcc';
 
 const ORIGEN = { horario: 'horario automático', turno: 'su turno', marcaje: 'marcó en la tablet', manual: 'cargado a mano', migracion: 'cargado a mano' };
 const hm = (t) => String(t ?? '').slice(0, 5);

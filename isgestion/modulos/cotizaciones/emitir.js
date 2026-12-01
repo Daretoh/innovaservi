@@ -5,14 +5,18 @@
 // En producción la factura queda registrada en Facturas con el PDF del SII como respaldo y la OC como referencia.
 // En pruebas se emite en el ambiente de desarrollo de Haulmer y solo se muestra el PDF de prueba.
 // Anular: nota de crédito (anularConNota), que quita la factura de Facturas (la cotización queda libre).
-import { el } from '../../core/ui/dom.js?v=0a4d008';
-import { icono } from '../../core/ui/iconos.js?v=0a4d008';
-import { abrirFormulario } from '../../core/ui/modal.js?v=0a4d008';
-import { avisar } from '../../core/ui/aviso.js?v=0a4d008';
-import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=0a4d008';
-import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=0a4d008';
-import { totales, totalLinea, numeroTexto, verPatente, nombreTercero, IVA } from './datos.js?v=0a4d008';
-import { PLAZO_PAGO } from './facturas.js?v=0a4d008';
+import { el } from '../../core/ui/dom.js?v=c32edcc';
+import { icono } from '../../core/ui/iconos.js?v=c32edcc';
+import { abrirFormulario } from '../../core/ui/modal.js?v=c32edcc';
+import { avisar } from '../../core/ui/aviso.js?v=c32edcc';
+import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=c32edcc';
+import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=c32edcc';
+import { totales, totalLinea, numeroTexto, verPatente, nombreTercero, IVA } from './datos.js?v=c32edcc';
+import { PLAZO_PAGO } from './facturas.js?v=c32edcc';
+import { nombreFactura, conNombre } from './descargar.js?v=c32edcc';
+// El SII no acepta rayas largas, comillas tipográficas ni otros signos fuera de Latin-1 (OpenFactura los cambiaba y avisaba)
+const textoSii = (t) => String(t ?? '').replace(/[\u2012-\u2015]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...')
+  .replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '').replace(/\s+/g, ' ').trim();
 
 const detalleCot = (c) => c.cot_grupos.map((g) => [g.titulo, verPatente(g.patente)].filter(Boolean).join(' · ')).join(', ');
 const miles = (n) => Math.round(n).toLocaleString('es-CL');
@@ -65,7 +69,7 @@ export function leerLineas(texto) {
 // Borrador (2026-11-17, pedido de Enzo): PDF local con el mismo diseño de la factura de Haulmer y lo mismo que se
 // enviará al SII, marcado BORRADOR, sin folio ni timbre. No llama al SII.
 async function verBorrador(ctx, v, lineas, descuentoPct, { emisor = null, ocFecha = null } = {}) {
-  const { cargarJsPdf, cargarLogo, rgb } = await import('../../core/pdf.js?v=0a4d008');
+  const { cargarJsPdf, cargarLogo, rgb } = await import('../../core/pdf.js?v=c32edcc');
   const jsPDF = await cargarJsPdf();
   const e = ctx.empresa;
   const em = { razon: emisor?.razon ?? e.razon_social, rut: emisor?.rut ?? e.rut, giro: emisor?.giro ?? e.giro ?? '',
@@ -302,7 +306,9 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
     ],
     textoGuardar: est.prueba_emision ? 'Emitir prueba' : 'Emitir en el SII',
     alGuardar: async (v) => {
-      const { lineas, descuentoPct } = calcular(v);
+      const calc = calcular(v);
+      const lineas = calc.lineas.map((l) => ({ nombre: textoSii(l.nombre).slice(0, 80), cant: l.cant, precio: l.precio, monto: l.monto }));
+      const { descuentoPct } = calc;
       const suma = lineas.reduce((s, l) => s + l.monto, 0);
       const neto = suma - Math.round(suma * descuentoPct / 100);
       const tercero = clientes.find((t) => t.id === v.cliente);
@@ -316,7 +322,7 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
       const total = v.iva === 'no' ? neto : neto + Math.round(neto * IVA);
       if (r.aviso) avisar(r.aviso, 'error');
       else avisar(r.prueba ? `Factura de prueba N° ${r.folio} emitida (${dinero(total)}). No se guardó en Facturas.` : `Factura N° ${r.folio} emitida en el SII y registrada (${dinero(total)}).`);
-      ofrecerPdf(r.pdf, { titulo: r.prueba ? `Factura de prueba N° ${r.folio}` : `Factura N° ${r.folio}`, texto: r.prueba ? 'Emitida en el ambiente de pruebas de Haulmer (timbre simulado): no vale en el SII y no queda en Facturas.' : 'Emitida en el SII y registrada en Facturas.' });
+      ofrecerPdf(conNombre(r.pdf, nombreFactura({ numero: r.folio, cliente_nombre: v.razon }, { cot: cotActual })), { titulo: r.prueba ? `Factura de prueba N° ${r.folio}` : `Factura N° ${r.folio}`, texto: r.prueba ? 'Emitida en el ambiente de pruebas de Haulmer (timbre simulado): no vale en el SII y no queda en Facturas.' : 'Emitida en el SII y registrada en Facturas.' });
       alGuardar?.(r);
     },
   });
@@ -512,7 +518,7 @@ const ANCHOS = new Set(['orden', 'cotizacion', 'detalle', 'cliente', 'razon', 'g
 
 function cargarCss() {
   if (document.getElementById('cot-factura-css')) return;
-  document.head.append(el('link', { id: 'cot-factura-css', rel: 'stylesheet', href: new URL('./factura.css?v=0a4d008', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-factura-css', rel: 'stylesheet', href: new URL('./factura.css?v=c32edcc', import.meta.url).href }));
 }
 
 function armarPantalla(ctx, est, leer) {
@@ -560,7 +566,7 @@ function armarPantalla(ctx, est, leer) {
   form.addEventListener('input', repintar);
   form.addEventListener('change', repintar);
   pintar();
-  import('../../core/pdf.js?v=0a4d008').then(({ cargarLogo }) => cargarLogo(ctx.api, ctx.empresa.logo_url)).then((l) => { logo = l; repintar(); }).catch(() => {});
+  import('../../core/pdf.js?v=c32edcc').then(({ cargarLogo }) => cargarLogo(ctx.api, ctx.empresa.logo_url)).then((l) => { logo = l; repintar(); }).catch(() => {});
 }
 
 function vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo) {

@@ -3,18 +3,16 @@
 // o seguir pidiendo). Tocar un bloque lo marca para el chat. Lo que se edita queda como borrador (se guarda solo) hasta
 // "Guardar versión", que arma el PDF o Word con el logo y el color de la empresa y lo deja como versión nueva.
 // Ruta: #/sst.editar?id=<documento>
-import { el } from '../../../core/ui/dom.js?v=0a4d008';
-import { icono } from '../../../core/ui/iconos.js?v=0a4d008';
-import { boton } from '../../../core/ui/tabla.js?v=0a4d008';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=0a4d008';
-import { avisar } from '../../../core/ui/aviso.js?v=0a4d008';
-import { urlFirmada } from '../../../core/adjuntos.js?v=0a4d008';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=0a4d008';
-import { guardarVersion, estadoDocumento } from './documentos.js?v=0a4d008';
-import { cargarFirmasDoc, vistaFirmas, nuevaFirma } from '../firmas-doc.js?v=0a4d008';
-import { ubicacion } from '../../../core/ui/ubicacion.js?v=0a4d008';
-import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=0a4d008';
-import { numeroItem, leerContenido, pedirIA, exportarWord, exportarPdf, descargar, nombreArchivo, esDocx, esPdf, MIME_DOCX } from '../revisar-ia.js?v=0a4d008';
+import { el } from '../../../core/ui/dom.js?v=c32edcc';
+import { icono } from '../../../core/ui/iconos.js?v=c32edcc';
+import { boton } from '../../../core/ui/tabla.js?v=c32edcc';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=c32edcc';
+import { avisar } from '../../../core/ui/aviso.js?v=c32edcc';
+import { urlFirmada } from '../../../core/adjuntos.js?v=c32edcc';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=c32edcc';
+import { guardarVersion, estadoDocumento } from './documentos.js?v=c32edcc';
+import { cargarFirmasDoc, vistaFirmas, nuevaFirma } from '../firmas-doc.js?v=c32edcc';
+import { numeroItem, leerContenido, pedirIA, exportarWord, exportarPdf, descargar, nombreArchivo, esDocx, esPdf, MIME_DOCX } from '../revisar-ia.js?v=c32edcc';
 
 const ACCION = { reemplazar: 'Cambiar', insertar_despues: 'Agregar', eliminar: 'Quitar', titulo_seccion: 'Cambiar título', nueva_seccion: 'Nueva sección' };
 const vacioBloque = () => ({ tipo: 'parrafo', texto: '', items: [], columnas: [], filas: [] });
@@ -53,11 +51,8 @@ export default async function vista(ctx) {
   const s = estadoDocumento(d);
   const vig = s.vigente;
   const titulo = [d.codigo, d.titulo].filter(Boolean).join(' · ');
-  // Dónde vive el documento y dónde más se ve (Acreditación 005): el editor es el mismo desde Prevención y Acreditación
-  const ubic = await ubicacionPreventivo(ctx, d).catch(() => null);
   const cab = el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, titulo),
-    ubic ? ubicacion(ubic) : null,
-    el('p', { class: 'texto-suave' }, vig ? `Vigente: versión ${vig.version} del ${fechaLarga(vig.fecha)}${ubic?.tambien.length ? '. Al guardar una versión se ve al tiro en todos esos lugares.' : ''}` : 'Sin versión guardada')));
+    el('p', { class: 'texto-suave' }, vig ? `Vigente: versión ${vig.version} del ${fechaLarga(vig.fecha)}` : 'Sin versión guardada')));
 
   let doc = d.borrador ?? vig?.contenido ?? null;
   if (doc) doc = structuredClone(doc);
@@ -100,8 +95,6 @@ export default async function vista(ctx) {
         editor();
       } catch (err) { avisar(err.message, 'error'); b.disabled = false; b.classList.remove('cargando'); }
     };
-    // Documento nuevo, sin versión: directo al editor; el chat lo escribe (preguntar → redactar)
-    if (!vig && editable) { enBlanco(); return pantalla; }
     cuerpo.append(el('div', { class: 'ficha doc-grupo' },
       el('h2', {}, 'Pasar a editable'),
       el('p', {}, deVersion
@@ -160,11 +153,8 @@ export default async function vista(ctx) {
     const papel = el('article', { class: 'rv-papel ed-papel' });
     const chipSel = el('div', { class: 'ed-sel', hidden: true });
     const historial = [];
-    // Documento sin texto: el primer mensaje del chat lo escribe completo (acción redactar), con los datos de la empresa
-    const vacio = () => !JSON.stringify((doc.secciones || []).map((x) => (x.bloques || []).map((b) => [b.texto, b.items, b.columnas, b.filas]))).replace(/[[\]",\s]/g, '');
     const mensajes = el('div', { class: 'ed-mensajes', 'aria-live': 'polite' },
-      vacio() ? el('div', { class: 'ed-msg ed-ia' }, `Hola. El documento está vacío: dime qué debe incluir (o solo "escríbelo") y redacto «${d.titulo}» completo con los datos de la empresa. Lo que no sepa queda entre corchetes. Después me pides los cambios aquí mismo.`) : null,
-      vacio() ? null : el('div', { class: 'ed-msg ed-ia' }, 'Hola. Edita el texto haciendo clic sobre él, o pídeme cambios: toca un párrafo, tabla o lista para que sepa a qué te refieres, y escríbeme abajo. Ej.: "agrega el riesgo de caída a distinto nivel en esta tabla" o "redacta mejor este paso".'));
+      el('div', { class: 'ed-msg ed-ia' }, 'Hola. Edita el texto haciendo clic sobre él, o pídeme cambios: toca un párrafo, tabla o lista para que sepa a qué te refieres, y escríbeme abajo. Ej.: "agrega el riesgo de caída a distinto nivel en esta tabla" o "redacta mejor este paso".'));
     const entrada = el('textarea', { class: 'campo ed-entrada', rows: 3, placeholder: 'Escribe lo que quieres cambiar…', disabled: !editable });
     const enviar = boton('Enviar', { icono: 'chat', tipo: 'primario', onclick: () => preguntar() });
     entrada.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); preguntar(); } });
@@ -303,16 +293,6 @@ export default async function vista(ctx) {
       enviar.disabled = true;
       try {
         await guardarBorrador(true);
-        if (vacio()) {
-          const n = await pedirIA(ctx.api, { empresa_id: ctx.empresa.id, accion: 'redactar', nombre: d.titulo, area: d.area ?? '', codigo: d.codigo ?? '', indicaciones: texto });
-          deshacer.push(structuredClone(doc)); bDeshacer.disabled = false;
-          doc = n.documento; doc.codigo ||= d.codigo ?? ''; doc.version = vig ? String((Number(vig.version) || 0) + 1) : '1'; doc.cambios = vig ? '' : 'Versión inicial';
-          pintar(); guardarBorrador();
-          const respuesta = 'Listo, escribí el documento completo. Revisa lo que está entre corchetes (faltan esos datos) y pídeme aquí los cambios que quieras.';
-          historial.push({ rol: 'yo', texto }, { rol: 'ia', texto: respuesta });
-          espera.replaceWith(el('div', { class: 'ed-msg ed-ia' }, respuesta));
-          return;
-        }
         const r = await pedirIA(ctx.api, { empresa_id: ctx.empresa.id, accion: 'chat', nombre: titulo, documento: doc, mensaje: texto,
           seleccion: seleccion ? { seccion: seleccion.s, bloque: seleccion.b ?? -1, texto: seleccion.texto } : null, historial });
         historial.push({ rol: 'yo', texto }, { rol: 'ia', texto: r.respuesta });
@@ -364,8 +344,7 @@ export default async function vista(ctx) {
         clearTimeout(reloj); sucio = false;
         await ctx.api.from('sst_documentos').update({ borrador: null }).eq('id', d.id);
         avisar(`Versión ${v.version} guardada.`);
-        // Vuelve a donde se abrió el editor (la ficha en Prevención o el documento en Acreditación)
-        location.hash = volver.getAttribute('href') || ctx.ruta('sst.documentos', { id: d.id });
+        location.hash = ctx.ruta('sst.documentos', { id: d.id });
       },
     });
     const vistaPrevia = async (b) => {

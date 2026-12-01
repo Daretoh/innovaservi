@@ -99,12 +99,13 @@ export function calcular(D) {
     const flota = flotaPorPersona.get(v.persona_id) ?? new Map();
     for (const fecha of flota.keys()) if (!dias.has(fecha)) dias.set(fecha, []);
     let totMin = 0; let pagoMin = 0; let real = 0; let contable = 0; let vueltas = 0; let hayAjuste = false;
+    const repetidos = [];   // días con horas que se pisan (aviso en la fila de la persona)
     const detalle = [];
     for (const [fecha, rs] of [...dias].sort(([a], [b]) => a.localeCompare(b))) {
       const ivs = rs.map(intervalo);
       const unidos = unir(ivs);
       const min = suma(unidos);
-      if (suma(ivs) > min) diasRepetidos += 1;
+      if (suma(ivs) > min) { diasRepetidos += 1; repetidos.push(fecha); }
       const especial = diaSemana(fecha) >= 5 || D.feriados.has(fecha);
       let pmin = min;
       // Contrato fijo desde: antes de esa fecha el día se paga como spot
@@ -118,12 +119,15 @@ export function calcular(D) {
       }
       // Artículo 22 (sin jornada): no se pagan horas extra, ni en fines de semana o feriados; solo el sueldo
       if (fijoHoy && c.art22) pmin = 0;
+      // Fijo sin horas extra (Remuneraciones 017): solo su sueldo, aunque trabaje fuera del turno
+      if (fijoHoy && c.paga_extras === false) pmin = 0;
       const dReal = Math.round((pmin / 60) * vh);
       // Por faena (como InnovaGestión): cada faena con su monto; si el día se paga completo, sus horas × valor hora;
       // si no (fijo en día hábil), el monto del día se reparte entre las faenas según sus horas.
       const grupos = new Map();
       for (const h of rs) { const k = String(h.faena ?? '').trim(); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(h); }
-      const faenas = [...grupos].map(([faena, hs]) => ({ faena, min: suma(hs.map(intervalo)), real: 0, contable: 0, ajuste: null }));
+      // Registros de la misma faena que se pisan: el tiempo repetido cuenta una vez (como el día)
+      const faenas = [...grupos].map(([faena, hs]) => ({ faena, min: suma(unir(hs.map(intervalo))), real: 0, contable: 0, ajuste: null }));
       const totF = faenas.reduce((a, x) => a + x.min, 0);
       if (pmin === min) for (const x of faenas) x.real = Math.round((x.min / 60) * vh);
       else { let resto = dReal; faenas.forEach((x, i) => { x.real = i === faenas.length - 1 ? resto : (totF ? Math.round((dReal * x.min) / totF) : 0); resto -= x.real; }); }
@@ -155,7 +159,7 @@ export function calcular(D) {
       dias: detalle.filter((d) => d.min > 0).length, totMin, pagoMin,
       base: real, baseContable: contable, vueltas, montoVueltas,
       extra: it.extra, descuento: it.descuento, items: it.lista,
-      real: real + otros, total: contable + otros, hayAjuste, detalle,
+      real: real + otros, total: contable + otros, hayAjuste, detalle, repetidos,
     });
   }
 
