@@ -1,14 +1,14 @@
 // Ficha del vehículo: datos, documentos con vencimiento, mantenciones programadas, historial de pagos y gastos, y archivos.
 // Ruta: #/flota.vehiculo?id=<id>
-import { el } from '../../../core/ui/dom.js?v=134191a';
-import { icono } from '../../../core/ui/iconos.js?v=134191a';
-import { boton } from '../../../core/ui/tabla.js?v=134191a';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=134191a';
-import { leerVence } from '../../../core/ui/leer-vence.js?v=134191a';
-import { avisar } from '../../../core/ui/aviso.js?v=134191a';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=134191a';
-import { dinero, fechaLarga, hoyISO, diaLocal } from '../../../core/ui/formato.js?v=134191a';
-import { CATEGORIAS, CON_VENCE, nombreCat, TIPOS, ESTADOS, vencimientos, normalizarPatente, estadoMantencion } from '../datos.js?v=134191a';
+import { el } from '../../../core/ui/dom.js?v=34cbe6d';
+import { icono } from '../../../core/ui/iconos.js?v=34cbe6d';
+import { boton } from '../../../core/ui/tabla.js?v=34cbe6d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=34cbe6d';
+import { leerVence } from '../../../core/ui/leer-vence.js?v=34cbe6d';
+import { avisar } from '../../../core/ui/aviso.js?v=34cbe6d';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=34cbe6d';
+import { dinero, fechaLarga, hoyISO, diaLocal } from '../../../core/ui/formato.js?v=34cbe6d';
+import { CATEGORIAS, CON_VENCE, nombreCat, TIPOS, ESTADOS, vencimientos, normalizarPatente, estadoMantencion } from '../datos.js?v=34cbe6d';
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png'];
 let filtroCat = '';

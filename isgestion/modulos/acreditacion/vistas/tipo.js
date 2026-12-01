@@ -1,16 +1,16 @@
 // Un documento de empresa: versiones (la vigente arriba), subir una nueva y ajustes del documento.
 // Ruta: #/acreditacion.tipo?id=<tipo>
-import { el } from '../../../core/ui/dom.js?v=134191a';
-import { icono } from '../../../core/ui/iconos.js?v=134191a';
-import { boton } from '../../../core/ui/tabla.js?v=134191a';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=134191a';
-import { leerVence } from '../../../core/ui/leer-vence.js?v=134191a';
-import { avisar } from '../../../core/ui/aviso.js?v=134191a';
-import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=134191a';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=134191a';
-import { cargarDocumentos, estadoVersion, vigentes, CHIP, textoEstado } from '../datos.js?v=134191a';
-import { abrir } from './documentos.js?v=134191a';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=134191a';
+import { el } from '../../../core/ui/dom.js?v=34cbe6d';
+import { icono } from '../../../core/ui/iconos.js?v=34cbe6d';
+import { boton } from '../../../core/ui/tabla.js?v=34cbe6d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=34cbe6d';
+import { leerVence } from '../../../core/ui/leer-vence.js?v=34cbe6d';
+import { avisar } from '../../../core/ui/aviso.js?v=34cbe6d';
+import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=34cbe6d';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=34cbe6d';
+import { cargarDocumentos, estadoVersion, vigentes, CHIP, textoEstado } from '../datos.js?v=34cbe6d';
+import { abrir } from './documentos.js?v=34cbe6d';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=34cbe6d';
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png',
   'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

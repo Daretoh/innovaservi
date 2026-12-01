@@ -2,11 +2,11 @@
 // marca con los 4 últimos dígitos del RUT. La primera marca del día es la entrada y la siguiente la salida (la hora
 // la pone el servidor); la pareja genera la hora en Registro de horas con esa faena. Cuadrilla planificada con su
 // estado, quitar una marca propia de hoy y bitácora de la faena.
-import { el } from '../../../core/ui/dom.js?v=134191a';
-import { icono } from '../../../core/ui/iconos.js?v=134191a';
-import { boton } from '../../../core/ui/tabla.js?v=134191a';
-import { avisar } from '../../../core/ui/aviso.js?v=134191a';
-import { hoyISO, fechaLarga, nombreDia, hhmm } from '../../../core/ui/formato.js?v=134191a';
+import { el } from '../../../core/ui/dom.js?v=34cbe6d';
+import { icono } from '../../../core/ui/iconos.js?v=34cbe6d';
+import { boton } from '../../../core/ui/tabla.js?v=34cbe6d';
+import { avisar } from '../../../core/ui/aviso.js?v=34cbe6d';
+import { hoyISO, fechaLarga, nombreDia, hhmm } from '../../../core/ui/formato.js?v=34cbe6d';
 
 const CLAVE = 'isg.terreno.faena';
 const hora = (ts) => new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

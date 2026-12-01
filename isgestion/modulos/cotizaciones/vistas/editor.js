@@ -2,25 +2,26 @@
 // totales y acciones (PDF, enviar, aceptar, rechazar, reabrir, duplicar, dividir, pasar a orden de trabajo).
 // Las líneas se editan como planilla: Enter y flechas, pegar desde Excel y arrastrar filas o secciones.
 // Ruta: #/cotizaciones.editor?id=<id>
-import { el } from '../../../core/ui/dom.js?v=134191a';
-import { icono } from '../../../core/ui/iconos.js?v=134191a';
-import { boton } from '../../../core/ui/tabla.js?v=134191a';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=134191a';
-import { avisar } from '../../../core/ui/aviso.js?v=134191a';
-import { dinero, fechaLarga } from '../../../core/ui/formato.js?v=134191a';
+import { el } from '../../../core/ui/dom.js?v=34cbe6d';
+import { icono } from '../../../core/ui/iconos.js?v=34cbe6d';
+import { boton } from '../../../core/ui/tabla.js?v=34cbe6d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=34cbe6d';
+import { avisar } from '../../../core/ui/aviso.js?v=34cbe6d';
+import { dinero, fechaLarga } from '../../../core/ui/formato.js?v=34cbe6d';
 import {
   nombreEstado, CHIP_ESTADO, TALLAS, totales, totalLinea, costoLinea, numeroTexto, nombreTercero, verPatente, normalizarPatente,
   cargarCotizacion, cargarCatalogo, cargarConfig, datosCliente,
-} from '../datos.js?v=134191a';
-import { duplicar, dividir, pasarAOrden } from '../acciones.js?v=134191a';
+} from '../datos.js?v=34cbe6d';
+import { duplicar, dividir, pasarAOrden } from '../acciones.js?v=34cbe6d';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const mesTexto = (mes) => `${MESES[Number(mes.slice(5, 7)) - 1]} ${mes.slice(0, 4)}`;
-import { pasosSeguimiento, chipEtapa, etapa } from '../seguimiento.js?v=134191a';
-import { cargarPagos, seccionCobro } from '../pagos.js?v=134191a';
-import { avance } from '../../taller/seguimiento.js?v=134191a';
-import { soloCosto, costosDeGrupos, costoFuera, sinRepetir, sumaCostos, yaTraidos } from '../costos-orden.js?v=134191a';
-import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=134191a';
-import { margenPct } from '../costos-linea.js?v=134191a';
+import { pasosSeguimiento, chipEtapa, etapa } from '../seguimiento.js?v=34cbe6d';
+import { cargarPagos, seccionCobro } from '../pagos.js?v=34cbe6d';
+import { avance } from '../../taller/seguimiento.js?v=34cbe6d';
+import { soloCosto, costosDeGrupos, costoFuera, sinRepetir, sumaCostos, yaTraidos } from '../costos-orden.js?v=34cbe6d';
+import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=34cbe6d';
+import { margenPct } from '../costos-linea.js?v=34cbe6d';
+import { verPdf, descargarPdf, descargarConHijas } from '../descargar.js?v=34cbe6d';
 const margenTexto = (venta, costo) => { const m = margenPct(venta, costo); return `${dinero(venta - costo)}${m == null ? '' : ` (${m.toLocaleString('es-CL', { maximumFractionDigits: 1 })} %)`}`; };
 
 // Celda a enfocar después de recargar (ej.: la línea recién creada)
@@ -249,7 +250,7 @@ export default async function vista(ctx) {
   // Los costos traídos de la orden conservan su registro_id (para no volver a traerlos).
   let proveedores = null;
   const costos = async (g, l) => {
-    const { abrirCostos } = await import('../costos-linea.js?v=134191a');
+    const { abrirCostos } = await import('../costos-linea.js?v=34cbe6d');
     if (!proveedores) {
       const { data } = await ctx.api.from('terceros').select('*').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).contains('tipo', ['proveedor']).order('razon_social');
       const usados = lineas.flatMap((x) => (x.costos ?? []).map((k) => k.proveedor)).filter(Boolean);
@@ -275,7 +276,7 @@ export default async function vista(ctx) {
     btn.disabled = true;
     try {
       await Promise.all(pendientes);
-      const { costosDeOrdenes, lineasCosto, yaTraidos } = await import('../costos-orden.js?v=134191a');
+      const { costosDeOrdenes, lineasCosto, yaTraidos } = await import('../costos-orden.js?v=34cbe6d');
       const o = ordenDe.get(g.orden_id);
       const nuevas = lineasCosto((await costosDeOrdenes(ctx, [{ ...o, patente: g.patente }])).get(o.id) ?? [], yaTraidos(delGrupo(g)));
       if (!nuevas.length) { avisar('No hay costos nuevos en la orden.'); return; }
@@ -525,9 +526,10 @@ export default async function vista(ctx) {
   };
 
   // ---- Acciones según estado
-  const acciones = [boton('Ver PDF', { icono: 'ojo', onclick: (ev) => pdf(ctx, c, ev.currentTarget) })];
+  const acciones = [boton('Ver PDF', { icono: 'ojo', onclick: (ev) => verPdf(ctx, c, ev.currentTarget) }),
+    boton('Descargar PDF', { icono: 'descargar', onclick: (ev) => descargarPdf(ctx, c, ev.currentTarget) })];
   // Como el OS (2026-10-22): siempre queda claro que se está editando esta cotización, y se puede empezar una nueva
-  if (ctx.puede('cotizaciones', 'crear')) acciones.push(boton('Nueva cotización', { icono: 'mas', onclick: async () => { const { nueva } = await import('./lista.js?v=134191a'); nueva(ctx); } }));
+  if (ctx.puede('cotizaciones', 'crear')) acciones.push(boton('Nueva cotización', { icono: 'mas', onclick: async () => { const { nueva } = await import('./lista.js?v=34cbe6d'); nueva(ctx); } }));
   const puedeEditar = ctx.puede('cotizaciones', 'editar') && !c.madre_id;
   if (puedeEditar && c.estado === 'borrador') acciones.push(boton('Marcar enviada', { icono: 'check', tipo: 'primario', onclick: () => abrirFormulario({
     titulo: `Enviar cotización N° ${numeroTexto(c.numero)}`, mensaje: 'Queda bloqueada para cambios. Si hay que corregirla, se reabre.', campos: [], textoGuardar: 'Marcar enviada',
@@ -562,6 +564,8 @@ export default async function vista(ctx) {
     c.madre_id ? ctx.api.from('cot_cotizaciones').select('id, numero, notas').eq('id', c.madre_id).maybeSingle().then((r) => r.data) : null,
     ctx.api.from('cot_cotizaciones').select('id, numero, estado, cot_grupos(patente, titulo)').eq('madre_id', c.id).is('deleted_at', null).order('numero').then((r) => r.data ?? []),
   ]);
+  // La del mes: descargar todo junto (2026-12-01)
+  if (hijasMes.length) acciones.splice(2, 0, boton('Descargar con sus cotizaciones (ZIP)', { icono: 'descargar', onclick: (ev) => descargarConHijas(ctx, c, hijasMes, ev.currentTarget) }));
   // Abonos y cobro de la venta sin orden de trabajo (Cotizaciones 013): con orden, se cobra en la orden
   const sinOrden = !grupos.some((g) => g.orden_id);
   const pagos = ['enviada', 'aceptada'].includes(c.estado) && sinOrden && !c.madre_id && !hijasMes.length ? await cargarPagos(ctx, c.id).catch(() => null) : null;
@@ -613,8 +617,8 @@ export default async function vista(ctx) {
       if (error) avisar(error.message, 'error'); else ctx.refrescar();
     } }) : null,
     // Traer los autos que el cliente tuvo en el taller en un mes (como "Traer de Cierre GM" del OS)
-    editable && conTaller && c.tercero_id ? boton('Autos por cotizar', { icono: 'llave', title: 'Autos del cliente con servicio "Pendiente de cotización" que aún no están en una cotización', onclick: async () => { const { traerPorCotizar } = await import('../traer-mes.js?v=134191a'); traerPorCotizar(ctx, c, grupos); } }) : null,
-    editable && conTaller && c.tercero_id ? boton('Traer autos del mes', { icono: 'llave', onclick: async () => { const { traerMes } = await import('../traer-mes.js?v=134191a'); traerMes(ctx, c, grupos); } }) : null,
+    editable && conTaller && c.tercero_id ? boton('Autos por cotizar', { icono: 'llave', title: 'Autos del cliente con servicio "Pendiente de cotización" que aún no están en una cotización', onclick: async () => { const { traerPorCotizar } = await import('../traer-mes.js?v=34cbe6d'); traerPorCotizar(ctx, c, grupos); } }) : null,
+    editable && conTaller && c.tercero_id ? boton('Traer autos del mes', { icono: 'llave', onclick: async () => { const { traerMes } = await import('../traer-mes.js?v=34cbe6d'); traerMes(ctx, c, grupos); } }) : null,
     catalogo.tieneLista ? el('p', { class: 'texto-suave texto-chico' }, 'Este cliente tiene lista de precios: al escribir un servicio se usa su precio especial.') : null,
     editable ? el('p', { class: 'texto-suave texto-chico' }, 'Planilla: Enter baja de fila (en la última crea una línea), Mayús+Enter sube, flechas para moverse; se puede pegar un rango copiado de Excel (Descripción, Cant., Precio, Desc. %) y arrastrar filas o secciones desde el asa (también a otro vehículo).') : null,
   );
@@ -645,11 +649,3 @@ function resumenHijas(grupos, hijaDe) {
     el('p', { class: 'texto-suave texto-chico' }, 'La OC, la factura y el cobro se registran en la cotización de cada vehículo. Todas las facturas están en Cotizaciones → Facturas.'));
 }
 
-async function pdf(ctx, c, b) {
-  b.disabled = true;
-  try {
-    const { pdfCotizacion } = await import('../documento.js?v=134191a');
-    const doc = await pdfCotizacion(ctx, c);
-    window.open(doc.output('bloburl'), '_blank', 'noopener');
-  } catch (e) { avisar(`No se pudo generar: ${e.message}`, 'error'); } finally { b.disabled = false; }
-}

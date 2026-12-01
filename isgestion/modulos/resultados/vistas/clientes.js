@@ -1,11 +1,11 @@
 // Resultado por cliente (como Finanzas de InnovaGestión): ventas netas, costos directos de sus faenas, margen y
 // participación en las ventas, por mes o por año. Montos netos, sin IVA.
-import { el } from '../../../core/ui/dom.js?v=134191a';
-import { icono } from '../../../core/ui/iconos.js?v=134191a';
-import { listado, boton } from '../../../core/ui/tabla.js?v=134191a';
-import { avisar } from '../../../core/ui/aviso.js?v=134191a';
-import { dinero, hoyISO, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=134191a';
-import { pct } from '../datos.js?v=134191a';
+import { el } from '../../../core/ui/dom.js?v=34cbe6d';
+import { icono } from '../../../core/ui/iconos.js?v=34cbe6d';
+import { listado, boton } from '../../../core/ui/tabla.js?v=34cbe6d';
+import { avisar } from '../../../core/ui/aviso.js?v=34cbe6d';
+import { dinero, hoyISO, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=34cbe6d';
+import { pct } from '../datos.js?v=34cbe6d';
 
 const estado = { modo: 'mes', mes: hoyISO().slice(0, 7), anio: Number(hoyISO().slice(0, 4)) };
 
@@ -30,7 +30,7 @@ export default async function vista(ctx) {
     el('strong', {}, anual ? String(estado.anio) : nombreMes(estado.mes)),
     el('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Siguiente', onclick: () => mover(1) }, icono('derecha')));
   const acciones = [segmento, nav];
-  if (ctx.puede('resultados', 'exportar') && filas.length) acciones.push(boton('Excel', { icono: 'descargar', onclick: () => import('../../../core/excel.js?v=134191a').then(({ exportarExcel }) => exportarExcel(ctx, {
+  if (ctx.puede('resultados', 'exportar') && filas.length) acciones.push(boton('Excel', { icono: 'descargar', onclick: () => import('../../../core/excel.js?v=34cbe6d').then(({ exportarExcel }) => exportarExcel(ctx, {
     titulo: 'Resultado por cliente', subtitulo: `${anual ? estado.anio : nombreMes(estado.mes)} · montos netos, sin IVA`, nombre: `resultado-por-cliente-${anual ? estado.anio : estado.mes}`,
     columnas: ['Cliente', { t: 'Ventas', tipo: 'dinero' }, { t: 'Costos directos', tipo: 'dinero' }, { t: 'Margen', tipo: 'dinero' }, '% de las ventas'],
     filas: filas.map((r) => [r.nombre, r.ventas, r.costos, r.margen, pct(r.ventas, total)]),

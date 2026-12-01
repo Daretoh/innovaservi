@@ -1,12 +1,12 @@
 // Capacitaciones → Rutas: listas de contenidos que debe ver un grupo de trabajadores (ej.: "Inducción pulidor").
 // Muestra cuántos contenidos y personas tiene cada una y su avance (visto / aprobado).
 // Ruta: #/capacitaciones.rutas
-import { el } from '../../../core/ui/dom.js?v=134191a';
-import { boton, listado } from '../../../core/ui/tabla.js?v=134191a';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=134191a';
-import { avisar } from '../../../core/ui/aviso.js?v=134191a';
-import { cargarEstilos } from '../datos.js?v=134191a';
-import { cargarRutas, barraAvance } from './ruta.js?v=134191a';
+import { el } from '../../../core/ui/dom.js?v=34cbe6d';
+import { boton, listado } from '../../../core/ui/tabla.js?v=34cbe6d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=34cbe6d';
+import { avisar } from '../../../core/ui/aviso.js?v=34cbe6d';
+import { cargarEstilos } from '../datos.js?v=34cbe6d';
+import { cargarRutas, barraAvance } from './ruta.js?v=34cbe6d';
 
 export default async function vista(ctx) {
   cargarEstilos();

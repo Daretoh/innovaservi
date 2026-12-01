@@ -1,16 +1,16 @@
 // Preparación de una faena en un día: checklist (matrices + ropa por talla + ítems sueltos),
 // link para que la cuadrilla marque desde el celular y fotos de la carga general.
 // Se puede preparar aunque la planificación esté enviada (es lo que pasa después de enviarla).
-import { urlApp } from '../../../core/api.js?v=134191a';
-import { el } from '../../../core/ui/dom.js?v=134191a';
-import { icono } from '../../../core/ui/iconos.js?v=134191a';
-import { boton } from '../../../core/ui/tabla.js?v=134191a';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=134191a';
-import { avisar } from '../../../core/ui/aviso.js?v=134191a';
-import { urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=134191a';
-import { fechaLarga } from '../../../core/ui/formato.js?v=134191a';
-import { nombreCorto } from '../datos.js?v=134191a';
-import { TIPOS_ITEM } from './matrices.js?v=134191a';
+import { urlApp } from '../../../core/api.js?v=34cbe6d';
+import { el } from '../../../core/ui/dom.js?v=34cbe6d';
+import { icono } from '../../../core/ui/iconos.js?v=34cbe6d';
+import { boton } from '../../../core/ui/tabla.js?v=34cbe6d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=34cbe6d';
+import { avisar } from '../../../core/ui/aviso.js?v=34cbe6d';
+import { urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=34cbe6d';
+import { fechaLarga } from '../../../core/ui/formato.js?v=34cbe6d';
+import { nombreCorto } from '../datos.js?v=34cbe6d';
+import { TIPOS_ITEM } from './matrices.js?v=34cbe6d';
 
 const SECCIONES = [['epp', 'EPP'], ['ropa', 'Ropa de trabajo'], ['herramienta', 'Herramientas'], ['maquinaria', 'Maquinaria'], ['material', 'Materiales']];
 const PRENDAS = [['Overol', 'ropa'], ['Botas', 'botas']];
