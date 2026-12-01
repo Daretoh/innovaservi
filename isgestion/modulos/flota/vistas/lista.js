@@ -1,9 +1,9 @@
 // Flota: vehículos, maquinaria y equipos con su estado, documentos por vencer y gasto del año.
-import { el } from '../../../core/ui/dom.js?v=108e1d5';
-import { listado, boton } from '../../../core/ui/tabla.js?v=108e1d5';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=108e1d5';
-import { dinero } from '../../../core/ui/formato.js?v=108e1d5';
-import { cargarFlota, alertas, textoVence, TIPOS, ESTADOS, normalizarPatente } from '../datos.js?v=108e1d5';
+import { el } from '../../../core/ui/dom.js?v=134191a';
+import { listado, boton } from '../../../core/ui/tabla.js?v=134191a';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=134191a';
+import { dinero } from '../../../core/ui/formato.js?v=134191a';
+import { cargarFlota, alertas, textoVence, TIPOS, ESTADOS, normalizarPatente } from '../datos.js?v=134191a';
 
 let verInactivos = false;
 const nombreTipo = Object.fromEntries(TIPOS);

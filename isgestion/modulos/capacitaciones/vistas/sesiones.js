@@ -1,11 +1,11 @@
 // Capacitaciones → Sesiones: capacitaciones hechas o programadas, con asistentes, evaluación y respaldo firmado.
 // Ruta: #/capacitaciones.sesiones
-import { el } from '../../../core/ui/dom.js?v=108e1d5';
-import { boton, listado } from '../../../core/ui/tabla.js?v=108e1d5';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=108e1d5';
-import { exportarExcel } from '../../../core/excel.js?v=108e1d5';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=108e1d5';
-import { cargarEstilos, cargarBiblioteca, conCarga, duracion } from '../datos.js?v=108e1d5';
+import { el } from '../../../core/ui/dom.js?v=134191a';
+import { boton, listado } from '../../../core/ui/tabla.js?v=134191a';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=134191a';
+import { exportarExcel } from '../../../core/excel.js?v=134191a';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=134191a';
+import { cargarEstilos, cargarBiblioteca, conCarga, duracion } from '../datos.js?v=134191a';
 
 export default async function vista(ctx) {
   cargarEstilos();

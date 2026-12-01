@@ -1,12 +1,13 @@
 // Vehículo de un cliente: datos (se guardan al salir del campo) e historial de órdenes.
 // Ruta: #/taller.vehiculo?id=<id>
-import { el } from '../../../core/ui/dom.js?v=108e1d5';
-import { icono } from '../../../core/ui/iconos.js?v=108e1d5';
-import { boton } from '../../../core/ui/tabla.js?v=108e1d5';
-import { avisar } from '../../../core/ui/aviso.js?v=108e1d5';
-import { dinero, fechaLarga } from '../../../core/ui/formato.js?v=108e1d5';
-import { TALLAS, verPatente, normalizarPatente, nombreVehiculo, nombreTercero, nombreEstado, totales } from '../datos.js?v=108e1d5';
-import { recepcion } from '../recepcion.js?v=108e1d5';
+import { el } from '../../../core/ui/dom.js?v=134191a';
+import { icono } from '../../../core/ui/iconos.js?v=134191a';
+import { boton } from '../../../core/ui/tabla.js?v=134191a';
+import { avisar } from '../../../core/ui/aviso.js?v=134191a';
+import { dinero, fechaLarga } from '../../../core/ui/formato.js?v=134191a';
+import { TALLAS, verPatente, normalizarPatente, nombreVehiculo, nombreTercero, nombreEstado, totales } from '../datos.js?v=134191a';
+import { recepcion } from '../recepcion.js?v=134191a';
+import { cierresDeOrdenes, chipCierre } from '../../cierres/en-cierre.js?v=134191a';
 
 export default async function vista(ctx) {
   const [{ data: v, error }, ords, clientes] = await Promise.all([
@@ -61,6 +62,7 @@ export default async function vista(ctx) {
     el('div', { class: 'form-fila' }, selUnir),
     boton('Unir con el vehículo elegido', { onclick: () => { const o = candidatos.find((x) => x.id === selUnir.value); if (!o) { avisar('Elige el vehículo correcto.', 'error'); return; } unir(o); } })) : null;
 
+  const enCierre = await cierresDeOrdenes(ctx, (ords.data ?? []).map((o) => o.id)); // orden → cierre mensual
   const historial = (ords.data ?? []).map((o) => {
     const t = totales(o, o.tal_orden_servicios);
     return el('div', { class: 'doc-fila' },
@@ -68,6 +70,7 @@ export default async function vista(ctx) {
         el('a', { href: ctx.ruta('taller.orden', { id: o.id }) }, el('strong', {}, `N° ${o.numero} · ${o.fecha_cita ? fechaLarga(o.fecha_cita) : 'sin fecha'}`)),
         el('span', { class: 'texto-suave texto-chico' }, o.tal_orden_servicios.map((s) => s.nombre).join(', ') || 'Sin servicios')),
       el('span', { class: `chip ${o.estado === 'anulada' ? 'chip-na' : o.estado === 'entregado' ? 'chip-ok' : 'chip-prox'}` }, nombreEstado[o.estado]),
+      enCierre?.get(o.id) ? chipCierre(ctx, enCierre.get(o.id)) : null,
       el('strong', {}, o.estado === 'anulada' ? '' : dinero(t.ingreso)));
   });
 
