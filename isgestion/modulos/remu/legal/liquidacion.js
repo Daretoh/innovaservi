@@ -5,11 +5,29 @@
 // Supuestos (se muestran en pantalla): todo lo que paga Remuneraciones es imponible y tributable; la gratificación se
 // paga cada mes con el 25 % y tope mensual de 4,75 ingresos mínimos ÷ 12; la salud es 7 % (no hay plan de Isapre en la
 // ficha); el Seguro de Cesantía sigue el tipo de contrato de la ficha.
-import { claveAfp } from './parametros.js?v=565f2a8';
+import { claveAfp } from './parametros.js?v=92f73a0';
 
 const r = (n) => Math.round(n);
 
-export function liquidar({ fila, persona, vinculo, P }) {
+// Líquido pactado (Enzo, 2026-12-01): el sueldo de los fijos ($750.000) es lo que reciben líquido, con las
+// imposiciones ya descontadas. Se busca el sueldo base bruto que, con su gratificación y sus descuentos legales, deja
+// ese líquido; lo demás del mes (horas extra, vueltas, bono, extras) se suma encima en bruto.
+export function liquidar(args) {
+  const { fila } = args;
+  if (fila.modo !== 'fijo' || !(fila.sueldo > 0) || args.pactadoBruto === false) return liquidarBruto(args);
+  const soloSueldo = { ...fila, baseContable: 0, montoVueltas: 0, bonoAutos: 0, extra: 0, movHab: 0, descuento: 0, movDes: 0, movPag: 0 };
+  const liq = (B) => liquidarBruto({ ...args, fila: { ...soloSueldo, sueldo: B }, sinAsignacion: true }).liquido;
+  let lo = fila.sueldo * 0.3, hi = fila.sueldo * 2;
+  while (liq(hi) < fila.sueldo) hi *= 1.5;
+  for (let i = 0; i < 60 && hi - lo > 0.5; i++) { const m = (lo + hi) / 2; if (liq(m) < fila.sueldo) lo = m; else hi = m; }
+  const base = Math.round(hi);
+  const L = liquidarBruto({ ...args, fila: { ...fila, sueldo: base } });
+  L.haberes = L.haberes.map((h) => (h.concepto === 'Sueldo base' ? { ...h, nota: `calculado para que el líquido sea ${fila.sueldo.toLocaleString('es-CL')} (líquido pactado)` } : h));
+  L.liquidoPactado = fila.sueldo;
+  return L;
+}
+
+function liquidarBruto({ fila, persona, vinculo, P, sinAsignacion = false }) {
   const avisos = [];
   const topeAfp = P.topeAfpUF * P.uf;
   const topeAfc = P.topeAfcUF * P.uf;
@@ -32,7 +50,7 @@ export function liquidar({ fila, persona, vinculo, P }) {
   // Asignación familiar (no imponible)
   const cargas = Number(persona.cargas) || 0;
   const tramo = P.asignacionFamiliar.find((t) => imponible <= t.hasta);
-  const asignacion = cargas && tramo ? cargas * tramo.monto : 0;
+  const asignacion = !sinAsignacion && cargas && tramo ? cargas * tramo.monto : 0;
 
   // Descuentos legales
   const afpClave = claveAfp(persona.afp);

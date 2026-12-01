@@ -14,16 +14,16 @@
 //   mensual de la persona.
 // - Personas ocultas del cierre (remu_cierres.ocultos) y mes enviado (remu_cierres.cerrado_at): no cambian pagos.
 // Columnas, su orden y las secciones que van se recuerdan en este navegador (isg.remu.cierre).
-import { el } from '../../core/ui/dom.js?v=565f2a8';
-import { icono } from '../../core/ui/iconos.js?v=565f2a8';
-import { boton } from '../../core/ui/tabla.js?v=565f2a8';
-import { avisar } from '../../core/ui/aviso.js?v=565f2a8';
-import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=565f2a8';
-import { abrirFormulario } from '../../core/ui/modal.js?v=565f2a8';
-import { nombreEmpresa } from '../../core/empresas.js?v=565f2a8';
-import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=565f2a8';
-import { diasDelMes } from './calculo.js?v=565f2a8';
-import { chipsAvisos } from './avisos.js?v=565f2a8';
+import { el } from '../../core/ui/dom.js?v=92f73a0';
+import { icono } from '../../core/ui/iconos.js?v=92f73a0';
+import { boton } from '../../core/ui/tabla.js?v=92f73a0';
+import { avisar } from '../../core/ui/aviso.js?v=92f73a0';
+import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=92f73a0';
+import { abrirFormulario } from '../../core/ui/modal.js?v=92f73a0';
+import { nombreEmpresa } from '../../core/empresas.js?v=92f73a0';
+import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=92f73a0';
+import { diasDelMes } from './calculo.js?v=92f73a0';
+import { chipsAvisos } from './avisos.js?v=92f73a0';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
@@ -147,7 +147,9 @@ export async function vistaCierre(ctx, { empresas, titulo = 'Cierre de remunerac
             onclick: () => { prefs.preset = k; prefs.secs = {}; guardarPrefs(prefs); pintar(); } }, t))),
           menuColumnas(prefs, () => { guardarPrefs(prefs); pintar(); }),
           datos.some((d) => !d.error && d.puede('remu', 'crear')) ? boton('Agregar movimiento', { icono: 'mas', onclick: () => nuevoMovimiento(ctx, datos, mes) }) : null,
-          el('a', { class: 'boton boton-secundario', href: grupo ? '#/grupo.quincenas' : '#/remu.quincenas' }, icono('dinero', { tam: 16 }), 'Quincenas')),
+          el('a', { class: 'boton boton-secundario', href: grupo ? '#/grupo.quincenas' : '#/remu.quincenas' }, icono('dinero', { tam: 16 }), 'Quincenas'),
+          datos.filter((d) => !d.error && d.RM?.valorAuto).map((d) => { datosBono.set(d.empresa.id, d);
+            return boton(`Autos del bono${varias ? ` · ${nombreEmpresa(d.empresa)}` : ''}`, { icono: 'ojo', onclick: () => verBono(ctx, d, mes) }); })),
         el('div', { class: 'cierre-secs' }, S.map((s) => el('label', { class: 'casilla cierre-sec' },
           el('input', { type: 'checkbox', checked: seccionVa(prefs, s), onchange: (ev) => { prefs.secs[s.k] = ev.target.checked; guardarPrefs(prefs); pintar(); } }),
           s.titulo, el('span', { class: 'texto-suave' }, ` (${s.filas.length})`)))))),
@@ -166,7 +168,6 @@ export async function vistaCierre(ctx, { empresas, titulo = 'Cierre de remunerac
           marcarEnviado(ctx, datos, mes)),
         pagosDelMes(ctx, datos, mes, secs))),
       ...(secs.length ? secs.map((s) => tablaSeccion(ctx, s, cols, { mes, grupo, repintar: pintar })) : [el('p', { class: 'tabla-vacia' }, 'Nada que mostrar con lo elegido en Ajustar.')]),
-      ...datos.filter((d) => !d.error && d.RM?.valorAuto).map((d) => tablaBono(ctx, d, mes, varias)),
       tablaExternos(datos, varias),
       el('p', { class: 'texto-suave texto-chico' }, cols.filter((c) => c.nota).map((c) => c.nota).join(' ')));
   };
@@ -183,55 +184,42 @@ export async function vistaCierre(ctx, { empresas, titulo = 'Cierre de remunerac
     cont);
 }
 
-// Detalle del bono por autos (Remuneraciones 020, pedido de Enzo): cada auto cuenta una vez, en el mes en que se cobró
-// (su cierre) o, si no va en un cierre, en el de su término. Muestra los que cuentan, los terminados en el mes que ya
-// contaron en otro (y por qué) y los que siguen en proceso, que se pueden contar este mes (primer servicio terminado).
-function tablaBono(ctx, d, mes, varias) {
+// Autos del bono (Remuneraciones 020, pedido de Enzo): ventana con cada auto y si el bono aplica o no, y por qué, en
+// palabras simples. Cada auto cuenta una vez: en el mes en que se cobró (su cierre) o, si no va en un cierre, en el que
+// se terminó. Los que siguen en proceso no aplican todavía.
+const datosBono = new Map();   // empresa_id → datos del cierre (para abrir la ventana desde la tabla)
+function verBono(ctx, d, mes) {
   const P = d.RM;
-  const mesTxt = (t) => String(t ?? '').replace(/\b(\d{4})-(\d{2})\b/g, (m) => nombreMes(m).toLowerCase());
-  const fecha = (f) => (f ? new Date(`${f}T12:00:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }) : '—');
-  const editar = d.puede('remu', 'editar');
-  const conPersonas = d.filas.filter((r) => r.f.bonoAutos).length;
-  const porPersona = d.filas.find((r) => r.f.bonoAutos)?.f.bonoAutos ?? Math.min(P.autos.length * P.valorAuto, P.tope || Infinity);
-  const contar = (a) => abrirFormulario({
-    titulo: `Contar ${[a.vehiculo, a.patente].filter(Boolean).join(' ')} en ${nombreMes(mes).toLowerCase()}`,
-    mensaje: 'La orden sigue en proceso. Cuenta para el bono de este mes y no vuelve a contar cuando se termine.',
-    campos: [{ id: 'motivo', etiqueta: 'Motivo', requerido: true, valor: 'Primer servicio terminado en el mes' }],
-    textoGuardar: 'Contar en este mes',
-    alGuardar: async (v) => {
-      const { error } = await ctx.api.from('remu_bono_ordenes').insert({ empresa_id: d.empresa.id, orden_id: a.orden_id, mes, motivo: v.motivo.trim() });
-      if (error) throw new Error(error.message);
-      avisar('Auto agregado al bono del mes.'); ctx.refrescar();
-    },
-  });
-  const quitar = async (a) => {
-    const { error } = await ctx.api.from('remu_bono_ordenes').delete().eq('empresa_id', d.empresa.id).eq('orden_id', a.orden_id);
-    if (error) avisar(error.message, 'error'); else { avisar('Quitado: vuelve a contar según su cierre o su término.'); ctx.refrescar(); }
+  const mesTxt = (m) => nombreMes(m).toLowerCase().replace(/ \d{4}$/, '');
+  const porque = (a) => {
+    if (a.grupo === 'proceso') return 'El trabajo todavía no se termina';
+    if (a.grupo === 'otro_mes') return /^Cierre/.test(a.motivo) ? `Se pagó en el bono de ${mesTxt(a.mes_bono)}, porque se cobró en el cierre de ${mesTxt(a.mes_bono)}` : `Va en el bono de ${mesTxt(a.mes_bono)}`;
+    return null;
   };
-  const tabla = (lista, ultima) => el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla bono-tabla' },
-    el('thead', {}, el('tr', {}, ['N° orden', 'Auto', 'Cliente', 'Servicios', 'Terminado', ultima.t, 'Cobro al cliente'].map((t, i) => el('th', { class: i === 0 ? 'num' : '' }, t)))),
-    el('tbody', {}, lista.map((a) => el('tr', {},
-      el('td', { class: 'num' }, el('a', { href: ctx.ruta('taller.orden', { id: a.orden_id }), onclick: varias ? (ev) => { ev.preventDefault(); ctx.abrirEnEmpresa(d.empresa, ctx.ruta('taller.orden', { id: a.orden_id })); } : null }, String(a.numero))),
-      el('td', {}, el('strong', {}, a.vehiculo ?? '—'), el('div', { class: 'texto-suave texto-chico' }, a.patente ?? '')),
-      el('td', {}, a.cliente ?? 'Sin cliente'),
-      el('td', { class: 'texto-chico' }, a.servicios ?? '—'),
-      el('td', {}, a.estado === 'proceso' || a.estado === 'espera' ? el('span', { class: 'chip chip-pend' }, 'En proceso') : fecha(a.fecha)),
-      el('td', { class: 'texto-chico' }, ultima.v(a)),
-      el('td', { class: 'texto-chico' }, el('span', { class: `chip ${/^Cobrada/.test(a.cobro) ? 'chip-ok' : 'chip-pend'}` }, mesTxt(a.cobro))))))));
-
-  return el('div', { class: 'remu-grupo bono-autos', id: `bono-${d.empresa.id}` },
-    el('h2', { class: 'remu-grupo-titulo' }, `Bono por autos${varias ? ` · ${nombreEmpresa(d.empresa)}` : ''}`,
-      el('span', { class: 'texto-suave texto-chico' }, ` · ${P.autos.length} autos × ${dinero(P.valorAuto)}${P.tope ? ` (tope ${dinero(P.tope)})` : ''} = ${dinero(porPersona)} por persona · ${conPersonas} ${conPersonas === 1 ? 'persona' : 'personas'} · ${dinero(porPersona * conPersonas)}`)),
-    el('p', { class: 'texto-suave texto-chico' }, 'Cada auto cuenta una sola vez: en el mes del cierre donde se cobró o, si no va en un cierre, en el mes en que se terminó.'),
-    tabla(P.autos, { t: 'Bono', v: (a) => [a.a_mano ? `Contado a mano: ${a.motivo}` : `Cuenta en ${nombreMes(mes).toLowerCase()} · ${mesTxt(a.motivo).toLowerCase()}`,
-      a.a_mano && editar ? [' ', el('button', { type: 'button', class: 'boton-enlace texto-chico', onclick: () => quitar(a) }, 'Quitar')] : null] }),
-    P.autosOtros?.length ? el('details', { class: 'bono-otros', open: true },
-      el('summary', {}, el('strong', {}, `Terminados en ${nombreMes(mes).toLowerCase()} que no cuentan este mes (${P.autosOtros.length})`),
-        el('span', { class: 'texto-suave texto-chico' }, ' · su bono va en el mes en que se cobraron')),
-      tabla(P.autosOtros, { t: 'Bono', v: (a) => `Cuenta en ${nombreMes(a.mes_bono).toLowerCase()} · ${mesTxt(a.motivo).toLowerCase()}` })) : null,
-    P.autosProceso?.length ? el('details', { class: 'bono-otros' },
-      el('summary', {}, el('strong', {}, `En proceso (${P.autosProceso.length})`), el('span', { class: 'texto-suave texto-chico' }, ' · cuentan cuando se terminen o se cobren')),
-      tabla(P.autosProceso, { t: 'Bono', v: (a) => (editar ? el('button', { type: 'button', class: 'boton-enlace texto-chico', onclick: () => contar(a) }, `Contar en ${nombreMes(mes).toLowerCase()}`) : 'Aún no cuenta') })) : null);
+  // Primero los que aplican y después los que no; dentro, por cliente: empresas primero (RUT de empresa o S.A., SpA,
+  // Ltda.), después personas y al final sin cliente.
+  const esEmpresa = (a) => Number(String(a.cliente_rut ?? '').replace(/\D/g, '').slice(0, -1)) >= 50000000 || /\b(s\.?\s?a\.?|spa|ltda\.?|eirl)\b|\bservi/i.test(a.cliente ?? '');
+  const tipoCliente = (a) => (!a.cliente ? 2 : esEmpresa(a) ? 0 : 1);
+  const lista = [...P.autos, ...(P.autosOtros ?? []), ...(P.autosProceso ?? [])].sort((x, y) =>
+    (porque(x) ? 1 : 0) - (porque(y) ? 1 : 0) || tipoCliente(x) - tipoCliente(y) || (x.cliente ?? '').localeCompare(y.cliente ?? '', 'es') || x.numero - y.numero);
+  const conBono = d.filas.filter((r) => r.f.bonoAutos);
+  const porPersona = conBono[0]?.f.bonoAutos ?? 0;
+  abrirFormulario({
+    titulo: `Bono por autos · ${nombreMes(mes)}`,
+    mensaje: `${P.autos.length} autos × ${dinero(P.valorAuto)} = ${dinero(porPersona)} por persona${P.tope ? ` (máximo ${dinero(P.tope)})` : ''} · ${conBono.length} ${conBono.length === 1 ? 'persona' : 'personas'}.`,
+    campos: [], textoGuardar: 'Cerrar', alGuardar: async () => {},
+  });
+  const tabla = el('div', { class: 'tabla-contenedor bono-ventana' }, el('table', { class: 'tabla bono-tabla' },
+    el('thead', {}, el('tr', {}, ['N° orden', 'Auto', 'Cliente', 'Servicios', 'Bono'].map((t) => el('th', {}, t)))),
+    el('tbody', {}, lista.map((a) => { const no = porque(a);
+      return el('tr', {},
+        el('td', {}, String(a.numero)),
+        el('td', {}, el('strong', {}, a.vehiculo ?? '—'), el('div', { class: 'texto-suave texto-chico' }, a.patente ?? '')),
+        el('td', {}, a.cliente ?? 'Sin cliente'),
+        el('td', { class: 'texto-chico' }, el('div', { class: 'bono-servicios', title: a.servicios ?? '' }, a.servicios ?? '—')),
+        el('td', {}, no ? [el('span', { class: 'chip chip-pend' }, 'No aplica'), el('div', { class: 'texto-suave texto-chico' }, no)] : el('span', { class: 'chip chip-ok' }, 'Aplica')));
+    }))));
+  document.querySelector('dialog.modal:last-of-type .modal-cuerpo')?.prepend(tabla);
 }
 
 // Externos que facturan (Remuneraciones 010): no van en el cierre ni en A pagar; se compara lo esperado (horas ×
@@ -338,7 +326,7 @@ function pagosDelMes(ctx, datos, mes, secs) {
             if (!(monto > 0)) throw new Error('El total debe ser mayor a cero.');
             let ruta = null;
             if (x.archivo?.size) {
-              const { subirArchivo } = await import('../../core/adjuntos.js?v=565f2a8');
+              const { subirArchivo } = await import('../../core/adjuntos.js?v=92f73a0');
               ruta = (await subirArchivo(ctx.api, { empresaId: d.empresa.id, modulo: 'costos', archivo: x.archivo, tabla: 'fin_registros' })).ruta;
             }
             const { error } = await ctx.api.rpc('remu_pago_mes', { p_empresa: d.empresa.id, p_mes: mes, p_monto: monto, p_fecha: x.fecha, p_medio: x.medio, p_archivo: ruta, p_nota: x.nota?.trim() || null });
@@ -430,7 +418,7 @@ function tablaSeccion(ctx, s, cols, { mes, grupo, repintar }) {
     el('div', { class: 'tabla-contenedor tabla-tarjetas' }, el('table', { class: 'tabla cierre-tabla' },
       el('thead', {}, el('tr', {}, el('th', {}, 'Trabajador'), cols.map((c) => el('th', { class: clase(c), title: c.nota ?? null }, c.t)))),
       el('tbody', {}, s.filas.map((r) => el('tr', { class: s.fijo ? 'fila-fijo' : '' }, nombre(r), cols.map((c) => { const v = c.v(r);
-        if (c.k === 'autos' && v) return el('td', { class: 'num' }, el('button', { type: 'button', class: 'boton-enlace', title: 'Ver los autos del mes', onclick: () => document.getElementById(`bono-${r.e.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, texto(c, v)));
+        if (c.k === 'autos' && v) return el('td', { class: 'num' }, el('button', { type: 'button', class: 'boton-enlace', title: 'Ver los autos del mes', onclick: () => verBono(ctx, datosBono.get(r.e.id), mes) }, texto(c, v)));
         return el('td', { class: `${clase(c)}${c.neg && v ? ' pct-mal' : ''}` }, c.fuerte ? el('strong', {}, texto(c, v)) : texto(c, v)); })))),
       el('tfoot', {}, el('tr', { class: 'remu-cal-subtotal' }, el('td', {}, el('strong', {}, 'Subtotal')),
         cols.map((c, i) => el('td', { class: clase(c) }, tot[i] == null ? '' : c.fuerte ? el('strong', {}, texto(c, tot[i])) : texto(c, tot[i]))))))),
@@ -509,7 +497,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
     const cab = ['Trabajador', ...cols.map((c) => c.t)];
     const sumar = (filas) => cols.map((c) => (c.suma ? filas.reduce((x, r) => x + (Number(c.v(r)) || 0), 0) : null));
     if (formato === 'excel') {
-      const { nuevoExcel } = await import('../../core/excel.js?v=565f2a8');
+      const { nuevoExcel } = await import('../../core/excel.js?v=92f73a0');
       const x = await nuevoExcel(ctx, { titulo: tituloDoc, subtitulo });
       const valor = (c, v) => (c.tipo === 'horas' ? (v == null ? null : Math.round(v / 6) / 10) : c.neg && v ? -v : v);
       const tipo = (c) => (c.tipo === 'horas' ? 'numero' : c.tipo);
@@ -523,7 +511,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
       await x.guardar(nombreArchivo);
       return;
     }
-    const { nuevoPdf } = await import('../../core/pdf.js?v=565f2a8');
+    const { nuevoPdf } = await import('../../core/pdf.js?v=92f73a0');
     const pdf = await nuevoPdf(ctx, { titulo: tituloDoc, subtitulo, horizontal: true });
     const doc = pdf.doc;
     const tam = cols.length > 16 ? 6.3 : cols.length > 12 ? 7 : 8;

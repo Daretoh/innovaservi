@@ -1,6 +1,6 @@
 // Permisos del usuario en todas sus empresas, desde mis_permisos().
 // La interfaz solo oculta; quien protege es la RLS en la base.
-import { db } from './api.js?v=565f2a8';
+import { db } from './api.js?v=92f73a0';
 
 let porEmpresa = new Map();   // empresa_id -> Set('modulo:accion')
 

@@ -2,12 +2,12 @@
 // SOLO EN LOCAL: calcula la liquidación legal de cada persona del mes con los montos que ya calcula Remuneraciones
 // (resumenMes) y los parámetros del mes (legal/parametros.js), para compararla con Buk. No escribe nada en la base.
 // Ruta: #/remu.liquidaciones?m=aaaa-mm (piloto en IS Performance).
-import { el } from '../../../core/ui/dom.js?v=565f2a8';
-import { icono } from '../../../core/ui/iconos.js?v=565f2a8';
-import { dinero, hoyISO, moverMes, nombreMes } from '../../../core/ui/formato.js?v=565f2a8';
-import { cargarBase, resumenMes, nombreCompleto } from '../datos.js?v=565f2a8';
-import { PARAMETROS } from '../legal/parametros.js?v=565f2a8';
-import { liquidar } from '../legal/liquidacion.js?v=565f2a8';
+import { el } from '../../../core/ui/dom.js?v=92f73a0';
+import { icono } from '../../../core/ui/iconos.js?v=92f73a0';
+import { dinero, hoyISO, moverMes, nombreMes } from '../../../core/ui/formato.js?v=92f73a0';
+import { cargarBase, resumenMes, nombreCompleto } from '../datos.js?v=92f73a0';
+import { PARAMETROS } from '../legal/parametros.js?v=92f73a0';
+import { liquidar } from '../legal/liquidacion.js?v=92f73a0';
 
 const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
 
@@ -67,7 +67,7 @@ export default async function vista(ctx) {
     el('div', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), el('div', {},
       el('strong', {}, 'Solo en local. '), 'Liquidación calculada con los montos que ya calcula Remuneraciones y los indicadores del mes. Toca una persona para ver su liquidación. ',
       el('details', {}, el('summary', {}, 'Supuestos y lo que falta confirmar'),
-        el('ul', {}, ['Todo lo que paga Remuneraciones se toma como imponible y tributable.', 'La gratificación legal se paga cada mes: 25 % con tope de 4,75 ingresos mínimos ÷ 12.',
+        el('ul', {}, ['Fijos: el sueldo de Condiciones de pago es líquido pactado (lo que reciben con las imposiciones ya descontadas); se calcula el sueldo base bruto que deja ese líquido, y lo demás del mes va encima en bruto.', 'Todo lo que paga Remuneraciones se toma como imponible y tributable.', 'La gratificación legal se paga cada mes: 25 % con tope de 4,75 ingresos mínimos ÷ 12.',
           'Salud 7 % (las fichas no tienen plan de Isapre en UF).', 'El Seguro de Cesantía sigue el tipo de contrato de la ficha.', ...P.porConfirmar].map((t) => el('li', {}, t))),
         el('p', { class: 'texto-chico texto-suave' }, `Fuentes: ${P.fuente}.`)))),
     el('div', { class: 'tabla-contenedor tabla-tarjetas' }, el('table', { class: 'tabla' },
