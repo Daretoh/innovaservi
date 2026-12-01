@@ -1,7 +1,7 @@
 // Descargar cotizaciones con nombre (2026-12-01, pedido de Enzo: el PDF abierto en otra pestaña se bajaba como "document")
 // y la cotización del mes con sus cotizaciones de cada vehículo en un solo ZIP.
-import { avisar } from '../../core/ui/aviso.js?v=8207cc0';
-import { numeroTexto } from './datos.js?v=8207cc0';
+import { avisar } from '../../core/ui/aviso.js?v=0a4d008';
+import { numeroTexto } from './datos.js?v=0a4d008';
 
 const seguro = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase();
 const patenteDe = (c) => [...new Set((c.cot_grupos ?? []).map((g) => seguro(g.patente)).filter(Boolean))];
@@ -14,7 +14,7 @@ export function nombrePdf(c) {
 }
 
 async function generar(ctx, c) {
-  const { pdfCotizacion } = await import('./documento.js?v=8207cc0');
+  const { pdfCotizacion } = await import('./documento.js?v=0a4d008');
   const doc = await pdfCotizacion(ctx, c);
   doc.setProperties({ title: nombrePdf(c).replace(/\.pdf$/, '') });
   return doc;
@@ -37,7 +37,7 @@ export async function descargarPdf(ctx, c, b) {
 export async function descargarConHijas(ctx, c, hijas, b) {
   if (b) b.disabled = true;
   try {
-    const { cargarCotizacion } = await import('./datos.js?v=8207cc0');
+    const { cargarCotizacion } = await import('./datos.js?v=0a4d008');
     if (!window.JSZip) await new Promise((ok, mal) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload = ok; sc.onerror = () => mal(new Error('No se pudo cargar el generador de ZIP.')); document.head.append(sc); });
     const zip = new window.JSZip();
     const carpeta = `COT-N°${numeroTexto(c.numero)}-${seguro(c.cliente_nombre) || 'CLIENTE'}`;

@@ -1,19 +1,24 @@
 // Documentos preventivos con control de versiones: lista por tipo con la versión vigente y la próxima
 // revisión; detalle con el historial de versiones, subir nueva versión y ver cualquiera.
 // Rutas: #/sst.documentos · #/sst.documentos?id=<documento>
-import { el } from '../../../core/ui/dom.js?v=8207cc0';
-import { icono } from '../../../core/ui/iconos.js?v=8207cc0';
-import { boton } from '../../../core/ui/tabla.js?v=8207cc0';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=8207cc0';
-import { avisar } from '../../../core/ui/aviso.js?v=8207cc0';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=8207cc0';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=8207cc0';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=8207cc0';
+import { el } from '../../../core/ui/dom.js?v=0a4d008';
+import { icono } from '../../../core/ui/iconos.js?v=0a4d008';
+import { boton } from '../../../core/ui/tabla.js?v=0a4d008';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=0a4d008';
+import { avisar } from '../../../core/ui/aviso.js?v=0a4d008';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=0a4d008';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=0a4d008';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=0a4d008';
+import { ubicacion } from '../../../core/ui/ubicacion.js?v=0a4d008';
+import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=0a4d008';
 
 export const TIPOS_DOC = [['pts', 'Procedimiento de trabajo seguro (PTS)'], ['iper', 'Matriz IPER y procedimiento'], ['programa', 'Programa preventivo'],
   ['ley_karin', 'Protocolo Ley Karin'], ['matriz_epp', 'Matriz de EPP'], ['capacitacion', 'Material de capacitación'], ['evaluacion', 'Evaluación de aprendizaje'],
   ['irl', 'Información de riesgos laborales (IRL)'], ['otro', 'Otro documento preventivo']];
 const nombreTipo = Object.fromEntries(TIPOS_DOC);
+// El tipo solo sirve para las entregas a trabajadores: donde Entregas está oculta (Performance, solo documentación de
+// empresa) no se pide ni se muestra; el documento queda como 'otro' y se ordena por su carpeta.
+const conEntregas = (ctx) => ctx.hayVista?.('sst.entregas') !== false;
 export const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'];
 
 // Vigente = la versión más reciente; próxima revisión = fecha vigente + revisar_meses
@@ -40,21 +45,21 @@ export const cargarCategorias = async (ctx) => (await ctx.api.from('sst_doc_cate
 async function formDocumento(ctx, d = null, categoriaId = null) {
   const cats = await cargarCategorias(ctx);
   abrirFormulario({
-    titulo: d ? d.titulo : 'Nuevo documento preventivo',
+    titulo: d ? d.titulo : conEntregas(ctx) ? 'Nuevo documento preventivo' : 'Nuevo documento',
     campos: [
       { id: 'categoria', etiqueta: 'Categoría (carpeta donde queda)', opciones: [['', 'Sin categoría'], ...cats.map((c) => [c.id, c.nombre])], valor: d ? d.categoria_id ?? '' : categoriaId ?? cats[0]?.id ?? '' },
-      { id: 'tipo', etiqueta: 'Tipo de documento', opciones: TIPOS_DOC, valor: d?.tipo ?? 'pts', ayuda: 'Sirve para las entregas (por ejemplo, un PTS se entrega como PTS).' },
+      conEntregas(ctx) ? { id: 'tipo', etiqueta: 'Tipo de documento', opciones: TIPOS_DOC, valor: d?.tipo ?? 'pts', ayuda: 'Sirve para las entregas (por ejemplo, un PTS se entrega como PTS).' } : null,
       { id: 'codigo', etiqueta: 'Código (opcional)', valor: d?.codigo ?? '', ayuda: 'Ej.: PTS-001' },
       { id: 'titulo', etiqueta: 'Título', requerido: true, valor: d?.titulo ?? '' },
-      { id: 'area', etiqueta: 'Proceso, faena o área', valor: d?.area ?? '' },
+      { id: 'area', etiqueta: conEntregas(ctx) ? 'Proceso, faena o área' : 'Área o proceso (opcional)', valor: d?.area ?? '' },
       { id: 'revisar', etiqueta: 'Revisar cada (meses, vacío = sin revisión periódica)', tipo: 'number', valor: d?.revisar_meses ?? '12' },
       ...(d ? [{ id: 'activo', etiqueta: 'Estado', opciones: [['true', 'Vigente en uso'], ['false', 'Obsoleto (fuera de uso)']], valor: String(d.activo) }] : []),
       ...(d ? [] : [{ id: 'version', etiqueta: 'Versión inicial', valor: '1' }, { id: 'fecha', etiqueta: 'Fecha de aprobación', tipo: 'date', valor: hoyISO() },
         { id: 'aprobado', etiqueta: 'Aprobado por' }, { id: 'archivo', etiqueta: 'Archivo (PDF, Word, Excel, PowerPoint o imagen). Vacío = escribirlo aquí en el editor', tipo: 'file', accept: ARCHIVOS.join(',') }]),
-    ],
+    ].filter(Boolean),
     alGuardar: async (v) => {
       const revisar = v.revisar === '' ? null : Math.round(Number(v.revisar));
-      const datos = { categoria_id: v.categoria || null, tipo: v.tipo, codigo: v.codigo.trim() || null, titulo: v.titulo.trim(), area: v.area.trim() || null, revisar_meses: revisar || null, ...(d ? { activo: v.activo === 'true' } : {}) };
+      const datos = { categoria_id: v.categoria || null, tipo: v.tipo ?? d?.tipo ?? 'otro', codigo: v.codigo.trim() || null, titulo: v.titulo.trim(), area: v.area.trim() || null, revisar_meses: revisar || null, ...(d ? { activo: v.activo === 'true' } : {}) };
       if (d) {
         const { error } = await ctx.api.from('sst_documentos').update(datos).eq('id', d.id);
         if (error) throw new Error(error.code === '23505' ? 'Ya existe un documento con ese código.' : error.message);
@@ -147,7 +152,7 @@ async function lista(ctx) {
       el('td', { class: 'sd-cod' }, d.codigo ? el('span', { class: 'sd-codigo' }, d.codigo) : el('span', { class: 'texto-suave' }, '—')),
       el('td', { class: 'sd-doc' }, el('a', { href: ir, class: 'sd-titulo' }, d.titulo),
         d.borrador ? el('span', { class: 'chip chip-prox sd-chip' }, 'Borrador') : null,
-        el('div', { class: 'texto-suave texto-chico' }, [nombreTipo[d.tipo], d.area].filter(Boolean).join(' · '))),
+        el('div', { class: 'texto-suave texto-chico' }, [conEntregas(ctx) ? nombreTipo[d.tipo] : null, d.area].filter(Boolean).join(' · '))),
       el('td', { class: 'sd-ver texto-chico' }, s.vigente ? [el('strong', {}, `v${s.vigente.version}`), el('div', { class: 'texto-suave' }, fechaLarga(s.vigente.fecha))] : el('span', { class: 'texto-suave' }, 'Sin versión')),
       el('td', { class: 'sd-estado' }, d.activo ? el('span', { class: `chip ${CHIP[s.k]}` }, s.k === 'ok' ? 'Vigente' : s.k === 'sin' ? 'Sin versión' : s.k === 'venc' ? 'Vencida' : 'Por revisar') : el('span', { class: 'chip chip-na' }, 'Obsoleto'),
         s.revisar && d.activo ? el('div', { class: 'texto-suave texto-chico' }, `revisar ${fechaLarga(s.revisar)}`) : null),
@@ -222,7 +227,8 @@ async function lista(ctx) {
   return el('section', { class: 'listado' },
     el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, 'Documentos preventivos'), resumen),
       el('div', { class: 'listado-acciones' },
-        el('a', { class: 'boton', href: ctx.ruta('sst.cargos') }, icono('users', { tam: 16 }), 'Documentos por cargo'),
+        ctx.hayVista?.('sst.cargos') === false ? null   // oculta para la empresa (Performance: solo documentación de empresa)
+          : el('a', { class: 'boton', href: ctx.ruta('sst.cargos') }, icono('users', { tam: 16 }), 'Documentos por cargo'),
         puede.crear ? boton('Nueva carpeta', { icono: 'carpeta', onclick: nuevaCategoria }) : null,
         puede.crear ? boton('Nuevo documento', { icono: 'mas', tipo: 'primario', onclick: () => formDocumento(ctx) }) : null)),
     await avisosIA(ctx, { origen: 'sst' }),
@@ -236,7 +242,7 @@ async function lista(ctx) {
 }
 
 function css() {
-  if (!document.getElementById('sst-documentos-css')) document.head.append(el('link', { id: 'sst-documentos-css', rel: 'stylesheet', href: new URL('../documentos.css?v=8207cc0', import.meta.url).href }));
+  if (!document.getElementById('sst-documentos-css')) document.head.append(el('link', { id: 'sst-documentos-css', rel: 'stylesheet', href: new URL('../documentos.css?v=0a4d008', import.meta.url).href }));
 }
 
 function eliminar(ctx, d) {
@@ -289,7 +295,10 @@ async function detalle(ctx) {
   return el('section', { class: 'listado' },
     volver,
     el('header', { class: 'listado-cabecera' },
-      el('div', {}, el('p', { class: 'texto-suave texto-chico sd-ruta' }, icono('carpeta', { tam: 14 }), carpetaDe ?? 'Sin carpeta'), el('h1', {}, [d.codigo, d.titulo].filter(Boolean).join(' · ')), el('p', { class: 'texto-suave' }, [nombreTipo[d.tipo], d.area, d.revisar_meses ? `revisión cada ${d.revisar_meses} meses` : null].filter(Boolean).join(' · '))),
+      el('div', {}, el('h1', {}, [d.codigo, d.titulo].filter(Boolean).join(' · ')),
+        // Dónde vive y dónde más se ve (Acreditación 005: ligado a un documento de empresa)
+        ubicacion(await ubicacionPreventivo(ctx, d).catch(() => ({ vive: [{ texto: 'Prevención SST' }, { texto: 'Documentos preventivos' }, { texto: carpetaDe ?? 'Sin carpeta' }] }))),
+        el('p', { class: 'texto-suave' }, [conEntregas(ctx) ? nombreTipo[d.tipo] : null, d.area, d.revisar_meses ? `revisión cada ${d.revisar_meses} meses` : null].filter(Boolean).join(' · '))),
       el('div', { class: 'listado-acciones' },
         el('span', { class: `chip ${d.activo ? CHIP[s.k] : 'chip-na'}` }, d.activo ? s.texto : 'Obsoleto'),
         s.vigente ? boton('Ver vigente', { icono: 'ojo', onclick: () => abrir(ctx, s.vigente.archivo) }) : null,

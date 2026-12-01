@@ -3925,3 +3925,14 @@ html[data-espacio="consola"][data-modo="oscuro"] { --consola-puntos: rgba(255, 2
 .rd-repetidos { flex-direction: column; align-items: stretch; }
 .rd-repetidos-lista { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .rd-repetido { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 8px; border-radius: var(--radio-control); background: var(--superficie); color: var(--texto); }
+
+/* Dónde vive un documento y dónde más se muestra (core/ui/ubicacion.js) */
+.ubicacion { display: grid; gap: 4px; margin: 2px 0 6px; font-size: .85rem; }
+.ubic-linea { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--texto-suave); }
+.ubic-linea > .icono { color: var(--empresa); flex: none; }
+.ubic-ruta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ubic-ruta a { color: inherit; text-decoration: underline; text-decoration-color: var(--borde); text-underline-offset: 3px; }
+.ubic-ruta a:hover { text-decoration-color: var(--empresa); }
+.ubic-sep { opacity: .55; }
+.ubic-tambien { opacity: .9; }
+.chip-vive { background: var(--fondo-sutil); border-color: var(--borde); color: inherit; }

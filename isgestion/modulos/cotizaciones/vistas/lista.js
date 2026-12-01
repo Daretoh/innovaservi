@@ -1,13 +1,13 @@
 // Cotizaciones: listado con filtro por estado y búsqueda; nueva cotización. Cada fila dice quién la creó y quién la
 // editó por última vez (como el OS; updated_by lo pone la base).
-import { el } from '../../../core/ui/dom.js?v=8207cc0';
-import { listado, boton } from '../../../core/ui/tabla.js?v=8207cc0';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=8207cc0';
-import { dinero, fechaLarga, fechaCorta, hoyISO, diaLocal, nombrePropio } from '../../../core/ui/formato.js?v=8207cc0';
-import { avance, colorAvance } from '../../taller/seguimiento.js?v=8207cc0';
-import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=8207cc0';
-import { costosDeGrupos, costoFuera, sinRepetir, yaTraidos } from '../costos-orden.js?v=8207cc0';
-import { ESTADOS, nombreEstado, CHIP_ESTADO, SELECT_COT, totales, costoLinea, numeroTexto, nombreTercero, verPatente, siguienteNumero, cargarConfig, datosCliente } from '../datos.js?v=8207cc0';
+import { el } from '../../../core/ui/dom.js?v=0a4d008';
+import { listado, boton } from '../../../core/ui/tabla.js?v=0a4d008';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=0a4d008';
+import { dinero, fechaLarga, fechaCorta, hoyISO, diaLocal, nombrePropio } from '../../../core/ui/formato.js?v=0a4d008';
+import { avance, colorAvance } from '../../taller/seguimiento.js?v=0a4d008';
+import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=0a4d008';
+import { costosDeGrupos, costoFuera, sinRepetir, yaTraidos } from '../costos-orden.js?v=0a4d008';
+import { ESTADOS, nombreEstado, CHIP_ESTADO, SELECT_COT, totales, costoLinea, numeroTexto, nombreTercero, verPatente, siguienteNumero, cargarConfig, datosCliente } from '../datos.js?v=0a4d008';
 
 const filtro = { estado: 'todas', buscar: '' };
 

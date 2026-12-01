@@ -1,15 +1,15 @@
 // Tareas (v2, como InnovaGestión): pestañas Mis tareas / Todas / por persona / Avisos, filtros (abiertas, en proceso,
 // terminadas), búsqueda y orden; cada fila con prioridad inteligente, estado, responsables, vencimiento con color, días
 // abierta y clip con los archivos. Clic abre el detalle (detalle.js). ?nueva=1 abre "Nueva tarea"; ?id= abre una.
-import { el } from '../../../core/ui/dom.js?v=8207cc0';
-import { icono } from '../../../core/ui/iconos.js?v=8207cc0';
-import { boton } from '../../../core/ui/tabla.js?v=8207cc0';
-import { avisar } from '../../../core/ui/aviso.js?v=8207cc0';
-import { fechaLarga, fechaCorta, diaLocal } from '../../../core/ui/formato.js?v=8207cc0';
-import { nombrePrioridad, nombreEstado, CHIP_ESTADO, CATEGORIAS, nombreCategoria, prioridad, ordenar, diasHasta, diasAbierta, CHIP_PRIO } from '../datos.js?v=8207cc0';
-import { abrirDetalle } from './detalle.js?v=8207cc0';
-import { nuevaTarea } from './nueva.js?v=8207cc0';
-import { ctxTareas } from '../../../core/tareas-unidas.js?v=8207cc0';
+import { el } from '../../../core/ui/dom.js?v=0a4d008';
+import { icono } from '../../../core/ui/iconos.js?v=0a4d008';
+import { boton } from '../../../core/ui/tabla.js?v=0a4d008';
+import { avisar } from '../../../core/ui/aviso.js?v=0a4d008';
+import { fechaLarga, fechaCorta, diaLocal } from '../../../core/ui/formato.js?v=0a4d008';
+import { nombrePrioridad, nombreEstado, CHIP_ESTADO, CATEGORIAS, nombreCategoria, prioridad, ordenar, diasHasta, diasAbierta, CHIP_PRIO } from '../datos.js?v=0a4d008';
+import { abrirDetalle } from './detalle.js?v=0a4d008';
+import { nuevaTarea } from './nueva.js?v=0a4d008';
+import { ctxTareas } from '../../../core/tareas-unidas.js?v=0a4d008';
 
 const estado = { ver: 'mias', persona: '', filtro: 'abiertas', buscar: '', orden: 'prioridad', categoria: '' };
 
