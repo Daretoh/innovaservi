@@ -5,13 +5,14 @@
 // En producción la factura queda registrada en Facturas con el PDF del SII como respaldo y la OC como referencia.
 // En pruebas se emite en el ambiente de desarrollo de Haulmer y solo se muestra el PDF de prueba.
 // Anular: nota de crédito (anularConNota), que quita la factura de Facturas (la cotización queda libre).
-import { el } from '../../core/ui/dom.js?v=34cbe6d';
-import { abrirFormulario } from '../../core/ui/modal.js?v=34cbe6d';
-import { avisar } from '../../core/ui/aviso.js?v=34cbe6d';
-import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=34cbe6d';
-import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=34cbe6d';
-import { totales, totalLinea, numeroTexto, verPatente, nombreTercero, IVA } from './datos.js?v=34cbe6d';
-import { PLAZO_PAGO } from './facturas.js?v=34cbe6d';
+import { el } from '../../core/ui/dom.js?v=8207cc0';
+import { icono } from '../../core/ui/iconos.js?v=8207cc0';
+import { abrirFormulario } from '../../core/ui/modal.js?v=8207cc0';
+import { avisar } from '../../core/ui/aviso.js?v=8207cc0';
+import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=8207cc0';
+import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=8207cc0';
+import { totales, totalLinea, numeroTexto, verPatente, nombreTercero, IVA } from './datos.js?v=8207cc0';
+import { PLAZO_PAGO } from './facturas.js?v=8207cc0';
 
 const detalleCot = (c) => c.cot_grupos.map((g) => [g.titulo, verPatente(g.patente)].filter(Boolean).join(' · ')).join(', ');
 const miles = (n) => Math.round(n).toLocaleString('es-CL');
@@ -33,14 +34,22 @@ export function lineasCotizacion(c) {
 // Ítems de la cotización tal cual (pedido de Enzo, 2026-11-12): cantidad, precio unitario y descuento de cada línea; con
 // varios vehículos, cada ítem lleva su patente. El descuento adicional va aparte (descuento global de la factura).
 export function itemsCotizacion(c) {
-  const varios = c.cot_grupos.length > 1;
-  const grupos = [...c.cot_grupos].sort((a, b) => a.orden - b.orden);
+  const clave = (g) => verPatente(g.patente) || g.titulo || g.id;
+  const ordenados = [...c.cot_grupos].sort((a, b) => a.orden - b.orden);
+  const primero = new Map();
+  ordenados.forEach((g, i) => { if (!primero.has(clave(g))) primero.set(clave(g), { i, g }); });
+  const grupos = ordenados.map((g, i) => ({ g, i })).sort((a, b) => primero.get(clave(a.g)).i - primero.get(clave(b.g)).i || a.i - b.i).map((x) => x.g);
+  const varios = primero.size > 1;
   return grupos.flatMap((g) => c.cot_lineas.filter((l) => l.grupo_id === g.id && l.tipo !== 'seccion').sort((a, b) => a.orden - b.orden)
     .map((l) => ({ l, monto: totalLinea(l) })).filter(({ monto }) => monto > 0)
-    .map(({ l, monto }) => ({
-      nombre: `${varios ? `${verPatente(g.patente) || g.titulo || 'Vehículo'} · ` : ''}${(l.descripcion || 'Ítem').replace(/\s+/g, ' ').trim()}`.slice(0, 80),
-      cant: Number(l.cantidad) || 1, precio: Number(l.precio) || 0, monto,
-    })));
+    .map(({ l, monto }) => {
+      const grupo = varios ? verPatente(g.patente) || g.titulo || 'Vehículo' : null;
+      const desc = (l.descripcion || 'Ítem').replace(/\s+/g, ' ').trim();
+      // En el SII cada ítem lleva la patente al inicio (la factura no tiene grupos); en pantalla se agrupan
+      return { nombre: `${grupo ? `${grupo} · ` : ''}${desc}`.slice(0, 80), desc, grupo,
+        grupoTitulo: varios ? (() => { const p = primero.get(clave(g)).g; return [verPatente(p.patente), p.titulo].filter(Boolean).join(' · ') || 'Vehículo'; })() : null,
+        cant: Number(l.cantidad) || 1, precio: Number(l.precio) || 0, monto };
+    }));
 }
 const textoLineas = (ls) => ls.map((l) => `${l.nombre} ${miles(l.monto)}`).join('\n');
 // Vista previa de los ítems (no se edita: para escribir otro detalle se elige "Escribir el detalle")
@@ -56,7 +65,7 @@ export function leerLineas(texto) {
 // Borrador (2026-11-17, pedido de Enzo): PDF local con el mismo diseño de la factura de Haulmer y lo mismo que se
 // enviará al SII, marcado BORRADOR, sin folio ni timbre. No llama al SII.
 async function verBorrador(ctx, v, lineas, descuentoPct, { emisor = null, ocFecha = null } = {}) {
-  const { cargarJsPdf, cargarLogo, rgb } = await import('../../core/pdf.js?v=34cbe6d');
+  const { cargarJsPdf, cargarLogo, rgb } = await import('../../core/pdf.js?v=8207cc0');
   const jsPDF = await cargarJsPdf();
   const e = ctx.empresa;
   const em = { razon: emisor?.razon ?? e.razon_social, rut: emisor?.rut ?? e.rut, giro: emisor?.giro ?? e.giro ?? '',
@@ -195,6 +204,7 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
       if (sii.giro) poner('giro', sii.giro);
       if (sii.direccion) poner('direccion', sii.direccion);
       if (sii.comuna) poner('comuna', sii.comuna);
+      formaDeLaUltima(sii.rut);
       estado?.(`Datos del SII${sii.giros?.length > 1 ? `. Otros giros: ${sii.giros.slice(1, 4).join(' · ')}` : ''}.`, 'ok');
     } catch (err) { estado?.(err.message, 'error'); }
   };
@@ -210,11 +220,20 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
     return `Neto ${dinero(neto)} · IVA ${dinero(Math.round(neto * IVA))} · Total ${dinero(neto + Math.round(neto * IVA))}`;
   };
 
+  // Líneas escritas a mano (modo "Escribir el detalle"): se editan en la tabla de la pantalla
+  let filasLibres = (modo0 === 'libre' ? lineas0 : []).map((l) => ({ nombre: l.nombre, cant: 1, precio: l.monto }));
+  const lineasLibres = () => filasLibres.filter((f) => String(f.nombre ?? '').trim() || f.precio)
+    .map((f) => { const cant = Number(f.cant) || 0; const precio = Math.round(Number(f.precio) || 0);
+      const desc = String(f.nombre ?? '').trim();
+      return { nombre: `${f.grupo ? `${f.grupo} · ` : ''}${desc}`.slice(0, 80), desc, grupo: f.grupo ?? null, grupoTitulo: f.grupoTitulo ?? null,
+        cant, precio, monto: Math.round(cant * precio) }; });
+  const lineasDe = (modo) => (modo === 'items' && cotActual ? itemsCotizacion(cotActual) : modo === 'vehiculos' && cotActual ? lineasCotizacion(cotActual) : lineasLibres());
+
   // Lo que se envía al SII (lo usan "Ver borrador" y "Emitir")
   const calcular = (v) => {
     const conItems = v.modo === 'items' && cotActual;
-    const lineas = conItems ? itemsCotizacion(cotActual) : v.modo === 'vehiculos' && cotActual ? lineasCotizacion(cotActual) : leerLineas(v.lineas);
-    if (!lineas.length || lineas.some((l) => !l.nombre || !(l.monto > 0))) throw new Error('Revisa el detalle: cada línea debe terminar en su monto neto.');
+    const lineas = lineasDe(v.modo);
+    if (!lineas.length || lineas.some((l) => !l.nombre || !(l.monto > 0))) throw new Error('Revisa el detalle: cada línea necesita descripción, cantidad y precio.');
     if (lineas.length > 60) throw new Error('El SII acepta hasta 60 ítems: elige "Un ítem por vehículo".');
     if (!v.rut || !v.razon || !v.giro || !v.direccion || !v.comuna) throw new Error('Completa RUT, razón social, giro, dirección y comuna.');
     return { lineas, descuentoPct: conItems ? Number(cotActual.desc_adic_pct) || 0 : 0 };
@@ -301,6 +320,58 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
       alGuardar?.(r);
     },
   });
+  // Forma de pago como la última factura emitida a ese cliente (2026-12-01, pedido de Enzo): de lo que guardó ISgestión
+  // al emitir o, si se emitió afuera (TUU, Haulmer), leyéndola del documento en OpenFactura
+  let rutForma = null;
+  async function formaDeLaUltima(rutTexto) {
+    const r = String(rutTexto ?? '').replace(/\./g, '').toUpperCase().trim();
+    if (!/^\d{1,9}-[\dK]$/.test(r) || r === rutForma) return;
+    rutForma = r;
+    const dlg = [...document.querySelectorAll('dialog[open]')].pop();
+    const sel = dlg?.querySelector('select[name="forma"]');
+    if (!sel) return;
+    const fila = sel.closest('.form-fila');
+    let nota = fila.querySelector('.fe-forma-nota');
+    if (!nota) { nota = el('span', { class: 'texto-suave texto-chico fe-forma-nota' }); fila.append(nota); }
+    nota.textContent = '';
+    try {
+      const { data } = await ctx.api.from('dte_documentos').select('folio, fecha, token, datos')
+        .eq('empresa_id', ctx.empresa.id).eq('prueba', false).eq('sentido', 'emitido').in('tipo', [33, 34]).eq('rut_receptor', r)
+        .neq('estado', 'anulado').neq('estado', 'error').order('fecha', { ascending: false }).order('folio', { ascending: false }).limit(1);
+      const d = data?.[0];
+      if (!d || rutForma !== r) { if (!d) nota.textContent = 'Primera factura a este cliente: revisa la forma de pago.'; return; }
+      let forma = Number(d.datos?.forma_pago) || null;
+      if (!forma && d.token) forma = Number((await llamarDte(ctx, 'ver_emitida', { token: d.token, pdf: false })).forma_pago) || null;
+      if (!forma || rutForma !== r) return;
+      sel.value = String(forma);
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      nota.textContent = `Como la factura N° ${d.folio} a este cliente (${forma === 1 ? 'Contado' : 'Crédito'}).`;
+    } catch { /* sin dato: queda lo elegido */ }
+  }
+
+  // Pantalla grande (2026-12-01, pedido de Enzo): datos por secciones a la izquierda y la factura en vista previa a
+  // la derecha, que se pone al día con cada cambio
+  armarPantalla(ctx, est, (form) => {
+    const v = Object.fromEntries(new FormData(form));
+    let lineas = [];
+    try { lineas = lineasDe(v.modo); } catch { /* sin líneas */ }
+    const descuentoPct = v.modo === 'items' && cotActual ? Number(cotActual.desc_adic_pct) || 0 : 0;
+    return { v, lineas, descuentoPct, ocFecha: cotActual?.oc_fecha ?? null };
+  });
+  // Líneas como tabla (2026-12-01, pedido de Enzo): de la cotización se ven tal cual; escritas a mano se editan por celda
+  tablaLineas({
+    modo: () => [...document.querySelectorAll('dialog[open]')].pop()?.querySelector('form')?.elements.modo?.value ?? 'libre',
+    lineasDe, filas: () => filasLibres,
+    // Pasar a escribir a mano sin cambiar el monto: el descuento de cada línea y el adicional quedan en el precio unitario
+    aEditables: (m) => {
+      const pct = m === 'items' && cotActual ? Number(cotActual.desc_adic_pct) || 0 : 0;
+      return lineasDe(m).map((l) => { const cant = Number(l.cant) || 1; const monto = l.monto * (1 - pct / 100);
+        return { nombre: l.desc ?? l.nombre, grupo: l.grupo ?? null, grupoTitulo: l.grupoTitulo ?? null, cant, precio: Math.round(monto / cant) }; });
+    },
+    poner: (fs) => { filasLibres = fs; },
+    // Al cambiar a "Escribir el detalle", se parte de lo que se estaba viendo; un texto puesto por otro campo (orden) se lee
+    desdeTexto: (texto) => { filasLibres = leerLineas(texto).map((l) => ({ nombre: l.nombre, cant: 1, precio: Number.isFinite(l.monto) ? l.monto : 0 })); },
+  });
   // Con el RUT del cliente ya puesto, completar dirección, comuna y giro con el SII al abrir
   if (t0?.rut) {
     setTimeout(() => {
@@ -308,6 +379,244 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
       [...(dlg?.querySelectorAll('.campo-accion button') ?? [])].find((b) => /Traer datos del SII/.test(b.textContent))?.click();
     }, 0);
   }
+}
+
+// Tabla de líneas: Ítem · Cant. · Precio unitario · Subtotal. Con la cotización es de solo lectura ("Editar estas
+// líneas" pasa a escribirlas a mano partiendo de lo que se ve); a mano, cada celda se edita y Enter agrega otra fila.
+function tablaLineas({ modo, lineasDe, filas, poner, desdeTexto, aEditables }) {
+  const dlg = [...document.querySelectorAll('dialog[open]')].pop();
+  const form = dlg?.querySelector('form');
+  const area = form?.elements.lineas;
+  const filaArea = area?.closest('.form-fila');
+  if (!filaArea) return;
+  area.required = false;
+  filaArea.classList.add('fe-oculto');
+  const cuerpo = el('tbody');
+  const pie = el('tfoot');
+  const nota = el('p', { class: 'texto-suave texto-chico fe-lineas-nota' });
+  const agregar = el('button', { type: 'button', class: 'boton boton-secundario boton-chico' }, icono('mas', { tam: 16 }), 'Agregar línea');
+  const editar = el('button', { type: 'button', class: 'boton boton-secundario boton-chico' }, icono('lapiz', { tam: 16 }), 'Editar estas líneas');
+  const caja = el('div', { class: 'form-fila fe-ancho fe-lineas' },
+    el('label', {}, 'Líneas'),
+    el('div', { class: 'fe-lineas-tabla' }, el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Ítem'), el('th', {}, 'Cant.'), el('th', {}, 'Precio unit.'), el('th', {}, 'Subtotal'), el('th', {}))),
+      cuerpo, pie)),
+    el('div', { class: 'fe-lineas-acciones' }, agregar, editar), nota);
+  filaArea.after(caja);
+  const avisarCambio = () => form.dispatchEvent(new Event('input'));
+  const numero = (t) => Number(String(t ?? '').replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '')) || 0;
+
+  const pintar = (enfocar = null) => {
+    const m = modo();
+    const libre = m === 'libre';
+    const ls = libre ? null : lineasDe(m);
+    cuerpo.replaceChildren();
+    if (libre) {
+      const fs = filas();
+      if (!fs.length) fs.push({ nombre: '', cant: 1, precio: 0 });
+      const hayGrupos = fs.some((f) => f.grupo);
+      fs.forEach((f, i) => {
+        if (hayGrupos && (i === 0 || fs[i - 1].grupo !== f.grupo)) {
+          // "+" en la cabecera agrega una línea al final de ese vehículo
+          const ultimo = fs.reduce((u, x, j) => (x.grupo === f.grupo ? j : u), i);
+          cuerpo.append(filaGrupo(f.grupoTitulo ?? f.grupo ?? 'Otros', fs.filter((x) => x.grupo === f.grupo), 5,
+            el('button', { type: 'button', class: 'boton-icono', title: 'Agregar línea a este vehículo', 'aria-label': 'Agregar línea a este vehículo',
+              onclick: () => { fs.splice(ultimo + 1, 0, { nombre: '', cant: 1, precio: 0, grupo: f.grupo, grupoTitulo: f.grupoTitulo }); poner(fs); pintar(ultimo + 1); avisarCambio(); } },
+              icono('mas', { tam: 16 }))));
+        }
+        const sub = el('td', { class: 'fe-num' }, dinero(Math.round((Number(f.cant) || 0) * (Number(f.precio) || 0))));
+        const recalcular = () => { sub.textContent = dinero(Math.round((Number(f.cant) || 0) * (Number(f.precio) || 0))); subtotalesGrupo(fs); totalPie(); avisarCambio(); };
+        const nombre = el('input', { class: 'campo', value: f.nombre ?? '', maxlength: 80, placeholder: 'Descripción', 'aria-label': 'Ítem',
+          oninput: () => { f.nombre = nombre.value; avisarCambio(); } });
+        const cant = el('input', { class: 'campo fe-num', value: String(f.cant ?? 1), inputmode: 'decimal', 'aria-label': 'Cantidad',
+          oninput: () => { f.cant = numero(cant.value); recalcular(); } });
+        const precio = el('input', { class: 'campo fe-num', value: f.precio ? Math.round(f.precio).toLocaleString('es-CL') : '', inputmode: 'numeric', placeholder: '0', 'aria-label': 'Precio unitario neto',
+          oninput: () => { f.precio = numero(precio.value); recalcular(); },
+          onblur: () => { precio.value = f.precio ? Math.round(f.precio).toLocaleString('es-CL') : ''; } });
+        const quitar = el('button', { type: 'button', class: 'boton-icono', title: 'Quitar línea', 'aria-label': 'Quitar línea',
+          onclick: () => { fs.splice(i, 1); poner(fs); pintar(); avisarCambio(); } }, icono('basura', { tam: 16 }));
+        // Enter: baja a la fila siguiente o agrega una nueva al final
+        for (const inp of [nombre, cant, precio]) inp.addEventListener('keydown', (ev) => {
+          if (ev.key !== 'Enter') return;
+          ev.preventDefault();
+          if (i === fs.length - 1) { fs.push({ nombre: '', cant: 1, precio: 0, grupo: f.grupo, grupoTitulo: f.grupoTitulo }); poner(fs); pintar(i + 1); }
+          else cuerpo.querySelector(`tr[data-i="${i + 1}"] input`)?.focus();
+        });
+        cuerpo.append(el('tr', { 'data-i': i, class: hayGrupos ? 'fe-en-grupo' : '' }, el('td', {}, nombre), el('td', {}, cant), el('td', {}, precio), sub, el('td', {}, quitar)));
+      });
+      if (enfocar != null) cuerpo.querySelector(`tr[data-i="${enfocar}"] input`)?.focus();
+    } else if (ls.length) {
+      const hayGrupos = ls.some((l) => l.grupo);
+      ls.forEach((l, i) => {
+        if (hayGrupos && (i === 0 || ls[i - 1].grupo !== l.grupo)) cuerpo.append(filaGrupo(l.grupoTitulo ?? l.grupo, ls.filter((x) => x.grupo === l.grupo), 5));
+        cuerpo.append(el('tr', { class: hayGrupos ? 'fe-en-grupo' : '' }, el('td', {}, hayGrupos ? l.desc ?? l.nombre : l.nombre), el('td', { class: 'fe-num' }, String(l.cant ?? 1)),
+          el('td', { class: 'fe-num' }, dinero(l.precio ?? l.monto)), el('td', { class: 'fe-num' }, dinero(l.monto)), el('td')));
+      });
+    } else cuerpo.append(el('tr', {}, el('td', { colspan: 5, class: 'fe-vacio' }, 'Sin líneas.')));
+    agregar.hidden = !libre;
+    editar.hidden = libre;
+    nota.textContent = libre ? 'Montos netos (sin IVA). Enter pasa a la fila siguiente o agrega una.' : 'Vienen de la cotización. Para cambiarlas, "Editar estas líneas".';
+    totalPie();
+  };
+  const subtotalesGrupo = (fs) => {
+    for (const tr of cuerpo.querySelectorAll('tr.fe-grupo')) {
+      const g = tr.dataset.grupo;
+      const sub = fs.filter((x) => String(x.grupo ?? '') === g).reduce((t, x) => t + Math.round((Number(x.cant) || 0) * (Number(x.precio) || 0)), 0);
+      tr.querySelector('td.fe-num').textContent = dinero(sub);
+    }
+  };
+  const totalPie = () => {
+    const m = modo();
+    const neto = (m === 'libre' ? lineasDe('libre') : lineasDe(m)).reduce((s, l) => s + (l.monto > 0 ? l.monto : 0), 0);
+    pie.replaceChildren(el('tr', {}, el('td', { colspan: 3 }, 'Suma neta'), el('td', { class: 'fe-num' }, dinero(neto)), el('td')));
+  };
+  agregar.addEventListener('click', () => { const fs = filas(); fs.push({ nombre: '', cant: 1, precio: 0 }); poner(fs); pintar(fs.length - 1); });
+  editar.addEventListener('click', () => {
+    poner(aEditables(modo()));
+    form.elements.modo.value = 'libre';
+    anterior = 'libre';
+    pintar(); avisarCambio();
+  });
+  // Cambio de modo (también con poner desde la cotización): al pasar a "Escribir", parte de lo que se veía
+  let anterior = modo();
+  const alModo = () => {
+    const m = modo();
+    if (m === anterior) return;
+    if (m === 'libre' && anterior !== 'libre' && !lineasLibres(filas()).length) poner(aEditables(anterior));
+    anterior = m;
+    pintar();
+  };
+  form.elements.modo?.addEventListener('change', alModo);
+  form.elements.modo?.addEventListener('input', alModo);
+  // Texto puesto por otro campo (ej.: al elegir una orden del taller)
+  area.addEventListener('input', () => { if (modo() === 'libre') { desdeTexto(area.value); pintar(); } else pintar(); });
+  pintar();
+}
+// Fila de cabecera de un vehículo: patente y modelo, cuántas líneas y su subtotal
+function filaGrupo(titulo, filas, columnas, accion = null) {
+  const sub = filas.reduce((s, f) => s + (f.monto ?? Math.round((Number(f.cant) || 0) * (Number(f.precio) || 0))), 0);
+  return el('tr', { class: 'fe-grupo', 'data-grupo': String(filas[0]?.grupo ?? '') },
+    el('td', { colspan: columnas - (accion ? 2 : 1) }, el('strong', {}, titulo), el('span', {}, ` · ${filas.length} ${filas.length === 1 ? 'línea' : 'líneas'}`)),
+    el('td', { class: 'fe-num' }, dinero(sub)), accion ? el('td', {}, accion) : null);
+}
+const lineasLibres = (fs) => fs.filter((f) => String(f.nombre ?? '').trim() || f.precio);
+
+// Secciones de la pantalla y vista previa de la factura (HTML, mismo contenido que el borrador en PDF)
+const SECCIONES = [
+  ['Venta', ['orden', 'cotizacion', 'oc', 'detalle']],
+  ['Cliente', ['cliente', 'rut', 'razon', 'giro', 'direccion', 'comuna']],
+  ['Detalle de la factura', ['modo', 'lineas', 'iva', 'forma']],
+  ['Fechas y registro', ['emision', 'estimada', 'ejecucion', 'notas']],
+];
+const ANCHOS = new Set(['orden', 'cotizacion', 'detalle', 'cliente', 'razon', 'giro', 'direccion', 'modo', 'lineas', 'notas']);
+
+function cargarCss() {
+  if (document.getElementById('cot-factura-css')) return;
+  document.head.append(el('link', { id: 'cot-factura-css', rel: 'stylesheet', href: new URL('./factura.css?v=8207cc0', import.meta.url).href }));
+}
+
+function armarPantalla(ctx, est, leer) {
+  cargarCss();
+  const dlg = [...document.querySelectorAll('dialog[open]')].pop();
+  const form = dlg?.querySelector('form');
+  if (!form) return;
+  dlg.classList.add('modal-factura');
+  const fila = (id) => { const c = form.elements[id]; return c?.closest ? c.closest('.form-fila') : null; };
+  const mensaje = form.querySelector('.modal-mensaje');
+  const error = form.querySelector('.texto-error');
+  const pie = form.querySelector('.modal-pie');
+  const datos = el('div', { class: 'fe-datos' });
+  for (const [titulo, ids] of SECCIONES) {
+    const presentes = ids.filter((id) => fila(id));
+    if (!presentes.length) continue;
+    const filas = presentes.map((id) => { const f = fila(id); if (ANCHOS.has(id)) f.classList.add('fe-ancho'); return f; });
+    datos.append(el('section', { class: 'fe-seccion' }, el('h3', {}, titulo), el('div', { class: 'fe-grilla' }, filas)));
+  }
+  // El botón del borrador en PDF pasa a la cabecera de la vista previa (con su mensaje de estado)
+  const hoja = el('div', { class: 'fe-hoja' });
+  const total = el('strong', { class: 'fe-total' });
+  const lugarPdf = el('div', { class: 'fe-estado-pdf' });
+  const accionPdf = () => [...form.querySelectorAll('.campo-accion')].find((a) => /borrador/i.test(a.textContent));
+  const previa = el('aside', { class: 'fe-previa' },
+    el('div', { class: 'fe-previa-cabecera' },
+      el('div', { class: 'fe-previa-titulo' }, el('span', { class: 'texto-suave texto-chico' }, 'Vista previa'), total),
+      el('button', { type: 'button', class: 'boton boton-secundario boton-chico', onclick: () => accionPdf()?.querySelector('button')?.click() },
+        icono('documento', { tam: 16 }), 'Abrir borrador en PDF')),
+    lugarPdf, hoja);
+  // El mensaje del borrador (abierto, o qué falta) se muestra sobre la vista previa
+  setTimeout(() => { const a = accionPdf(); if (a) { a.classList.add('fe-accion-pdf'); lugarPdf.append(a); } }, 0);
+  form.prepend(el('div', { class: 'fe-cuerpo' }, el('div', { class: 'fe-izq' }, mensaje, datos, error), previa));
+  if (pie) form.append(pie);
+
+  let logo = null;
+  const pintar = () => {
+    const { v, lineas, descuentoPct, ocFecha } = leer(form);
+    const r = vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo);
+    hoja.replaceChildren(r.nodo);
+    total.textContent = r.total > 0 ? `Total ${dinero(r.total)}` : 'Sin monto';
+  };
+  let pendiente = 0;
+  const repintar = () => { clearTimeout(pendiente); pendiente = setTimeout(pintar, 40); };
+  form.addEventListener('input', repintar);
+  form.addEventListener('change', repintar);
+  pintar();
+  import('../../core/pdf.js?v=8207cc0').then(({ cargarLogo }) => cargarLogo(ctx.api, ctx.empresa.logo_url)).then((l) => { logo = l; repintar(); }).catch(() => {});
+}
+
+function vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo) {
+  const e = ctx.empresa;
+  const em = est.emisor ?? {};
+  const validas = lineas.filter((l) => l.nombre && l.monto > 0);
+  const suma = validas.reduce((s, l) => s + l.monto, 0);
+  const desc = Math.round(suma * descuentoPct / 100);
+  const neto = suma - desc;
+  const exenta = v.iva === 'no';
+  const iva = exenta ? 0 : Math.round(neto * IVA);
+  const rutPuntos = (r) => { const [c, dv] = String(r ?? '').replace(/\./g, '').split('-'); return c && /^\d+$/.test(c) ? `${Number(c).toLocaleString('es-CL')}-${dv ?? ''}` : (r ?? ''); };
+  const falta = (t) => (t ? t : el('span', { class: 'fe-falta' }, 'Falta'));
+  const fecha = v.emision ? new Date(`${v.emision}T12:00:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const malas = lineas.length - validas.length;
+  const nodo = el('div', { class: 'fe-doc' },
+    el('div', { class: 'fe-doc-cab' },
+      el('div', { class: 'fe-emisor' },
+        logo ? el('img', { src: logo.dataUrl, alt: '' }) : null,
+        el('div', {}, el('strong', {}, String(em.razon ?? e.razon_social ?? '').toUpperCase()),
+          el('span', {}, String(em.giro ?? e.giro ?? '').toUpperCase()),
+          el('span', {}, [em.direccion ?? e.direccion, em.comuna].filter(Boolean).join(', ').toUpperCase()))),
+      el('div', { class: 'fe-folio' },
+        el('span', {}, `R.U.T.: ${rutPuntos(em.rut ?? e.rut)}`),
+        el('span', {}, exenta ? 'FACTURA EXENTA' : 'FACTURA ELECTRÓNICA'),
+        el('span', {}, est.prueba_emision ? 'N° DE PRUEBA' : 'N° LO DA EL SII'))),
+    el('p', { class: 'fe-fecha' }, fecha ? fecha.charAt(0).toUpperCase() + fecha.slice(1) : falta('')),
+    el('div', { class: 'fe-partes' },
+      el('dl', { class: 'fe-receptor' },
+        ...[['R.U.T.', rutPuntos(v.rut)], ['Señor (es)', v.razon], ['Giro', v.giro], ['Dirección', v.direccion], ['Comuna', v.comuna]]
+          .flatMap(([k, t]) => [el('dt', {}, k), el('dd', {}, falta(String(t ?? '').trim()))])),
+      el('dl', { class: 'fe-condiciones' },
+        el('dt', {}, 'Forma de pago'), el('dd', {}, v.forma === '1' ? 'Contado' : 'Crédito'),
+        el('dt', {}, 'Tipo venta'), el('dd', {}, 'Del giro'))),
+    el('table', { class: 'fe-items' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'Ítem'), el('th', {}, 'Cant.'), el('th', {}, 'Precio'), el('th', {}, 'Subtotal'))),
+      el('tbody', {}, validas.length ? validas.flatMap((l, i) => {
+        const hay = validas.some((x) => x.grupo);
+        const fila = el('tr', { class: hay ? 'fe-en-grupo' : '' },
+          el('td', {}, hay ? l.desc ?? l.nombre : l.nombre), el('td', {}, String(l.cant ?? 1)), el('td', {}, dinero(l.precio ?? l.monto)), el('td', {}, dinero(l.monto)));
+        return hay && (i === 0 || validas[i - 1].grupo !== l.grupo) ? [filaGrupo(l.grupoTitulo ?? l.grupo ?? 'Otros', validas.filter((x) => x.grupo === l.grupo), 4), fila] : [fila];
+      })
+        : el('tr', {}, el('td', { colspan: 4, class: 'fe-vacio' }, 'Sin ítems: elige la cotización o escribe el detalle.')))),
+    malas > 0 ? el('p', { class: 'fe-alerta' }, `${malas} línea${malas > 1 ? 's' : ''} sin monto al final: no ${malas > 1 ? 'van' : 'va'} en la factura.`) : null,
+    validas.length > 60 ? el('p', { class: 'fe-alerta' }, 'El SII acepta hasta 60 ítems: elige "Un ítem por vehículo".') : null,
+    v.oc?.trim() ? el('table', { class: 'fe-items fe-ref' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'Referencia'), el('th', {}, 'Folio'), el('th', {}, 'Fecha'))),
+      el('tbody', {}, el('tr', {}, el('td', {}, 'Orden de compra'), el('td', {}, v.oc.trim()), el('td', {}, ocFecha ?? '')))) : null,
+    el('div', { class: 'fe-pie' },
+      el('div', { class: 'fe-timbre' }, 'Timbre electrónico S.I.I.', el('br'), 'se genera al emitir'),
+      el('dl', { class: 'fe-totales' },
+        ...(desc ? [el('dt', {}, 'Subtotal'), el('dd', {}, dinero(suma)), el('dt', {}, `Descuento ${descuentoPct} %`), el('dd', {}, `− ${dinero(desc)}`)] : []),
+        el('dt', {}, exenta ? 'Monto exento' : 'Monto neto'), el('dd', {}, dinero(neto)),
+        ...(exenta ? [] : [el('dt', {}, 'IVA 19 %'), el('dd', {}, dinero(iva))]),
+        el('dt', { class: 'fe-gran' }, 'Total'), el('dd', { class: 'fe-gran' }, dinero(neto + iva)))));
+  return { nodo, total: neto + iva };
 }
 
 // Anular una factura emitida con una nota de crédito (documento de dte_documentos)

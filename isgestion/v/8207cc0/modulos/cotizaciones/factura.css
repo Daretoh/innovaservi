@@ -1,0 +1,122 @@
+/* Emitir factura electrónica: pantalla grande con la factura en vista previa (2026-12-01).
+   La hoja imita el papel de la factura: clara también en modo oscuro (es un documento), con sus propias variables. */
+.modal-factura {
+  --fe-papel: #ffffff;
+  --fe-tinta: #1c1c1c;
+  --fe-suave: #6b6b6b;
+  --fe-linea: #c9c9c9;
+  --fe-sii: #d0021b;
+  width: min(1320px, calc(100vw - 32px));
+  max-width: none;
+}
+.modal-factura .modal-cuerpo { max-height: calc(100vh - 120px); padding-top: 16px; }
+.fe-cuerpo { display: grid; grid-template-columns: minmax(420px, 1.1fr) minmax(420px, 1fr); gap: 22px; align-items: start; }
+.fe-izq { display: grid; gap: 14px; min-width: 0; }
+.fe-izq .modal-mensaje {
+  margin: 0; padding: 10px 12px; border-radius: 10px; font-size: .88rem;
+  background: color-mix(in srgb, var(--empresa) 9%, transparent); border-left: 3px solid var(--empresa);
+}
+.fe-datos { display: grid; gap: 14px; }
+.fe-seccion { border: 1px solid var(--borde); border-radius: 12px; padding: 12px 14px 4px; background: var(--fondo-sutil); }
+.fe-seccion h3 { margin: 0 0 10px; font-size: .78rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-suave); }
+.fe-grilla { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.fe-grilla .form-fila { min-width: 0; margin-bottom: 10px; }
+.fe-grilla .fe-ancho { grid-column: 1 / -1; }
+.fe-grilla textarea[name="lineas"] { font-family: ui-monospace, Consolas, monospace; font-size: .82rem; }
+
+/* Vista previa, fija mientras se baja por los datos */
+.fe-previa { position: sticky; top: 0; display: grid; gap: 10px; min-width: 0; }
+.fe-previa-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fe-previa-titulo { display: grid; line-height: 1.2; }
+.fe-total { font-size: 1.15rem; }
+.fe-accion-pdf > button { display: none; }
+.fe-accion-pdf:has(.campo-accion-estado:empty) { display: none; }
+.fe-hoja {
+  background: var(--fondo-hundido); border-radius: 12px; padding: 14px;
+  max-height: calc(100vh - 250px); overflow: auto;
+}
+.fe-doc {
+  background: var(--fe-papel); color: var(--fe-tinta); border-radius: 4px; padding: 22px 22px 18px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .18); font-size: .78rem; line-height: 1.35;
+}
+.fe-doc-cab { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
+.fe-emisor { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.fe-emisor img { max-width: 88px; max-height: 54px; object-fit: contain; }
+.fe-emisor div { display: grid; gap: 2px; font-size: .72rem; }
+.fe-emisor strong { font-size: .8rem; }
+.fe-folio {
+  display: grid; gap: 6px; text-align: center; flex: none; min-width: 170px;
+  border: 2px solid var(--fe-sii); color: var(--fe-sii); padding: 8px 10px; font-weight: 700; font-size: .76rem;
+}
+.fe-fecha { text-align: right; margin: 12px 0 8px; color: var(--fe-suave); }
+.fe-partes { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; margin-bottom: 12px; }
+.fe-partes dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; padding: 8px 10px; border: 1px dashed var(--fe-linea); }
+.fe-partes dt { font-weight: 700; text-transform: uppercase; font-size: .68rem; }
+.fe-partes dd { margin: 0; text-transform: uppercase; overflow-wrap: anywhere; }
+.fe-falta { color: var(--fe-sii); font-weight: 600; text-transform: none; }
+.fe-items { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.fe-items th { font-size: .68rem; text-transform: uppercase; border-top: 2px solid var(--fe-tinta); border-bottom: 1px solid var(--fe-linea); padding: 5px 6px; text-align: left; }
+.fe-items td { padding: 5px 6px; border-bottom: 1px solid var(--fe-linea); vertical-align: top; }
+.fe-items th:not(:first-child), .fe-items td:not(:first-child) { text-align: right; white-space: nowrap; }
+.fe-ref { margin-top: 12px; }
+.fe-ref th, .fe-ref td { text-align: left !important; }
+.fe-vacio { color: var(--fe-suave); text-align: center !important; padding: 18px !important; }
+.fe-alerta { margin: 8px 0 0; padding: 6px 8px; border-radius: 6px; color: var(--fe-sii); background: color-mix(in srgb, var(--fe-sii) 8%, transparent); }
+.fe-pie { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; margin-top: 18px; }
+.fe-timbre { border: 1px dashed var(--fe-linea); color: var(--fe-suave); padding: 12px 14px; text-align: center; font-size: .68rem; }
+.fe-totales { display: grid; grid-template-columns: auto auto; gap: 3px 18px; margin: 0; min-width: 210px; }
+.fe-totales dt { text-transform: uppercase; font-size: .7rem; text-align: right; }
+.fe-totales dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.fe-totales .fe-gran { font-weight: 800; font-size: .9rem; border-top: 1px solid var(--fe-tinta); padding-top: 4px; }
+
+/* Pantallas medianas y teléfono: la vista previa va abajo */
+@media (max-width: 980px) {
+  .fe-cuerpo { grid-template-columns: 1fr; }
+  .fe-previa { position: static; }
+  .fe-hoja { max-height: none; }
+}
+@media (max-width: 760px) {
+  .modal-factura { width: 100vw; }
+  .fe-grilla { grid-template-columns: 1fr; }
+  .fe-partes { grid-template-columns: 1fr; }
+  .fe-doc { padding: 14px; }
+}
+
+/* Ajustes tras la primera prueba */
+.fe-previa-cabecera .boton { display: inline-flex; align-items: center; gap: 6px; }
+.fe-estado-pdf:empty { display: none; }
+.fe-partes .fe-condiciones dt, .fe-partes .fe-condiciones dd { white-space: nowrap; }
+.fe-partes { grid-template-columns: 1fr auto; }
+
+/* Líneas como tabla */
+.fe-oculto { display: none !important; }
+.fe-lineas-tabla { border: 1px solid var(--borde); border-radius: 10px; overflow: auto; max-height: 340px; background: var(--superficie); }
+.fe-lineas table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.fe-lineas th { position: sticky; top: 0; background: var(--fondo-sutil); text-align: left; font-size: .72rem; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-suave); padding: 7px 8px; border-bottom: 1px solid var(--borde); }
+.fe-lineas td { padding: 4px 8px; border-bottom: 1px solid var(--borde); vertical-align: middle; }
+.fe-lineas tbody tr:last-child td { border-bottom: 0; }
+.fe-lineas th:nth-child(2), .fe-lineas th:nth-child(3), .fe-lineas th:nth-child(4), .fe-lineas .fe-num { text-align: right; white-space: nowrap; }
+.fe-lineas th:nth-child(2) { width: 64px; }
+.fe-lineas th:nth-child(3) { width: 120px; }
+.fe-lineas th:nth-child(4) { width: 110px; }
+.fe-lineas th:last-child { width: 34px; }
+.fe-lineas td .campo { width: 100%; min-height: 32px; padding: 4px 8px; }
+.fe-lineas td input.fe-num { text-align: right; }
+.fe-lineas tfoot td { font-weight: 700; background: var(--fondo-sutil); border-top: 1px solid var(--borde); border-bottom: 0; padding: 7px 8px; }
+.fe-lineas-acciones { display: flex; gap: 8px; margin-top: 8px; }
+.fe-lineas-acciones .boton { display: inline-flex; align-items: center; gap: 6px; }
+.fe-lineas-nota { margin: 6px 0 0; }
+.fe-lineas-acciones [hidden] { display: none; }
+.fe-lineas th:nth-child(2) { width: 54px; }
+.fe-lineas th:nth-child(3) { width: 104px; }
+.fe-lineas th:nth-child(4) { width: 92px; }
+.fe-lineas td { padding: 4px 6px; }
+
+/* Líneas agrupadas por vehículo */
+.fe-lineas .fe-grupo td { background: color-mix(in srgb, var(--empresa) 9%, var(--superficie)); border-bottom: 1px solid var(--borde); padding: 6px 8px; }
+.fe-lineas .fe-grupo strong { color: var(--texto); }
+.fe-lineas .fe-grupo span { color: var(--texto-suave); font-size: .78rem; }
+.fe-lineas .fe-en-grupo td:first-child { padding-left: 18px; }
+.fe-items .fe-grupo td { background: #f1f1f1; font-weight: 700; border-bottom: 1px solid var(--fe-linea); }
+.fe-items .fe-grupo span { font-weight: 400; color: var(--fe-suave); }
+.fe-items .fe-en-grupo td:first-child { padding-left: 16px; }
