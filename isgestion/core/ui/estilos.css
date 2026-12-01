@@ -2946,6 +2946,52 @@ html[data-modo="oscuro"] { --sec-costos: #f0916b; --sec-servicios: #7fb2f0; --se
 .orden-muerto { display: inline-flex; align-items: center; gap: 6px; }
 .orden-muerto .campo { width: 80px; padding: 3px 6px; }
 
+/* Fotos y documentos, Insumos y Tiempos como botones arriba de la orden; abren su sección, una a la vez (2026-12-01) */
+.orden-paneles { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.orden-panel-boton { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie); color: var(--texto); font: inherit; font-weight: 600;
+  cursor: pointer; transition: background var(--transicion), border-color var(--transicion); }
+.orden-panel-boton > svg { color: var(--sec); }
+.orden-panel-boton:hover { background: var(--hover); }
+.orden-panel-boton[aria-expanded="true"] { border-color: var(--sec); color: var(--sec); background: color-mix(in srgb, var(--sec) 10%, var(--superficie)); }
+.orden-panel-cuenta { min-width: 22px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--sec) 16%, transparent);
+  color: var(--sec); font-size: .78rem; line-height: 20px; text-align: center; }
+.orden-panel-flecha { display: inline-flex; color: var(--texto-suave); transition: transform var(--transicion); }
+.orden-panel-boton[aria-expanded="true"] .orden-panel-flecha { transform: rotate(180deg); color: var(--sec); }
+.orden-panel[hidden], .orden-panel > [hidden] { display: none; }
+.orden-panel { min-width: 0; max-width: 100%; }
+.orden-panel > .ficha { max-width: none; min-width: 0; margin-bottom: 16px; }
+.plan-ot-estimado, .plan-ot-gestiones, .plan-ot-gestiones .tabla-contenedor { min-width: 0; max-width: 100%; }
+@media (max-width: 600px) {
+  .orden-paneles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .orden-panel-boton { justify-content: center; gap: 6px; padding: 0 8px; }
+  .orden-panel-flecha { display: none; }
+}
+/* Planificación de la orden (Taller 019): tiempo estimado y gestiones ligadas a Tareas */
+:root { --sec-plan: #be185d; } html[data-modo="oscuro"] { --sec-plan: #f48fb8; }
+.sec-plan { --sec: var(--sec-plan); }
+.plan-ot-estimado, .plan-ot-gestiones { margin-top: 10px; }
+.plan-ot-estimado h3, .plan-ot-gestiones h3 { margin: 0 0 6px; font-size: .95rem; }
+.plan-ot-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.plan-ot-fila .campo-num { width: 90px; }
+.plan-ot-fila select.campo { width: auto; }
+.plan-ot-tabla td:first-child .pl-in { min-width: 220px; }
+.plan-ot-tabla td:nth-child(2) .pl-in { min-width: 120px; }
+.plan-ot-tabla select.pl-in { min-width: 120px; cursor: pointer; }
+.plan-ot-tabla .plan-ot-estado { font-weight: 600; }
+.plan-ot-tabla .plan-ot-estado.est-pendiente { color: var(--texto-suave); }
+.plan-ot-tabla .plan-ot-estado.est-en_proceso { color: var(--sec-servicios); background: color-mix(in srgb, var(--sec-servicios) 10%, transparent); }
+.plan-ot-tabla .plan-ot-estado.est-hecha { color: var(--sec-cobro); background: color-mix(in srgb, var(--sec-cobro) 10%, transparent); }
+.plan-ot-tabla td.plan-ot-nueva-estado { padding: 8px; color: var(--texto-suave); }
+.plan-ot-tabla input[type="date"].pl-in { min-width: 140px; }
+.plan-ot-tabla .pl-in:disabled { color: var(--texto); opacity: 1; cursor: default; }
+.plan-ot-tabla td.plan-ot-acc { width: 1%; white-space: nowrap; padding: 0 4px; }
+.plan-ot-tabla tr.plan-ot-hecha .pl-in { color: var(--texto-suave); }
+.plan-ot-tabla tr.plan-ot-hecha td:first-child .pl-in { text-decoration: line-through; }
+.plan-ot-tabla tr.plan-ot-vencida td:nth-child(5) .pl-in { color: var(--error); font-weight: 600; }
+.plan-ot-tabla tr.plan-ot-nueva td { background: var(--fondo-sutil); }
+.plan-ot-gestiones .texto-chico { margin: 6px 0 0; }
+
 /* ---------- Registro de horas en PC con el aspecto de InnovaGestión (2026-11-16, pedido de Innova) ----------
    Cada línea es una tarjeta con borde y fondo propio (se distingue una de otra), nombre en recuadro, hora grande,
    total en naranja con Día / Noche, franja de color por faena y el día abierto con línea de la empresa. */

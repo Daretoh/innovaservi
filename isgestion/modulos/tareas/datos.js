@@ -1,6 +1,6 @@
 // Datos y reglas comunes de Tareas (v2, como InnovaGestión).
-import { hoyISO, diaLocal } from '../../core/ui/formato.js?v=eaef0a8';
-import { el } from '../../core/ui/dom.js?v=eaef0a8';
+import { hoyISO, diaLocal } from '../../core/ui/formato.js?v=79b4c1f';
+import { el } from '../../core/ui/dom.js?v=79b4c1f';
 
 export const PRIORIDADES = [['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta']];
 export const NIVELES = PRIORIDADES.map(([k]) => k);
@@ -70,12 +70,13 @@ export function sugerirMenciones(campo, usuarios) {
 
 // Categorías (como InnovaGestión): se sugiere por el título y se puede cambiar a mano
 export const CATEGORIAS = [['general', 'General'], ['cotizaciones', 'Cotizaciones'], ['facturas', 'Facturas'], ['operaciones', 'Operaciones'],
-  ['administracion', 'Administración'], ['pagos', 'Pagos'], ['reportes', 'Reportes']];
+  ['administracion', 'Administración'], ['pagos', 'Pagos'], ['reportes', 'Reportes'], ['compras', 'Compras']];
 export const nombreCategoria = Object.fromEntries(CATEGORIAS);
 export function categoriaAuto(titulo) {
   const t = String(titulo ?? '').toLowerCase();
   const h = (...p) => p.some((x) => t.includes(x));
   if (h('cotiz', 'presupuesto')) return 'cotizaciones';
+  if (h('comprar', 'compra ', 'repuesto')) return 'compras';
   if (h('factura', 'boleta', ' dte', 'nota de cr', 'nota de d')) return 'facturas';
   if (h('pago', 'pagar', 'transferenc', 'abono', 'deposito', 'depósito', 'sueldo', 'remuneraci', 'finiquito', 'anticipo', 'previred', 'dinero', 'cobr', 'deuda', 'gasto')) return 'pagos';
   if (h('reporte', 'informe', 'acta', 'minuta', 'resumen')) return 'reportes';

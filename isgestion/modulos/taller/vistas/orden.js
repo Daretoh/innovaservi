@@ -2,31 +2,32 @@
 // Cabecera con placa y línea de avance por estado (con la hora de cada paso); checklist táctil con avance;
 // fotos con zona para arrastrar y soltar.
 // Ruta: #/taller.orden?id=<id>
-import { el } from '../../../core/ui/dom.js?v=eaef0a8';
-import { icono } from '../../../core/ui/iconos.js?v=eaef0a8';
-import { boton } from '../../../core/ui/tabla.js?v=eaef0a8';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=eaef0a8';
-import { avisar } from '../../../core/ui/aviso.js?v=eaef0a8';
-import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada, limiteVideo, megas } from '../../../core/adjuntos.js?v=eaef0a8';
-import { prepararVideo } from '../../../core/video.js?v=eaef0a8';
-import { panelSubida } from '../../../core/ui/subida.js?v=eaef0a8';
-import { comprimirFoto } from '../../../core/imagenes.js?v=eaef0a8';
-import { dinero, fechaLarga, fechaCorta, hhmm, diaLocal } from '../../../core/ui/formato.js?v=eaef0a8';
+import { el } from '../../../core/ui/dom.js?v=79b4c1f';
+import { icono } from '../../../core/ui/iconos.js?v=79b4c1f';
+import { boton } from '../../../core/ui/tabla.js?v=79b4c1f';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=79b4c1f';
+import { avisar } from '../../../core/ui/aviso.js?v=79b4c1f';
+import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada, limiteVideo, megas } from '../../../core/adjuntos.js?v=79b4c1f';
+import { prepararVideo } from '../../../core/video.js?v=79b4c1f';
+import { panelSubida } from '../../../core/ui/subida.js?v=79b4c1f';
+import { comprimirFoto } from '../../../core/imagenes.js?v=79b4c1f';
+import { dinero, fechaLarga, fechaCorta, hhmm, diaLocal } from '../../../core/ui/formato.js?v=79b4c1f';
 import {
   ESTADOS, nombreEstado, PRIORIDADES, TIPOS_VENTA, MODOS_PAGO, CATEGORIAS_MEDIA, SELECT_ORDEN,
   verPatente, nombreVehiculo, nombreTercero, precioTalla, totales, minutosTrabajo, textoMinutos, cargarServicios, cargarTrabajadores, hora,
-} from '../datos.js?v=eaef0a8';
-import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=eaef0a8';
-import { formPedirFactura, quitarPedido } from '../factura.js?v=eaef0a8';
-import { tarjetaTuu, traerDeTuu } from '../boleta-tuu.js?v=eaef0a8';
-import { cargarAbonos, seccionAbonos } from '../abonos.js?v=eaef0a8';
-import { seccionInsumos } from '../insumos.js?v=eaef0a8';
-import { seccionCostosPatente } from '../costos.js?v=eaef0a8';
-import { pasosEtapa, tiempoOrden } from '../movil.js?v=eaef0a8';
-import { avisoTarjeta } from '../pedidas.js?v=eaef0a8';
-import { avance as avanceOrden, detalleVehiculo } from '../seguimiento.js?v=eaef0a8';
-import { placa } from '../../../core/ui/placa.js?v=eaef0a8';
-import { esTelefono } from '../../../core/movil.js?v=eaef0a8';
+} from '../datos.js?v=79b4c1f';
+import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=79b4c1f';
+import { formPedirFactura, quitarPedido } from '../factura.js?v=79b4c1f';
+import { tarjetaTuu, traerDeTuu } from '../boleta-tuu.js?v=79b4c1f';
+import { cargarAbonos, seccionAbonos } from '../abonos.js?v=79b4c1f';
+import { seccionInsumos } from '../insumos.js?v=79b4c1f';
+import { seccionPlanificacion, textoEstimado } from '../planificacion.js?v=79b4c1f';
+import { seccionCostosPatente } from '../costos.js?v=79b4c1f';
+import { pasosEtapa, tiempoOrden } from '../movil.js?v=79b4c1f';
+import { avisoTarjeta } from '../pedidas.js?v=79b4c1f';
+import { avance as avanceOrden, detalleVehiculo } from '../seguimiento.js?v=79b4c1f';
+import { placa } from '../../../core/ui/placa.js?v=79b4c1f';
+import { esTelefono } from '../../../core/movil.js?v=79b4c1f';
 
 let categoriaSubida = 'exterior';
 
@@ -54,7 +55,7 @@ export default async function vista(ctx) {
     // Lista de precios del cliente (Cotizaciones): manda sobre el precio del catálogo
     o.tercero_id && ctx.puede('cotizaciones', 'ver') ? ctx.api.from('cot_precios').select('*').eq('tercero_id', o.tercero_id) : Promise.resolve({ data: [] }),
     // ¿Se cobra en un cierre mensual o una cuenta corriente?
-    ctx.puede('cierres', 'ver') ? import('../../cierres/taller.js?v=eaef0a8').then((m) => m.cobroExterno(ctx, o)) : Promise.resolve(null),
+    ctx.puede('cierres', 'ver') ? import('../../cierres/taller.js?v=79b4c1f').then((m) => m.cobroExterno(ctx, o)) : Promise.resolve(null),
   ]);
   // Factura ligada a la orden, cliente y a quién se factura (Cotizaciones 008)
   const [{ data: factura }, { data: datosCliente }] = await Promise.all([
@@ -436,15 +437,68 @@ export default async function vista(ctx) {
     el('section', { class: 'ficha doc-grupo om-tareas' }, bloqueTareas),
   ] : null;
   const pieMovil = telefono && (editableTrabajo || siguiente) ? el('footer', { class: 'om-pie' },
-    el('button', { type: 'button', class: 'om-fotos', onclick: () => (editableTrabajo ? entrada.click() : fotos.scrollIntoView({ behavior: 'smooth' })) }, icono('camara', { tam: 20 }), `Fotos${media.data?.length ? ` (${media.data.length})` : ''}`),
+    el('button', { type: 'button', class: 'om-fotos', onclick: () => (editableTrabajo ? entrada.click() : abrirPanel('fotos')) }, icono('camara', { tam: 20 }), `Fotos${media.data?.length ? ` (${media.data.length})` : ''}`),
     siguiente) : null;
   // Desde Cobros: ir directo a la sección de cobro
   if (ctx.params.ir === 'cobro') setTimeout(() => document.getElementById('orden-cobro')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
   const seccionCostos = await seccionCostosPatente(ctx, o, v);
   const seccionIns = await seccionInsumos(ctx, o, anulada);
+  let alPlan = () => {};   // pone al día el botón de Planificación (se define con los botones, más abajo)
+  const seccionPlan = await seccionPlanificacion(ctx, o, { durTrabajo: dur, anulada, alCambiar: (x) => alPlan(x) });
   // Un color por sección (pedido de Enzo, 2026-11-13); las tareas van en la tarjeta ampliada, no en Servicios
-  for (const [s, tipo] of [[seccionCostos, 'costos'], [seccionIns, 'insumos']]) s?.classList.add('orden-sec', `sec-${tipo}`);
+  for (const [s, tipo] of [[seccionCostos, 'costos'], [seccionIns, 'insumos'], [seccionPlan, 'plan']]) s?.classList.add('orden-sec', `sec-${tipo}`);
   fotos.classList.add('orden-sec', 'sec-fotos');
+  // Fotos y documentos, Insumos y (en el teléfono) Tiempos no ocupan el largo de la orden: son botones arriba que
+  // abren su sección, una a la vez (pedido de Enzo, 2026-12-01). Siempre parten cerradas, también al refrescar.
+  const seccionTiempos = !telefono ? null : el('div', { class: 'ficha doc-grupo orden-sec sec-tiempos' },
+    el('h2', {}, 'Tiempos'),
+    el('div', { class: 'rejilla-campos' },
+      campo('ingreso_at', 'Ingreso', { tipo: 'datetime-local', conv: { a: aLocal, de: deLocal }, puede: editableTrabajo && !o.cobrado }),
+      campo('inicio_at', 'Inicio del trabajo', { tipo: 'datetime-local', conv: { a: aLocal, de: deLocal }, puede: editableTrabajo && !o.cobrado })),
+    el('div', { class: 'rejilla-campos' },
+      campo('termino_at', 'Término', { tipo: 'datetime-local', conv: { a: aLocal, de: deLocal }, puede: editableTrabajo }),
+      campo('entregado_at', 'Entrega', { tipo: 'datetime-local', conv: { a: aLocal, de: deLocal }, puede: editableTrabajo })),
+    campo('t_muerto_min', 'Tiempo muerto (minutos)', { tipo: 'number', puede: editableTrabajo && !o.cobrado, refrescar: true }),
+    dur != null ? el('p', {}, icono('reloj', { tam: 14 }), ` ${o.termino_at ? 'Demoró' : 'Lleva'} ${textoMinutos(dur)} de trabajo`) : null);
+  const nMedia = media.data?.length ?? 0;
+  const nIns = Number(seccionIns?.dataset?.cuenta ?? 0);
+  const paneles = [
+    // Planificación (Taller 019): el botón muestra el estimado y la cuenta, las gestiones pendientes
+    ['plan', 'calendario', telefono ? 'Plan' : ['Planificación', textoEstimado(o)].filter(Boolean).join(' · '), Number(seccionPlan.dataset.cuenta), seccionPlan, 'sec-plan'],
+    ['fotos', 'camara', telefono ? 'Fotos' : 'Fotos y documentos', nMedia, fotos, 'sec-fotos'],
+    seccionIns ? ['insumos', 'caja', 'Insumos', nIns, seccionIns, 'sec-insumos'] : null,
+    seccionTiempos ? ['tiempos', 'reloj', 'Tiempos', null, seccionTiempos, 'sec-tiempos'] : null,
+  ].filter(Boolean);
+  let abierto = null;
+  const botonesPanel = new Map();
+  const abrirPanel = (clave, { alternar = false } = {}) => {
+    const nueva = alternar && abierto === clave ? null : clave;
+    abierto = nueva;
+    for (const [k, , , , seccion] of paneles) {
+      seccion.hidden = k !== nueva;
+      botonesPanel.get(k)?.setAttribute('aria-expanded', String(k === nueva));
+    }
+    cuerpoPaneles.hidden = !nueva;
+    if (nueva) botonesPanel.get(nueva)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+  const barraPaneles = el('div', { class: 'orden-paneles', role: 'group', 'aria-label': 'Más de la orden' },
+    paneles.map(([k, ic, texto, n, seccion, sec]) => {
+      seccion.id ||= `orden-panel-${k}`;
+      const b = el('button', { type: 'button', class: `orden-panel-boton ${sec}`, 'aria-expanded': 'false', 'aria-controls': seccion.id, onclick: () => abrirPanel(k, { alternar: true }) },
+        icono(ic, { tam: 18 }), el('span', {}, texto), n ? el('span', { class: 'orden-panel-cuenta' }, String(n)) : null,
+        el('span', { class: 'orden-panel-flecha' }, icono('abajo', { tam: 16 })));
+      botonesPanel.set(k, b);
+      return b;
+    }));
+  const cuerpoPaneles = el('div', { class: 'orden-panel' }, paneles.map((p) => p[4]));
+  alPlan = ({ texto, cuenta }) => {
+    const b = botonesPanel.get('plan');
+    if (!b) return;
+    b.querySelector('span').textContent = telefono ? 'Plan' : ['Planificación', texto].filter(Boolean).join(' · ');
+    b.querySelector('.orden-panel-cuenta')?.remove();
+    if (cuenta) b.querySelector('span').after(el('span', { class: 'orden-panel-cuenta' }, String(cuenta)));
+  };
+  abrirPanel(null);
   const verTareas = !telefono && o.tareas.length
     ? boton(`Tareas ${hechas}/${o.tareas.length}`, { icono: 'expandir', onclick: () => detalleVehiculo(ctx, o, { alCambiar: () => ctx.refrescar() }) })
     : null;
@@ -495,6 +549,8 @@ export default async function vista(ctx) {
         el('span', { class: `chip ${anulada ? 'chip-na' : o.estado === 'entregado' ? 'chip-ok' : 'chip-prox'}` }, nombreEstado[o.estado]),
         o.cobrado ? el('span', { class: 'chip chip-ok' }, 'Cobrado') : null, acciones)),
     avance],
+    barraPaneles,
+    cuerpoPaneles,
     fichaDatos,
     o.cobrado ? el('p', { class: 'aviso-bandeja' }, icono('check', { tam: 16 }), `Cobrada el ${fechaLarga(diaLocal(o.cobrado_at))}: servicios y cobro bloqueados. Para corregir, reabre el cobro.`) : null,
     o.vb_at ? avisoVb(ctx, o) : null,
@@ -502,20 +558,6 @@ export default async function vista(ctx) {
     tarjetaCliente,
     // Arriba, lo del día a día: costos a la izquierda (con Trabajo de un tercero), servicios y tareas a la derecha
     el('div', { class: 'plan-editor' }, telefono ? [bloqueServicios, seccionCostos] : [seccionCostos, bloqueServicios]),
-    el('div', { class: 'plan-editor' },
-      !telefono ? null : el('div', { class: 'ficha doc-grupo orden-sec sec-tiempos' },
-        el('h2', {}, 'Tiempos'),
-        el('div', { class: 'rejilla-campos' },
-          campo('ingreso_at', 'Ingreso', { tipo: 'datetime-local', conv: { a: aLocal, de: deLocal }, puede: editableTrabajo && !o.cobrado }),
-          campo('inicio_at', 'Inicio del trabajo', { tipo: 'datetime-local', conv: { a: aLocal, de: deLocal }, puede: editableTrabajo && !o.cobrado })),
-        el('div', { class: 'rejilla-campos' },
-          campo('termino_at', 'Término', { tipo: 'datetime-local', conv: { a: aLocal, de: deLocal }, puede: editableTrabajo }),
-          campo('entregado_at', 'Entrega', { tipo: 'datetime-local', conv: { a: aLocal, de: deLocal }, puede: editableTrabajo })),
-        campo('t_muerto_min', 'Tiempo muerto (minutos)', { tipo: 'number', puede: editableTrabajo && !o.cobrado, refrescar: true }),
-        dur != null ? el('p', {}, icono('reloj', { tam: 14 }), ` ${o.termino_at ? 'Demoró' : 'Lleva'} ${textoMinutos(dur)} de trabajo`) : null),
-      seccionIns,
-      telefono ? null : fotos),
-    telefono ? fotos : null,
     // El cobro al final y a lo ancho: es lo último que se hace
     el('div', { class: 'plan-editor orden-fila-cobro' },
       el('div', { class: 'ficha doc-grupo orden-sec sec-cobro', id: 'orden-cobro' },
@@ -558,18 +600,18 @@ export default async function vista(ctx) {
 async function cotizar(ctx, o, lineas, b) {
   b.disabled = true;
   try {
-    const { nueva } = await import('../../cotizaciones/vistas/lista.js?v=eaef0a8');
+    const { nueva } = await import('../../cotizaciones/vistas/lista.js?v=79b4c1f');
     const { data: t } = o.tercero_id ? await ctx.api.from('terceros').select('*').eq('id', o.tercero_id).maybeSingle() : { data: null };
     const v = o.tal_vehiculos;
     // Sin servicios con precio ("Pendiente de cotización"): las tareas, con la lista de precios del cliente y la talla
-    const { trabajosOrden, listaCliente } = await import('../../cotizaciones/trabajos-orden.js?v=eaef0a8');
+    const { trabajosOrden, listaCliente } = await import('../../cotizaciones/trabajos-orden.js?v=79b4c1f');
     const trabajos = trabajosOrden(o, lineas, await listaCliente(ctx, o.tercero_id), v.talla);
     await nueva(ctx, {
       tercero: t ?? null,
       grupo: { titulo: [v.marca, v.modelo].filter(Boolean).join(' ') || null, patente: v.patente, anio: v.anio, talla: v.talla, vehiculo_id: v.id },
       // Más los costos de la orden (trabajo de terceros, compras con la patente, insumos) como ítems con costo y precio 0
       lineas: [...trabajos.map((x) => ({ tipo: 'item', descripcion: x.descripcion, cantidad: 1, precio: x.precio })),
-        ...await import('../../cotizaciones/costos-orden.js?v=eaef0a8').then(async (m) => m.lineasCosto((await m.costosDeOrdenes(ctx, [{ ...o, patente: v.patente }])).get(o.id) ?? []))],
+        ...await import('../../cotizaciones/costos-orden.js?v=79b4c1f').then(async (m) => m.lineasCosto((await m.costosDeOrdenes(ctx, [{ ...o, patente: v.patente }])).get(o.id) ?? []))],
       ordenId: o.id,
     });
   } catch (e) { avisar(e.message, 'error'); b.disabled = false; }

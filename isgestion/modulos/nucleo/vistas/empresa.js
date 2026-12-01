@@ -1,8 +1,8 @@
 // Datos de la empresa activa. El RUT y el estado los administra la plataforma.
-import { el } from '../../../core/ui/dom.js?v=eaef0a8';
-import { boton } from '../../../core/ui/tabla.js?v=eaef0a8';
-import { avisar } from '../../../core/ui/aviso.js?v=eaef0a8';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=eaef0a8';
+import { el } from '../../../core/ui/dom.js?v=79b4c1f';
+import { boton } from '../../../core/ui/tabla.js?v=79b4c1f';
+import { avisar } from '../../../core/ui/aviso.js?v=79b4c1f';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=79b4c1f';
 
 const TIPOS_LOGO = ['image/png', 'image/jpeg'];
 

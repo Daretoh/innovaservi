@@ -1,15 +1,15 @@
 // Detalle de una tarea (como InnovaGestión): datos editables, estado (pendiente / en proceso / terminada), prioridad
 // inteligente, seguimiento con observaciones y cambios, @menciones que avisan a la persona, botón Recordar a los
 // responsables, y archivos y fotos (elegir, pegar un pantallazo con Ctrl+V o arrastrar sobre la tarea).
-import { el } from '../../../core/ui/dom.js?v=eaef0a8';
-import { icono } from '../../../core/ui/iconos.js?v=eaef0a8';
-import { boton } from '../../../core/ui/tabla.js?v=eaef0a8';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=eaef0a8';
-import { avisar } from '../../../core/ui/aviso.js?v=eaef0a8';
-import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada } from '../../../core/adjuntos.js?v=eaef0a8';
-import { comprimirFoto, esImagen } from '../../../core/imagenes.js?v=eaef0a8';
-import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=eaef0a8';
-import { PRIORIDADES, nombrePrioridad, ESTADOS, REPETIR, CATEGORIAS, nombreCategoria, prioridad, diasAbierta, mencionados, sugerirMenciones } from '../datos.js?v=eaef0a8';
+import { el } from '../../../core/ui/dom.js?v=79b4c1f';
+import { icono } from '../../../core/ui/iconos.js?v=79b4c1f';
+import { boton } from '../../../core/ui/tabla.js?v=79b4c1f';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=79b4c1f';
+import { avisar } from '../../../core/ui/aviso.js?v=79b4c1f';
+import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada } from '../../../core/adjuntos.js?v=79b4c1f';
+import { comprimirFoto, esImagen } from '../../../core/imagenes.js?v=79b4c1f';
+import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=79b4c1f';
+import { PRIORIDADES, nombrePrioridad, ESTADOS, REPETIR, CATEGORIAS, nombreCategoria, prioridad, diasAbierta, mencionados, sugerirMenciones } from '../datos.js?v=79b4c1f';
 
 const MAX = 25 * 1024 * 1024;
 const hora = (ts) => new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -118,6 +118,8 @@ export async function abrirDetalle(ctx, t, { usuarios, alCambiar }) {
       el('div', { class: 'tar2-barra' }, estados,
         el('span', { class: `chip ${pr.p === 'alta' ? 'chip-venc' : pr.p === 'media' ? 'chip-prox' : 'chip-pend'}`, title: pr.por }, `Prioridad ${nombrePrioridad[pr.p].toLowerCase()}`, pr.sube ? ` ↑ (${pr.por.toLowerCase()})` : ''),
         el('span', { class: 'tar2-acciones' },
+          // Gestión de una orden del taller (Taller 019): vuelve a la orden
+          t.orden_id && ctx.puede('taller', 'ver') ? el('a', { class: 'boton boton-secundario', href: ctx.ruta('taller.orden', { id: t.orden_id }), onclick: cerrar }, icono('auto', { tam: 16 }), 'Ver la orden') : null,
           participa ? boton('Recordar', { icono: 'campana', onclick: recordar }) : null,
           edita ? boton('Editar', { icono: 'editar', onclick: editarDatos }) : null,
           ctx.puede('tareas', 'eliminar') ? el('button', { type: 'button', class: 'boton-icono', title: 'Eliminar', 'aria-label': 'Eliminar tarea', onclick: eliminar }, icono('basura', { tam: 16 })) : null)),

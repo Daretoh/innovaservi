@@ -1,8 +1,8 @@
 // Verificación pública de una firma electrónica (Núcleo 028). URL: /verificar/?c=<código del sello>.
 // El QR de cada sello lleva aquí. Muestra quién firmó qué documento y cuándo, sin mostrar el documento.
 // Todo pasa por la Edge Function pública `firmar` (acción `comprobar`); la página no toca la base.
-import { el } from '../core/ui/dom.js?v=eaef0a8';
-import { icono } from '../core/ui/iconos.js?v=eaef0a8';
+import { el } from '../core/ui/dom.js?v=79b4c1f';
+import { icono } from '../core/ui/iconos.js?v=79b4c1f';
 
 const raiz = document.getElementById('app');
 let URL_FN = null;

@@ -1,10 +1,10 @@
 // Exportar trabajadores a Excel (como en InnovaGestión): hoja Resumen (totales, por cargo, documentación de activos y
 // vencimientos de los próximos 60 días) y hoja Trabajadores con grupos de columnas plegables (+ / −), filtros,
 // estados con color y la primera fila y columnas fijas. ExcelJS se carga con core/excel.js solo al exportar.
-import { cargarLogo } from '../../core/pdf.js?v=eaef0a8';
-import { cargarExcelJS, argb } from '../../core/excel.js?v=eaef0a8';
-import { nombreEmpresa } from '../../core/empresas.js?v=eaef0a8';
-import { cumplimiento, estadoDoc, nombreCompleto, nombreVinculo } from './datos.js?v=eaef0a8';
+import { cargarLogo } from '../../core/pdf.js?v=79b4c1f';
+import { cargarExcelJS, argb } from '../../core/excel.js?v=79b4c1f';
+import { nombreEmpresa } from '../../core/empresas.js?v=79b4c1f';
+import { cumplimiento, estadoDoc, nombreCompleto, nombreVinculo } from './datos.js?v=79b4c1f';
 
 const fecha = (v) => (v ? new Date(`${String(v).slice(0, 10)}T12:00:00`) : null);
 const edad = (n) => { if (!n) return null; const d = new Date(`${n}T12:00:00`); const h = new Date(); let e = h.getFullYear() - d.getFullYear(); if (h < new Date(h.getFullYear(), d.getMonth(), d.getDate())) e -= 1; return Number.isNaN(e) ? null : e; };
