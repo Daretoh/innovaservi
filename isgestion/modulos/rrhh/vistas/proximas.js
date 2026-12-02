@@ -1,9 +1,9 @@
 // Asignados a faenas próximas (14 días) con documentación incompleta (como la alerta de InnovaGestión): quién está
 // planificado, en qué faenas y qué documentos tiene vencidos o pendientes. El nombre abre su ficha.
-import { el } from '../../../core/ui/dom.js?v=43164b9';
-import { icono } from '../../../core/ui/iconos.js?v=43164b9';
-import { nombreDia, fechaCorta } from '../../../core/ui/formato.js?v=43164b9';
-import { asignadosConPendientes, DIAS_PROXIMAS } from '../proximas.js?v=43164b9';
+import { el } from '../../../core/ui/dom.js?v=206dc26';
+import { icono } from '../../../core/ui/iconos.js?v=206dc26';
+import { nombreDia, fechaCorta } from '../../../core/ui/formato.js?v=206dc26';
+import { asignadosConPendientes, DIAS_PROXIMAS } from '../proximas.js?v=206dc26';
 
 export default async function vista(ctx) {
   const titulo = el('header', { class: 'listado-cabecera' }, el('div', {},

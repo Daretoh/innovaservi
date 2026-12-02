@@ -1,5 +1,5 @@
 // Datos y reglas compartidas de Flota.
-import { hoyISO } from '../../core/ui/formato.js?v=43164b9';
+import { hoyISO } from '../../core/ui/formato.js?v=206dc26';
 
 // [clave, nombre, ¿tiene vencimiento?]
 export const CATEGORIAS = [
