@@ -1,14 +1,14 @@
 // Trabajadores de la empresa activa en tarjetas: % de documentación, actividad de los últimos 30 días (como en
 // InnovaGestión), Buk y estado (se cambia desde la tarjeta).
-import { el } from '../../../core/ui/dom.js?v=206dc26';
-import { icono } from '../../../core/ui/iconos.js?v=206dc26';
-import { boton } from '../../../core/ui/tabla.js?v=206dc26';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=206dc26';
-import { avisar } from '../../../core/ui/aviso.js?v=206dc26';
-import { cargarActividad, resumen, lineaTarjeta } from '../actividad.js?v=206dc26';
-import { hoyISO } from '../../../core/ui/formato.js?v=206dc26';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=206dc26';
-import { cargarRrhh, cumplimiento, nombreCompleto, avatar, nivel, VINCULOS, nombreVinculo } from '../datos.js?v=206dc26';
+import { el } from '../../../core/ui/dom.js?v=b22697b';
+import { icono } from '../../../core/ui/iconos.js?v=b22697b';
+import { boton } from '../../../core/ui/tabla.js?v=b22697b';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b22697b';
+import { avisar } from '../../../core/ui/aviso.js?v=b22697b';
+import { cargarActividad, resumen, lineaTarjeta } from '../actividad.js?v=b22697b';
+import { hoyISO } from '../../../core/ui/formato.js?v=b22697b';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=b22697b';
+import { cargarRrhh, cumplimiento, nombreCompleto, avatar, nivel, VINCULOS, nombreVinculo } from '../datos.js?v=b22697b';
 
 const filtro = { estado: 'activo', texto: '', orden: 'nombre' };   // se mantiene al refrescar
 
@@ -58,7 +58,7 @@ export default async function vista(ctx) {
   const acciones = [];
   if (ctx.puede('rrhh', 'exportar')) acciones.push(boton('Excel', { icono: 'descargar', title: 'Resumen y planilla de trabajadores con grupos de columnas', onclick: async (ev) => {
     const b = ev.currentTarget; b.classList.add('cargando');
-    try { const { exportarExcel } = await import('../excel.js?v=206dc26'); await exportarExcel(ctx, datos); avisar('Excel descargado.'); } catch (e) { avisar(e.message, 'error'); } finally { b.classList.remove('cargando'); }
+    try { const { exportarExcel } = await import('../excel.js?v=b22697b'); await exportarExcel(ctx, datos); avisar('Excel descargado.'); } catch (e) { avisar(e.message, 'error'); } finally { b.classList.remove('cargando'); }
   } }));
   if (ctx.config.usa_buk && ctx.puede('rrhh', 'exportar')) acciones.push(boton('Datos para Buk', { icono: 'descargar', onclick: () => exportarBuk(ctx, datos, puedeEditar) }));
   if (ctx.puede('personas', 'crear')) acciones.push(boton('Nueva persona', { icono: 'mas', tipo: 'primario', onclick: () => nueva(ctx) }));
@@ -138,7 +138,7 @@ function exportarBuk(ctx, datos, puedeMarcar) {
     alGuardar: async (v) => {
       const lista = v.alcance === 'sin' ? sinBuk : activos;
       if (!lista.length) throw new Error('No hay personas para exportar.');
-      const { csvBuk, descargar } = await import('../buk.js?v=206dc26');
+      const { csvBuk, descargar } = await import('../buk.js?v=b22697b');
       descargar(csvBuk(lista), `datos-buk-${ctx.empresa.rut}-${new Date().toISOString().slice(0, 10)}.csv`);
       if (v.marcar === 'si') {
         const { error } = await ctx.api.from('persona_empresa')

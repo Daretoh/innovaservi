@@ -1,13 +1,13 @@
 // Flujo de caja de 8 semanas (como Finanzas de InnovaGestión): saldo de hoy en bancos y caja + cobros esperados −
 // pagos comprometidos (facturas por pagar, cuotas de deudas, gastos fijos aún no generados y sueldos estimados).
 // Lo atrasado (vencido) cae en la primera semana. Solo con costos.aprobar.
-import { el } from '../../../core/ui/dom.js?v=206dc26';
-import { icono } from '../../../core/ui/iconos.js?v=206dc26';
-import { boton } from '../../../core/ui/tabla.js?v=206dc26';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=206dc26';
-import { avisar } from '../../../core/ui/aviso.js?v=206dc26';
-import { dinero, fechaCorta, fechaLarga } from '../../../core/ui/formato.js?v=206dc26';
-import { calcularFlujo } from '../tesoreria.js?v=206dc26';
+import { el } from '../../../core/ui/dom.js?v=b22697b';
+import { icono } from '../../../core/ui/iconos.js?v=b22697b';
+import { boton } from '../../../core/ui/tabla.js?v=b22697b';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b22697b';
+import { avisar } from '../../../core/ui/aviso.js?v=b22697b';
+import { dinero, fechaCorta, fechaLarga } from '../../../core/ui/formato.js?v=b22697b';
+import { calcularFlujo } from '../tesoreria.js?v=b22697b';
 
 const SEMANAS = 8;
 

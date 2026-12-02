@@ -14,16 +14,16 @@
 //   mensual de la persona.
 // - Personas ocultas del cierre (remu_cierres.ocultos) y mes enviado (remu_cierres.cerrado_at): no cambian pagos.
 // Columnas, su orden y las secciones que van se recuerdan en este navegador (isg.remu.cierre).
-import { el } from '../../core/ui/dom.js?v=206dc26';
-import { icono } from '../../core/ui/iconos.js?v=206dc26';
-import { boton } from '../../core/ui/tabla.js?v=206dc26';
-import { avisar } from '../../core/ui/aviso.js?v=206dc26';
-import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=206dc26';
-import { abrirFormulario } from '../../core/ui/modal.js?v=206dc26';
-import { nombreEmpresa } from '../../core/empresas.js?v=206dc26';
-import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=206dc26';
-import { diasDelMes, diasLicenciaMes } from './calculo.js?v=206dc26';
-import { chipsAvisos } from './avisos.js?v=206dc26';
+import { el } from '../../core/ui/dom.js?v=b22697b';
+import { icono } from '../../core/ui/iconos.js?v=b22697b';
+import { boton } from '../../core/ui/tabla.js?v=b22697b';
+import { avisar } from '../../core/ui/aviso.js?v=b22697b';
+import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=b22697b';
+import { abrirFormulario } from '../../core/ui/modal.js?v=b22697b';
+import { nombreEmpresa } from '../../core/empresas.js?v=b22697b';
+import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=b22697b';
+import { diasDelMes, diasLicenciaMes } from './calculo.js?v=b22697b';
+import { chipsAvisos } from './avisos.js?v=b22697b';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
@@ -81,6 +81,7 @@ export const COLUMNAS = [
   { k: 'pagar', t: 'A pagar', tipo: 'dinero', suma: true, fuerte: true, v: aPagar },
 ];
 const PORDEFECTO = ['rut', 'dias', 'dliq', 'horas', 'htrato', 'hextra', 'sueldo', 'lic', 'desclic', 'tratos', 'mextra', 'vueltas', 'autos', 'bonoautos', 'extras', 'bonos', 'desc', 'total', 'antic', 'pagar'];
+const SIEMPRE = new Set(['total', 'pagar']);   // columnas que no se pueden quitar
 const PRESETS = [['cierre', 'Cierre del mes'], ['todo', 'Todo'], ['fijos', 'Solo fijos'], ['spot', 'Solo spot']];
 
 function leerPrefs() {
@@ -96,6 +97,9 @@ function leerPrefs() {
     const antes = PORDEFECTO.slice(0, i).reverse().find((x) => cols.includes(x));   // junto a la que va antes de ella
     cols.splice(antes ? cols.indexOf(antes) + 1 : cols.length, 0, k);
   }
+  // Total y A pagar van siempre, a la derecha: son el resultado del cierre (a Cristopher no le salían).
+  if (!cols.includes('total')) cols.splice(cols.includes('antic') ? cols.indexOf('antic') : cols.length, 0, 'total');
+  if (!cols.includes('pagar')) cols.push('pagar');
   return { preset: p.preset ?? 'cierre', secs: p.secs ?? {}, cols, vacias: p.vacias ?? true };
 }
 const guardarPrefs = (p) => { try { localStorage.setItem(CLAVE, JSON.stringify({ ...p, conocidas: COLUMNAS.map((c) => c.k) })); } catch { /* sin almacenamiento */ } };
@@ -153,7 +157,7 @@ export async function vistaCierre(ctx, { empresas, titulo = 'Cierre de remunerac
   const armado = () => {
     const secs = S.filter((s) => seccionVa(prefs, s)).map((s) => ({ ...s, filas: s.filas.filter((r) => !s.d.ocultos.has(r.f.vinculo.persona_id)), ocultas: s.filas.filter((r) => s.d.ocultos.has(r.f.vinculo.persona_id)) }));
     const todas = secs.flatMap((s) => s.filas);
-    const cols = prefs.cols.map((k) => COLUMNAS.find((c) => c.k === k)).filter((c) => c && !(prefs.vacias && vacia(c, todas)));
+    const cols = prefs.cols.map((k) => COLUMNAS.find((c) => c.k === k)).filter((c) => c && (SIEMPRE.has(c.k) || !(prefs.vacias && vacia(c, todas))));
     return { secs, cols, todas };
   };
 
@@ -348,7 +352,7 @@ function pagosDelMes(ctx, datos, mes, secs) {
             if (!(monto > 0)) throw new Error('El total debe ser mayor a cero.');
             let ruta = null;
             if (x.archivo?.size) {
-              const { subirArchivo } = await import('../../core/adjuntos.js?v=206dc26');
+              const { subirArchivo } = await import('../../core/adjuntos.js?v=b22697b');
               ruta = (await subirArchivo(ctx.api, { empresaId: d.empresa.id, modulo: 'costos', archivo: x.archivo, tabla: 'fin_registros' })).ruta;
             }
             const { error } = await ctx.api.rpc('remu_pago_mes', { p_empresa: d.empresa.id, p_mes: mes, p_monto: monto, p_fecha: x.fecha, p_medio: x.medio, p_archivo: ruta, p_nota: x.nota?.trim() || null });
@@ -393,7 +397,7 @@ function menuColumnas(prefs, alCambiar) {
         const c = COLUMNAS.find((x) => x.k === k); const i = prefs.cols.indexOf(k); const va = i >= 0;
         const mover = (d) => { const j = i + d; if (j < 0 || j >= prefs.cols.length) return; const a = [...prefs.cols]; a.splice(i, 1); a.splice(j, 0, k); prefs.cols = a; alCambiar(); pintarLista(); };
         return el('div', { class: 'cierre-col' },
-          el('label', { class: 'casilla' }, el('input', { type: 'checkbox', checked: va, onchange: (ev) => {
+          el('label', { class: 'casilla' }, el('input', { type: 'checkbox', checked: va, disabled: SIEMPRE.has(k), title: SIEMPRE.has(k) ? 'Siempre va en el cierre' : null, onchange: (ev) => {
             prefs.cols = ev.target.checked ? [...prefs.cols, k] : prefs.cols.filter((x) => x !== k); alCambiar(); pintarLista(); } }), c.t),
           va ? el('span', {},
             el('button', { type: 'button', class: 'boton-icono', 'aria-label': `Subir ${c.t}`, title: 'Más a la izquierda', disabled: i === 0, onclick: () => mover(-1) }, icono('arriba', { tam: 14 })),
@@ -519,7 +523,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
     const cab = ['Trabajador', ...cols.map((c) => c.t)];
     const sumar = (filas) => cols.map((c) => (c.suma ? filas.reduce((x, r) => x + (Number(c.v(r)) || 0), 0) : null));
     if (formato === 'excel') {
-      const { nuevoExcel } = await import('../../core/excel.js?v=206dc26');
+      const { nuevoExcel } = await import('../../core/excel.js?v=b22697b');
       const x = await nuevoExcel(ctx, { titulo: tituloDoc, subtitulo });
       const valor = (c, v) => (c.tipo === 'horas' ? (v == null ? null : Math.round(v / 6) / 10) : c.neg && v ? -v : v);
       const tipo = (c) => (c.tipo === 'horas' ? 'numero' : c.tipo);
@@ -533,7 +537,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
       await x.guardar(nombreArchivo);
       return;
     }
-    const { nuevoPdf } = await import('../../core/pdf.js?v=206dc26');
+    const { nuevoPdf } = await import('../../core/pdf.js?v=b22697b');
     const pdf = await nuevoPdf(ctx, { titulo: tituloDoc, subtitulo, horizontal: true });
     const doc = pdf.doc;
     const tam = cols.length > 16 ? 6.3 : cols.length > 12 ? 7 : 8;
