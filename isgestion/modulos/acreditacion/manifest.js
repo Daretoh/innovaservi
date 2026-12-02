@@ -8,10 +8,10 @@ export default {
   rubros: ['contratistas'],
   acciones: ['ver', 'crear', 'editar', 'eliminar', 'exportar'],
   menu: [
-    { id: 'acreditacion.mandantes', label: 'Requisitos por mandante', vista: () => import('./vistas/mandantes.js?v=0a7795b') },
-    { id: 'acreditacion.mandante', label: 'Mandante', oculto: true, padre: 'acreditacion.mandantes', vista: () => import('./vistas/mandante.js?v=0a7795b') },
-    { id: 'acreditacion.documentos', label: 'Documentos de empresa', pestana: 'Empresa', vista: () => import('./vistas/documentos.js?v=0a7795b') },
-    { id: 'acreditacion.tipo', label: 'Documento', oculto: true, padre: 'acreditacion.documentos', vista: () => import('./vistas/tipo.js?v=0a7795b') },
+    { id: 'acreditacion.mandantes', label: 'Requisitos por mandante', vista: () => import('./vistas/mandantes.js?v=43164b9') },
+    { id: 'acreditacion.mandante', label: 'Mandante', oculto: true, padre: 'acreditacion.mandantes', vista: () => import('./vistas/mandante.js?v=43164b9') },
+    { id: 'acreditacion.documentos', label: 'Documentos de empresa', pestana: 'Empresa', vista: () => import('./vistas/documentos.js?v=43164b9') },
+    { id: 'acreditacion.tipo', label: 'Documento', oculto: true, padre: 'acreditacion.documentos', vista: () => import('./vistas/tipo.js?v=43164b9') },
   ],
   config: {
     // Núcleo 034: la IA abre cada documento de la empresa y lo compara con lo anotado (gasta crédito de IA)

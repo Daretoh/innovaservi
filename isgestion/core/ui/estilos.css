@@ -3994,3 +3994,43 @@ html[data-espacio="consola"][data-modo="oscuro"] { --consola-puntos: rgba(255, 2
 .bono-tabla td { vertical-align: top; }
 .bono-tabla td.texto-chico, .bono-tabla td .texto-chico { white-space: normal; min-width: 150px; max-width: 300px; }
 .bono-servicios { max-width: 220px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+
+/* ---------- Tema "grupo" (espacio Grupo de ISgroup, 2026-12-02, reemplaza al vidrio a pedido de Enzo) ----------
+   Sin transparencias ni desenfoque: superficies sólidas, menú pizarra (ni el azul de Innova ni el grafito de
+   Performance) con el acento naranja del grupo, página gris piedra y bordes finos. Solo variables. */
+[data-tema="grupo"] {
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fondo: #f3f4f6; --superficie: #fff; --texto: #111827; --texto-suave: #6b7280; --borde: #e5e7eb;
+  --fondo-sutil: #f9fafb; --fondo-hundido: #eceef1; --hover: rgba(17, 24, 39, .05);
+  --radio: 12px; --radio-control: 9px;
+  --sombra-suave: 0 1px 2px rgba(17, 24, 39, .04), 0 3px 10px rgba(17, 24, 39, .05);
+  --barra-fondo: #fff; --barra-texto: var(--texto);
+  --menu-fondo: #1e2533; --menu-texto: rgba(255, 255, 255, .84); --menu-titulo: rgba(255, 255, 255, .42);
+  --menu-hover: rgba(255, 255, 255, .08); --menu-activo-fondo: var(--empresa); --menu-activo-texto: #fff;
+  --ok: #16a34a; --ok-fondo: #e7f6ec; --venc: #dc2626; --venc-fondo: #fdecec; --error: #dc2626;
+  --fijo: #334155; --logo-tinta: #fff;
+}
+[data-tema="grupo"] h1 { font-weight: 800; }
+[data-tema="grupo"] h2 { font-weight: 700; }
+[data-tema="grupo"] .menu { border-right: 0; }
+[data-tema="grupo"] .menu-grupo h3 { font-size: .64rem; font-weight: 800; letter-spacing: .12em; }
+[data-tema="grupo"] .menu a { font-weight: 600; }
+[data-tema="grupo"] .barra { border-top: 0; box-shadow: none; }
+[data-tema="grupo"] .ficha, [data-tema="grupo"] .tabla-contenedor, [data-tema="grupo"] .fin-tarjeta, [data-tema="grupo"] .tarjeta {
+  border-color: var(--borde); box-shadow: var(--sombra-suave);
+}
+[data-tema="grupo"] .fin-tarjeta > span:first-child, [data-tema="grupo"] .inicio-grupo h2 {
+  font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-suave);
+}
+[data-tema="grupo"] .pestanas a.pestana, [data-tema="grupo"] .pestanas button { border-radius: 999px; }
+[data-tema="grupo"] .pestanas a.pestana[aria-current="page"], [data-tema="grupo"] .pestanas button[aria-selected="true"] {
+  background: var(--texto); color: var(--superficie) !important; border-color: var(--texto);
+}
+html[data-tema="grupo"][data-modo="oscuro"] {
+  --fondo: #0f131a; --superficie: #171c25; --fondo-sutil: #1b212b; --fondo-hundido: #0b0e13; --borde: #283040;
+  --texto: #e8eaee; --texto-suave: #9aa3b2; --hover: rgba(255, 255, 255, .06);
+  --barra-fondo: #141922; --menu-fondo: #1e2533; --menu-texto: rgba(255, 255, 255, .84); --menu-titulo: rgba(255, 255, 255, .42);
+  --menu-hover: rgba(255, 255, 255, .08); --menu-activo-texto: #fff; --fijo: #94a3b8;
+  --sombra-suave: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .3);
+}
