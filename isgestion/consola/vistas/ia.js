@@ -5,13 +5,13 @@
 // Desde Consola 006 (2026-11-27) se mide por ciclo del crédito (del día de renovación al día anterior del mes
 // siguiente; ?mes=AAAA-MM es el mes en que empieza el ciclo) y se ven los topes por función, los umbrales y los avisos.
 // Ruta: #/ia (?mes=AAAA-MM). Solo el equipo (es_equipo()).
-import { el } from '../../core/ui/dom.js?v=b22697b';
-import { icono } from '../../core/ui/iconos.js?v=b22697b';
-import { boton } from '../../core/ui/tabla.js?v=b22697b';
-import { avisar } from '../../core/ui/aviso.js?v=b22697b';
-import { abrirFormulario } from '../../core/ui/modal.js?v=b22697b';
-import { moverMes } from '../../core/ui/formato.js?v=b22697b';
-import { nuevoExcel } from '../../core/excel.js?v=b22697b';
+import { el } from '../../core/ui/dom.js?v=e9d4d2f';
+import { icono } from '../../core/ui/iconos.js?v=e9d4d2f';
+import { boton } from '../../core/ui/tabla.js?v=e9d4d2f';
+import { avisar } from '../../core/ui/aviso.js?v=e9d4d2f';
+import { abrirFormulario } from '../../core/ui/modal.js?v=e9d4d2f';
+import { moverMes } from '../../core/ui/formato.js?v=e9d4d2f';
+import { nuevoExcel } from '../../core/excel.js?v=e9d4d2f';
 
 const PERFORMANCE = '78270149-1000-4000-8000-000000000001';   // la organización de Anthropic que paga es IS Performance
 const MESES_ATRAS = 5;

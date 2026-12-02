@@ -2,14 +2,14 @@
 // de Canva), con filtros (también por camioneta), PDF del catálogo, Excel y traer un producto desde el enlace de otra
 // página. Cada tarjeta abre la ficha del producto (vistas/producto.js).
 // Ruta: #/catalogo.productos
-import { el } from '../../../core/ui/dom.js?v=b22697b';
-import { icono } from '../../../core/ui/iconos.js?v=b22697b';
-import { boton } from '../../../core/ui/tabla.js?v=b22697b';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b22697b';
-import { avisar } from '../../../core/ui/aviso.js?v=b22697b';
-import { dinero } from '../../../core/ui/formato.js?v=b22697b';
-import { cargarCatalogo, urlsFotos, subirFoto, agrupar, cargarEstilos, nombreVersion, traerDesdeEnlace, MARCAS_VEHICULO, CABINAS } from '../datos.js?v=b22697b';
-import { elegirFotos } from './producto.js?v=b22697b';
+import { el } from '../../../core/ui/dom.js?v=e9d4d2f';
+import { icono } from '../../../core/ui/iconos.js?v=e9d4d2f';
+import { boton } from '../../../core/ui/tabla.js?v=e9d4d2f';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=e9d4d2f';
+import { avisar } from '../../../core/ui/aviso.js?v=e9d4d2f';
+import { dinero } from '../../../core/ui/formato.js?v=e9d4d2f';
+import { cargarCatalogo, urlsFotos, subirFoto, agrupar, cargarEstilos, nombreVersion, traerDesdeEnlace, MARCAS_VEHICULO, CABINAS } from '../datos.js?v=e9d4d2f';
+import { elegirFotos } from './producto.js?v=e9d4d2f';
 
 const filtro = { categoria: '', marca: '', texto: '', inactivos: false };   // se mantiene al refrescar
 
@@ -207,7 +207,7 @@ function elegirPdf(ctx, datos) {
     textoGuardar: 'Descargar PDF',
     alGuardar: async (v) => {
       if (!v.categorias.length) throw new Error('Elige al menos una categoría.');
-      const { pdfCatalogo } = await import('../pdf.js?v=b22697b');
+      const { pdfCatalogo } = await import('../pdf.js?v=e9d4d2f');
       await pdfCatalogo(ctx, datos, { categorias: v.categorias, precios: v.precios === 'si', marcas: v.marcas === 'si' });
       avisar('PDF descargado.');
     },
@@ -215,7 +215,7 @@ function elegirPdf(ctx, datos) {
 }
 
 async function excel(ctx, datos) {
-  const { exportarExcel } = await import('../../../core/excel.js?v=b22697b');
+  const { exportarExcel } = await import('../../../core/excel.js?v=e9d4d2f');
   const filas = agrupar(datos, datos.productos).flatMap((g) => g.secciones.flatMap((s) => s.productos.map((p) => [
     g.categoria.nombre, s.nombre, p.nombre, datos.marcaDe.get(p.marca_id)?.nombre ?? '', p.descripcion ?? '', p.material ?? '', p.procedencia ?? '',
     p.precio, p.activo ? 'Sí' : 'No'])));

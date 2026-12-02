@@ -1,9 +1,9 @@
 // Agenda en línea (Marketing): el cliente elige servicio, día y hora con cupo, deja sus datos y su vehículo, y puede
 // inscribirse como cliente. URL: /agenda/?t=<token del formulario web>. La hora queda pedida: el taller la confirma.
 // Envía todo a la Edge Function pública mkt-agenda. Mismo estilo que la ficha de ingreso y el formulario de contacto.
-import { el } from '../core/ui/dom.js?v=b22697b';
-import { icono } from '../core/ui/iconos.js?v=b22697b';
-import { revisarTelefono, nombreDia, fechaCorta } from '../core/ui/formato.js?v=b22697b';
+import { el } from '../core/ui/dom.js?v=e9d4d2f';
+import { icono } from '../core/ui/iconos.js?v=e9d4d2f';
+import { revisarTelefono, nombreDia, fechaCorta } from '../core/ui/formato.js?v=e9d4d2f';
 
 const raiz = document.getElementById('app');
 const token = new URLSearchParams(location.search).get('t') ?? '';

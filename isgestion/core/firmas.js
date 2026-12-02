@@ -2,13 +2,13 @@
 // ver quién firmó. La persona firma en /firmar/?t=… (Edge Function pública `firmar`).
 //   enviarAFirmar(ctx, { origen, id, personas: [{ id, nombre, telefono }], titulo, alTerminar })
 //   seccionFirmasEntrega(ctx, ent, participantes) → bloque para Prevención SST → registro de entrega
-import { el } from './ui/dom.js?v=b22697b';
-import { icono } from './ui/iconos.js?v=b22697b';
-import { boton } from './ui/tabla.js?v=b22697b';
-import { avisar } from './ui/aviso.js?v=b22697b';
-import { telefono } from './ui/formato.js?v=b22697b';
-import { urlApp } from './api.js?v=b22697b';
-import { urlFirmada } from './adjuntos.js?v=b22697b';
+import { el } from './ui/dom.js?v=e9d4d2f';
+import { icono } from './ui/iconos.js?v=e9d4d2f';
+import { boton } from './ui/tabla.js?v=e9d4d2f';
+import { avisar } from './ui/aviso.js?v=e9d4d2f';
+import { telefono } from './ui/formato.js?v=e9d4d2f';
+import { urlApp } from './api.js?v=e9d4d2f';
+import { urlFirmada } from './adjuntos.js?v=e9d4d2f';
 
 const hora = (t) => new Date(t).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
 export function enlaceWhatsapp(tel, texto) {
@@ -37,29 +37,55 @@ async function filasDeLote(ctx, { origen, id, personas, titulo, casillas = null 
   const { data, error } = await ctx.api.rpc('firma_crear', { p_empresa: ctx.empresa.id, p_origen: origen, p_id: id, p_personas: personas.map((p) => p.id), p_casillas: casillas?.length ? casillas : null });
   if (error) throw new Error(error.message);
   const de = new Map(personas.map((p) => [p.id, p]));
-  return data.map((x) => {
-    const p = de.get(x.persona_id) ?? {};
-    const enlace = urlApp(`firmar/?t=${x.token}`);
-    // Sin teléfono en la ficha, WhatsApp se abre con el mensaje listo y se elige el chat a mano
-    const conTel = enlaceWhatsapp(p.telefono, mensaje(ctx, p.nombre, titulo, enlace));
-    const wa = conTel ?? `https://wa.me/?text=${encodeURIComponent(mensaje(ctx, p.nombre, titulo, enlace))}`;
-    const copiar = boton('Copiar enlace', { icono: 'copiar', onclick: async () => {
-      try { await navigator.clipboard.writeText(mensaje(ctx, p.nombre, titulo, enlace)); avisar('Mensaje con el enlace copiado.'); } catch { avisar(enlace); }
-    } });
-    return el('div', { class: 'doc-fila' },
-      el('div', { class: 'doc-nombre' }, el('strong', {}, p.nombre ?? 'Persona'), el('span', { class: 'texto-suave texto-chico' }, conTel ? telefono(p.telefono) : 'Sin teléfono en su ficha: en WhatsApp elige su chat')),
-      el('div', { class: 'doc-acciones' }, copiar,
-        el('a', { class: 'boton boton-primario', href: wa, target: '_blank', rel: 'noopener' }, icono('chat', { tam: 16 }), 'WhatsApp')));
-  });
+  return data.map((x) => { const p = de.get(x.persona_id) ?? {}; return filaEnvio(ctx, p, titulo, urlApp(`firmar/?t=${x.token}`)); });
 }
 
-function mostrarEnvio(filas, alTerminar) {
+// Fila de la ventana de envío: nombre, teléfono, Copiar enlace y WhatsApp con el mensaje listo
+function filaEnvio(ctx, p, titulo, enlace, texto = mensaje(ctx, p.nombre, titulo, enlace)) {
+  // Sin teléfono en la ficha, WhatsApp se abre con el mensaje listo y se elige el chat a mano
+  const conTel = enlaceWhatsapp(p.telefono, texto);
+  const wa = conTel ?? `https://wa.me/?text=${encodeURIComponent(texto)}`;
+  const copiar = boton('Copiar enlace', { icono: 'copiar', onclick: async () => {
+    try { await navigator.clipboard.writeText(texto); avisar('Mensaje con el enlace copiado.'); } catch { avisar(enlace); }
+  } });
+  return el('div', { class: 'doc-fila' },
+    el('div', { class: 'doc-nombre' }, el('strong', {}, p.nombre ?? 'Persona'),
+      el('span', { class: 'texto-suave texto-chico' }, [titulo, conTel ? telefono(p.telefono) : 'Sin teléfono en su ficha: en WhatsApp elige su chat'].filter(Boolean).join(' · '))),
+    el('div', { class: 'doc-acciones' }, copiar,
+      el('a', { class: 'boton boton-primario', href: wa, target: '_blank', rel: 'noopener' }, icono('chat', { tam: 16 }), 'WhatsApp')));
+}
+
+// Un enlace por persona con todo lo que tiene por firmar (Núcleo 037): con `tercero` (y `sitio`) solo lo de esa
+// acreditación. Sin `personas`, a todos los que tienen algo pendiente en ese alcance. Reenviar da el mismo enlace.
+export async function enviarPorPersona(ctx, { tercero = null, sitio = null, personas = null, alTerminar } = {}) {
+  let lista = personas;
+  if (!lista) {
+    const { data, error } = await ctx.api.rpc('firma_pendientes_personas', { p_empresa: ctx.empresa.id, p_tercero: tercero, p_sitio: sitio });
+    if (error) throw new Error(error.message);
+    lista = (data ?? []).map((x) => ({ id: x.persona_id, nombre: x.nombre, telefono: x.telefono }));
+  }
+  if (!lista.length) { avisar('Nadie tiene documentos pendientes por firmar aquí.'); return; }
+  const filas = [];
+  for (const p of lista) {
+    const { data, error } = await ctx.api.rpc('firma_paquete', { p_empresa: ctx.empresa.id, p_persona: p.id, p_tercero: tercero, p_sitio: sitio });
+    if (error) { filas.push(el('div', { class: 'doc-fila' }, el('div', { class: 'doc-nombre' }, el('strong', {}, p.nombre ?? 'Persona'), el('span', { class: 'texto-suave texto-chico' }, error.message)))); continue; }
+    const { token, pendientes } = data[0];
+    const titulo = pendientes === 1 ? '1 registro por firmar' : `${pendientes} registros por firmar`;
+    const enlace = urlApp(`firmar/?p=${token}`);
+    const texto = `Hola ${String(p.nombre ?? '').split(' ')[0]}, ${ctx.empresa.nombre_fantasia || ctx.empresa.razon_social} te envía ${pendientes === 1 ? 'un registro' : `${pendientes} registros`} para firmar desde tu teléfono. `
+      + `Ábrelo aquí, confirma tu RUT, revisa cada documento y firma una sola vez (sin imprimir ni dibujar): ${enlace}`;
+    filas.push(filaEnvio(ctx, p, titulo, enlace, texto));
+  }
+  mostrarEnvio(filas, alTerminar, 'Es un solo enlace por persona con todo lo que tiene pendiente: confirma su RUT una vez, abre cada documento y firma una vez. Vale 30 días; si lo vuelves a enviar, va el mismo enlace.');
+}
+
+function mostrarEnvio(filas, alTerminar, nota = null) {
   const cerrar = () => { dialogo.remove(); alTerminar?.(); };
   const dialogo = el('dialog', { class: 'modal', 'aria-label': 'Enviar a firmar' },
     el('header', { class: 'modal-cabecera' }, el('h2', {}, 'Enviar a firmar por WhatsApp'),
       el('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Cerrar', onclick: cerrar }, icono('cerrar'))),
     el('div', { class: 'modal-cuerpo' },
-      el('p', { class: 'texto-suave texto-chico' }, `Toca WhatsApp en cada persona y envía el mensaje. El enlace es personal, vale 30 días y pide su RUT y su fecha de nacimiento (si está en su ficha). Si lo vuelves a enviar, va el mismo enlace.`),
+      el('p', { class: 'texto-suave texto-chico' }, nota ? `Toca WhatsApp en cada persona y envía el mensaje. ${nota}` : `Toca WhatsApp en cada persona y envía el mensaje. El enlace es personal, vale 30 días y pide su RUT y su fecha de nacimiento (si está en su ficha). Si lo vuelves a enviar, va el mismo enlace.`),
       filas,
       el('div', { class: 'modal-pie' }, boton('Listo', { tipo: 'primario', onclick: cerrar }))));
   document.body.append(dialogo);

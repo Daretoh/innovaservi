@@ -1,11 +1,11 @@
 // Entregas de Prevención SST para la acreditación de un mandante (SST 006: sst_entregas.acr_tercero_id / acr_sitio_id).
 // Trazabilidad: qué se entregó, a quién, para qué lugar, quién firmó; avance por entrega y ZIP por entrega o por lugar.
 // Se ve con permiso de Prevención SST (ver); sin él la sección no aparece.
-import { el } from '../../core/ui/dom.js?v=b22697b';
-import { icono } from '../../core/ui/iconos.js?v=b22697b';
-import { boton } from '../../core/ui/tabla.js?v=b22697b';
-import { fechaLarga } from '../../core/ui/formato.js?v=b22697b';
-import { cargarDestinos, agrupar, barraAvance, claveDoc } from '../sst/acreditacion.js?v=b22697b';
+import { el } from '../../core/ui/dom.js?v=e9d4d2f';
+import { icono } from '../../core/ui/iconos.js?v=e9d4d2f';
+import { boton } from '../../core/ui/tabla.js?v=e9d4d2f';
+import { fechaLarga } from '../../core/ui/formato.js?v=e9d4d2f';
+import { cargarDestinos, agrupar, barraAvance, claveDoc } from '../sst/acreditacion.js?v=e9d4d2f';
 
 const SEL = 'id, tipo, tema, fecha, relator, estado, lote_id, acr_tercero_id, acr_sitio_id, documentos, created_at, sst_entrega_personas(persona_id)';
 
@@ -30,13 +30,13 @@ export async function avancePorMandante(ctx) {
 const zipDoc = (ctx, ids, nombre, soloDoc) => boton('ZIP', { icono: 'descargar', title: 'Carpeta por trabajador (firmado si ya firmó), en partes de hasta 19 MB', onclick: async (ev) => {
   ev.preventDefault(); ev.stopPropagation();
   const b = ev.currentTarget;
-  const { descargarEntregasZip } = await import('../sst/zip.js?v=b22697b');
+  const { descargarEntregasZip } = await import('../sst/zip.js?v=e9d4d2f');
   await descargarEntregasZip(ctx, ids, { nombre, soloDoc, boton: b });
 } });
 const zip = (ctx, ids, nombre) => boton('ZIP', { icono: 'descargar', title: 'Carpeta por trabajador con cada documento (firmado si ya firmó), en partes de hasta 19 MB', onclick: async (ev) => {
   ev.preventDefault(); ev.stopPropagation();
   const b = ev.currentTarget;
-  const { descargarEntregasZip } = await import('../sst/zip.js?v=b22697b');
+  const { descargarEntregasZip } = await import('../sst/zip.js?v=e9d4d2f');
   await descargarEntregasZip(ctx, ids, { nombre, boton: b });
 } });
 
@@ -57,6 +57,15 @@ export async function seccionEntregas(ctx, c, { sitio = null } = {}) {
       el('p', { class: 'texto-suave' }, `Aún no hay entregas asignadas a ${nombreC}. En Prevención SST → Registros de entrega, abre una entrega y elige "Para la acreditación de".`));
   }
   const firmados = res.data.filter((r) => r.estado === 'firmado').length;
+  // Un solo enlace por persona con todo lo que le falta firmar para esta acreditación (Núcleo 037)
+  if (ctx.puede('sst', 'editar') && firmados < res.data.length) {
+    cab.append(boton('Enviar a firmar por persona', { icono: 'chat', onclick: async () => {
+      try {
+        const { enviarPorPersona } = await import('../../core/firmas.js?v=e9d4d2f');
+        await enviarPorPersona(ctx, { tercero: c.id, sitio, alTerminar: () => ctx.refrescar?.() });
+      } catch (err) { const { avisar } = await import('../../core/ui/aviso.js?v=e9d4d2f'); avisar(err.message, 'error'); }
+    } }));
+  }
   cab.append(zip(ctx, res.data.map((r) => r.id), `Acreditacion ${nombreC}`));
   // Por lugar (sin lugar = el mandante en general)
   const lugares = new Map();

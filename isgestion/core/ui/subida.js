@@ -1,7 +1,7 @@
 // Panel fijo con el avance de una subida larga (videos): nombre, tamaño, barra y porcentaje.
 // const p = panelSubida(); p.estado('Subiendo video.mp4 (84 MB)', 0.4); … p.cerrar();
-import { el } from './dom.js?v=b22697b';
-import { icono } from './iconos.js?v=b22697b';
+import { el } from './dom.js?v=e9d4d2f';
+import { icono } from './iconos.js?v=e9d4d2f';
 
 export function panelSubida() {
   const texto = el('span', { class: 'subida-texto' });

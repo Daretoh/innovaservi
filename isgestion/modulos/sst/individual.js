@@ -4,15 +4,15 @@
 // por trabajador y se envía a firmar por WhatsApp: con una sola firma su sello queda bajo cada documento (función firmar).
 // Los documentos salen de Prevención SST → Documentos preventivos (última versión en PDF) o de un PDF que se sube aquí.
 // pdf-lib 1.17.1 fijo desde cdnjs, se carga solo al usarlo.
-import { el } from '../../core/ui/dom.js?v=b22697b';
-import { icono } from '../../core/ui/iconos.js?v=b22697b';
-import { boton } from '../../core/ui/tabla.js?v=b22697b';
-import { avisar } from '../../core/ui/aviso.js?v=b22697b';
-import { hoyISO, fechaLarga } from '../../core/ui/formato.js?v=b22697b';
-import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=b22697b';
-import { enviarVarios } from '../../core/firmas.js?v=b22697b';
-import { cargarPlantillas, pdfDePlantilla } from '../documentos/editor.js?v=b22697b';
-import { cargarDestinos, selectDestino, leerDestino } from './acreditacion.js?v=b22697b';
+import { el } from '../../core/ui/dom.js?v=e9d4d2f';
+import { icono } from '../../core/ui/iconos.js?v=e9d4d2f';
+import { boton } from '../../core/ui/tabla.js?v=e9d4d2f';
+import { avisar } from '../../core/ui/aviso.js?v=e9d4d2f';
+import { hoyISO, fechaLarga } from '../../core/ui/formato.js?v=e9d4d2f';
+import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=e9d4d2f';
+import { enviarPorPersona } from '../../core/firmas.js?v=e9d4d2f';
+import { cargarPlantillas, pdfDePlantilla } from '../documentos/editor.js?v=e9d4d2f';
+import { cargarDestinos, selectDestino, leerDestino } from './acreditacion.js?v=e9d4d2f';
 
 const PDFLIB = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
 const MM = 72 / 25.4;
@@ -25,6 +25,8 @@ const rutDe = (r) => {
   const s = String(r ?? '').replace(/[^0-9kK]/g, '').toUpperCase(); if (s.length < 2) return r ?? '';
   return `${s.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}-${s.slice(-1)}`;
 };
+// Tema del Registro de capacitación: los títulos de lo que se explicó (sin códigos)
+const temaRc = (ds) => (ds ?? []).map((d) => d.titulo).filter(Boolean).join(', ') || 'Procedimientos de trabajo';
 // Solo caracteres que la fuente estándar del PDF sabe escribir
 const ansi = (s) => String(s ?? '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[•·]/g, '·')
   .replace(/[^\x20-\x7E\xA0-\xFF·]/g, '');
@@ -158,7 +160,7 @@ function paginaCapacitacion(L, salida, F, color, t, rel, fecha, rc) {
   } else pg.drawText(ansi(rc.emp?.razon_social || ''), { x: m, y: y - 6, size: 12, font: F.b, color });
   const der = (s, yy, f, tam, col) => { const x = ansi(s); pg.drawText(x, { x: W - m - f.widthOfTextAtSize(x, tam), y: yy, size: tam, font: f, color: col }); };
   der(rc.emp?.razon_social || '', y, F.b, 9.5, negro);
-  if (rc.emp?.rut) der(`RUT ${rc.emp.rut}`, y - 12, F.r, 8, gris);
+  if (rc.emp?.rut) der(`RUT ${rutDe(rc.emp.rut)}`, y - 12, F.r, 8, gris);
   y -= 40;
   pg.drawLine({ start: { x: m, y }, end: { x: W - m, y }, thickness: 1.2, color });
   y -= 30;
@@ -168,7 +170,7 @@ function paginaCapacitacion(L, salida, F, color, t, rel, fecha, rc) {
   y -= 26;
   // Datos en una tabla de dos columnas
   const cap = rc.cap;
-  const filas = [['Trabajador', t.nombre], ['RUT', t.rut], ['Cargo', t.cargo || '-'], ['Relator', [rel?.nombre, rel?.cargo].filter(Boolean).join(' · ') || '-'],
+  const filas = [['Tema', temaRc(rc.lista)], ['Trabajador', t.nombre], ['RUT', t.rut], ['Cargo', t.cargo || '-'], ['Relator', [rel?.nombre, rel?.cargo].filter(Boolean).join(' · ') || '-'],
     ['Fecha', fechaLarga(fecha)], ['Hora de inicio', `${cap.inicio} hrs.`], ['Hora de término', `${cap.termino} hrs.`], ['Duración', cap.duracion],
     ['Lugar o modalidad', cap.lugar || '-']];
   const et = 130, alto = 18;
@@ -232,8 +234,8 @@ async function guardarEntrega(ctx, { id, t, ds, rel, fecha, tipo, tema, contenid
   const fRc = fechaLarga(fecha);
   // Cada pieza = un PDF del registro: { titulo, codigo, version, docs, rc }
   const piezas = !rc ? ds.map((d) => ({ ...d, docs: [d], rc: null }))
-    : modo === 'junto' ? [{ codigo: 'RC', titulo: `Registro de capacitación y documentos entregados · ${fRc}`, docs: ds, rc }]
-    : [{ codigo: 'RC', titulo: `Registro de capacitación · ${fRc}`, docs: [], rc }, ...(modo === 'solo' ? [] : ds.map((d) => ({ ...d, docs: [d], rc: null })))];
+    : modo === 'junto' ? [{ codigo: 'RC', titulo: `Registro de capacitación · ${temaRc(ds)} · documentos entregados · ${fRc}`, docs: ds, rc }]
+    : [{ codigo: 'RC', titulo: `Registro de capacitación · ${temaRc(ds)} · ${fRc}`, docs: [], rc }, ...(modo === 'solo' ? [] : ds.map((d) => ({ ...d, docs: [d], rc: null })))];
   try {
     for (const [k, d] of piezas.entries()) {
       avisar(`${t.nombre}: documento ${k + 1} de ${piezas.length}…`);
@@ -264,7 +266,7 @@ const bajar = async (ctx, ruta) => {
 
 // lote / destino: agregar trabajadores a una entrega que ya existe (mismo lote y acreditación); personas: preelegidas
 export async function abrirEntregaIndividual(ctx, { alGuardado = null, lote: loteFijo = null, destino: destinoFijo = null, personas: preelegidas = [] } = {}) {
-  if (!document.getElementById('sst-individual-css')) document.head.append(el('link', { id: 'sst-individual-css', rel: 'stylesheet', href: new URL('./individual.css?v=b22697b', import.meta.url).href }));
+  if (!document.getElementById('sst-individual-css')) document.head.append(el('link', { id: 'sst-individual-css', rel: 'stylesheet', href: new URL('./individual.css?v=e9d4d2f', import.meta.url).href }));
   const e = ctx.empresa.id;
   const [vinc, docsR, gen] = await Promise.all([
     ctx.api.from('persona_empresa').select('persona_id, cargo, estado, personas(nombres, apellido_paterno, apellido_materno, rut, telefono)').eq('empresa_id', e).is('deleted_at', null),
@@ -368,7 +370,7 @@ export async function abrirEntregaIndividual(ctx, { alGuardado = null, lote: lot
 
   // Documentos por cargo (SST 010): cada trabajador recibe los de su cargo (para la acreditación elegida, o los generales),
   // más los que se marquen abajo para todos. "IRL propia" pide subir la IRL de cada persona, en el formato que usan.
-  const { matrizCargos } = await import('./vistas/cargos.js?v=b22697b');
+  const { matrizCargos } = await import('./vistas/cargos.js?v=e9d4d2f');
   let matriz = { filas: [], docsDe: () => [] };
   const irlDe = new Map();   // persona → { titulo, bytes }
   const porCargo = el('input', { type: 'checkbox', checked: true });
@@ -505,7 +507,8 @@ export async function abrirEntregaIndividual(ctx, { alGuardado = null, lote: lot
       avisar(`${lotes.length} registro${lotes.length === 1 ? '' : 's'} guardado${lotes.length === 1 ? '' : 's'} en Prevención SST → Registros de entrega.`);
       if (fallas.length) avisar(`No se guard${fallas.length === 1 ? 'ó' : 'aron'} ${fallas.length}: ${fallas.join(' · ')}. Créalos de nuevo solo para esas personas.`, 'error');
       if (ctx.puede('sst', 'editar')) {
-        try { await enviarVarios(ctx, lotes, () => ctx.refrescar?.()); }
+        // Un enlace por persona con todo lo que tiene por firmar (de esta acreditación, si se eligió): Núcleo 037
+        try { await enviarPorPersona(ctx, { tercero: destino.acr_tercero_id, sitio: destino.acr_sitio_id, personas: lotes.flatMap((l) => l.personas), alTerminar: () => ctx.refrescar?.() }); }
         catch (err) { avisar(`Quedaron guardados, pero no se pudo preparar el envío: ${err.message}. Envíalos desde cada registro.`, 'error'); }
       }
       if (lotes.length === 1) alGuardado?.(primero);

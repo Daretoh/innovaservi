@@ -2,11 +2,13 @@
 // 1. Confirmar identidad (RUT y fecha de nacimiento de la ficha) · 2. Leer el documento · 3. Firmar (sin dibujar: en el
 // PDF queda un sello con nombre, RUT, fecha y hora y un QR para verificarla, Núcleo 028).
 // Todo pasa por la Edge Function pública `firmar`; la página no toca la base.
-import { el } from '../core/ui/dom.js?v=b22697b';
-import { icono } from '../core/ui/iconos.js?v=b22697b';
+import { el } from '../core/ui/dom.js?v=e9d4d2f';
+import { icono } from '../core/ui/iconos.js?v=e9d4d2f';
 
 const raiz = document.getElementById('app');
-const token = new URLSearchParams(location.search).get('t') ?? '';
+const qs = new URLSearchParams(location.search);
+const token = qs.get('t') ?? '';
+const porPersona = qs.get('p') ?? '';   // un enlace por persona con todo lo pendiente (Núcleo 037)
 let URL_FN = null;
 const estado = { rut: '', nacimiento: '', info: null, doc: null, nombre: '' };
 
@@ -15,7 +17,7 @@ async function llamar(accion, extra = {}) {
     const { organizaciones } = await (await fetch('../core/config/tenants.json')).json();
     URL_FN = `${Object.values(organizaciones)[0].supabaseUrl}/functions/v1/firmar`;
   }
-  const r = await fetch(URL_FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, accion, ...extra }) });
+  const r = await fetch(URL_FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...(porPersona ? { p: porPersona } : { t: token }), accion, ...extra }) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(d.error || 'No se pudo conectar. Revisa tu señal e intenta de nuevo.'); e.firmada = d.firmada; throw e; }
   return d;
@@ -107,7 +109,9 @@ function pasoFirma() {
     conEspera(b, async () => {
       try {
         const r = await llamar('firmar', { rut: estado.rut, nacimiento: estado.nacimiento, acepto: true });
-        mensaje('Documento firmado', `Listo, ${estado.nombre.split(' ')[0] || ''}. Tu firma quedó registrada en "${i.titulo}"${r.codigo ? ` con el código ${r.codigo}` : ''}. Ya puedes cerrar esta página.`, true);
+        const quien = estado.nombre.split(' ')[0] || '';
+        if (r.firmados > 1) mensaje('Documentos firmados', `Listo, ${quien}. Tu firma quedó registrada en los ${r.firmados} registros.${r.fallas?.length ? ` No se pudo firmar: ${r.fallas.join(' · ')}.` : ''} Ya puedes cerrar esta página.`, true);
+        else mensaje('Documento firmado', `Listo, ${quien}. Tu firma quedó registrada en "${i.titulo}"${r.codigo ? ` con el código ${r.codigo}` : ''}. Ya puedes cerrar esta página.`, true);
       } catch (e) { aviso.textContent = e.message; }
     });
   });

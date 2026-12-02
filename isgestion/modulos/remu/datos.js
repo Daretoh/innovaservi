@@ -1,6 +1,6 @@
 // Carga lo necesario para calcular pagos de la empresa activa en un rango.
-import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=b22697b';
-import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=b22697b';
+import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=e9d4d2f';
+import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=e9d4d2f';
 
 // Externo: trabaja como cualquiera (horas, faenas) pero cobra con factura, no por planilla (Remuneraciones 010)
 // Modo cuando no hay condiciones guardadas: contrato = fijo, "Servicio externo (factura)" en RRHH = externo, el resto por hora
@@ -92,8 +92,7 @@ export async function pagoMensual(ctx, base, mes) {
     const sin = excluidos.has(f.vinculo.persona_id);
     // Art. 22 (sin control de jornada) no registra horas: cuenta como que trabajó el mes.
     const trabajo = f.dias > 0 || !!f.condicion?.art22;
-    // El bono por autos es solo para los fijos: los spot no lo reciben (decisión de Enzo, 2026-12-02).
-    const bonoAutos = valorAuto && trabajo && !sin && f.modo === 'fijo' ? (tope ? Math.min(nAutos * valorAuto, tope) : nAutos * valorAuto) : 0;
+    const bonoAutos = valorAuto && trabajo && !sin ? (tope ? Math.min(nAutos * valorAuto, tope) : nAutos * valorAuto) : 0;
     return { ...f, sueldo, sinBono: sin, bonoAutos, totalMes: f.total + sueldo + bonoAutos, realMes: f.real + sueldo + bonoAutos };
   });
   return { R, filas, autos: delMes, autosOtros: todos.filter((a) => a.grupo === 'otro_mes'), autosProceso: todos.filter((a) => a.grupo === 'proceso'), valorAuto, tope, total: filas.reduce((s, f) => s + f.totalMes, 0) };

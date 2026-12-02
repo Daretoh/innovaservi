@@ -1,11 +1,11 @@
 // Registros de entrega (capacitación, charla, EPP, PTS): se arma la lista, se imprime para firmar y
 // se sube el escaneo; al subirlo, cada persona queda con el documento de RRHH entregado.
-import { el } from '../../../core/ui/dom.js?v=b22697b';
-import { listado, boton } from '../../../core/ui/tabla.js?v=b22697b';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b22697b';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=b22697b';
-import { TIPOS_ENTREGA, nombreDe, cargarPersonas } from '../datos.js?v=b22697b';
-import { cargarDestinos, agrupar, barraAvance } from '../acreditacion.js?v=b22697b';
+import { el } from '../../../core/ui/dom.js?v=e9d4d2f';
+import { listado, boton } from '../../../core/ui/tabla.js?v=e9d4d2f';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=e9d4d2f';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=e9d4d2f';
+import { TIPOS_ENTREGA, nombreDe, cargarPersonas } from '../datos.js?v=e9d4d2f';
+import { cargarDestinos, agrupar, barraAvance } from '../acreditacion.js?v=e9d4d2f';
 
 let filtro = 'todos';
 const nombreTipo = nombreDe(TIPOS_ENTREGA);
@@ -46,14 +46,19 @@ export default async function vista(ctx) {
   // Con el generador de documentos: elegir plantilla (charla, checklist) o registro libre
   const nuevoRegistro = async () => {
     if (!ctx.puede('documentos', 'ver')) { nuevo(ctx); return; }
-    const { elegirRegistro } = await import('../../documentos/elegir.js?v=b22697b');
+    const { elegirRegistro } = await import('../../documentos/elegir.js?v=e9d4d2f');
     elegirRegistro(ctx, { libre: () => nuevo(ctx) });
   };
   // ZIP de las entregas que se ven (según Todos / Por firmar / Firmados): una carpeta por trabajador, partes de 19 MB
   if (data.length) acciones.push(boton('Descargar ZIP', { icono: 'descargar', title: 'Las entregas de esta lista, en partes de hasta 19 MB para adjuntar en Outlook', onclick: async (ev) => {
     const b = ev.currentTarget;
-    const { descargarEntregasZip } = await import('../zip.js?v=b22697b');
+    const { descargarEntregasZip } = await import('../zip.js?v=e9d4d2f');
     await descargarEntregasZip(ctx, [...new Set(data.flatMap((g) => g.registros.map((r) => r.id)))], { nombre: { todos: 'Registros de entrega', pendiente: 'Registros por firmar', firmado: 'Registros firmados' }[filtro], boton: b });
+  } }));
+  // Un solo enlace por persona con todo lo que tiene por firmar (Núcleo 037)
+  if (ctx.puede('sst', 'editar') && todas.some((g) => g.estado === 'pendiente')) acciones.push(boton('Enviar a firmar por persona', { icono: 'chat', title: 'Un solo enlace por WhatsApp a cada persona con todo lo que le falta firmar', onclick: async () => {
+    const { enviarPorPersona } = await import('../../../core/firmas.js?v=e9d4d2f');
+    try { await enviarPorPersona(ctx, { alTerminar: () => ctx.refrescar() }); } catch (err) { const { avisar } = await import('../../../core/ui/aviso.js?v=e9d4d2f'); avisar(err.message, 'error'); }
   } }));
   if (ctx.puede('sst', 'crear')) acciones.push(boton('Nuevo registro', { icono: 'mas', tipo: 'primario', onclick: nuevoRegistro }));
 

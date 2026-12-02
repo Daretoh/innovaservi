@@ -1,21 +1,21 @@
 // Arranque de ISgestión: sesión → empresas y permisos → barra con selector → menú → vista.
-import { iniciarApi, db, urlApp } from './api.js?v=b22697b';
-import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=b22697b';
-import { cargarPermisos, crearPuede } from './permisos.js?v=b22697b';
-import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, recordarEmpresa, nombreEmpresa } from './empresas.js?v=b22697b';
-import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo } from './modulos.js?v=b22697b';
-import { el } from './ui/dom.js?v=b22697b';
-import { activarCombos } from './ui/combo.js?v=b22697b';
-import { icono } from './ui/iconos.js?v=b22697b';
-import { boton } from './ui/tabla.js?v=b22697b';
-import inicio from './vistas/inicio.js?v=b22697b';
-import mas from './vistas/mas.js?v=b22697b';
-import { franja, botonNotificaciones, desactivar } from './push.js?v=b22697b';
-import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, CORTE_TELEFONO } from './movil.js?v=b22697b';
-import { botonSoporte } from './soporte.js?v=b22697b';
-import { contarNoLeidas, alCambiarContador } from './novedades.js?v=b22697b';
-import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=b22697b';
-import { iniciarNavidad } from './navidad.js?v=b22697b';
+import { iniciarApi, db, urlApp } from './api.js?v=e9d4d2f';
+import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=e9d4d2f';
+import { cargarPermisos, crearPuede } from './permisos.js?v=e9d4d2f';
+import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, recordarEmpresa, nombreEmpresa } from './empresas.js?v=e9d4d2f';
+import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo } from './modulos.js?v=e9d4d2f';
+import { el } from './ui/dom.js?v=e9d4d2f';
+import { activarCombos } from './ui/combo.js?v=e9d4d2f';
+import { icono } from './ui/iconos.js?v=e9d4d2f';
+import { boton } from './ui/tabla.js?v=e9d4d2f';
+import inicio from './vistas/inicio.js?v=e9d4d2f';
+import mas from './vistas/mas.js?v=e9d4d2f';
+import { franja, botonNotificaciones, desactivar } from './push.js?v=e9d4d2f';
+import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, CORTE_TELEFONO } from './movil.js?v=e9d4d2f';
+import { botonSoporte } from './soporte.js?v=e9d4d2f';
+import { contarNoLeidas, alCambiarContador } from './novedades.js?v=e9d4d2f';
+import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=e9d4d2f';
+import { iniciarNavidad } from './navidad.js?v=e9d4d2f';
 
 const COLOR_BASE = '#1f4e8c';
 const CLAVE_MINIMA = 10;   // 08 Seguridad §4
@@ -305,7 +305,7 @@ function pintarApp() {
         el('div', { class: 'barra-espacio' }),
         el('div', { class: 'usuario' },
           (estado.consola = el('a', { class: 'boton boton-secundario boton-chico solo-escritorio', href: 'consola/', hidden: true, title: 'Consola de la plataforma (equipo ISgestión)' }, icono('ajustes', { tam: 14 }), 'Consola')),
-          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=b22697b').then((m) => m.miPin(db())) }, estado.usuario.email),
+          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=e9d4d2f').then((m) => m.miPin(db())) }, estado.usuario.email),
           (estado.botonNotif = botonNotificaciones(estado.usuario.id, () => (estado.empresa?.grupo ? estado.empresas[0]?.id : estado.empresa?.id))),
           botonModo(),
           el('button', { type: 'button', class: 'boton-icono solo-escritorio', title: 'Cerrar sesión', 'aria-label': 'Cerrar sesión', onclick: () => salir() }, icono('salir')))),
@@ -526,7 +526,7 @@ async function navegar() {
   const ctx = contexto(query);
 
   if (id === 'novedades') {
-    const nodo = await import('./novedades.js?v=b22697b').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
+    const nodo = await import('./novedades.js?v=e9d4d2f').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
     if (turno !== estado.render) return;
     if (estado.vistaActual !== location.hash) nodo.classList.add('vista-entra');
     estado.contenido.replaceChildren(nodo); estado.vistaActual = location.hash; return;
