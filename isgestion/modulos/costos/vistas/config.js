@@ -1,9 +1,9 @@
 // Categorías (con su clase: dónde van en el Estado de resultados) y centros de costo de la empresa.
-import { el } from '../../../core/ui/dom.js?v=e9d4d2f';
-import { boton } from '../../../core/ui/tabla.js?v=e9d4d2f';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=e9d4d2f';
-import { avisar } from '../../../core/ui/aviso.js?v=e9d4d2f';
-import { cargarBase, CLASES, nombreClase } from '../datos.js?v=e9d4d2f';
+import { el } from '../../../core/ui/dom.js?v=6fd2235';
+import { boton } from '../../../core/ui/tabla.js?v=6fd2235';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=6fd2235';
+import { avisar } from '../../../core/ui/aviso.js?v=6fd2235';
+import { cargarBase, CLASES, nombreClase } from '../datos.js?v=6fd2235';
 
 // Nombres comunes del grupo (2026-11-05): los mismos en todas las empresas para que el Grupo sume bien
 const CATEGORIAS = [['Arriendo', 'gasto'], ['Servicios básicos', 'gasto'], ['Contabilidad y asesorías', 'gasto'], ['Software y servicios digitales', 'gasto'], ['Materiales e insumos', 'gasto'],

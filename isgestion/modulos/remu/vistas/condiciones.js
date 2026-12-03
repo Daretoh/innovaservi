@@ -1,11 +1,11 @@
 // Condiciones de pago de cada trabajador en la empresa: modo, cargo/trato, jornada o turno, sueldo y vuelta.
-import { el } from '../../../core/ui/dom.js?v=e9d4d2f';
-import { icono } from '../../../core/ui/iconos.js?v=e9d4d2f';
-import { listado } from '../../../core/ui/tabla.js?v=e9d4d2f';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=e9d4d2f';
-import { avisar } from '../../../core/ui/aviso.js?v=e9d4d2f';
-import { dinero, hhmm, fechaLarga } from '../../../core/ui/formato.js?v=e9d4d2f';
-import { cargarBase, nombreCompleto, modoPorDefecto } from '../datos.js?v=e9d4d2f';
+import { el } from '../../../core/ui/dom.js?v=6fd2235';
+import { icono } from '../../../core/ui/iconos.js?v=6fd2235';
+import { listado } from '../../../core/ui/tabla.js?v=6fd2235';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=6fd2235';
+import { avisar } from '../../../core/ui/aviso.js?v=6fd2235';
+import { dinero, hhmm, fechaLarga } from '../../../core/ui/formato.js?v=6fd2235';
+import { cargarBase, nombreCompleto, modoPorDefecto } from '../datos.js?v=6fd2235';
 
 const MODOS = [['hora', 'Por hora (spot): se pagan todas las horas'], ['fijo', 'Fijo: solo extras, findes y feriados'],
   ['externo', 'Factura sus servicios (externo): no se paga por planilla']];
@@ -67,6 +67,8 @@ function editar(ctx, v, base) {
       { id: 'fijo_desde', etiqueta: 'Fijo desde (antes se paga por hora; vacío = siempre)', tipo: 'date', valor: c.fijo_desde ?? '' },
       { id: 'sueldo_base', etiqueta: 'Sueldo base mensual', tipo: 'number', valor: c.sueldo_base != null ? String(c.sueldo_base) : '' },
       { id: 'sueldo_desde', etiqueta: 'Sueldo rige desde', tipo: 'date', valor: c.sueldo_desde ?? '' },
+      { id: 'hace_vueltas', etiqueta: 'Hace vueltas', opciones: [['no', 'No'], ['si', 'Sí: en el Registro de horas le sale el campo Vueltas']], valor: c.hace_vueltas ? 'si' : 'no',
+        ayuda: 'Si nadie de la empresa está marcado, el campo Vueltas sale a todos.' },
       { id: 'valor_vuelta', etiqueta: 'Valor por vuelta propio (vacío = el general)', tipo: 'number', valor: c.valor_vuelta != null ? String(c.valor_vuelta) : '' },
       { id: 'socio', etiqueta: 'Socio de la empresa', opciones: [['no', 'No'], ['si', 'Sí: no aparece en Remuneraciones (sus horas siguen registradas)']], valor: c.socio ? 'si' : 'no' },
     ],
@@ -81,7 +83,7 @@ function editar(ctx, v, base) {
         modo: f.modo, cargo_id: f.cargo_id || null, valor_hora: num(f.valor_hora),
         jornada_ini: f.jornada_ini || null, jornada_fin: f.jornada_fin || null, jornada_horas: num(f.jornada_horas),
         sueldo_base: num(f.sueldo_base), sueldo_desde: f.sueldo_desde || null, valor_vuelta: num(f.valor_vuelta), fijo_desde: f.fijo_desde || null,
-        salida_viernes: f.salida_viernes || null, turno_desde: f.jornada_ini ? (f.turno_desde || null) : null, art22: f.art22 === 'si', controla_asistencia: f.controla_asistencia !== 'no', paga_extras: f.paga_extras !== 'no', asistencia_desde: f.asistencia_desde || null, socio: f.socio === 'si',
+        salida_viernes: f.salida_viernes || null, turno_desde: f.jornada_ini ? (f.turno_desde || null) : null, art22: f.art22 === 'si', controla_asistencia: f.controla_asistencia !== 'no', paga_extras: f.paga_extras !== 'no', asistencia_desde: f.asistencia_desde || null, socio: f.socio === 'si', hace_vueltas: f.hace_vueltas === 'si',
         tercero_id: f.modo === 'externo' ? (f.tercero_id || null) : null,
       };
       const r = v.condicion

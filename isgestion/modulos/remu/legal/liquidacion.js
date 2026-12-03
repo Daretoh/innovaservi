@@ -5,7 +5,7 @@
 // Supuestos (se muestran en pantalla): todo lo que paga Remuneraciones es imponible y tributable; la gratificación se
 // paga cada mes con el 25 % y tope mensual de 4,75 ingresos mínimos ÷ 12; la salud es 7 % (no hay plan de Isapre en la
 // ficha); el Seguro de Cesantía sigue el tipo de contrato de la ficha.
-import { claveAfp } from './parametros.js?v=e9d4d2f';
+import { claveAfp } from './parametros.js?v=6fd2235';
 
 const r = (n) => Math.round(n);
 

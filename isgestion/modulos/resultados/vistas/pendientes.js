@@ -1,7 +1,7 @@
 // Por cobrar (órdenes terminadas sin cobrar y otros ingresos pendientes) y por pagar (gastos pendientes).
 // Montos totales, con IVA: es lo que se cobra o se paga.
-import { el } from '../../../core/ui/dom.js?v=e9d4d2f';
-import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=e9d4d2f';
+import { el } from '../../../core/ui/dom.js?v=6fd2235';
+import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=6fd2235';
 
 export default async function vista(ctx) {
   const { data, error } = await ctx.api.rpc('res_pendientes', { p_empresa: ctx.empresa.id });

@@ -532,6 +532,7 @@ html[data-modo="oscuro"] .chip-fijo { color: #10131a; }
   padding: 10px 14px; border-radius: 8px; color: #fff; background: var(--ok); box-shadow: var(--sombra);
 }
 .aviso-error { background: var(--error); }
+.aviso-aviso { background: var(--prox); }   /* advertencia que no bloquea (p. ej. horas que se pisan) */
 
 /* ---------- Reportes: galería de fotos por etapa ---------- */
 .galeria-etapa h3 { margin: 16px 0 8px; font-size: 14px; }
@@ -3392,6 +3393,14 @@ html[data-modo="oscuro"] { --faena-1: #6ea8e8; --faena-2: #f0894f; --faena-3: #5
 .asm .asm-fila-nombre > svg { flex: none; color: var(--texto-suave); }
 .asm .asm-fila-nueva .asm-fila-nombre { cursor: default; }
 .asm .asm-fila-nueva .asm-fila-nombre .campo { flex: 1; min-width: 0; }
+.asm .asm-fila-faena .campo { width: 100%; }
+.asm .asm-fila-cabeza { display: flex; align-items: center; gap: 8px; }
+.asm .asm-fila-cabeza .asm-fila-nombre { flex: 1; min-width: 0; }
+.asm .asm-vueltas { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; padding: 2px; border-radius: 999px; color: var(--texto-suave); background: var(--fondo-sutil); white-space: nowrap; }
+.asm .asm-vueltas-n { padding: 0 4px; }
+.asm .asm-vueltas-b { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--superficie); color: var(--texto); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
+.asm .asm-vueltas-b:disabled { opacity: .4; cursor: default; }
+.asm .asm-vueltas.con { color: var(--empresa); background: color-mix(in srgb, var(--empresa) 14%, transparent); font-weight: 600; }
 .asm .asm-fila-horas { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 64px; align-items: center; gap: 6px; }
 .asm .asm-fila-horas .campo { min-width: 0; padding: 8px 6px; font-size: 15px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 .asm .asm-fila-horas .asm-flecha { color: var(--texto-suave); font-weight: 800; }

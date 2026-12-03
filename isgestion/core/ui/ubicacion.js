@@ -2,8 +2,8 @@
 // documento"). Un documento vive en un solo lugar (donde se edita y se versiona) y puede mostrarse en otros.
 //   ubicacion({ vive: [{ texto, href? }, …], tambien: [[{ texto, href? }, …], …] })
 // Ej.: Vive en Prevención SST › Documentos preventivos › PTS  ·  También en Acreditación › Documentos de empresa › PTS
-import { el } from './dom.js?v=e9d4d2f';
-import { icono } from './iconos.js?v=e9d4d2f';
+import { el } from './dom.js?v=6fd2235';
+import { icono } from './iconos.js?v=6fd2235';
 
 const ruta = (partes) => el('span', { class: 'ubic-ruta' }, partes.filter(Boolean).flatMap((p, i) => [
   i ? el('span', { class: 'ubic-sep', 'aria-hidden': 'true' }, '›') : null,
