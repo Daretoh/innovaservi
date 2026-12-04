@@ -3,14 +3,14 @@
 // duplicados con "Unir"; ficha con total gastado, visitas, última visita y ticket, historial de servicios, vehículos,
 // servicios usados, cotizaciones, corregir cliente (mover vehículos o cotizaciones a otro), datos y facturación,
 // y postventa: mensaje de reactivación por WhatsApp y bitácora de contacto.
-import { el } from '../../../core/ui/dom.js?v=d00337f';
-import { icono } from '../../../core/ui/iconos.js?v=d00337f';
-import { boton } from '../../../core/ui/tabla.js?v=d00337f';
-import { avisar } from '../../../core/ui/aviso.js?v=d00337f';
-import { dinero, fechaLarga, hoyISO, diaLocal, telefono, nombrePropio } from '../../../core/ui/formato.js?v=d00337f';
-import { nombreEmpresa } from '../../../core/empresas.js?v=d00337f';
-import { nombreEstado, verPatente, nombreVehiculo, totales, esEmpresa } from '../datos.js?v=d00337f';
-import { cierresDeOrdenes, chipCierre } from '../../cierres/en-cierre.js?v=d00337f';
+import { el } from '../../../core/ui/dom.js?v=8b49a3c';
+import { icono } from '../../../core/ui/iconos.js?v=8b49a3c';
+import { boton } from '../../../core/ui/tabla.js?v=8b49a3c';
+import { avisar } from '../../../core/ui/aviso.js?v=8b49a3c';
+import { dinero, fechaLarga, hoyISO, diaLocal, telefono, nombrePropio } from '../../../core/ui/formato.js?v=8b49a3c';
+import { nombreEmpresa } from '../../../core/empresas.js?v=8b49a3c';
+import { nombreEstado, verPatente, nombreVehiculo, totales, esEmpresa } from '../datos.js?v=8b49a3c';
+import { cierresDeOrdenes, chipCierre } from '../../cierres/en-cierre.js?v=8b49a3c';
 
 const estado = { q: '', clase: 'todos', orden: 'reciente', sel: null, ordenBitacora: 'desc' };
 const RESULTADOS = ['Contactado', 'Contestó', 'No contestó', 'Agendó', 'No interesado', 'Volver a contactar'];

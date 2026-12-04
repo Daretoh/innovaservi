@@ -1,5 +1,5 @@
 // Datos y reglas compartidas de Faenas y planificación.
-import { aMin, hhmm, sumarDias, numSemana, fechaCorta } from '../../core/ui/formato.js?v=d00337f';
+import { aMin, hhmm, sumarDias, numSemana, fechaCorta } from '../../core/ui/formato.js?v=8b49a3c';
 
 // Roles operativos (Faenas 008, 2026-11-27: Capataz es rol propio; antes contaba como supervisor)
 export const ROLES = [['op', 'Operario', 'Operarios'], ['cap', 'Capataz', 'Capataces'], ['sup', 'Supervisor', 'Supervisores'], ['prev', 'Prevencionista', 'Prevencionistas']];

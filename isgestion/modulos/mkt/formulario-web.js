@@ -1,12 +1,12 @@
 // Formulario web de contacto (Marketing 003): tarjeta de Ajustes para crear el enlace público, activarlo o renovarlo,
 // elegir el texto, las opciones de "¿Qué te interesa?" y si pide el vehículo; copiar el enlace y descargar el QR.
 // El enlace con &c=<código> atribuye el contacto a esa campaña (Campañas → "Enlace del formulario").
-import { el } from '../../core/ui/dom.js?v=d00337f';
-import { icono } from '../../core/ui/iconos.js?v=d00337f';
-import { boton } from '../../core/ui/tabla.js?v=d00337f';
-import { avisar } from '../../core/ui/aviso.js?v=d00337f';
-import { abrirFormulario } from '../../core/ui/modal.js?v=d00337f';
-import { urlApp } from '../../core/api.js?v=d00337f';
+import { el } from '../../core/ui/dom.js?v=8b49a3c';
+import { icono } from '../../core/ui/iconos.js?v=8b49a3c';
+import { boton } from '../../core/ui/tabla.js?v=8b49a3c';
+import { avisar } from '../../core/ui/aviso.js?v=8b49a3c';
+import { abrirFormulario } from '../../core/ui/modal.js?v=8b49a3c';
+import { urlApp } from '../../core/api.js?v=8b49a3c';
 
 const QR_JS = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
 export const enlaceFormulario = (token, campana = null) => urlApp(`contacto/?t=${token}${campana ? `&c=${encodeURIComponent(campana)}` : ''}`);

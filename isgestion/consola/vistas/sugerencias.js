@@ -1,11 +1,11 @@
 // Sugerencias de todas las empresas (Núcleo 024): solo el equipo (es_equipo(), hoy Enzo). Filtros por estado, empresa,
 // tipo y urgentes; cada sugerencia con sus puntos (área y pestaña, texto, pantallazos) y, por punto, el estado y la
 // respuesta que ve quien la envió (le llega un aviso al guardar).
-import { el } from '../../core/ui/dom.js?v=d00337f';
-import { icono } from '../../core/ui/iconos.js?v=d00337f';
-import { avisar } from '../../core/ui/aviso.js?v=d00337f';
-import { urlsFirmadas } from '../../core/adjuntos.js?v=d00337f';
-import { TIPOS, ESTADOS } from '../../core/sugerencias.js?v=d00337f';
+import { el } from '../../core/ui/dom.js?v=8b49a3c';
+import { icono } from '../../core/ui/iconos.js?v=8b49a3c';
+import { avisar } from '../../core/ui/aviso.js?v=8b49a3c';
+import { urlsFirmadas } from '../../core/adjuntos.js?v=8b49a3c';
+import { TIPOS, ESTADOS } from '../../core/sugerencias.js?v=8b49a3c';
 
 const ABIERTOS = ['recibida', 'revision', 'planificada'];
 

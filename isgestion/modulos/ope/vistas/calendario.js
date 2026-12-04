@@ -3,11 +3,11 @@
 // varios días (⟶), ventana del día, detalle, formulario de trabajo (cliente, sitio sugerido, descripción, tareas,
 // fechas, horario con atajos, personas necesarias por rol, repetir) y borrar uno o toda la serie.
 // Los datos son las faenas (ope_faenas): lo que se pone aquí aparece en Planificación al armar la faena.
-import { el } from '../../../core/ui/dom.js?v=d00337f';
-import { avisar } from '../../../core/ui/aviso.js?v=d00337f';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=d00337f';
-import { hhmm } from '../../../core/ui/formato.js?v=d00337f';
-import { cargarBase } from '../datos.js?v=d00337f';
+import { el } from '../../../core/ui/dom.js?v=8b49a3c';
+import { avisar } from '../../../core/ui/aviso.js?v=8b49a3c';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=8b49a3c';
+import { hhmm } from '../../../core/ui/formato.js?v=8b49a3c';
+import { cargarBase } from '../datos.js?v=8b49a3c';
 
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -52,7 +52,7 @@ const SVG = {
 function cargarEstilos() {
   if (document.getElementById('igcal-css')) return;
   const l = document.createElement('link');
-  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=d00337f', import.meta.url).href;
+  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=8b49a3c', import.meta.url).href;
   document.head.append(l);
 }
 
@@ -274,7 +274,7 @@ export default async function vista(ctx) {
     grid.querySelectorAll('[data-anio]').forEach((b) => b.addEventListener('click', () => { estado.anio = b.dataset.anio; render(); }));
     grid.querySelector('.igcal-bexcel').addEventListener('click', async () => {
       try {
-        const { nuevoExcel } = await import('../../../core/excel.js?v=d00337f');
+        const { nuevoExcel } = await import('../../../core/excel.js?v=8b49a3c');
         const x = await nuevoExcel(ctx, { titulo: 'Trabajos', subtitulo: `Búsqueda: "${buscador.value.trim()}"${estado.anio ? ` · ${estado.anio}` : ''} · ${res.length} trabajos` });
         x.tabla({ columnas: [{ t: 'Fecha', tipo: 'fecha' }, { t: 'Hasta', tipo: 'fecha' }, { t: 'Días', tipo: 'numero' }, 'Cliente', 'Sitio', 'Trabajo', 'Descripción'],
           filas: [...res].reverse().map((e) => [e.fecha, evFin(e), dias(e), e.ubic, e.sitio, e.titulo, e.desc]) });
@@ -314,9 +314,10 @@ export default async function vista(ctx) {
         + (dotTotal(e.dot) ? `<div class="igcal-row">${SVG.pers}<span><b>${dotTotal(e.dot)}</b> necesarias · ${esc(dotTexto(e.dot))}</span></div>` : '')
         + '<div class="igcal-lbl">Tareas</div><div class="igcal-tchk"></div>'
         + '<div class="igcal-lbl">Observaciones</div><div class="igcal-obs"></div>'
-        + `<div class="igcal-btns"><a class="igcal-hoy" style="text-decoration:none" href="${ctx.ruta('ope.plan', { f: e.id, d: e.fecha })}">Planificar</a>${puedeEliminar ? '<button type="button" class="igcal-del" data-a="del">Eliminar</button>' : ''}${puedeEditar && puedeEliminar ? '<button type="button" class="igcal-hoy" data-a="unir" title="Juntar con otra faena duplicada">Unir con otra</button>' : ''}${puedeEditar ? '<button type="button" class="igcal-add" data-a="edit">✎ Editar</button>' : ''}</div>`,
+        + `<div class="igcal-btns"><a class="igcal-hoy" style="text-decoration:none" href="${ctx.ruta('ope.plan', { f: e.id, d: dia && enDia(e, dia) ? dia : e.fecha })}">Planificar</a>${puedeEliminar ? '<button type="button" class="igcal-del" data-a="del">Eliminar</button>' : ''}${puedeEditar ? '<button type="button" class="igcal-hoy" data-a="mover" title="Cambiar este día a otra fecha, con su planificación">Mover día</button>' : ''}${puedeEditar && puedeEliminar ? '<button type="button" class="igcal-hoy" data-a="unir" title="Juntar con otra faena duplicada">Unir con otra</button>' : ''}${puedeEditar ? '<button type="button" class="igcal-add" data-a="edit">✎ Editar</button>' : ''}</div>`,
     });
     v.box.querySelector('[data-a="edit"]')?.addEventListener('click', () => { v.cerrar(); abrirForm(e, { dia }); });
+    v.box.querySelector('[data-a="mover"]')?.addEventListener('click', () => { v.cerrar(); abrirMover(e, dia); });
     v.box.querySelector('[data-a="unir"]')?.addEventListener('click', () => { v.cerrar(); unir(e); });
     detalleExtra(v.box, e);
     v.box.querySelector('[data-a="del"]')?.addEventListener('click', () => { v.cerrar(); abrirBorrado(e, dia); });
@@ -416,6 +417,39 @@ export default async function vista(ctx) {
     const out = []; const fin = e.fin || e.fecha;
     for (let d = fecha(e.fecha); iso(d) <= fin; d.setDate(d.getDate() + 1)) out.push(iso(d));
     return out;
+  }
+  // Mover UN día (Faenas 012, reporte de Jorge 2026-12-04): cambia ese día y su planificación va con él (ope_mover_dia)
+  function abrirMover(e, dia = null) {
+    const dias = diasDeTrabajo(e); const varios = dias.length > 1;
+    const etiquetaDia = (f) => { const d = fecha(f); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MES[d.getMonth()]} ${d.getFullYear()}`; };
+    const desde0 = dias.includes(dia) ? dia : dias[0];
+    const v = ventana({
+      cabeza: `linear-gradient(135deg,${esc(e.color)},#0c0f2e)`, titulo: 'Mover día',
+      cuerpo: `<p style="font-size:.92rem;line-height:1.6;margin:0 0 14px">${varios ? `Este trabajo tiene <b>${dias.length} días</b>. Se mueve solo el que elijas; los otros quedan igual.` : 'Elige la nueva fecha del trabajo.'} La planificación de ese día (personas y vehículos) se mueve con él.</p>`
+        + '<div class="igcal-fgrid">'
+        + (varios ? `<label class="full"><span>Día que se mueve</span><select data-a="desde" data-nativo style="width:100%">${dias.map((f) => `<option value="${f}"${f === desde0 ? ' selected' : ''}>${etiquetaDia(f)}</option>`).join('')}</select></label>` : `<div class="full"><span class="igcal-hint">Hoy está el ${etiquetaDia(desde0)}</span></div>`)
+        + `<label class="full"><span>Nueva fecha</span><input type="date" data-a="hasta" min="${FECHA_MIN}" max="${FECHA_MAX}" value="${desde0 === hoy() ? '' : hoy()}"></label>`
+        + '<div class="full igcal-hint" data-a="resumen"></div></div>'
+        + '<div class="igcal-btns"><button type="button" class="igcal-hoy" data-a="no">Cancelar</button><button type="button" class="igcal-add" data-a="si">Mover</button></div>',
+    });
+    const $v = (s) => v.box.querySelector(s);
+    const desde = () => $v('[data-a="desde"]')?.value ?? desde0;
+    const resumen = () => {
+      const h = $v('[data-a="hasta"]').value;
+      $v('[data-a="resumen"]').textContent = !h ? '' : h === desde() ? 'Es el mismo día.' : dias.includes(h) ? `El trabajo ya tiene el ${etiquetaDia(h)}.` : `${etiquetaDia(desde())} → ${etiquetaDia(h)}`;
+    };
+    $v('[data-a="hasta"]').addEventListener('input', resumen); $v('[data-a="desde"]')?.addEventListener('change', resumen); resumen();
+    $v('[data-a="no"]').addEventListener('click', v.cerrar);
+    $v('[data-a="si"]').addEventListener('click', async (ev) => {
+      const h = $v('[data-a="hasta"]').value; const d = desde();
+      if (!h || !fechaValida(h)) { avisar('Elige la nueva fecha.', 'error'); return; }
+      if (h === d) { v.cerrar(); return; }
+      ev.currentTarget.disabled = true;
+      const { data, error } = await ctx.api.rpc('ope_mover_dia', { p_faena: e.id, p_desde: d, p_hasta: h });
+      if (error) { avisar(error.message, 'error'); ev.currentTarget.disabled = false; return; }
+      avisar(`Movido al ${etiquetaDia(h)}${data?.plan ? ', con su planificación' : ''}.`);
+      v.cerrar(); recargar();
+    });
   }
   function abrirBorrado(e, dia = null) {
     const serie = !!e.serie && EVENTS.filter((x) => x.serie === e.serie).length > 1;
@@ -604,14 +638,14 @@ export default async function vista(ctx) {
     // Días a elección: mini calendario con casillas (la faena sigue siendo una sola)
     let modo = e?.dias ? 'eleccion' : 'seguidos';
     const elegidos = new Set(e?.dias ?? []);
-    let mesMini = (e?.fecha ?? pre.fecha ?? hoy()).slice(0, 7);
+    let mesMini = (pre.dia ?? e?.fecha ?? pre.fecha ?? hoy()).slice(0, 7);   // en el mes del día que se abrió (Jorge, 2026-12-04)
     const pintarMini = () => {
       const [y, m] = mesMini.split('-').map(Number);
       const ini = (new Date(y, m - 1, 1).getDay() + 6) % 7; const dim = new Date(y, m, 0).getDate();
       const celdas = [...Array(ini).fill(''), ...Array.from({ length: dim }, (_, i) => `${mesMini}-${String(i + 1).padStart(2, '0')}`)];
       const caja = $('.igcal-mini-cal');
       caja.innerHTML = `<div class="igcal-mini-nav"><button type="button" data-m="-1" aria-label="Mes anterior">‹</button><b>${MES[m - 1]} ${y}</b><button type="button" data-m="1" aria-label="Mes siguiente">›</button></div>`
-        + `<div class="igcal-mini-grid">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d) => `<span class="dow">${d}</span>`).join('')}${celdas.map((d) => (d ? `<label class="${elegidos.has(d) ? 'on' : ''}"><input type="checkbox" data-d="${d}" ${elegidos.has(d) ? 'checked' : ''}>${Number(d.slice(8))}</label>` : '<span></span>')).join('')}</div>`
+        + `<div class="igcal-mini-grid">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d) => `<span class="dow">${d}</span>`).join('')}${celdas.map((d) => (d ? `<label class="${elegidos.has(d) ? 'on' : ''}${d === pre.dia ? ' abierto' : ''}"${d === pre.dia ? ' title="Día desde el que abriste el trabajo"' : ''}><input type="checkbox" data-d="${d}" ${elegidos.has(d) ? 'checked' : ''}>${Number(d.slice(8))}</label>` : '<span></span>')).join('')}</div>`
         + `<span class="igcal-hint">${elegidos.size ? `${elegidos.size} día${elegidos.size === 1 ? '' : 's'} elegido${elegidos.size === 1 ? '' : 's'}: ${[...elegidos].sort().map((d) => { const x = fecha(d); return `${x.getDate()} ${MES[x.getMonth()].slice(0, 3)}`; }).join(', ')}` : 'Marca los días en que se trabaja.'}</span>`;
       caja.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { const [yy, mm] = mesMini.split('-').map(Number); const d = new Date(yy, mm - 1 + Number(b.dataset.m), 1); mesMini = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; pintarMini(); }));
       caja.querySelectorAll('[data-d]').forEach((c) => c.addEventListener('change', () => { if (c.checked) elegidos.add(c.dataset.d); else elegidos.delete(c.dataset.d); pintarMini(); }));
