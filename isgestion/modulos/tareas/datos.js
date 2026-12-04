@@ -1,6 +1,6 @@
 // Datos y reglas comunes de Tareas (v2, como InnovaGestión).
-import { hoyISO, diaLocal } from '../../core/ui/formato.js?v=8b49a3c';
-import { el } from '../../core/ui/dom.js?v=8b49a3c';
+import { hoyISO, diaLocal } from '../../core/ui/formato.js?v=46276f2';
+import { el } from '../../core/ui/dom.js?v=46276f2';
 
 export const PRIORIDADES = [['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta']];
 export const NIVELES = PRIORIDADES.map(([k]) => k);

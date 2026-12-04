@@ -4004,6 +4004,7 @@ html[data-espacio="consola"][data-modo="oscuro"] { --consola-puntos: rgba(255, 2
 .bono-tabla td.texto-chico, .bono-tabla td .texto-chico { white-space: normal; min-width: 150px; max-width: 300px; }
 .bono-servicios { max-width: 220px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
+<<<<<<< HEAD
 
 /* ---------- Tema "grupo" (espacio Grupo de ISgroup, 2026-12-02, reemplaza al vidrio a pedido de Enzo) ----------
    Sin transparencias ni desenfoque: superficies sólidas, menú pizarra (ni el azul de Innova ni el grafito de
@@ -4042,4 +4043,19 @@ html[data-tema="grupo"][data-modo="oscuro"] {
   --barra-fondo: #141922; --menu-fondo: #1e2533; --menu-texto: rgba(255, 255, 255, .84); --menu-titulo: rgba(255, 255, 255, .42);
   --menu-hover: rgba(255, 255, 255, .08); --menu-activo-texto: #fff; --fijo: #94a3b8;
   --sombra-suave: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .3);
+=======
+/* Botones de eliminar en rojo suave para reconocerlos (pedido de Enzo, 2026-12-04): todo botón con el ícono basura,
+   en todos los módulos; usa --venc de cada tema (claro y oscuro) mezclado para que no sea tan intenso */
+.boton:has(> svg[data-icono="basura"]), .boton-icono:has(> svg[data-icono="basura"]) {
+  color: color-mix(in srgb, var(--venc) 72%, var(--texto));
+}
+.boton:not(.boton-primario):has(> svg[data-icono="basura"]) {
+  border-color: color-mix(in srgb, var(--venc) 30%, var(--borde));
+  background: color-mix(in srgb, var(--venc-fondo) 55%, var(--superficie));
+}
+.boton:has(> svg[data-icono="basura"]):hover, .boton-icono:has(> svg[data-icono="basura"]):hover {
+  color: var(--venc);
+  background: var(--venc-fondo);
+  border-color: color-mix(in srgb, var(--venc) 45%, var(--borde));
+>>>>>>> 0280419 (Botones de eliminar en rojo suave en toda la app (todo botón con el ícono basura))
 }

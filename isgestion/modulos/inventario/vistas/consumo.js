@@ -4,14 +4,14 @@
 // Una orden usa un químico si alguno de sus pasos (los marcados; si no marcó ninguno, todos) lo tiene en la ficha del
 // servicio (Taller → Servicios y precios). Baja = salida o ajuste negativo del almacén del taller (no los traslados).
 // Ruta: #/inventario.consumo?p=<mes|3m|anio>
-import { el } from '../../../core/ui/dom.js?v=8b49a3c';
-import { icono } from '../../../core/ui/iconos.js?v=8b49a3c';
-import { boton } from '../../../core/ui/tabla.js?v=8b49a3c';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=8b49a3c';
-import { avisar } from '../../../core/ui/aviso.js?v=8b49a3c';
-import { plegable } from '../../../core/ui/plegable.js?v=8b49a3c';
-import { dinero, hoyISO, sumarDias, diaLocal, fechaLarga } from '../../../core/ui/formato.js?v=8b49a3c';
-import { cargarBase, cargarProductos, cargarStock, registrar, cant } from '../datos.js?v=8b49a3c';
+import { el } from '../../../core/ui/dom.js?v=46276f2';
+import { icono } from '../../../core/ui/iconos.js?v=46276f2';
+import { boton } from '../../../core/ui/tabla.js?v=46276f2';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=46276f2';
+import { avisar } from '../../../core/ui/aviso.js?v=46276f2';
+import { plegable } from '../../../core/ui/plegable.js?v=46276f2';
+import { dinero, hoyISO, sumarDias, diaLocal, fechaLarga } from '../../../core/ui/formato.js?v=46276f2';
+import { cargarBase, cargarProductos, cargarStock, registrar, cant } from '../datos.js?v=46276f2';
 
 const PERIODOS = [['mes', 'Este mes'], ['3m', 'Últimos 3 meses'], ['anio', 'Este año']];
 const ord = (n) => `${n} ${n === 1 ? 'orden' : 'órdenes'}`;
@@ -143,7 +143,7 @@ export default async function vista(ctx) {
   });
 
   const exportar = async () => {
-    const { exportarExcel } = await import('../../../core/excel.js?v=8b49a3c');
+    const { exportarExcel } = await import('../../../core/excel.js?v=46276f2');
     await exportarExcel(ctx, { titulo: 'Consumo de químicos', subtitulo: `${fechaLarga(desde)} a ${fechaLarga(hasta)}`, nombre: 'consumo-quimicos',
       columnas: ['Químico', 'Unidad', { t: 'Órdenes que lo usaron', tipo: 'numero' }, { t: 'Entró al taller', tipo: 'numero' }, { t: 'De baja', tipo: 'numero' },
         { t: 'Órdenes por unidad', tipo: 'numero' }, { t: 'Costo de las bajas', tipo: 'dinero' }, { t: 'Costo por orden', tipo: 'dinero' },

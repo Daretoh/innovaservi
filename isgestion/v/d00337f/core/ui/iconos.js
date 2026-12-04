@@ -79,6 +79,7 @@ export function icono(nombre, { tam = 18, clase = 'icono' } = {}) {
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('class', clase);
+  svg.setAttribute('data-icono', nombre);
   for (const d of TRAZOS[nombre] ?? TRAZOS.alerta) {
     const p = document.createElementNS(SVG, 'path');
     p.setAttribute('d', d);
