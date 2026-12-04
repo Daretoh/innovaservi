@@ -1,10 +1,10 @@
 // Diseño del informe: textos de la caja "Contratista", lema de la portada, contactos de la contraportada, colores de
 // las franjas laterales y logo grande de portada y contraportada (como InnovaGestión). El logo chico y el color salen
 // de los datos de la empresa; teléfono, correo, web y dirección de la empresa también van a la contraportada.
-import { el } from '../../../core/ui/dom.js?v=7757f48';
-import { boton } from '../../../core/ui/tabla.js?v=7757f48';
-import { avisar } from '../../../core/ui/aviso.js?v=7757f48';
-import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=7757f48';
+import { el } from '../../../core/ui/dom.js?v=0c3ebac';
+import { boton } from '../../../core/ui/tabla.js?v=0c3ebac';
+import { avisar } from '../../../core/ui/aviso.js?v=0c3ebac';
+import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=0c3ebac';
 
 const lineas = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
 

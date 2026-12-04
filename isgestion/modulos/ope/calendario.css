@@ -189,6 +189,7 @@
 .igcal-mini-grid label { display: flex; align-items: center; justify-content: center; height: 30px; border-radius: 6px; border: 1px solid var(--borde); font-size: 13px; cursor: pointer; user-select: none; }
 .igcal-mini-grid label input { display: none; }
 .igcal-mini-grid label.on { background: var(--empresa); color: var(--sobre-empresa); border-color: var(--empresa); font-weight: 700; }
+.igcal-mini-grid label.abierto { outline: 2px solid var(--empresa); outline-offset: 1px; }
 .igcal-tchk, .igcal-obs { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 .igcal-tline { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .igcal-tline input { width: 18px; height: 18px; accent-color: var(--empresa); }
