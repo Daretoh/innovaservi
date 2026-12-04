@@ -3,20 +3,20 @@
 // Rellenar: se escribe sobre el PDF del cliente (los campos detectados, o tocando cualquier parte de la hoja para un
 // texto suelto). Lo no rellenado queda en blanco para completarlo en terreno. "Imprimir PDF" escribe sobre el original:
 // queda el formato del cliente tal cual, sin nada de ISgestión.
-import { el } from '../../../core/ui/dom.js?v=5cc774d';
-import { icono } from '../../../core/ui/iconos.js?v=5cc774d';
-import { boton } from '../../../core/ui/tabla.js?v=5cc774d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5cc774d';
-import { avisar } from '../../../core/ui/aviso.js?v=5cc774d';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=5cc774d';
-import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=5cc774d';
-import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaena, faenasCercanas, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=5cc774d';
+import { el } from '../../../core/ui/dom.js?v=fb16f6e';
+import { icono } from '../../../core/ui/iconos.js?v=fb16f6e';
+import { boton } from '../../../core/ui/tabla.js?v=fb16f6e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=fb16f6e';
+import { avisar } from '../../../core/ui/aviso.js?v=fb16f6e';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=fb16f6e';
+import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=fb16f6e';
+import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaena, faenasCercanas, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=fb16f6e';
 
 export const TIPOS_FORMATO = [['ast', 'AST (análisis seguro de trabajo)'], ['permiso', 'Permiso de trabajo'], ['otro', 'Otro formato']];
 const nombreTipo = { ast: 'AST', permiso: 'Permiso de trabajo', otro: 'Formato' };
 
 function css() {
-  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=5cc774d', import.meta.url).href }));
+  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=fb16f6e', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {

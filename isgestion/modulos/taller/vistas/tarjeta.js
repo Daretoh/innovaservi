@@ -2,12 +2,12 @@
 // Wallet) cuando quien escanea tiene sesión en ISgestión. Ruta: #/taller.tarjeta?t=<token de la tarjeta>.
 // Muestra sellos, premio y movimientos, vehículos y órdenes abiertas del cliente; Canjear premio (taller o Marketing
 // editar) y Poner sello a mano (Marketing aprobar), con las mismas funciones de la base que la orden y Marketing.
-import { el } from '../../../core/ui/dom.js?v=5cc774d';
-import { icono } from '../../../core/ui/iconos.js?v=5cc774d';
-import { boton } from '../../../core/ui/tabla.js?v=5cc774d';
-import { avisar } from '../../../core/ui/aviso.js?v=5cc774d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5cc774d';
-import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=5cc774d';
+import { el } from '../../../core/ui/dom.js?v=fb16f6e';
+import { icono } from '../../../core/ui/iconos.js?v=fb16f6e';
+import { boton } from '../../../core/ui/tabla.js?v=fb16f6e';
+import { avisar } from '../../../core/ui/aviso.js?v=fb16f6e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=fb16f6e';
+import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=fb16f6e';
 
 const ESTADO = { agendado: 'Agendado', espera: 'En espera', proceso: 'En proceso', terminado: 'Terminado' };
 const MOTIVO = { orden: 'Visita', manual: 'A mano', canje: 'Premio canjeado' };

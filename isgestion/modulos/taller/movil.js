@@ -1,10 +1,10 @@
 // Piezas del taller para el teléfono (dirección B "Patente al centro", aprobada por Enzo el 2026-10-27): línea de etapas,
 // tarjeta de auto con la placa y lo que necesita atención. Las usan el Inicio, el Tablero y la Orden en el teléfono.
-import { el } from '../../core/ui/dom.js?v=5cc774d';
-import { placa } from '../../core/ui/placa.js?v=5cc774d';
-import { hhmm, fechaCorta, hoyISO } from '../../core/ui/formato.js?v=5cc774d';
-import { ESTADOS, PRIORIDADES, nombreVehiculo, minutosTrabajo, textoMinutos, hora } from './datos.js?v=5cc774d';
-import { avance } from './seguimiento.js?v=5cc774d';
+import { el } from '../../core/ui/dom.js?v=fb16f6e';
+import { placa } from '../../core/ui/placa.js?v=fb16f6e';
+import { hhmm, fechaCorta, hoyISO } from '../../core/ui/formato.js?v=fb16f6e';
+import { ESTADOS, PRIORIDADES, nombreVehiculo, minutosTrabajo, textoMinutos, hora } from './datos.js?v=fb16f6e';
+import { avance } from './seguimiento.js?v=fb16f6e';
 
 export const ETAPAS = ESTADOS.slice(0, 4);   // agendado, espera, proceso, terminado (entregado sale del tablero del teléfono)
 const ESPERA_LARGA = 60;

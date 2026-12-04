@@ -1,16 +1,16 @@
 // Documentos preventivos con control de versiones: lista por tipo con la versión vigente y la próxima
 // revisión; detalle con el historial de versiones, subir nueva versión y ver cualquiera.
 // Rutas: #/sst.documentos · #/sst.documentos?id=<documento>
-import { el } from '../../../core/ui/dom.js?v=5cc774d';
-import { icono } from '../../../core/ui/iconos.js?v=5cc774d';
-import { boton } from '../../../core/ui/tabla.js?v=5cc774d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5cc774d';
-import { avisar } from '../../../core/ui/aviso.js?v=5cc774d';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=5cc774d';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=5cc774d';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=5cc774d';
-import { ubicacion } from '../../../core/ui/ubicacion.js?v=5cc774d';
-import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=5cc774d';
+import { el } from '../../../core/ui/dom.js?v=fb16f6e';
+import { icono } from '../../../core/ui/iconos.js?v=fb16f6e';
+import { boton } from '../../../core/ui/tabla.js?v=fb16f6e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=fb16f6e';
+import { avisar } from '../../../core/ui/aviso.js?v=fb16f6e';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=fb16f6e';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=fb16f6e';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=fb16f6e';
+import { ubicacion } from '../../../core/ui/ubicacion.js?v=fb16f6e';
+import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=fb16f6e';
 
 export const TIPOS_DOC = [['pts', 'Procedimiento de trabajo seguro (PTS)'], ['iper', 'Matriz IPER y procedimiento'], ['programa', 'Programa preventivo'],
   ['ley_karin', 'Protocolo Ley Karin'], ['matriz_epp', 'Matriz de EPP'], ['capacitacion', 'Material de capacitación'], ['evaluacion', 'Evaluación de aprendizaje'],
@@ -40,16 +40,25 @@ export default async function vista(ctx) {
 
 const abrir = async (ctx, ruta) => { try { window.open(await urlFirmada(ctx.api, ruta, 300), '_blank', 'noopener'); } catch (e) { avisar(e.message, 'error'); } };
 
-export const cargarCategorias = async (ctx) => (await ctx.api.from('sst_doc_categorias').select('id, nombre, orden').eq('empresa_id', ctx.empresa.id).order('orden').order('nombre')).data ?? [];
+export const cargarCategorias = async (ctx) => (await ctx.api.from('sst_doc_categorias').select('id, nombre, orden, prefijo').eq('empresa_id', ctx.empresa.id).order('orden').order('nombre')).data ?? [];
+// Prefijo del código de una carpeta (SST 012): mayúsculas, números y guion (ej.: PTS-PREV)
+const limpiarPrefijo = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || null;
+const campoPrefijo = (valor = '') => ({ id: 'prefijo', etiqueta: 'Prefijo del código (opcional)', valor, ayuda: 'Ej.: PTS-PREV. Con prefijo, cada documento nuevo de la carpeta recibe solo el siguiente número (PTS-PREV-26): no se escribe a mano, no se repite ni se salta. Vacío = el código se escribe a mano.' });
 
 async function formDocumento(ctx, d = null, categoriaId = null) {
   const cats = await cargarCategorias(ctx);
+  // Código siguiente de cada carpeta con prefijo (para mostrarlo; la base lo asigna al guardar)
+  const siguientes = d ? {} : Object.fromEntries(await Promise.all(cats.filter((c) => c.prefijo).map(async (c) => [c.id, (await ctx.api.rpc('sst_doc_siguiente_codigo', { p_empresa: ctx.empresa.id, p_prefijo: c.prefijo })).data])));
+  const conPrefijo = cats.filter((c) => siguientes[c.id]);
   abrirFormulario({
     titulo: d ? d.titulo : conEntregas(ctx) ? 'Nuevo documento preventivo' : 'Nuevo documento',
     campos: [
       { id: 'categoria', etiqueta: 'Categoría (carpeta donde queda)', opciones: [['', 'Sin categoría'], ...cats.map((c) => [c.id, c.nombre])], valor: d ? d.categoria_id ?? '' : categoriaId ?? cats[0]?.id ?? '' },
       conEntregas(ctx) ? { id: 'tipo', etiqueta: 'Tipo de documento', opciones: TIPOS_DOC, valor: d?.tipo ?? 'pts', ayuda: 'Sirve para las entregas (por ejemplo, un PTS se entrega como PTS).' } : null,
-      { id: 'codigo', etiqueta: 'Código (opcional)', valor: d?.codigo ?? '', ayuda: 'Ej.: PTS-001' },
+      { id: 'codigo', etiqueta: d ? 'Código' : 'Código (vacío = el siguiente de la carpeta)', valor: d?.codigo ?? '',
+        ayuda: d ? 'Lo asignó la carpeta; cámbialo solo para corregir.' : conPrefijo.length
+          ? `Déjalo vacío: se asigna solo el correlativo de la carpeta (${conPrefijo.slice(0, 3).map((c) => `${c.nombre}: ${siguientes[c.id]}`).join(' · ')}). Escríbelo solo si la carpeta no tiene prefijo.`
+          : 'Ej.: PTS-PREV-01. Para que se asigne solo, ponle un prefijo a la carpeta (Renombrar carpeta).' },
       { id: 'titulo', etiqueta: 'Título', requerido: true, valor: d?.titulo ?? '' },
       { id: 'area', etiqueta: conEntregas(ctx) ? 'Proceso, faena o área' : 'Área o proceso (opcional)', valor: d?.area ?? '' },
       { id: 'revisar', etiqueta: 'Revisar cada (meses, vacío = sin revisión periódica)', tipo: 'number', valor: d?.revisar_meses ?? '12' },
@@ -65,12 +74,12 @@ async function formDocumento(ctx, d = null, categoriaId = null) {
         if (error) throw new Error(error.code === '23505' ? 'Ya existe un documento con ese código.' : error.message);
         avisar('Documento guardado.'); ctx.refrescar(); return;
       }
-      const { data: doc, error } = await ctx.api.from('sst_documentos').insert({ ...datos, empresa_id: ctx.empresa.id }).select('id').single();
+      const { data: doc, error } = await ctx.api.from('sst_documentos').insert({ ...datos, empresa_id: ctx.empresa.id }).select('id, codigo').single();
       if (error) throw new Error(error.code === '23505' ? 'Ya existe un documento con ese código.' : error.message);
       // Sin archivo: se escribe en el editor (Empezar en blanco) y se guarda como versión desde ahí
-      if (!v.archivo?.size) { avisar('Documento creado: escríbelo y guárdalo como versión.'); location.hash = ctx.ruta('sst.editar', { id: doc.id }); return; }
+      if (!v.archivo?.size) { avisar(`Documento ${doc.codigo ? `${doc.codigo} ` : ''}creado: escríbelo y guárdalo como versión.`); location.hash = ctx.ruta('sst.editar', { id: doc.id }); return; }
       await guardarVersion(ctx, doc.id, { version: v.version || '1', fecha: v.fecha, aprobado: v.aprobado, cambios: 'Versión inicial', archivo: v.archivo });
-      avisar('Documento creado.'); location.hash = ctx.ruta('sst.documentos', { id: doc.id });
+      avisar(`Documento ${doc.codigo ? `${doc.codigo} ` : ''}creado.`); location.hash = ctx.ruta('sst.documentos', { id: doc.id });
     },
   });
 }
@@ -125,9 +134,9 @@ async function lista(ctx) {
     },
   });
   const renombrar = (c) => abrirFormulario({
-    titulo: 'Renombrar carpeta', campos: [{ id: 'nombre', etiqueta: 'Nombre', requerido: true, valor: c.nombre }, { id: 'orden', etiqueta: 'Orden (menor va primero)', tipo: 'number', valor: String(c.orden ?? 0) }],
+    titulo: 'Renombrar carpeta', campos: [{ id: 'nombre', etiqueta: 'Nombre', requerido: true, valor: c.nombre }, campoPrefijo(c.prefijo ?? ''), { id: 'orden', etiqueta: 'Orden (menor va primero)', tipo: 'number', valor: String(c.orden ?? 0) }],
     alGuardar: async (v) => {
-      const { error } = await ctx.api.from('sst_doc_categorias').update({ nombre: v.nombre.trim(), orden: Number(v.orden) || 0 }).eq('id', c.id);
+      const { error } = await ctx.api.from('sst_doc_categorias').update({ nombre: v.nombre.trim(), prefijo: limpiarPrefijo(v.prefijo), orden: Number(v.orden) || 0 }).eq('id', c.id);
       if (error) throw new Error(error.code === '23505' ? 'Ya hay una carpeta con ese nombre.' : error.message);
       avisar('Carpeta guardada.'); ctx.refrescar();
     },
@@ -137,9 +146,9 @@ async function lista(ctx) {
     alGuardar: async () => { const { error } = await ctx.api.from('sst_doc_categorias').delete().eq('id', c.id); if (error) throw new Error(error.message); avisar('Carpeta eliminada.'); ctx.refrescar(); },
   });
   const nuevaCategoria = () => abrirFormulario({
-    titulo: 'Nueva carpeta', campos: [{ id: 'nombre', etiqueta: 'Nombre', requerido: true, ayuda: 'Ej.: Documentos generales, Cermaq Chinquihue, Planes de emergencia.' }],
+    titulo: 'Nueva carpeta', campos: [{ id: 'nombre', etiqueta: 'Nombre', requerido: true, ayuda: 'Ej.: Documentos generales, Cermaq Chinquihue, Planes de emergencia.' }, campoPrefijo()],
     alGuardar: async (v) => {
-      const { data: c, error } = await ctx.api.from('sst_doc_categorias').insert({ empresa_id: ctx.empresa.id, nombre: v.nombre.trim(), orden: (cats.at(-1)?.orden ?? 0) + 1 }).select('id').single();
+      const { data: c, error } = await ctx.api.from('sst_doc_categorias').insert({ empresa_id: ctx.empresa.id, nombre: v.nombre.trim(), prefijo: limpiarPrefijo(v.prefijo), orden: (cats.at(-1)?.orden ?? 0) + 1 }).select('id').single();
       if (error) throw new Error(error.code === '23505' ? 'Ya hay una carpeta con ese nombre.' : error.message);
       abiertas.add(c.id); recordar();
       avisar('Carpeta creada.'); ctx.refrescar();
@@ -186,6 +195,7 @@ async function lista(ctx) {
         el('span', { class: 'sd-flecha' }, icono('derecha', { tam: 16 })),
         icono('carpeta', { tam: 18 }),
         el('span', { class: 'sd-nombre' }, nombre),
+        c?.prefijo ? el('span', { class: 'sd-codigo', title: 'Prefijo: los documentos nuevos de esta carpeta reciben el siguiente número solos' }, `${c.prefijo}-##`) : null,
         el('span', { class: 'sd-cuenta' }, filtrando && ds.length !== todos.length ? `${ds.length} de ${todos.length}` : `${todos.length} doc.`),
         venc ? el('span', { class: 'chip chip-venc' }, `${venc} vencida${venc === 1 ? '' : 's'}`) : null,
         prox ? el('span', { class: 'chip chip-prox' }, `${prox} por revisar`) : null,
@@ -253,7 +263,7 @@ async function lista(ctx) {
 }
 
 function css() {
-  if (!document.getElementById('sst-documentos-css')) document.head.append(el('link', { id: 'sst-documentos-css', rel: 'stylesheet', href: new URL('../documentos.css?v=5cc774d', import.meta.url).href }));
+  if (!document.getElementById('sst-documentos-css')) document.head.append(el('link', { id: 'sst-documentos-css', rel: 'stylesheet', href: new URL('../documentos.css?v=fb16f6e', import.meta.url).href }));
 }
 
 function eliminar(ctx, d) {
