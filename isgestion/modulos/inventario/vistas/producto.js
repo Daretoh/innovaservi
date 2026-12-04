@@ -1,12 +1,12 @@
 // Ficha del producto: datos (se guardan al salir del campo), stock por almacén y kardex (movimientos con saldo).
 // Ruta: #/inventario.producto?id=<id>
-import { el } from '../../../core/ui/dom.js?v=6bb5bd9';
-import { icono } from '../../../core/ui/iconos.js?v=6bb5bd9';
-import { boton } from '../../../core/ui/tabla.js?v=6bb5bd9';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=6bb5bd9';
-import { avisar } from '../../../core/ui/aviso.js?v=6bb5bd9';
-import { dinero, fechaLarga } from '../../../core/ui/formato.js?v=6bb5bd9';
-import { cargarBase, cargarStock, nombreDoc, cant } from '../datos.js?v=6bb5bd9';
+import { el } from '../../../core/ui/dom.js?v=5cc774d';
+import { icono } from '../../../core/ui/iconos.js?v=5cc774d';
+import { boton } from '../../../core/ui/tabla.js?v=5cc774d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=5cc774d';
+import { avisar } from '../../../core/ui/aviso.js?v=5cc774d';
+import { dinero, fechaLarga } from '../../../core/ui/formato.js?v=5cc774d';
+import { cargarBase, cargarStock, nombreDoc, cant } from '../datos.js?v=5cc774d';
 
 export default async function vista(ctx) {
   const [{ data: p, error }, base, stock, movs] = await Promise.all([

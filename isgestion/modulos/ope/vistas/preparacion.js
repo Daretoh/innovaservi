@@ -4,18 +4,18 @@
 // Faenas 009 (Enzo, 2026-11-30): cada ítem se edita ahí mismo solo para esta faena-día (nombre y cantidad se guardan al
 // salir del campo), "Agregar" en cada sección y "Guardar en la matriz" lleva la lista a una matriz (o crea una nueva)
 // con ope_matriz_guardar (todo o nada). La preparación de cada día es propia: no cambia la de otros días.
-import { urlApp } from '../../../core/api.js?v=6bb5bd9';
-import { el } from '../../../core/ui/dom.js?v=6bb5bd9';
-import { icono } from '../../../core/ui/iconos.js?v=6bb5bd9';
-import { boton } from '../../../core/ui/tabla.js?v=6bb5bd9';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=6bb5bd9';
-import { avisar } from '../../../core/ui/aviso.js?v=6bb5bd9';
-import { urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=6bb5bd9';
-import { fechaLarga } from '../../../core/ui/formato.js?v=6bb5bd9';
-import { nombreCorto } from '../datos.js?v=6bb5bd9';
-import { TIPOS_ITEM } from './matrices.js?v=6bb5bd9';
+import { urlApp } from '../../../core/api.js?v=5cc774d';
+import { el } from '../../../core/ui/dom.js?v=5cc774d';
+import { icono } from '../../../core/ui/iconos.js?v=5cc774d';
+import { boton } from '../../../core/ui/tabla.js?v=5cc774d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=5cc774d';
+import { avisar } from '../../../core/ui/aviso.js?v=5cc774d';
+import { urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=5cc774d';
+import { fechaLarga } from '../../../core/ui/formato.js?v=5cc774d';
+import { nombreCorto } from '../datos.js?v=5cc774d';
+import { TIPOS_ITEM } from './matrices.js?v=5cc774d';
 
-if (!document.getElementById('ope-prep-css')) document.head.append(el('link', { id: 'ope-prep-css', rel: 'stylesheet', href: new URL('../preparacion.css?v=6bb5bd9', import.meta.url).href }));
+if (!document.getElementById('ope-prep-css')) document.head.append(el('link', { id: 'ope-prep-css', rel: 'stylesheet', href: new URL('../preparacion.css?v=5cc774d', import.meta.url).href }));
 
 const SECCIONES = [['epp', 'EPP'], ['ropa', 'Ropa de trabajo'], ['herramienta', 'Herramientas'], ['maquinaria', 'Maquinaria'], ['material', 'Materiales']];
 const PRENDAS = [['Overol', 'ropa'], ['Botas', 'botas']];

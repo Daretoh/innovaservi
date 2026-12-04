@@ -32,10 +32,15 @@ export function crearPlantillas(D) {
   function opcionesRegistro(){
     // Documentos preventivos de la empresa (2026-12-04): primero, para que los PTS y capacitaciones nuevos aparezcan
     // carpeta y corto: para el panel de carpetas del editor (la carpeta de Documentos preventivos o la del generador)
-    var P=DOCS_PREV.map(function(d){ var pts=d.tipo==='pts', nom=[d.codigo,d.titulo].filter(Boolean).join(' '); return {v:(pts?'docpts:':'doccap:')+d.id, n:(pts?'Entrega de PTS · ':'Capacitación · ')+nom, corto:nom, carpeta:d.carpeta||'Documentos preventivos sin carpeta'}; });
-    var L=P.concat(Object.keys(CAP_DOC).map(function(k){ return {v:'cap:'+k, n:'Capacitación · '+CAP_DOC[k].n, corto:CAP_DOC[k].n, carpeta:'Capacitaciones del generador'}; }));
-    var vis={}; (EMP_D||[]).forEach(function(d){ if(d.carpeta==='cap' && !CAP_DOC[d.tipo] && !vis[d.tipo]){ vis[d.tipo]=1; L.push({v:'emp:'+d.tipo, n:'Capacitación · '+(d.nombre||d.tipo), corto:d.nombre||d.tipo, carpeta:'Capacitaciones del generador'}); } });
-    Object.keys(PTS_INFO).forEach(function(s){ L.push({v:'pts:'+s, n:'Entrega de PTS · '+PTS_INFO[s].n, corto:PTS_INFO[s].n, carpeta:'PTS del generador'}); });
+    // Las capacitaciones y PTS del generador van en la misma carpeta que los de Documentos preventivos (la carpeta donde
+    // están las capacitaciones o los PTS de la empresa; si no hay, una con ese nombre): son lo mismo, no se separan.
+    function carpetaDe(tipo, re, def){ var c={}; DOCS_PREV.forEach(function(d){ if(d.carpeta && (d.tipo===tipo || re.test(d.carpeta))) c[d.carpeta]=(c[d.carpeta]||0)+1; });
+      var k=Object.keys(c).sort(function(a,b){ return c[b]-c[a]; })[0]; return k||def; }
+    var cCap=carpetaDe('capacitacion', /capacitaci/i, 'Capacitaciones'), cPts=carpetaDe('pts', /PTS|procedimiento/i, 'Procedimientos de trabajo seguro (PTS)');
+    var P=DOCS_PREV.map(function(d){ var pts=d.tipo==='pts', nom=[d.codigo,d.titulo].filter(Boolean).join(' '); return {v:(pts?'docpts:':'doccap:')+d.id, n:(pts?'Entrega de PTS · ':'Capacitación · ')+nom, corto:nom, carpeta:d.carpeta||(pts?cPts:cCap)}; });
+    var L=P.concat(Object.keys(CAP_DOC).map(function(k){ return {v:'cap:'+k, n:'Capacitación · '+CAP_DOC[k].n, corto:CAP_DOC[k].n, carpeta:cCap}; }));
+    var vis={}; (EMP_D||[]).forEach(function(d){ if(d.carpeta==='cap' && !CAP_DOC[d.tipo] && !vis[d.tipo]){ vis[d.tipo]=1; L.push({v:'emp:'+d.tipo, n:'Capacitación · '+(d.nombre||d.tipo), corto:d.nombre||d.tipo, carpeta:cCap}); } });
+    Object.keys(PTS_INFO).forEach(function(s){ L.push({v:'pts:'+s, n:'Entrega de PTS · '+PTS_INFO[s].n, corto:PTS_INFO[s].n, carpeta:cPts}); });
     L.push({v:'libre', n:'Charla o tema libre', corto:'Charla o tema libre', carpeta:'Tema libre'});
     return L; }
   function docAsistencia(sel, PER){ PER=PER||[];
@@ -43,9 +48,10 @@ export function crearPlantillas(D) {
     if(tipo==='pts' || PTS_INFO[sel]){ I=PTS_INFO[id||sel]; tema='PTS '+I.n; sub='Procedimiento de trabajo seguro · '+I.n; }
     else if(tipo==='cap'){ C=CAP_DOC[id]; tema=C.n; sub='Capacitación · '+C.n; dur=C.dur||''; }
     else if(tipo==='emp'){ var d=(EMP_D||[]).filter(function(x){ return x.tipo===id; })[0]; tema=d?(d.nombre||''):''; sub='Capacitación · '+tema; }
-    else if(tipo==='docpts'||tipo==='doccap'){ var dp=DOCS_PREV.filter(function(x){ return x.id===id; })[0]||{}; tema=[dp.codigo,dp.titulo].filter(Boolean).join(' · '); sub=(tipo==='docpts'?'Procedimiento de trabajo seguro · ':'Capacitación · ')+(dp.titulo||''); }
+    var dp=null;
+    if(tipo==='docpts'||tipo==='doccap'){ dp=DOCS_PREV.filter(function(x){ return x.id===id; })[0]||{}; tema=[dp.codigo,dp.titulo].filter(Boolean).join(' · '); sub=(tipo==='docpts'?'Procedimiento de trabajo seguro · ':'Capacitación · ')+(dp.titulo||''); }
     var esPts=!!I||tipo==='docpts', conDur=!!C||tipo==='emp'||tipo==='doccap';
-    var temario=I?I.t:(C?C.t:null), rows='';
+    var temario=I?I.t:(C?C.t:(dp&&dp.temario&&dp.temario.length?dp.temario:null)), rows='';
     for(var i=1;i<=Math.max(10,PER.length);i++){ var w=PER[i-1]||{}; rows+='<tr><td class="n">'+i+'</td><td>'+esc(w.nombre||'')+'</td><td>'+esc(w.rut||'')+'</td><td>'+esc(w.cargo||'')+'</td><td'+(w.id?' data-firma="'+esc(w.id)+'"':'')+'></td></tr>'; }
     function tr(a,b){ return '<tr><td class="dg-k">'+a+'</td><td>'+b+'</td></tr>'; }
     function rel(k,def){ return '<span contenteditable data-ls="'+k+'">'+esc(lsGet(k)||def||'')+'</span>'; }

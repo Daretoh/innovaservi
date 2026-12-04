@@ -2,21 +2,21 @@
 // a pantalla completa (como en InnovaGestión): los campos subrayados se escriben ahí mismo, los bloques opcionales se
 // quitan con la ×, se elige el formato (variante) y los trabajadores que firman; luego se imprime, se descarga en PDF
 // o se guarda donde corresponde (RRHH o Prevención SST), según lo que pase quien abre el documento.
-import { el } from '../../core/ui/dom.js?v=6bb5bd9';
-import { icono } from '../../core/ui/iconos.js?v=6bb5bd9';
-import { boton } from '../../core/ui/tabla.js?v=6bb5bd9';
-import { avisar } from '../../core/ui/aviso.js?v=6bb5bd9';
-import { cargarJsPdf, cargarLogo, sellar } from '../../core/pdf.js?v=6bb5bd9';
-import { crearPlantillas } from './plantillas.js?v=6bb5bd9';
-import { pdfDesde } from './pdf.js?v=6bb5bd9';
-import { fmtRut } from '../../core/lector-dte.js?v=6bb5bd9';
-import { activarCampos } from './campos.js?v=6bb5bd9';
+import { el } from '../../core/ui/dom.js?v=5cc774d';
+import { icono } from '../../core/ui/iconos.js?v=5cc774d';
+import { boton } from '../../core/ui/tabla.js?v=5cc774d';
+import { avisar } from '../../core/ui/aviso.js?v=5cc774d';
+import { cargarJsPdf, cargarLogo, sellar } from '../../core/pdf.js?v=5cc774d';
+import { crearPlantillas } from './plantillas.js?v=5cc774d';
+import { pdfDesde } from './pdf.js?v=5cc774d';
+import { fmtRut } from '../../core/lector-dte.js?v=5cc774d';
+import { activarCampos } from './campos.js?v=5cc774d';
 
 let estilos = null;
 function cargarEstilos() {
   estilos ??= new Promise((ok) => {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('./documentos.css?v=6bb5bd9', import.meta.url).href;
+    l.rel = 'stylesheet'; l.href = new URL('./documentos.css?v=5cc774d', import.meta.url).href;
     l.onload = ok; l.onerror = ok;
     document.head.append(l);
   });
@@ -46,6 +46,16 @@ const sinEtiquetas = (x) => (typeof x === 'string' ? x.replace(/</g, '‹').repl
 
 const escaparTodo = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')]));
 
+// Temario de un documento preventivo editable: los títulos de sus secciones, sin número y sin las de forma (objetivo,
+// alcance, definiciones, responsabilidades, referencias…); si quedan menos de 2, todas.
+const SECCION_FORMA = /^(objetivos?|alcance|definiciones?|responsab|referencias?|normativa|marco legal|documentos? de referencia|control de (cambios|versiones)|registros?|anexos?|firmas?|aprobaci|distribuci|historial|vigencia|datos de la capacitaci|preguntas de verificaci|registro de (elaboraci|asistencia)|ilustraciones|control del documento)/i;
+function temarioDe(contenido) {
+  const t = (contenido?.secciones ?? []).map((x) => String(x.titulo ?? '').replace(/^\s*\d+(\.\d+)*[.)-]?\s*/, '').trim()).filter(Boolean)
+    .map((x) => (x === x.toUpperCase() ? x.charAt(0) + x.slice(1).toLowerCase() : x));   // títulos EN MAYÚSCULAS → Primera mayúscula
+  const utiles = t.filter((x) => !SECCION_FORMA.test(x));
+  return (utiles.length >= 2 ? utiles : t).slice(0, 14);
+}
+
 // Datos de la empresa y plantillas listas (una vez por vista)
 export async function cargarPlantillas(ctx) {
   const e = ctx.empresa;
@@ -54,7 +64,8 @@ export async function cargarPlantillas(ctx) {
     ctx.api.from('gen_pts').select('slug, version, datos, cambio, created_at').eq('empresa_id', e.id).order('created_at'),
     ctx.puede('sst', 'ver') ? ctx.api.from('sst_config').select('representante, cargo_rep, firma_ruta, timbre_ruta').eq('empresa_id', e.id).maybeSingle() : Promise.resolve({ data: null }),
     // Documentos preventivos vigentes (PTS, capacitaciones…) para el Registro de capacitación
-    ctx.puede('sst', 'ver') ? ctx.api.from('sst_documentos').select('id, codigo, titulo, tipo, sst_doc_categorias(nombre, orden)').eq('empresa_id', e.id).eq('activo', true).is('deleted_at', null).order('codigo').order('titulo') : Promise.resolve({ data: [] }),
+    ctx.puede('sst', 'ver') ? ctx.api.from('sst_documentos').select('id, codigo, titulo, tipo, sst_doc_categorias(nombre, orden), sst_documento_versiones(fecha, created_at, contenido)').eq('empresa_id', e.id).eq('activo', true).is('deleted_at', null).order('codigo').order('titulo')
+      .order('fecha', { foreignTable: 'sst_documento_versiones', ascending: false }).order('created_at', { foreignTable: 'sst_documento_versiones', ascending: false }).limit(1, { foreignTable: 'sst_documento_versiones' }) : Promise.resolve({ data: [] }),
   ]);
   if (cfgR.error) throw cfgR.error;
   const c = cfgR.data ?? {};
@@ -82,7 +93,7 @@ export async function cargarPlantillas(ctx) {
     // Por orden de su carpeta (las sin carpeta al final), así el panel de carpetas sale como en Documentos preventivos
     docsPrev: (docsR.data ?? []).filter((d) => !/^(AST|PTC|CTC|RMG)-/i.test(d.codigo ?? ''))
       .sort((a, b) => (a.sst_doc_categorias?.orden ?? 999) - (b.sst_doc_categorias?.orden ?? 999))
-      .map((d) => ({ id: d.id, codigo: d.codigo ?? '', titulo: d.titulo ?? '', tipo: d.tipo, carpeta: d.sst_doc_categorias?.nombre ?? '' })),
+      .map((d) => ({ id: d.id, codigo: d.codigo ?? '', titulo: d.titulo ?? '', tipo: d.tipo, carpeta: d.sst_doc_categorias?.nombre ?? '', temario: temarioDe(d.sst_documento_versiones?.[0]?.contenido) })),
   };
   return { P: crearPlantillas(D), D, config: c, faltan: [!c.ciudad && 'ciudad', !representante && 'representante legal', !c.prevencionista && 'prevencionista'].filter(Boolean) };
 }
