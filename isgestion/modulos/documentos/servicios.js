@@ -3,13 +3,13 @@
 // y se envían a firmar por WhatsApp, y documentos de la empresa (PTS, IPER, programa…) que se guardan como versión.
 // generador(ctx) → { P, faltan, config, todos, elegibles, guardadaDe, formato, evaluaciones, abrirCharla, abrirChecklist, abrirCapacitacion,
 //   abrirEPP, abrirIRL, abrirEvaluacion, hayEvaluaciones, abrirCarta, firmarPdf, docEmpresa, lineaVersion, carpetasEmpresa }
-import { el } from '../../core/ui/dom.js?v=03f6897';
-import { avisar } from '../../core/ui/aviso.js?v=03f6897';
-import { hoyISO } from '../../core/ui/formato.js?v=03f6897';
-import { cargarPlantillas, trabajador, abrirDocumento, sueldosBase } from './editor.js?v=03f6897';
-import { leerPaginas, paginaFirmas, htmlFirmado } from './firmarpdf.js?v=03f6897';
-import { enviarAFirmar } from '../../core/firmas.js?v=03f6897';
-import { guardarEnSst, guardarRegistro, puedeGuardarSst } from './acciones.js?v=03f6897';
+import { el } from '../../core/ui/dom.js?v=aff2849';
+import { avisar } from '../../core/ui/aviso.js?v=aff2849';
+import { hoyISO } from '../../core/ui/formato.js?v=aff2849';
+import { cargarPlantillas, trabajador, abrirDocumento, sueldosBase } from './editor.js?v=aff2849';
+import { leerPaginas, paginaFirmas, htmlFirmado } from './firmarpdf.js?v=aff2849';
+import { enviarAFirmar } from '../../core/firmas.js?v=aff2849';
+import { guardarEnSst, guardarRegistro, puedeGuardarSst } from './acciones.js?v=aff2849';
 
 // alGuardado(id): al guardar un registro en terreno (p. ej. para abrirlo después)
 export async function generador(ctx, { alGuardado = null } = {}) {
@@ -144,7 +144,7 @@ export async function generador(ctx, { alGuardado = null } = {}) {
       const libre = h.querySelector('.dg-box[contenteditable]')?.innerText.trim();
       const horario = textoCelda(f2[1]).replace(/^a hrs\.$/, '');
       return {
-        tipo: tipo === 'pts' ? 'pts' : tipo === 'libre' ? 'charla' : 'capacitacion',
+        tipo: tipo === 'pts' || tipo === 'docpts' ? 'pts' : tipo === 'libre' ? 'charla' : 'capacitacion',
         tema: textoCelda(f1[0]) || 'Capacitación', fecha: fechaLibre(textoCelda(f2[0])),
         relator: h.querySelector('[data-ls="dg_rel_nom"]')?.textContent.trim() || relatorPrev(),
         contenido: [horario && /\d/.test(horario) ? `Horario: ${horario}` : '', ...temario, libre].filter(Boolean).join('\n'),

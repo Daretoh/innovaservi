@@ -9,7 +9,7 @@
 /* eslint-disable */
 export function crearPlantillas(D) {
   var FIRMA_SIG = D.firma || '', FIRMA_TIM = D.timbre || '', FIRMA_PREV = D.firmaPrev || '';
-  var PTS_EDIT = D.ptsEdit || {}, PTS_F2026 = 'oct. 2026', EMP_D = D.versiones || [];
+  var PTS_EDIT = D.ptsEdit || {}, PTS_F2026 = 'oct. 2026', EMP_D = D.versiones || [], DOCS_PREV = D.docsPrev || [];
   var MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function enc(s){ return esc(s); }
@@ -30,7 +30,9 @@ export function crearPlantillas(D) {
     return PER.map(function(t){ return '<div class="dg-una"'+(t.id?' data-persona="'+esc(t.id)+'"':'')+'>'+f(t)+'</div>'; }).join(''); }
   // ---- registro, asistencia y PTS acorde a funciones (ISgestión, líneas 8233–8307)
   function opcionesRegistro(){
-    var L=Object.keys(CAP_DOC).map(function(k){ return {v:'cap:'+k, n:'Capacitación · '+CAP_DOC[k].n}; });
+    // Documentos preventivos de la empresa (2026-12-04): primero, para que los PTS y capacitaciones nuevos aparezcan
+    var P=DOCS_PREV.map(function(d){ var pts=d.tipo==='pts'; return {v:(pts?'docpts:':'doccap:')+d.id, n:(pts?'Entrega de PTS · ':'Capacitación · ')+[d.codigo,d.titulo].filter(Boolean).join(' ')}; });
+    var L=P.concat(Object.keys(CAP_DOC).map(function(k){ return {v:'cap:'+k, n:'Capacitación · '+CAP_DOC[k].n}; }));
     var vis={}; (EMP_D||[]).forEach(function(d){ if(d.carpeta==='cap' && !CAP_DOC[d.tipo] && !vis[d.tipo]){ vis[d.tipo]=1; L.push({v:'emp:'+d.tipo, n:'Capacitación · '+(d.nombre||d.tipo)}); } });
     Object.keys(PTS_INFO).forEach(function(s){ L.push({v:'pts:'+s, n:'Entrega de PTS · '+PTS_INFO[s].n}); });
     L.push({v:'libre', n:'Charla o tema libre'});
@@ -40,20 +42,22 @@ export function crearPlantillas(D) {
     if(tipo==='pts' || PTS_INFO[sel]){ I=PTS_INFO[id||sel]; tema='PTS '+I.n; sub='Procedimiento de trabajo seguro · '+I.n; }
     else if(tipo==='cap'){ C=CAP_DOC[id]; tema=C.n; sub='Capacitación · '+C.n; dur=C.dur||''; }
     else if(tipo==='emp'){ var d=(EMP_D||[]).filter(function(x){ return x.tipo===id; })[0]; tema=d?(d.nombre||''):''; sub='Capacitación · '+tema; }
+    else if(tipo==='docpts'||tipo==='doccap'){ var dp=DOCS_PREV.filter(function(x){ return x.id===id; })[0]||{}; tema=[dp.codigo,dp.titulo].filter(Boolean).join(' · '); sub=(tipo==='docpts'?'Procedimiento de trabajo seguro · ':'Capacitación · ')+(dp.titulo||''); }
+    var esPts=!!I||tipo==='docpts', conDur=!!C||tipo==='emp'||tipo==='doccap';
     var temario=I?I.t:(C?C.t:null), rows='';
     for(var i=1;i<=Math.max(10,PER.length);i++){ var w=PER[i-1]||{}; rows+='<tr><td class="n">'+i+'</td><td>'+esc(w.nombre||'')+'</td><td>'+esc(w.rut||'')+'</td><td>'+esc(w.cargo||'')+'</td><td'+(w.id?' data-firma="'+esc(w.id)+'"':'')+'></td></tr>'; }
     function tr(a,b){ return '<tr><td class="dg-k">'+a+'</td><td>'+b+'</td></tr>'; }
     function rel(k,def){ return '<span contenteditable data-ls="'+k+'">'+esc(lsGet(k)||def||'')+'</span>'; }
     var relNom=lsGet('dg_rel_nom')||EMP_PREV.nombre;
-    return dgHead(I?'REGISTRO DE ENTREGA E INSTRUCCIÓN':'REGISTRO DE CAPACITACIÓN','01','10-10-2026')+   // fecha de la versión del formato
+    return dgHead(esPts?'REGISTRO DE ENTREGA E INSTRUCCIÓN':'REGISTRO DE CAPACITACIÓN','01','10-10-2026')+   // fecha de la versión del formato
       '<p style="text-align:center;margin-top:-6px;color:#667;font-weight:700">'+esc(sub)+'</p>'+
       '<table class="dg-tbl pts-ctl asis-info"><tbody>'+
         '<tr><td colspan="3"><span class="sl">Tema</span>'+(tema?'<b>'+esc(tema)+'</b>':ce(''))+'</td></tr>'+
-        '<tr><td><span class="sl">Fecha</span>'+ce(fLarga(todayISO()))+'</td><td><span class="sl">Horario</span>'+ce('')+' a '+ce('')+' hrs.</td><td><span class="sl">'+(C||tipo==='emp'?'Duración':'Lugar / faena')+'</span>'+(C||tipo==='emp'?ce(dur):ce(''))+'</td></tr>'+
-        '<tr><td><span class="sl">Relator</span>'+rel('dg_rel_nom',EMP_PREV.nombre)+'</td><td><span class="sl">Cargo del relator</span>'+rel('dg_rel_cargo',EMP_PREV.cargo)+'</td><td>'+(C||tipo==='emp'?'<span class="sl">Lugar / faena</span>'+ce(''):'')+'</td></tr>'+
+        '<tr><td><span class="sl">Fecha</span>'+ce(fLarga(todayISO()))+'</td><td><span class="sl">Horario</span>'+ce('')+' a '+ce('')+' hrs.</td><td><span class="sl">'+(conDur?'Duración':'Lugar / faena')+'</span>'+(conDur?ce(dur):ce(''))+'</td></tr>'+
+        '<tr><td><span class="sl">Relator</span>'+rel('dg_rel_nom',EMP_PREV.nombre)+'</td><td><span class="sl">Cargo del relator</span>'+rel('dg_rel_cargo',EMP_PREV.cargo)+'</td><td>'+(conDur?'<span class="sl">Lugar / faena</span>'+ce(''):'')+'</td></tr>'+
       '</tbody></table>'+
       '<h4 class="dg-h4">Temario</h4>'+(temario?(temario.length>3?'<div class="dg-cols asis-tem">'+ulDg(temario.slice(0,Math.ceil(temario.length/2)))+ulDg(temario.slice(Math.ceil(temario.length/2)))+'</div>':'<div class="asis-tem">'+ulDg(temario)+'</div>'):'<div class="dg-box" style="min-height:70px" contenteditable></div>')+
-      '<p class="asis-decl">Los trabajadores individualizados declaran haber recibido la '+(I?'instrucción y una copia del procedimiento indicado':'capacitación')+', haber comprendido su contenido y se comprometen a cumplirlo.</p>'+
+      '<p class="asis-decl">Los trabajadores individualizados declaran haber recibido la '+(esPts?'instrucción y una copia del procedimiento indicado':'capacitación')+', haber comprendido su contenido y se comprometen a cumplirlo.</p>'+
       '<table class="dg-tbl asis-tb"><thead><tr><th class="n">N°</th><th style="width:34%">Nombre completo</th><th style="width:15%">RUT</th><th style="width:18%">Cargo</th><th>Firma</th></tr></thead><tbody>'+rows+'</tbody></table>'+
       '<div class="dg-firmas asis-fir"><div style="flex:0 0 45%">'+(relNom===EMP_PREV.nombre?firmaPrevHtml():'')+'Firma del relator<br>'+esc(relNom)+'</div></div>';
   }

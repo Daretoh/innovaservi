@@ -1,7 +1,7 @@
 // Para otros módulos: generar un documento de un trabajador desde su ficha (RRHH), como en InnovaGestión.
-import { avisar } from '../../core/ui/aviso.js?v=03f6897';
-import { cargarPlantillas, trabajador, abrirDocumento, sueldosBase } from './editor.js?v=03f6897';
-import { guardarEnRrhh, puedeGuardarRrhh } from './acciones.js?v=03f6897';
+import { avisar } from '../../core/ui/aviso.js?v=aff2849';
+import { cargarPlantillas, trabajador, abrirDocumento, sueldosBase } from './editor.js?v=aff2849';
+import { guardarEnRrhh, puedeGuardarRrhh } from './acciones.js?v=aff2849';
 
 // Plantillas por slug de documento de RRHH (contrato, perfil, datos, epp, odi y registros de entrega de PTS)
 export const SLUGS_TRABAJADOR = ['contrato', 'perfil', 'datos', 'epp', 'odi', 'pts_quimicos', 'pts_extintores', 'pts_altura', 'pts_confinados',

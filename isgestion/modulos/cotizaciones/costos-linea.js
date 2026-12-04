@@ -2,14 +2,14 @@
 // con el margen y el precio de venta que sale de ellos. Es solo interno: nunca sale en el PDF ni lo ve el cliente.
 // Cada costo se guarda en cot_lineas.costos (jsonb): { tipo, desc, proveedor, monto, archivo_ruta?, archivo_nombre?, registro_id? }.
 // Los antiguos ({ desc, monto }) se leen igual y reciben un tipo al guardarlos.
-import { el } from '../../core/ui/dom.js?v=03f6897';
-import { icono } from '../../core/ui/iconos.js?v=03f6897';
-import { boton } from '../../core/ui/tabla.js?v=03f6897';
-import { avisar } from '../../core/ui/aviso.js?v=03f6897';
-import { dinero } from '../../core/ui/formato.js?v=03f6897';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=03f6897';
-import { totalLinea } from './datos.js?v=03f6897';
-import { leerArchivosConIA, numIA } from '../../core/lector-ia.js?v=03f6897';
+import { el } from '../../core/ui/dom.js?v=aff2849';
+import { icono } from '../../core/ui/iconos.js?v=aff2849';
+import { boton } from '../../core/ui/tabla.js?v=aff2849';
+import { avisar } from '../../core/ui/aviso.js?v=aff2849';
+import { dinero } from '../../core/ui/formato.js?v=aff2849';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=aff2849';
+import { totalLinea } from './datos.js?v=aff2849';
+import { leerArchivosConIA, numIA } from '../../core/lector-ia.js?v=aff2849';
 
 export const TIPOS_COSTO = [
   ['producto', 'Producto'],
@@ -40,7 +40,7 @@ const redondear = (n, paso) => (paso > 1 ? Math.ceil(n / paso) * paso : Math.rou
 // Carga la hoja de estilos del módulo una vez
 function estilos() {
   if (document.getElementById('cot-costos-css')) return;
-  document.head.append(el('link', { id: 'cot-costos-css', rel: 'stylesheet', href: new URL('./costos.css?v=03f6897', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-costos-css', rel: 'stylesheet', href: new URL('./costos.css?v=aff2849', import.meta.url).href }));
 }
 
 const claveMargen = (ctx) => `isg.cot.margen.${ctx.empresa.id}`;

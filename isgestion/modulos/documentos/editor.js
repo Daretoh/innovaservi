@@ -2,21 +2,21 @@
 // a pantalla completa (como en InnovaGestión): los campos subrayados se escriben ahí mismo, los bloques opcionales se
 // quitan con la ×, se elige el formato (variante) y los trabajadores que firman; luego se imprime, se descarga en PDF
 // o se guarda donde corresponde (RRHH o Prevención SST), según lo que pase quien abre el documento.
-import { el } from '../../core/ui/dom.js?v=03f6897';
-import { icono } from '../../core/ui/iconos.js?v=03f6897';
-import { boton } from '../../core/ui/tabla.js?v=03f6897';
-import { avisar } from '../../core/ui/aviso.js?v=03f6897';
-import { cargarJsPdf, cargarLogo, sellar } from '../../core/pdf.js?v=03f6897';
-import { crearPlantillas } from './plantillas.js?v=03f6897';
-import { pdfDesde } from './pdf.js?v=03f6897';
-import { fmtRut } from '../../core/lector-dte.js?v=03f6897';
-import { activarCampos } from './campos.js?v=03f6897';
+import { el } from '../../core/ui/dom.js?v=aff2849';
+import { icono } from '../../core/ui/iconos.js?v=aff2849';
+import { boton } from '../../core/ui/tabla.js?v=aff2849';
+import { avisar } from '../../core/ui/aviso.js?v=aff2849';
+import { cargarJsPdf, cargarLogo, sellar } from '../../core/pdf.js?v=aff2849';
+import { crearPlantillas } from './plantillas.js?v=aff2849';
+import { pdfDesde } from './pdf.js?v=aff2849';
+import { fmtRut } from '../../core/lector-dte.js?v=aff2849';
+import { activarCampos } from './campos.js?v=aff2849';
 
 let estilos = null;
 function cargarEstilos() {
   estilos ??= new Promise((ok) => {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('./documentos.css?v=03f6897', import.meta.url).href;
+    l.rel = 'stylesheet'; l.href = new URL('./documentos.css?v=aff2849', import.meta.url).href;
     l.onload = ok; l.onerror = ok;
     document.head.append(l);
   });
@@ -49,10 +49,12 @@ const escaparTodo = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => 
 // Datos de la empresa y plantillas listas (una vez por vista)
 export async function cargarPlantillas(ctx) {
   const e = ctx.empresa;
-  const [cfgR, ptsR, sstR] = await Promise.all([
+  const [cfgR, ptsR, sstR, docsR] = await Promise.all([
     ctx.api.from('gen_config').select('*').eq('empresa_id', e.id).maybeSingle(),
     ctx.api.from('gen_pts').select('slug, version, datos, cambio, created_at').eq('empresa_id', e.id).order('created_at'),
     ctx.puede('sst', 'ver') ? ctx.api.from('sst_config').select('representante, cargo_rep, firma_ruta, timbre_ruta').eq('empresa_id', e.id).maybeSingle() : Promise.resolve({ data: null }),
+    // Documentos preventivos vigentes (PTS, capacitaciones…) para el Registro de capacitación
+    ctx.puede('sst', 'ver') ? ctx.api.from('sst_documentos').select('id, codigo, titulo, tipo').eq('empresa_id', e.id).eq('activo', true).is('deleted_at', null).order('codigo').order('titulo') : Promise.resolve({ data: [] }),
   ]);
   if (cfgR.error) throw cfgR.error;
   const c = cfgR.data ?? {};
@@ -77,6 +79,7 @@ export async function cargarPlantillas(ctx) {
     KARIN: h({ resp: c.karin_responsable || 'Gerencia General', receptor: c.karin_receptor || representante, correo: c.karin_correo || '', canal: c.karin_canal || c.karin_correo || '' }),
     firma: firma?.dataUrl || '', timbre: timbre?.dataUrl || '', firmaPrev: firmaPrev?.dataUrl || '',
     ptsEdit,
+    docsPrev: (docsR.data ?? []).filter((d) => !/^(AST|PTC|CTC|RMG)-/i.test(d.codigo ?? '')).map((d) => ({ id: d.id, codigo: d.codigo ?? '', titulo: d.titulo ?? '', tipo: d.tipo })),
   };
   return { P: crearPlantillas(D), D, config: c, faltan: [!c.ciudad && 'ciudad', !representante && 'representante legal', !c.prevencionista && 'prevencionista'].filter(Boolean) };
 }
