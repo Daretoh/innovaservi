@@ -1,11 +1,11 @@
 // Matriz de trabajos: plantillas de lo que hay que llevar (EPP, herramientas, maquinaria, materiales)
 // por cliente y sitio. Una matriz sin cliente sirve para cualquiera; sin sitio, para todos los sitios del cliente.
-import { el } from '../../../core/ui/dom.js?v=6fd2235';
-import { icono } from '../../../core/ui/iconos.js?v=6fd2235';
-import { boton } from '../../../core/ui/tabla.js?v=6fd2235';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=6fd2235';
-import { avisar } from '../../../core/ui/aviso.js?v=6fd2235';
-import { cargarBase } from '../datos.js?v=6fd2235';
+import { el } from '../../../core/ui/dom.js?v=5b5bac5';
+import { icono } from '../../../core/ui/iconos.js?v=5b5bac5';
+import { boton } from '../../../core/ui/tabla.js?v=5b5bac5';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=5b5bac5';
+import { avisar } from '../../../core/ui/aviso.js?v=5b5bac5';
+import { cargarBase } from '../datos.js?v=5b5bac5';
 
 export const TIPOS_ITEM = [['epp', 'EPP'], ['herramienta', 'Herramientas'], ['maquinaria', 'Maquinaria'], ['material', 'Materiales']];
 

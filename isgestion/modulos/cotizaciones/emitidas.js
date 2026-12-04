@@ -5,15 +5,15 @@
 // una se puede ver (PDF y detalle) antes de registrarla, y al registrarla se sugiere la cotización que calza
 // (mismo cliente y monto, con sus patentes) para que quede tan completa como las ya registradas.
 // En el ambiente de pruebas se ven las de la empresa de pruebas de Haulmer y "Registrar" solo muestra el PDF.
-import { el } from '../../core/ui/dom.js?v=6fd2235';
-import { icono } from '../../core/ui/iconos.js?v=6fd2235';
-import { boton } from '../../core/ui/tabla.js?v=6fd2235';
-import { abrirFormulario } from '../../core/ui/modal.js?v=6fd2235';
-import { avisar } from '../../core/ui/aviso.js?v=6fd2235';
-import { dinero, fechaLarga, fechaCorta, sumarDias } from '../../core/ui/formato.js?v=6fd2235';
-import { llamarDte, estadoDte, NOMBRE_DTE, ofrecerPdf } from '../../core/dte.js?v=6fd2235';
-import { numeroTexto, nombreTercero, totales, verPatente } from './datos.js?v=6fd2235';
-import { PLAZO_PAGO } from './facturas.js?v=6fd2235';
+import { el } from '../../core/ui/dom.js?v=5b5bac5';
+import { icono } from '../../core/ui/iconos.js?v=5b5bac5';
+import { boton } from '../../core/ui/tabla.js?v=5b5bac5';
+import { abrirFormulario } from '../../core/ui/modal.js?v=5b5bac5';
+import { avisar } from '../../core/ui/aviso.js?v=5b5bac5';
+import { dinero, fechaLarga, fechaCorta, sumarDias } from '../../core/ui/formato.js?v=5b5bac5';
+import { llamarDte, estadoDte, NOMBRE_DTE, ofrecerPdf } from '../../core/dte.js?v=5b5bac5';
+import { numeroTexto, nombreTercero, totales, verPatente } from './datos.js?v=5b5bac5';
+import { PLAZO_PAGO } from './facturas.js?v=5b5bac5';
 
 const limpio = (r) => String(r ?? '').replace(/[^0-9kK]/g, '').toUpperCase();
 const REF = { 801: 'OC', 802: 'Nota de pedido', 803: 'Contrato', HES: 'HES', 33: 'Factura', 52: 'Guía' };
@@ -29,11 +29,12 @@ function abrirPdf(b64, nombre) {
 
 // Ver la factura del SII: PDF en otra pestaña
 export async function verEmitida(ctx, d) {
+  const nota = d.tipo === 61;
   try {
-    avisar(`Abriendo la factura N° ${d.folio}…`);
+    avisar(`Abriendo la ${nota ? 'nota de crédito' : 'factura'} N° ${d.folio}…`);
     const r = await llamarDte(ctx, 'ver_emitida', { token: d.token });
-    if (!r.pdf) throw new Error('OpenFactura no entregó el PDF de esta factura.');
-    abrirPdf(r.pdf, `Factura-${r.folio}`);
+    if (!r.pdf) throw new Error(`OpenFactura no entregó el PDF de esta ${nota ? 'nota de crédito' : 'factura'}.`);
+    abrirPdf(r.pdf, `${nota ? 'Nota-de-credito' : 'Factura'}-${r.folio}`);
   } catch (err) { avisar(err.message, 'error'); }
 }
 
@@ -146,6 +147,44 @@ export function cobroDe(liga) {
   if (liga.tipo === 'o' && liga.o.cobrado && liga.o.cobradoFecha) return { fecha: liga.o.cobradoFecha, medio: medioDe(liga.o.modo), donde: `orden N° ${liga.o.numero}` };
   if (liga.tipo === 'c' && liga.c.cobro_fecha) return { fecha: liga.c.cobro_fecha, medio: medioDe(liga.c.cobro_medio), donde: `cotización N° ${numeroTexto(liga.c.numero)}` };
   return null;
+}
+
+// Anuladas y notas de crédito (2026-12-04, pedido de Enzo): a la vista, tachadas y en rojo, con su nota de crédito
+// y Ver para cada documento. No se registran en Facturas. Las notas que no anulan una factura entera (corrigen texto o
+// rebajan un monto) van aparte.
+function tablaNotas(ctx, anuladas, otras) {
+  if (!anuladas.length && !otras.length) return null;
+  cargarEstilos();
+  const ver = (d, texto) => boton(texto, { icono: 'ojo', class: 'boton boton-secundario boton-chico', onclick: () => verEmitida(ctx, d) });
+  const cliente = (d) => el('td', {}, el('strong', {}, d.razon ?? 'Sin nombre'), el('span', { class: 'texto-suave texto-chico ban-linea' }, d.rut ?? ''));
+  const celdaNc = (n) => el('td', {}, el('span', { class: 'chip emi-chip-nc' }, `NC N° ${n.folio}`), el('span', { class: 'texto-suave texto-chico ban-linea' }, `${fechaLarga(n.fecha)} · ${dinero(n.total)}`));
+  const cabeza = (cols) => el('thead', {}, el('tr', {}, cols.map((c) => el('th', { class: c === 'Total' ? 'num' : null }, c))));
+  return el('div', { class: 'emi-notas' },
+    anuladas.length ? el('section', {},
+      el('h3', { class: 'emi-notas-titulo' }, icono('basura', { tam: 16 }), ` Anuladas con nota de crédito (${anuladas.length})`),
+      el('p', { class: 'texto-suave texto-chico' }, 'No se registran en Facturas: la nota de crédito las deja sin efecto en el SII.'),
+      el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla ban-tabla emi-tabla-notas' },
+        cabeza(['Factura', 'Cliente', 'Total', 'Anulada con', '']),
+        el('tbody', {}, anuladas.map(({ d, nc }) => el('tr', { class: 'emi-anulada' },
+          el('td', {}, el('strong', { class: 'emi-tachado' }, `N° ${d.folio}`), el('span', { class: 'texto-suave texto-chico ban-linea' }, fechaLarga(d.fecha))),
+          cliente(d),
+          el('td', { class: 'num' }, el('span', { class: 'emi-tachado' }, dinero(d.total))),
+          celdaNc(nc),
+          el('td', {}, el('div', { class: 'ban-acciones-fila' }, ver(d, 'Factura'), ver(nc, 'Nota'))))))))) : null,
+    otras.length ? el('details', { class: 'emi-otras-notas' },
+      el('summary', { class: 'texto-suave texto-chico' }, `Otras notas de crédito (${otras.length}): corrigen el texto o rebajan un monto`),
+      el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla ban-tabla emi-tabla-notas' },
+        cabeza(['Nota de crédito', 'Cliente', 'Total', '']),
+        el('tbody', {}, otras.map((n) => el('tr', {},
+          el('td', {}, el('span', { class: 'chip emi-chip-nc' }, `NC N° ${n.folio}`), el('span', { class: 'texto-suave texto-chico ban-linea' }, fechaLarga(n.fecha))),
+          cliente(n),
+          el('td', { class: 'num' }, dinero(n.total)),
+          el('td', {}, el('div', { class: 'ban-acciones-fila' }, ver(n, 'Ver'))))))))) : null);
+}
+
+function cargarEstilos() {
+  if (document.getElementById('cot-emitidas-css')) return;
+  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('./emitidas.css?v=5b5bac5', import.meta.url).href }));
 }
 
 // La lista del SII queda en memoria entre visitas a Facturas (por empresa) y se vuelve a revisar sola si tiene más
@@ -289,8 +328,7 @@ export function panelEmitidas(ctx, { cotizaciones = [], clientes = [], ordenes =
           el('thead', {}, el('tr', {}, el('th', {}, puedeCrear && !r.prueba ? todas : null), ...['Factura', 'Cliente', 'Total', 'A qué va', 'Cobro', ''].map((c) => el('th', { class: c === 'Total' ? 'num' : null }, c)))),
           el('tbody', {}, filas.map((f) => f.tr)))))
         : el('p', { class: 'texto-suave' }, 'Todas las facturas del SII ya están en Facturas.'),
-      anuladas.length ? el('details', { class: 'emi-anuladas' }, el('summary', { class: 'texto-suave texto-chico' }, `Anuladas con nota de crédito (${anuladas.length}): no se registran`),
-        anuladas.map((d) => el('p', { class: 'texto-chico' }, `Factura N° ${d.folio} · ${d.razon ?? ''} · ${fechaLarga(d.fecha)} · ${dinero(d.total)} → nota de crédito N° ${anulada.get(d.folio).folio}`))) : null,
+      tablaNotas(ctx, anuladas.map((d) => ({ d, nc: anulada.get(d.folio) })), notas.filter((n) => !usadas.has(n.folio)).sort((a, b) => b.folio - a.folio)),
       sinSii.length ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }),
         ` Folios del 1 al ${r.folios.max} que no están en OpenFactura: ${rangos(sinSii.map((x) => x.folio))}. `,
         sinSii.some((x) => x.factura_id) ? `De esos, ${sinSii.filter((x) => x.factura_id).length} ya están en Facturas (registradas a mano). ` : '',
