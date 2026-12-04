@@ -1,7 +1,7 @@
 // Cambios de estado de una orden (tablero, agenda y detalle).
-import { avisar } from '../../core/ui/aviso.js?v=46276f2';
-import { ESTADOS, MARCA_DE, nombreEstado } from './datos.js?v=46276f2';
-import { pideVb, puedeVb, darVb } from './vb.js?v=46276f2';
+import { avisar } from '../../core/ui/aviso.js?v=6bb5bd9';
+import { ESTADOS, MARCA_DE, nombreEstado } from './datos.js?v=6bb5bd9';
+import { pideVb, puedeVb, darVb } from './vb.js?v=6bb5bd9';
 
 // Pidió factura y aún no paga: se queda en Terminado (Cotizaciones 008; la base también lo exige)
 export const esperaPagoFactura = (o) => !!o.factura_tercero_id && !o.cobrado && o.tipo_venta === 'normal';
