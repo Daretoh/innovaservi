@@ -1,9 +1,9 @@
 // Descargar registros de entrega en ZIP (pedido de Enzo, 2026-11-23): una carpeta por trabajador con cada documento
 // (firmado si ya se firmó), en partes de hasta 19 MB para adjuntarlas en Outlook (límite de 20 MB por correo).
 // JSZip 3.10.1 fijo desde cdnjs, se carga solo al usarlo.
-import { avisar } from '../../core/ui/aviso.js?v=fb16f6e';
-import { hoyISO, fechaLarga } from '../../core/ui/formato.js?v=fb16f6e';
-import { urlsFirmadas } from '../../core/adjuntos.js?v=fb16f6e';
+import { avisar } from '../../core/ui/aviso.js?v=7757f48';
+import { hoyISO, fechaLarga } from '../../core/ui/formato.js?v=7757f48';
+import { urlsFirmadas } from '../../core/adjuntos.js?v=7757f48';
 
 const MAX_PARTE = 19 * 1024 * 1024;
 let jszip = null;
