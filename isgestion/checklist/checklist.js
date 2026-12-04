@@ -1,9 +1,9 @@
 // Checklist de carga para la cuadrilla (sin cuenta). URL: /checklist/?t=<token>
 // Todo pasa por la Edge Function checklist-faena: ver, marcar, subir fotos de la carga y fotos del parte por etapa.
-import { el } from '../core/ui/dom.js?v=5b5bac5';
-import { icono } from '../core/ui/iconos.js?v=5b5bac5';
-import { comprimirFoto } from '../core/imagenes.js?v=5b5bac5';
-import { botonesFotos } from '../core/ui/camara.js?v=5b5bac5';
+import { el } from '../core/ui/dom.js?v=03f6897';
+import { icono } from '../core/ui/iconos.js?v=03f6897';
+import { comprimirFoto } from '../core/imagenes.js?v=03f6897';
+import { botonesFotos } from '../core/ui/camara.js?v=03f6897';
 
 const raiz = document.getElementById('app');
 const token = new URLSearchParams(location.search).get('t') ?? '';

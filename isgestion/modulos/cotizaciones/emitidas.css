@@ -8,3 +8,5 @@
 .emi-chip-nc { color: var(--venc); background: var(--superficie); border-color: var(--venc); }
 .emi-otras-notas summary { cursor: pointer; padding: 4px 0; }
 .emi-otras-notas .tabla-contenedor { margin-top: 6px; }
+.emi-por-registrar td:first-child { box-shadow: inset 3px 0 0 var(--prox, var(--empresa)); }
+.fac-tabla .emi-anulada .emi-chip-nc { white-space: nowrap; }

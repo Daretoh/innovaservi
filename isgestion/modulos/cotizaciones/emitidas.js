@@ -5,15 +5,15 @@
 // una se puede ver (PDF y detalle) antes de registrarla, y al registrarla se sugiere la cotización que calza
 // (mismo cliente y monto, con sus patentes) para que quede tan completa como las ya registradas.
 // En el ambiente de pruebas se ven las de la empresa de pruebas de Haulmer y "Registrar" solo muestra el PDF.
-import { el } from '../../core/ui/dom.js?v=5b5bac5';
-import { icono } from '../../core/ui/iconos.js?v=5b5bac5';
-import { boton } from '../../core/ui/tabla.js?v=5b5bac5';
-import { abrirFormulario } from '../../core/ui/modal.js?v=5b5bac5';
-import { avisar } from '../../core/ui/aviso.js?v=5b5bac5';
-import { dinero, fechaLarga, fechaCorta, sumarDias } from '../../core/ui/formato.js?v=5b5bac5';
-import { llamarDte, estadoDte, NOMBRE_DTE, ofrecerPdf } from '../../core/dte.js?v=5b5bac5';
-import { numeroTexto, nombreTercero, totales, verPatente } from './datos.js?v=5b5bac5';
-import { PLAZO_PAGO } from './facturas.js?v=5b5bac5';
+import { el } from '../../core/ui/dom.js?v=03f6897';
+import { icono } from '../../core/ui/iconos.js?v=03f6897';
+import { boton } from '../../core/ui/tabla.js?v=03f6897';
+import { abrirFormulario } from '../../core/ui/modal.js?v=03f6897';
+import { avisar } from '../../core/ui/aviso.js?v=03f6897';
+import { dinero, fechaLarga, fechaCorta, sumarDias } from '../../core/ui/formato.js?v=03f6897';
+import { llamarDte, estadoDte, NOMBRE_DTE, ofrecerPdf } from '../../core/dte.js?v=03f6897';
+import { numeroTexto, nombreTercero, totales, verPatente } from './datos.js?v=03f6897';
+import { PLAZO_PAGO } from './facturas.js?v=03f6897';
 
 const limpio = (r) => String(r ?? '').replace(/[^0-9kK]/g, '').toUpperCase();
 const REF = { 801: 'OC', 802: 'Nota de pedido', 803: 'Contrato', HES: 'HES', 33: 'Factura', 52: 'Guía' };
@@ -184,7 +184,7 @@ function tablaNotas(ctx, anuladas, otras) {
 
 function cargarEstilos() {
   if (document.getElementById('cot-emitidas-css')) return;
-  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('./emitidas.css?v=5b5bac5', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('./emitidas.css?v=03f6897', import.meta.url).href }));
 }
 
 // La lista del SII queda en memoria entre visitas a Facturas (por empresa) y se vuelve a revisar sola si tiene más
@@ -196,7 +196,7 @@ const FRESCO = 3 * 60e3;
 // las que faltan se ven con a qué van (sugerido: cotización u orden del mismo cliente y monto) y si ya están cobradas
 // según ISgestión (orden cobrada en el taller o cobro en la cotización). Se marcan varias y se registran juntas.
 // Las anuladas con nota de crédito (mismo RUT y total) se muestran aparte y no se registran.
-export function panelEmitidas(ctx, { cotizaciones = [], clientes = [], ordenes = [], alGuardar } = {}) {
+export function panelEmitidas(ctx, { cotizaciones = [], clientes = [], ordenes = [], alGuardar, alSii } = {}) {
   const e = ctx.empresa.id;
   const zona = el('div', {});
   const estado = el('p', { class: 'texto-suave texto-chico', 'aria-live': 'polite' }, 'Buscando las facturas emitidas en el SII…');
@@ -215,6 +215,9 @@ export function panelEmitidas(ctx, { cotizaciones = [], clientes = [], ordenes =
     const faltan = facturas.filter((d) => !d.factura_id && !anulada.has(d.folio));
     const anuladas = facturas.filter((d) => !d.factura_id && anulada.has(d.folio));
     const sinSii = r.folios?.no_en_sii ?? [];
+    // La lista de Facturas las muestra en su lugar del correlativo (anuladas tachadas, por registrar marcadas)
+    cargarEstilos();
+    alSii?.({ anuladas: anuladas.map((d) => ({ d, nc: anulada.get(d.folio) })), pendientes: r.prueba ? [] : faltan });
     estado.textContent = `${r.prueba ? 'Ambiente de pruebas (empresa de pruebas de Haulmer). ' : ''}${facturas.length} facturas en el SII: ${facturas.length - faltan.length - anuladas.length} ya en Facturas, ${faltan.length} por registrar${anuladas.length ? ` y ${anuladas.length} anuladas con nota de crédito` : ''}.${r.completo ? '' : ' (Se revisaron las primeras 600.)'}`;
 
     // Opciones para ligar cada factura: primero lo del mismo cliente y monto; la sugerencia no se repite en la lista
@@ -328,7 +331,8 @@ export function panelEmitidas(ctx, { cotizaciones = [], clientes = [], ordenes =
           el('thead', {}, el('tr', {}, el('th', {}, puedeCrear && !r.prueba ? todas : null), ...['Factura', 'Cliente', 'Total', 'A qué va', 'Cobro', ''].map((c) => el('th', { class: c === 'Total' ? 'num' : null }, c)))),
           el('tbody', {}, filas.map((f) => f.tr)))))
         : el('p', { class: 'texto-suave' }, 'Todas las facturas del SII ya están en Facturas.'),
-      tablaNotas(ctx, anuladas.map((d) => ({ d, nc: anulada.get(d.folio) })), notas.filter((n) => !usadas.has(n.folio)).sort((a, b) => b.folio - a.folio)),
+      // Las anuladas van en la lista de abajo, en su lugar del correlativo; aquí solo las otras notas de crédito
+      tablaNotas(ctx, alSii ? [] : anuladas.map((d) => ({ d, nc: anulada.get(d.folio) })), notas.filter((n) => !usadas.has(n.folio)).sort((a, b) => b.folio - a.folio)),
       sinSii.length ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }),
         ` Folios del 1 al ${r.folios.max} que no están en OpenFactura: ${rangos(sinSii.map((x) => x.folio))}. `,
         sinSii.some((x) => x.factura_id) ? `De esos, ${sinSii.filter((x) => x.factura_id).length} ya están en Facturas (registradas a mano). ` : '',
