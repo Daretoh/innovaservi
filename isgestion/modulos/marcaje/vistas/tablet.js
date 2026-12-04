@@ -1,8 +1,8 @@
 // Marcaje en tablet: la persona escribe los 4 últimos dígitos de su RUT (sin dígito verificador),
 // confirma su nombre y marca entrada o salida. La hora la pone el servidor.
 // Modo tablet: oculta el menú; para salir, mantener presionado el reloj 2 segundos.
-import { el } from '../../../core/ui/dom.js?v=aff2849';
-import { icono } from '../../../core/ui/iconos.js?v=aff2849';
+import { el } from '../../../core/ui/dom.js?v=d00337f';
+import { icono } from '../../../core/ui/iconos.js?v=d00337f';
 
 const MODO = 'modo-tablet';
 

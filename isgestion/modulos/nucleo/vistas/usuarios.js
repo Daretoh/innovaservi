@@ -1,12 +1,12 @@
 // Usuarios con acceso a la empresa activa: rol, ficha de trabajador y estado.
 // Acceso con fecha de vencimiento y nota (como Accesos de InnovaGestión): vencido = sin acceso (acceso_vigente en la base).
-import { urlApp } from '../../../core/api.js?v=aff2849';
-import { recuperarClave } from '../../../core/auth.js?v=aff2849';
-import { el } from '../../../core/ui/dom.js?v=aff2849';
-import { icono } from '../../../core/ui/iconos.js?v=aff2849';
-import { listado, boton } from '../../../core/ui/tabla.js?v=aff2849';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=aff2849';
-import { avisar } from '../../../core/ui/aviso.js?v=aff2849';
+import { urlApp } from '../../../core/api.js?v=d00337f';
+import { recuperarClave } from '../../../core/auth.js?v=d00337f';
+import { el } from '../../../core/ui/dom.js?v=d00337f';
+import { icono } from '../../../core/ui/iconos.js?v=d00337f';
+import { listado, boton } from '../../../core/ui/tabla.js?v=d00337f';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=d00337f';
+import { avisar } from '../../../core/ui/aviso.js?v=d00337f';
 
 export default async function vista(ctx) {
   const empresa = ctx.empresa.id;

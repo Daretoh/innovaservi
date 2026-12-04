@@ -31,11 +31,12 @@ export function crearPlantillas(D) {
   // ---- registro, asistencia y PTS acorde a funciones (ISgestión, líneas 8233–8307)
   function opcionesRegistro(){
     // Documentos preventivos de la empresa (2026-12-04): primero, para que los PTS y capacitaciones nuevos aparezcan
-    var P=DOCS_PREV.map(function(d){ var pts=d.tipo==='pts'; return {v:(pts?'docpts:':'doccap:')+d.id, n:(pts?'Entrega de PTS · ':'Capacitación · ')+[d.codigo,d.titulo].filter(Boolean).join(' ')}; });
-    var L=P.concat(Object.keys(CAP_DOC).map(function(k){ return {v:'cap:'+k, n:'Capacitación · '+CAP_DOC[k].n}; }));
-    var vis={}; (EMP_D||[]).forEach(function(d){ if(d.carpeta==='cap' && !CAP_DOC[d.tipo] && !vis[d.tipo]){ vis[d.tipo]=1; L.push({v:'emp:'+d.tipo, n:'Capacitación · '+(d.nombre||d.tipo)}); } });
-    Object.keys(PTS_INFO).forEach(function(s){ L.push({v:'pts:'+s, n:'Entrega de PTS · '+PTS_INFO[s].n}); });
-    L.push({v:'libre', n:'Charla o tema libre'});
+    // carpeta y corto: para el panel de carpetas del editor (la carpeta de Documentos preventivos o la del generador)
+    var P=DOCS_PREV.map(function(d){ var pts=d.tipo==='pts', nom=[d.codigo,d.titulo].filter(Boolean).join(' '); return {v:(pts?'docpts:':'doccap:')+d.id, n:(pts?'Entrega de PTS · ':'Capacitación · ')+nom, corto:nom, carpeta:d.carpeta||'Documentos preventivos sin carpeta'}; });
+    var L=P.concat(Object.keys(CAP_DOC).map(function(k){ return {v:'cap:'+k, n:'Capacitación · '+CAP_DOC[k].n, corto:CAP_DOC[k].n, carpeta:'Capacitaciones del generador'}; }));
+    var vis={}; (EMP_D||[]).forEach(function(d){ if(d.carpeta==='cap' && !CAP_DOC[d.tipo] && !vis[d.tipo]){ vis[d.tipo]=1; L.push({v:'emp:'+d.tipo, n:'Capacitación · '+(d.nombre||d.tipo), corto:d.nombre||d.tipo, carpeta:'Capacitaciones del generador'}); } });
+    Object.keys(PTS_INFO).forEach(function(s){ L.push({v:'pts:'+s, n:'Entrega de PTS · '+PTS_INFO[s].n, corto:PTS_INFO[s].n, carpeta:'PTS del generador'}); });
+    L.push({v:'libre', n:'Charla o tema libre', corto:'Charla o tema libre', carpeta:'Tema libre'});
     return L; }
   function docAsistencia(sel, PER){ PER=PER||[];
     sel=sel||'libre'; var p=String(sel).split(':'), tipo=p[0], id=p[1], I=null, C=null, tema='', sub='Capacitación · charla · instrucción', dur='';

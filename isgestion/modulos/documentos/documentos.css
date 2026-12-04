@@ -132,3 +132,40 @@
 .dg-doc.dg-capturando{width:820px!important;max-width:none!important;box-sizing:border-box;margin-left:0;margin-right:0;}
 /* Filas de quien firma por WhatsApp: más altas, para que el sello y su QR se lean (Núcleo 028) */
 .asis-tb tr:has(td[data-firma]) td, .dg-reg .asis-tb tr:has(td[data-firma]) td { height: 50px; }
+
+/* Paneles del editor (2026-12-04, pedido de Enzo): carpetas con los documentos a la izquierda, Firmas y Trabajadores a
+   la derecha; solo en pantallas anchas (editor.js decide con min-width 1180px) */
+.dg-con-paneles { overflow: hidden; display: flex; flex-direction: column; }
+.dg-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr) 300px; }
+.dg-centro { overflow-y: auto; min-width: 0; padding: 0 12px; }
+.dg-lat { overflow-y: auto; background: var(--superficie); color: var(--texto); padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.dg-lat-izq { border-right: 1px solid var(--borde); }
+.dg-lat-der { border-left: 1px solid var(--borde); }
+.dg-lat-sec { display: flex; flex-direction: column; gap: 8px; }
+.dg-lat-sec[hidden] { display: none; }
+.dg-lat-sec h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .95rem; }
+.dg-lat-sec h3 svg { color: var(--empresa); }
+.dg-lat-sec h3 .boton-texto { margin-left: auto; }
+.dg-lat-sec p { margin: 0; }
+.dg-lat .campo { width: 100%; }
+.dg-carpetas { display: flex; flex-direction: column; gap: 4px; }
+.dg-carpeta { border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
+.dg-carpeta[hidden] { display: none; }
+.dg-carpeta > summary { list-style: none; display: flex; align-items: center; gap: 6px; padding: 8px 10px; cursor: pointer; font-weight: 600; font-size: .86rem; user-select: none; }
+.dg-carpeta > summary::-webkit-details-marker { display: none; }
+.dg-carpeta > summary:hover { background: var(--hover); }
+.dg-carpeta > summary > svg:first-child { color: var(--texto-suave); transition: transform .15s; flex: none; }
+.dg-carpeta[open] > summary > svg:first-child { transform: rotate(90deg); }
+.dg-carpeta > summary > svg:nth-child(2) { color: var(--empresa); flex: none; }
+.dg-carpeta > summary span:not(.dg-carpeta-n) { flex: 1; min-width: 0; }
+.dg-carpeta-n { font-size: .74rem; font-weight: 700; padding: 0 7px; border-radius: 99px; background: var(--fondo-hundido); color: var(--texto-suave); }
+.dg-carpeta[open] > summary { background: var(--fondo-sutil); border-bottom: 1px solid var(--borde); }
+.dg-arch { display: block; width: 100%; text-align: left; padding: 7px 10px 7px 30px; border: 0; background: transparent; color: var(--texto); font: inherit; font-size: .84rem; cursor: pointer; border-left: 3px solid transparent; }
+.dg-arch[hidden] { display: none; }
+.dg-arch:hover { background: var(--hover); }
+.dg-arch.activo { background: color-mix(in srgb, var(--empresa) 12%, var(--superficie)); border-left-color: var(--empresa); font-weight: 600; }
+.dg-lat-fir { display: flex; flex-direction: column; gap: 2px; }
+.dg-lat-fir label { display: flex; align-items: center; gap: 8px; padding: 5px 2px; font-size: .86rem; cursor: pointer; }
+.dg-lat-per { flex: 1; min-height: 0; }
+.dg-lat-per .dg-lista { max-height: none; overflow-y: auto; flex: 1; }
+.dg-lat-per .dg-lista-it small { margin-left: 2px; }

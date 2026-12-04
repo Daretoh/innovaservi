@@ -2,21 +2,21 @@
 // a pantalla completa (como en InnovaGestión): los campos subrayados se escriben ahí mismo, los bloques opcionales se
 // quitan con la ×, se elige el formato (variante) y los trabajadores que firman; luego se imprime, se descarga en PDF
 // o se guarda donde corresponde (RRHH o Prevención SST), según lo que pase quien abre el documento.
-import { el } from '../../core/ui/dom.js?v=aff2849';
-import { icono } from '../../core/ui/iconos.js?v=aff2849';
-import { boton } from '../../core/ui/tabla.js?v=aff2849';
-import { avisar } from '../../core/ui/aviso.js?v=aff2849';
-import { cargarJsPdf, cargarLogo, sellar } from '../../core/pdf.js?v=aff2849';
-import { crearPlantillas } from './plantillas.js?v=aff2849';
-import { pdfDesde } from './pdf.js?v=aff2849';
-import { fmtRut } from '../../core/lector-dte.js?v=aff2849';
-import { activarCampos } from './campos.js?v=aff2849';
+import { el } from '../../core/ui/dom.js?v=d00337f';
+import { icono } from '../../core/ui/iconos.js?v=d00337f';
+import { boton } from '../../core/ui/tabla.js?v=d00337f';
+import { avisar } from '../../core/ui/aviso.js?v=d00337f';
+import { cargarJsPdf, cargarLogo, sellar } from '../../core/pdf.js?v=d00337f';
+import { crearPlantillas } from './plantillas.js?v=d00337f';
+import { pdfDesde } from './pdf.js?v=d00337f';
+import { fmtRut } from '../../core/lector-dte.js?v=d00337f';
+import { activarCampos } from './campos.js?v=d00337f';
 
 let estilos = null;
 function cargarEstilos() {
   estilos ??= new Promise((ok) => {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('./documentos.css?v=aff2849', import.meta.url).href;
+    l.rel = 'stylesheet'; l.href = new URL('./documentos.css?v=d00337f', import.meta.url).href;
     l.onload = ok; l.onerror = ok;
     document.head.append(l);
   });
@@ -54,7 +54,7 @@ export async function cargarPlantillas(ctx) {
     ctx.api.from('gen_pts').select('slug, version, datos, cambio, created_at').eq('empresa_id', e.id).order('created_at'),
     ctx.puede('sst', 'ver') ? ctx.api.from('sst_config').select('representante, cargo_rep, firma_ruta, timbre_ruta').eq('empresa_id', e.id).maybeSingle() : Promise.resolve({ data: null }),
     // Documentos preventivos vigentes (PTS, capacitaciones…) para el Registro de capacitación
-    ctx.puede('sst', 'ver') ? ctx.api.from('sst_documentos').select('id, codigo, titulo, tipo').eq('empresa_id', e.id).eq('activo', true).is('deleted_at', null).order('codigo').order('titulo') : Promise.resolve({ data: [] }),
+    ctx.puede('sst', 'ver') ? ctx.api.from('sst_documentos').select('id, codigo, titulo, tipo, sst_doc_categorias(nombre, orden)').eq('empresa_id', e.id).eq('activo', true).is('deleted_at', null).order('codigo').order('titulo') : Promise.resolve({ data: [] }),
   ]);
   if (cfgR.error) throw cfgR.error;
   const c = cfgR.data ?? {};
@@ -79,7 +79,10 @@ export async function cargarPlantillas(ctx) {
     KARIN: h({ resp: c.karin_responsable || 'Gerencia General', receptor: c.karin_receptor || representante, correo: c.karin_correo || '', canal: c.karin_canal || c.karin_correo || '' }),
     firma: firma?.dataUrl || '', timbre: timbre?.dataUrl || '', firmaPrev: firmaPrev?.dataUrl || '',
     ptsEdit,
-    docsPrev: (docsR.data ?? []).filter((d) => !/^(AST|PTC|CTC|RMG)-/i.test(d.codigo ?? '')).map((d) => ({ id: d.id, codigo: d.codigo ?? '', titulo: d.titulo ?? '', tipo: d.tipo })),
+    // Por orden de su carpeta (las sin carpeta al final), así el panel de carpetas sale como en Documentos preventivos
+    docsPrev: (docsR.data ?? []).filter((d) => !/^(AST|PTC|CTC|RMG)-/i.test(d.codigo ?? ''))
+      .sort((a, b) => (a.sst_doc_categorias?.orden ?? 999) - (b.sst_doc_categorias?.orden ?? 999))
+      .map((d) => ({ id: d.id, codigo: d.codigo ?? '', titulo: d.titulo ?? '', tipo: d.tipo, carpeta: d.sst_doc_categorias?.nombre ?? '' })),
   };
   return { P: crearPlantillas(D), D, config: c, faltan: [!c.ciudad && 'ciudad', !representante && 'representante legal', !c.prevencionista && 'prevencionista'].filter(Boolean) };
 }
@@ -146,11 +149,67 @@ export async function abrirDocumento(o) {
   function aplicarFirmas() {
     const hay = Object.keys(firmas).filter((k) => hoja.querySelector(`img.rs-${k}`));
     for (const k of Object.keys(firmas)) for (const img of hoja.querySelectorAll(`img.rs-${k}`)) img.style.visibility = firmas[k] ? '' : 'hidden';
-    cajaFirmas.hidden = !hay.length;
-    menuFirmas.replaceChildren(...hay.map((k) => el('label', {}, el('input', { type: 'checkbox', checked: firmas[k], onchange: (ev) => { firmas[k] = ev.currentTarget.checked; aplicarFirmas(); } }), NOMBRE_FIRMA[k])));
+    cajaFirmas.hidden = !hay.length || !!panelDer;
+    const opciones = () => hay.map((k) => el('label', {}, el('input', { type: 'checkbox', checked: firmas[k], onchange: (ev) => { firmas[k] = ev.currentTarget.checked; aplicarFirmas(); } }), NOMBRE_FIRMA[k]));
+    menuFirmas.replaceChildren(...opciones());
+    if (panelFirmas) {
+      panelFirmas.hidden = !hay.length;
+      panelFirmas.replaceChildren(el('h3', {}, icono('editar', { tam: 16 }), 'Firmas'),
+        el('div', { class: 'dg-lat-fir' }, ...opciones()),
+        el('p', { class: 'texto-suave texto-chico' }, 'Arrastra la firma en el documento para moverla y usa la rueda del mouse para agrandarla.'));
+    }
   }
+  // Distribución con paneles (pedido de Enzo, 2026-12-04), solo en pantallas anchas: a la izquierda los documentos en
+  // carpetas plegables (si las opciones traen carpeta), a la derecha Firmas y Trabajadores. En pantallas angostas
+  // siguen el selector y los botones de la barra.
+  const ancho = window.matchMedia?.('(min-width: 1180px)').matches;
+  const conCarpetas = ancho && o.variantes?.some((x) => x.carpeta);
+  const panelDer = ancho && (o.personas || o.variantes) ? el('aside', { class: 'dg-lat dg-lat-der' }) : null;
+  const panelFirmas = panelDer ? el('section', { class: 'dg-lat-sec', hidden: true }) : null;
   const selVariante = o.variantes ? el('select', { class: 'campo', 'aria-label': 'Formato', onchange: (ev) => { variante = ev.currentTarget.value; pintar(); } },
     o.variantes.map((x) => el('option', { value: x.v, selected: x.v === variante }, x.n))) : null;
+  // Carpetas con los documentos (izquierda)
+  let panelIzq = null;
+  if (conCarpetas) {
+    const grupos = new Map();
+    for (const x of o.variantes) { const c = x.carpeta || 'Otros'; if (!grupos.has(c)) grupos.set(c, []); grupos.get(c).push(x); }
+    const items = [];
+    const marcarActivo = () => items.forEach(({ b, x }) => b.classList.toggle('activo', x.v === variante));
+    const carpetas = [...grupos].map(([c, xs]) => el('details', { class: 'dg-carpeta', open: xs.some((x) => x.v === variante) },
+      el('summary', {}, icono('derecha', { tam: 14 }), icono('carpeta', { tam: 16 }), el('span', {}, c), el('span', { class: 'dg-carpeta-n' }, String(xs.length))),
+      xs.map((x) => { const b = el('button', { type: 'button', class: 'dg-arch', title: x.n, onclick: () => { variante = x.v; if (selVariante) selVariante.value = x.v; marcarActivo(); pintar(); } }, x.corto ?? x.n); items.push({ b, x }); return b; })));
+    const buscarDoc = el('input', { type: 'search', class: 'campo', placeholder: 'Buscar documento', 'aria-label': 'Buscar documento', oninput: () => {
+      const q = buscarDoc.value.trim().toLowerCase();
+      items.forEach(({ b, x }) => { b.hidden = !!q && !x.n.toLowerCase().includes(q); });
+      carpetas.forEach((d) => { const algun = [...d.querySelectorAll('.dg-arch')].some((b) => !b.hidden); d.hidden = !algun; if (q && algun) d.open = true; });
+    } });
+    marcarActivo();
+    panelIzq = el('aside', { class: 'dg-lat dg-lat-izq' }, el('section', { class: 'dg-lat-sec' }, el('h3', {}, icono('carpeta', { tam: 16 }), 'Documentos'), buscarDoc, el('div', { class: 'dg-carpetas' }, carpetas)));
+    selVariante.hidden = true;
+  }
+  // Trabajadores (derecha): se marcan ahí mismo
+  let panelPersonas = null;
+  if (panelDer && o.personas) {
+    const marcados = new Set(personas.map((t) => t.id));
+    const cuenta = el('span', { class: 'dg-carpeta-n' }, String(marcados.size));
+    let reloj = null;
+    const aplicar = () => { personas = (o.elegibles ?? []).filter((t) => marcados.has(t.id)); cuenta.textContent = String(personas.length); botonPersonas.lastChild.textContent = textoPersonas(personas); clearTimeout(reloj); reloj = setTimeout(pintar, 150); };
+    const filas = (o.elegibles ?? []).map((t) => el('label', { class: 'casilla dg-lista-it', 'data-q': `${t.nombre} ${t.rut} ${t.cargo ?? ''}`.toLowerCase() },
+      el('input', { type: o.personas === 'una' ? 'radio' : 'checkbox', name: 'dg-persona-lat', value: t.id, checked: marcados.has(t.id), onchange: (ev) => {
+        if (o.personas === 'una') marcados.clear();
+        if (ev.currentTarget.checked) marcados.add(t.id); else marcados.delete(t.id);
+        aplicar();
+      } }), el('span', {}, t.nombre, t.cargo ? el('small', { class: 'texto-suave' }, ` · ${t.cargo}`) : null)));
+    const buscarPer = el('input', { type: 'search', class: 'campo', placeholder: 'Buscar por nombre o RUT', 'aria-label': 'Buscar trabajador', oninput: () => {
+      const q = buscarPer.value.trim().toLowerCase(); filas.forEach((f) => { f.hidden = !!q && !f.dataset.q.includes(q); });
+    } });
+    panelPersonas = el('section', { class: 'dg-lat-sec dg-lat-per' },
+      el('h3', {}, icono('users', { tam: 16 }), o.personas === 'una' ? 'Trabajador' : 'Trabajadores', cuenta,
+        o.personas !== 'una' ? el('button', { type: 'button', class: 'boton-texto texto-chico', onclick: () => { marcados.clear(); filas.forEach((f) => { f.querySelector('input').checked = false; }); aplicar(); } }, 'Quitar todos') : null),
+      el('p', { class: 'texto-suave texto-chico' }, 'Se completan su nombre, RUT y cargo en el documento.'),
+      buscarPer, el('div', { class: 'dg-lista' }, filas));
+    panelDer.append(panelFirmas, panelPersonas);
+  } else if (panelDer) panelDer.append(panelFirmas);
   const botonPersonas = o.personas ? boton(textoPersonas(personas), { icono: 'users', onclick: () => elegirPersonas(o, personas, (L) => { personas = L; botonPersonas.lastChild.textContent = textoPersonas(L); pintar(); }) }) : null;
 
   const cerrar = () => { capa.remove(); document.removeEventListener('keydown', tecla); document.removeEventListener('click', fueraFirmas); document.body.style.overflow = ''; };
@@ -187,10 +246,11 @@ export async function abrirDocumento(o) {
         await o.guardar.alGuardar(d.output('blob'), { variante, personas, nombre: nombre(), hoja, casillas: d.__firmas ?? [] });
         cerrar();
       }) }) : null));
-  const capa = el('div', { class: 'dg-capa', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.titulo },
+  if (panelPersonas) botonPersonas.hidden = true;
+  const centro = [el('p', { class: 'dg-ayuda' }, 'Los campos subrayados se escriben directo en el documento. Los bloques marcados se pueden quitar si no aplican.'), hoja];
+  const capa = el('div', { class: `dg-capa${panelDer || panelIzq ? ' dg-con-paneles' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': o.titulo },
     barra,
-    el('p', { class: 'dg-ayuda' }, 'Los campos subrayados se escriben directo en el documento. Los bloques marcados se pueden quitar si no aplican.'),
-    hoja);
+    panelDer || panelIzq ? el('div', { class: 'dg-cuerpo' }, panelIzq ?? el('span'), el('div', { class: 'dg-centro' }, ...centro), panelDer ?? el('span')) : centro);
   pintar();
   document.body.append(capa);
   document.body.style.overflow = 'hidden';
