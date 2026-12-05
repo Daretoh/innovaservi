@@ -2,18 +2,18 @@
 // detalle), datos del bien y del remate, revisión de riesgos (casillas por tipo), enlaces útiles, documentos y notas.
 // Los datos se guardan al salir de cada campo.
 // Ruta: #/remates.ficha?id=<id>
-import { el } from '../../../core/ui/dom.js?v=0c3ebac';
-import { icono } from '../../../core/ui/iconos.js?v=0c3ebac';
-import { boton } from '../../../core/ui/tabla.js?v=0c3ebac';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=0c3ebac';
-import { avisar } from '../../../core/ui/aviso.js?v=0c3ebac';
-import { dinero } from '../../../core/ui/formato.js?v=0c3ebac';
-import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=0c3ebac';
+import { el } from '../../../core/ui/dom.js?v=267eabb';
+import { icono } from '../../../core/ui/iconos.js?v=267eabb';
+import { boton } from '../../../core/ui/tabla.js?v=267eabb';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=267eabb';
+import { avisar } from '../../../core/ui/aviso.js?v=267eabb';
+import { dinero } from '../../../core/ui/formato.js?v=267eabb';
+import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=267eabb';
 import {
   TIPOS, ORIGENES, ESTADOS, OBJETIVOS, REGIONES, SUBTIPOS, REVISION, RIESGOS, nombreDe, calcular, puntaje, pct,
   chipPuntaje, chipEstado, diasHasta, fechaRemate, enlaces, cargarEstilos, contexto, distanciaKm, chipDistancia, km, mapa, geocodificar,
   TIPOS_JUICIO, OCUPACIONES, ESTUDIO_ESTADOS, ESTUDIO_CAMPOS, chipEstudio, minimoSobreAvaluo, botonEstrella,
-} from '../datos.js?v=0c3ebac';
+} from '../datos.js?v=267eabb';
 
 export default async function vista(ctx) {
   cargarEstilos();

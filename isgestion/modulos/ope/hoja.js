@@ -14,15 +14,15 @@
 //   y fila por fila hacia abajo), Supr quita a las marcadas y el cuadrito de la celda activa copia a la persona hacia
 //   el lado (otros días) o hacia abajo. Quien ya está en una faena no se repite (se salta).
 // - Se guarda solo al elegir o salir de la celda (la faena-día se crea una sola vez); las enviadas quedan de solo lectura.
-import { el } from '../../core/ui/dom.js?v=0c3ebac';
-import { icono } from '../../core/ui/iconos.js?v=0c3ebac';
-import { avisar } from '../../core/ui/aviso.js?v=0c3ebac';
-import { normalizar } from '../../core/ui/combo.js?v=0c3ebac';
-import { nombreDia, hhmm, sumarDias, hoyISO, esFinde } from '../../core/ui/formato.js?v=0c3ebac';
-import { ROLES, nombreRol, nombreCompleto, faenasDelDia, etiquetaFaena, horarioDe, dotacionDe, dotTotal, turno } from './datos.js?v=0c3ebac';
+import { el } from '../../core/ui/dom.js?v=267eabb';
+import { icono } from '../../core/ui/iconos.js?v=267eabb';
+import { avisar } from '../../core/ui/aviso.js?v=267eabb';
+import { normalizar } from '../../core/ui/combo.js?v=267eabb';
+import { nombreDia, hhmm, sumarDias, hoyISO, esFinde } from '../../core/ui/formato.js?v=267eabb';
+import { ROLES, nombreRol, nombreCompleto, faenasDelDia, etiquetaFaena, horarioDe, dotacionDe, dotTotal, turno } from './datos.js?v=267eabb';
 
 if (!document.getElementById('ope-hoja-css')) {
-  document.head.append(el('link', { id: 'ope-hoja-css', rel: 'stylesheet', href: new URL('./hoja.css?v=0c3ebac', import.meta.url).href }));
+  document.head.append(el('link', { id: 'ope-hoja-css', rel: 'stylesheet', href: new URL('./hoja.css?v=267eabb', import.meta.url).href }));
 }
 
 const CORTO = { op: 'Op', cap: 'Cap', sup: 'Sup', prev: 'Prev' };

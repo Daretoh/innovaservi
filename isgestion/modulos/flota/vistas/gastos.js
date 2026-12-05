@@ -1,10 +1,10 @@
 // Resumen de gastos de la flota por vehículo y mes, y por categoría, con exportación a CSV.
-import { avisar } from '../../../core/ui/aviso.js?v=0c3ebac';
-import { el } from '../../../core/ui/dom.js?v=0c3ebac';
-import { icono } from '../../../core/ui/iconos.js?v=0c3ebac';
-import { boton } from '../../../core/ui/tabla.js?v=0c3ebac';
-import { dinero } from '../../../core/ui/formato.js?v=0c3ebac';
-import { CATEGORIAS, nombreCat } from '../datos.js?v=0c3ebac';
+import { avisar } from '../../../core/ui/aviso.js?v=267eabb';
+import { el } from '../../../core/ui/dom.js?v=267eabb';
+import { icono } from '../../../core/ui/iconos.js?v=267eabb';
+import { boton } from '../../../core/ui/tabla.js?v=267eabb';
+import { dinero } from '../../../core/ui/formato.js?v=267eabb';
+import { CATEGORIAS, nombreCat } from '../datos.js?v=267eabb';
 
 const estado = { anio: new Date().getFullYear() };
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -32,7 +32,7 @@ export default async function vista(ctx) {
   const nombre = (x) => `${x.nombre}${x.patente ? ` · ${x.patente}` : ''}${x.deleted_at ? ' (eliminado)' : ''}`;
 
   const exportar = async () => {
-    const { nuevoExcel } = await import('../../../core/excel.js?v=0c3ebac');
+    const { nuevoExcel } = await import('../../../core/excel.js?v=267eabb');
     const x = await nuevoExcel(ctx, { titulo: `Gastos de la flota · ${a}` });
     x.tabla({ titulo: 'Por vehículo', columnas: ['Vehículo', 'Patente', ...MESES.map((m) => ({ t: m, tipo: 'dinero' })), { t: 'Total', tipo: 'dinero' }],
       filas: porVeh.map((f) => [f.x.nombre, f.x.patente ?? '', ...f.m, f.total]), total: ['Total', '', ...totMes, total] });

@@ -4,15 +4,15 @@
 // por trabajador y se envía a firmar por WhatsApp: con una sola firma su sello queda bajo cada documento (función firmar).
 // Los documentos salen de Prevención SST → Documentos preventivos (última versión en PDF) o de un PDF que se sube aquí.
 // pdf-lib 1.17.1 fijo desde cdnjs, se carga solo al usarlo.
-import { el } from '../../core/ui/dom.js?v=0c3ebac';
-import { icono } from '../../core/ui/iconos.js?v=0c3ebac';
-import { boton } from '../../core/ui/tabla.js?v=0c3ebac';
-import { avisar } from '../../core/ui/aviso.js?v=0c3ebac';
-import { hoyISO, fechaLarga } from '../../core/ui/formato.js?v=0c3ebac';
-import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=0c3ebac';
-import { enviarPorPersona } from '../../core/firmas.js?v=0c3ebac';
-import { cargarPlantillas, pdfDePlantilla } from '../documentos/editor.js?v=0c3ebac';
-import { cargarDestinos, selectDestino, leerDestino } from './acreditacion.js?v=0c3ebac';
+import { el } from '../../core/ui/dom.js?v=267eabb';
+import { icono } from '../../core/ui/iconos.js?v=267eabb';
+import { boton } from '../../core/ui/tabla.js?v=267eabb';
+import { avisar } from '../../core/ui/aviso.js?v=267eabb';
+import { hoyISO, fechaLarga } from '../../core/ui/formato.js?v=267eabb';
+import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=267eabb';
+import { enviarPorPersona } from '../../core/firmas.js?v=267eabb';
+import { cargarPlantillas, pdfDePlantilla } from '../documentos/editor.js?v=267eabb';
+import { cargarDestinos, selectDestino, leerDestino } from './acreditacion.js?v=267eabb';
 
 const PDFLIB = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
 const MM = 72 / 25.4;
@@ -266,7 +266,7 @@ const bajar = async (ctx, ruta) => {
 
 // lote / destino: agregar trabajadores a una entrega que ya existe (mismo lote y acreditación); personas: preelegidas
 export async function abrirEntregaIndividual(ctx, { alGuardado = null, lote: loteFijo = null, destino: destinoFijo = null, personas: preelegidas = [] } = {}) {
-  if (!document.getElementById('sst-individual-css')) document.head.append(el('link', { id: 'sst-individual-css', rel: 'stylesheet', href: new URL('./individual.css?v=0c3ebac', import.meta.url).href }));
+  if (!document.getElementById('sst-individual-css')) document.head.append(el('link', { id: 'sst-individual-css', rel: 'stylesheet', href: new URL('./individual.css?v=267eabb', import.meta.url).href }));
   const e = ctx.empresa.id;
   const [vinc, docsR, gen] = await Promise.all([
     ctx.api.from('persona_empresa').select('persona_id, cargo, estado, personas(nombres, apellido_paterno, apellido_materno, rut, telefono)').eq('empresa_id', e).is('deleted_at', null),
@@ -370,7 +370,7 @@ export async function abrirEntregaIndividual(ctx, { alGuardado = null, lote: lot
 
   // Documentos por cargo (SST 010): cada trabajador recibe los de su cargo (para la acreditación elegida, o los generales),
   // más los que se marquen abajo para todos. "IRL propia" pide subir la IRL de cada persona, en el formato que usan.
-  const { matrizCargos } = await import('./vistas/cargos.js?v=0c3ebac');
+  const { matrizCargos } = await import('./vistas/cargos.js?v=267eabb');
   let matriz = { filas: [], docsDe: () => [] };
   const irlDe = new Map();   // persona → { titulo, bytes }
   const porCargo = el('input', { type: 'checkbox', checked: true });

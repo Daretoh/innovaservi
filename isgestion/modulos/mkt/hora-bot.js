@@ -1,8 +1,8 @@
 // Tarjeta con la hora que juntó el bot (pedir_hora de la Edge Function mkt-bot): servicio, día y hora, cliente y
 // vehículo. En el simulador solo se muestra; en la bandeja de WhatsApp trae el botón para dejarla pedida en la agenda.
-import { el } from '../../core/ui/dom.js?v=0c3ebac';
-import { icono } from '../../core/ui/iconos.js?v=0c3ebac';
-import { nombreDia, fechaCorta } from '../../core/ui/formato.js?v=0c3ebac';
+import { el } from '../../core/ui/dom.js?v=267eabb';
+import { icono } from '../../core/ui/iconos.js?v=267eabb';
+import { nombreDia, fechaCorta } from '../../core/ui/formato.js?v=267eabb';
 
 export function tarjetaHora(h, texto, { textoBoton = null, alPedir = null } = {}) {
   const fila = (t, v) => (v ? el('div', {}, el('span', {}, t), el('strong', {}, v)) : null);

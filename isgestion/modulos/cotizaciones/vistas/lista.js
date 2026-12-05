@@ -1,13 +1,13 @@
 // Cotizaciones: listado con filtro por estado y búsqueda; nueva cotización. Cada fila dice quién la creó y quién la
 // editó por última vez (como el OS; updated_by lo pone la base).
-import { el } from '../../../core/ui/dom.js?v=0c3ebac';
-import { listado, boton } from '../../../core/ui/tabla.js?v=0c3ebac';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=0c3ebac';
-import { dinero, fechaLarga, fechaCorta, hoyISO, diaLocal, nombrePropio } from '../../../core/ui/formato.js?v=0c3ebac';
-import { avance, colorAvance } from '../../taller/seguimiento.js?v=0c3ebac';
-import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=0c3ebac';
-import { costosDeGrupos, costoFuera, sinRepetir, yaTraidos } from '../costos-orden.js?v=0c3ebac';
-import { ESTADOS, nombreEstado, CHIP_ESTADO, SELECT_COT, totales, costoLinea, numeroTexto, nombreTercero, verPatente, siguienteNumero, cargarConfig, datosCliente } from '../datos.js?v=0c3ebac';
+import { el } from '../../../core/ui/dom.js?v=267eabb';
+import { listado, boton } from '../../../core/ui/tabla.js?v=267eabb';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=267eabb';
+import { dinero, fechaLarga, fechaCorta, hoyISO, diaLocal, nombrePropio } from '../../../core/ui/formato.js?v=267eabb';
+import { avance, colorAvance } from '../../taller/seguimiento.js?v=267eabb';
+import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=267eabb';
+import { costosDeGrupos, costoFuera, sinRepetir, yaTraidos } from '../costos-orden.js?v=267eabb';
+import { ESTADOS, nombreEstado, CHIP_ESTADO, SELECT_COT, totales, costoLinea, numeroTexto, nombreTercero, verPatente, siguienteNumero, cargarConfig, datosCliente } from '../datos.js?v=267eabb';
 
 const filtro = { estado: 'todas', buscar: '' };
 
@@ -70,13 +70,14 @@ export default async function vista(ctx) {
 }
 
 // Nueva cotización con un primer grupo. Si no se indica el cliente (undefined), se pregunta.
-export async function nueva(ctx, { tercero = undefined, grupo = null, lineas = [], ordenId = null } = {}) {
+// extra: más campos de la cotización (p. ej. notas); alCrear(id): se llama antes de abrirla (Solicitudes, Cotizaciones 015)
+export async function nueva(ctx, { tercero = undefined, grupo = null, lineas = [], ordenId = null, extra = {}, alCrear = null } = {}) {
   const crear = async (t) => {
     // Con o sin IVA como la última cotización del cliente (Guillermo Morales siempre con IVA, 2026-11-17)
     const [numero, cfg, ult] = await Promise.all([siguienteNumero(ctx), cargarConfig(ctx),
       t?.id ? ctx.api.from('cot_cotizaciones').select('con_iva').eq('empresa_id', ctx.empresa.id).eq('tercero_id', t.id).is('deleted_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle() : { data: null }]);
     const { data: c, error } = await ctx.api.from('cot_cotizaciones').insert({
-      empresa_id: ctx.empresa.id, numero, fecha: hoyISO(), validez_dias: cfg.validez_dias, ...datosCliente(t), ...(ult?.data ? { con_iva: ult.data.con_iva } : {}),
+      empresa_id: ctx.empresa.id, numero, fecha: hoyISO(), validez_dias: cfg.validez_dias, ...datosCliente(t), ...(ult?.data ? { con_iva: ult.data.con_iva } : {}), ...extra,
     }).select('id').single();
     if (error) throw new Error(error.message);
     const { data: g, error: e2 } = await ctx.api.from('cot_grupos').insert({
@@ -87,6 +88,7 @@ export async function nueva(ctx, { tercero = undefined, grupo = null, lineas = [
       const { error: e3 } = await ctx.api.from('cot_lineas').insert(lineas.map((l, i) => ({ cantidad: 1, precio: 0, desc_pct: 0, costos: [], ...l, grupo_id: g.id, cotizacion_id: c.id, empresa_id: ctx.empresa.id, orden: i + 1 })));
       if (e3) throw new Error(e3.message);
     }
+    if (alCrear) await alCrear(c.id);
     location.hash = ctx.ruta('cotizaciones.editor', { id: c.id });
   };
   if (tercero !== undefined) { await crear(tercero); return; }
