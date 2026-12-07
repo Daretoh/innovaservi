@@ -6,19 +6,22 @@ const lim=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), tramo=(p,a,b)=>lim((p-a)/(b-a)
 const barra=$('barra'),menu=$('menu'),oscuras=Q('[data-oscura]');
 $('menu-btn').onclick=()=>{const a=menu.classList.toggle('abierto');$('menu-btn').setAttribute('aria-expanded',a);pintarBarra()};
 Q('a',menu).forEach(a=>a.addEventListener('click',()=>{menu.classList.remove('abierto');$('menu-btn').setAttribute('aria-expanded',false)}));
-function pintarBarra(){const os=oscuras.some(o=>{const r=o.getBoundingClientRect();return r.top<=38&&r.bottom>38});barra.classList.toggle('solida',!os||menu.classList.contains('abierto'))}
+function pintarBarra(){const os=oscuras.some(o=>{const r=o.getBoundingClientRect();return r.top<=38&&r.bottom>38});barra.classList.toggle('bajo',scrollY>innerHeight*.6);barra.classList.toggle('solida',!os||menu.classList.contains('abierto'))}
 /* Videos: solo corren cuando se ven */
 const vo=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){if(v.dataset.src){v.src=v.dataset.src;delete v.dataset.src}if(!quieto)v.play().catch(()=>{})}else v.pause()}),{rootMargin:'25% 0px'});
-Q('video').forEach(v=>vo.observe(v));
+Q('video').forEach(v=>{vo.observe(v)});
+/* El título entra cuando su letra ya cargó */
+const letra=()=>document.documentElement.classList.add('letra');Promise.race([document.fonts.load('800 40px "Plus Jakarta Sans"'),new Promise(k=>setTimeout(k,1200))]).then(letra,letra);
 /* Motor: cada escena recibe su avance 0..1, suavizado para que el scroll con rueda no vaya a saltos */
 const escenas=[];
-function escena(el,fn){if(el)escenas.push({el,fn,p:null})}
+function escena(el,fn,vivo){if(el)escenas.push({el,fn,vivo,p:null})}   /* vivo: se redibuja aunque no se mueva la página */
 let t0=0;
 function cuadro(t){
   const dt=Math.min(64,t-t0);t0=t;
   for(const e of escenas){const r=e.el.getBoundingClientRect();if(r.bottom<-200||r.top>innerHeight+200)continue;
     const meta=lim(-r.top/Math.max(1,r.height-innerHeight));
     e.p=e.p===null||quieto?meta:e.p+(meta-e.p)*(1-Math.exp(-dt/95));if(Math.abs(e.p-meta)<.0004)e.p=meta;
+    const firma=e.p+'|'+r.top+'|'+r.height+'|'+innerWidth;if(!e.vivo&&firma===e.firma)continue;e.firma=firma;
     e.fn(e.p,t,r)}
   requestAnimationFrame(cuadro)}
 /* Avance y botón fijo */
@@ -28,7 +31,7 @@ function alBajar(){av.style.transform=`scaleX(${scrollY/Math.max(1,document.docu
 addEventListener('scroll',alBajar,{passive:true});addEventListener('resize',alBajar);alBajar();
 /* Portada: sigue un poco al mouse y se aleja al bajar */
 const hero=document.querySelector('.hero');
-if(!quieto&&matchMedia('(hover:hover)').matches)hero.addEventListener('pointermove',e=>{const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;hero.style.setProperty('--mx',-x*26+'px');hero.style.setProperty('--my',-y*18+'px');hero.style.setProperty('--lx',e.clientX+'px');hero.style.setProperty('--ly',e.clientY+'px')});
+if(!quieto&&hero.querySelector('.linterna')&&matchMedia('(hover:hover)').matches){const li=hero.querySelector('.linterna');hero.addEventListener('pointermove',e=>{li.style.setProperty('--lx',e.clientX+'px');li.style.setProperty('--ly',e.clientY+'px')})}
 const hm=hero.querySelector('.hero-media'),ht=hero.querySelector('.hero-txt'),hb=hero.querySelector('.baja'),den=hero.querySelector('.dentro'),fra=hero.querySelector('.frase');
 escena(hero,p=>{
   const s=den?tramo(p,0,.34):p;ht.style.opacity=1-s*1.25;ht.style.transform=`translateY(${-s*70}px)`;hb.style.opacity=1-s*4;
@@ -49,7 +52,7 @@ if(dr){const lodo=dr.querySelector('.lodo'),cv=$('olas'),cx=cv.getContext('2d'),
       cx.beginPath();cx.moveTo(0,ola(0));for(let i=1;i<=60;i++)cx.lineTo(W*i/60,ola(W*i/60));cx.lineTo(W,y0+160);cx.lineTo(0,y0+160);cx.fillStyle=g;cx.fill();
       cx.beginPath();cx.moveTo(0,ola(0));for(let i=1;i<=60;i++)cx.lineTo(W*i/60,ola(W*i/60));cx.strokeStyle='rgba(214,190,160,.75)';cx.lineWidth=2.5;cx.stroke()}
     mi.style.height=mb.style.bottom=(n*100).toFixed(1)+'%';mb.textContent=n<.005?'Estanque limpio':'Lodo '+Math.round(n*100)+'%';
-    const k=p<.16?0:p<.48?1:p<.82?2:3;pies.forEach((x,i)=>x.classList.toggle('on',i===k))})}
+    const k=p<.16?0:p<.48?1:p<.82?2:3;pies.forEach((x,i)=>x.classList.toggle('on',i===k))},true)}
 /* Plano, 3D y obra */
 const ob=document.querySelector('.obra');
 if(ob){const lam=ob.querySelector('.lam'),r3=ob.querySelector('.l-3d'),fo=ob.querySelector('.l-foto'),co=ob.querySelector('.corte'),fs=Q('.fases span',ob),pies=Q('.pie-e',ob);
@@ -61,7 +64,7 @@ if(ob){const lam=ob.querySelector('.lam'),r3=ob.querySelector('.l-3d'),fo=ob.que
 /* Ambientes apilados: el que queda atrás se aleja */
 const ambs=Q('.amb');
 ambs.forEach((a,i)=>{const d=a.querySelector('.amb-d'),sig=ambs[i+1];if(!sig||quieto)return;
-  escenas.push({el:sig,p:null,fn:(_,__,r)=>{const k=lim(1-r.top/innerHeight);d.style.transform=`scale(${1-k*.1})`;d.style.filter=`brightness(${1-k*.55})`}})});
+  escenas.push({el:sig,p:null,fn:(_,__,r)=>{const k=lim(1-r.top/innerHeight);d.style.transform=`scale(${1-k*.1})`;d.style.setProperty('--osc',(k*.55).toFixed(3))}})});
 /* Trabajos hacia el lado */
 const re=document.querySelector('.recorre');
 if(re){const pi=re.querySelector('.pista'),n=$('rec-n'),figs=Q('figure',pi);const med=()=>re.style.setProperty('--largo',Math.max(0,pi.scrollWidth-innerWidth)+'px');
@@ -100,17 +103,17 @@ if(mu){const cv=$('mugre'),cx=cv.getContext('2d',{willReadFrequently:true}),ag=$
     if(meta&&!fin){ax.globalAlpha=.5;const R=W*.07+20,g=ax.createRadialGradient(meta.x,meta.y,0,meta.x,meta.y,R);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');ax.fillStyle=g;ax.beginPath();ax.arc(meta.x,meta.y,R,0,7);ax.fill()}ax.globalAlpha=1})()}
 /* Camino pintado: el huillín pinta la línea a medida que se baja */
 const ca=document.querySelector('.camino');
-if(ca){const sv=$('ruta'),pt=ca.querySelector('.pintor'),par=Q('.parada',ca),NS='http://www.w3.org/2000/svg';let path=null,masc=null,L=0;
-  function trazar(){const W=ca.clientWidth,H=ca.scrollHeight;sv.setAttribute('viewBox',`0 0 ${W} ${H}`);const pts=[];
+if(ca){const sv=$('ruta'),pt=ca.querySelector('.pintor'),par=Q('.parada',ca),NS='http://www.w3.org/2000/svg';let path=null,L=0,y0=0,an=0;
+  function trazar(){const W=ca.clientWidth,H=ca.offsetHeight;if(an===W+'x'+H)return;an=W+'x'+H;sv.setAttribute('viewBox',`0 0 ${W} ${H}`);const pts=[];
     if(movil()){pts.push([46,par[0].offsetTop-40]);par.forEach((p,i)=>pts.push([i%2?58:34,p.offsetTop+p.offsetHeight/2]));pts.push([46,H-20])}
     else{pts.push([W/2,par[0].offsetTop-30]);par.forEach((p,i)=>pts.push([W/2+(i%2?-1:1)*Math.min(80,W*.05),p.offsetTop+p.offsetHeight/2]));pts.push([W/2,H-20])}
     let d=`M${pts[0]}`;for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[x,y]=pts[i],m=(b+y)/2;d+=` C${a},${m} ${x},${m} ${x},${y}`}
-    const g=movil()?24:54;sv.innerHTML=`<defs><mask id="mk" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><path id="mk-p" d="${d}" fill="none" stroke="#fff" stroke-width="${g+30}"/></mask></defs><path d="${d}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="2" stroke-dasharray="3 10"/><g mask="url(#mk)"><path id="rt" d="${d}" fill="none" stroke="#fff" stroke-width="${g+8}"/><path d="${d}" fill="none" stroke="#3d4252" stroke-width="${g}"/><path d="${d}" fill="none" stroke="#ffc400" stroke-width="${g}" stroke-dasharray="${g*.62} ${g*.4}"/></g>`;
-    path=sv.querySelector('#rt');masc=sv.querySelector('#mk-p');L=path.getTotalLength();masc.style.strokeDasharray=L}
+    const g=movil()?24:54;sv.innerHTML=`<g><path id="rt" d="${d}" fill="none" stroke="#fff" stroke-width="${g+8}"/><path d="${d}" fill="none" stroke="#3d4252" stroke-width="${g}"/><path d="${d}" fill="none" stroke="#ffc400" stroke-width="${g}" stroke-dasharray="${g*.62} ${g*.4}"/></g>`;
+    path=sv.querySelector('#rt');L=path.getTotalLength();y0=pts[0][1]}
   trazar();addEventListener('resize',trazar);addEventListener('load',trazar);if(window.ResizeObserver)new ResizeObserver(trazar).observe(ca);
   escenas.push({el:ca,p:null,fn:(_,t,r)=>{if(!path)return;const y=innerHeight*.56-r.top;let a=0,b=L;for(let i=0;i<14;i++){const m=(a+b)/2;if(path.getPointAtLength(m).y<y)a=m;else b=m}
-    const q=path.getPointAtLength(a),z=path.getPointAtLength(Math.max(0,a-20));masc.style.strokeDashoffset=L-a;
-    const w=pt.offsetWidth;pt.style.transform=`translate(${q.x-w*.5}px,${q.y-w*.74}px) rotate(${lim((q.x-z.x)*1.2,-9,9)+(quieto?0:Math.sin(a/26)*3)}deg)`;
+    const q=path.getPointAtLength(a),z=path.getPointAtLength(Math.max(0,a-20));sv.style.clipPath=`inset(0 0 ${Math.max(0,r.height-q.y).toFixed(1)}px 0)`;
+    const w=pt.offsetWidth;pt.style.transform=`translateX(${(q.x-w*.5).toFixed(1)}px) translateY(${(y<y0?y0-w*.74-Math.max(0,y-w*.74):0).toFixed(1)}px) rotate(${lim((q.x-z.x)*1.2,-9,9)+(quieto?0:Math.sin(a/26)*3)}deg)`;
     par.forEach(p=>p.classList.toggle('on',p.getBoundingClientRect().top<innerHeight*.72))}})}
 requestAnimationFrame(cuadro);
 })();
