@@ -3229,6 +3229,10 @@ html[data-modo="oscuro"] { --turno-dia-fondo: #4a3a12; --turno-dia-texto: #fde68
 .menu-contador[hidden] { display: none; }
 .menu-compacto .menu:not(:hover) .menu-contador { position: absolute; top: 4px; right: 6px; min-width: 8px; width: 8px; height: 8px; padding: 0; font-size: 0; }
 .menu a:has(.menu-contador) { position: relative; }
+.pestanas a.pestana > .menu-contador { margin-left: 7px; vertical-align: 1px; }
+a.mas-modulo:has(> .menu-contador) { position: relative; }
+a.mas-modulo > .menu-contador { position: absolute; top: 8px; right: 8px; margin: 0; }
+.bm-item > .menu-contador { position: absolute; top: 4px; left: calc(50% + 5px); margin: 0; box-shadow: 0 0 0 2px var(--superficie); }
 .nov-lista { display: flex; flex-direction: column; gap: 14px; max-width: 760px; }
 .nov-item { background: var(--superficie); border: var(--tarjeta-borde); border-radius: var(--radio); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--sombra-suave); }
 .nov-item.nueva { border-left: 3px solid var(--empresa); }
