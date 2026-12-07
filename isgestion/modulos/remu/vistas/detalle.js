@@ -3,17 +3,17 @@
 // tiene varias y la suma cuadra) y se guardan al salir del campo; extras y descuentos se editan en la lista.
 // El ajuste contable (real vs. contable) es una opción de la empresa (Parámetros); apagada, se paga lo calculado.
 // Rutas: #/remu.detalle?p=<persona_id>&s=<lunes> (semanal) · #/remu.detalle?p=<persona_id>&m=<aaaa-mm> (mensual)
-import { el } from '../../../core/ui/dom.js?v=214cf36';
-import { icono } from '../../../core/ui/iconos.js?v=214cf36';
-import { boton } from '../../../core/ui/tabla.js?v=214cf36';
-import { avisar } from '../../../core/ui/aviso.js?v=214cf36';
-import { dinero, horas, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, hhmm, hoyISO, rangoMes, moverMes, nombreMes } from '../../../core/ui/formato.js?v=214cf36';
-import { cargarBase, calcularRango, pagoMensual, nombreCompleto } from '../datos.js?v=214cf36';
-import { sueldoDelMes, semanaEnMes } from '../calculo.js?v=214cf36';
-import { coloresFaenas } from '../../../core/ui/faena-color.js?v=214cf36';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=214cf36';
-import { cargarCruces, avisoDia } from '../cruces.js?v=214cf36';
-import { ensayo, prepararEnsayo, permisosVb, cargarVbs, cargarNombres, filaVb, darVbFilas, quitarVbPersona, pagoDe } from '../vb.js?v=214cf36';
+import { el } from '../../../core/ui/dom.js?v=1f2f8f8';
+import { icono } from '../../../core/ui/iconos.js?v=1f2f8f8';
+import { boton } from '../../../core/ui/tabla.js?v=1f2f8f8';
+import { avisar } from '../../../core/ui/aviso.js?v=1f2f8f8';
+import { dinero, horas, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, hhmm, hoyISO, rangoMes, moverMes, nombreMes } from '../../../core/ui/formato.js?v=1f2f8f8';
+import { cargarBase, calcularRango, pagoMensual, nombreCompleto } from '../datos.js?v=1f2f8f8';
+import { sueldoDelMes, semanaEnMes } from '../calculo.js?v=1f2f8f8';
+import { coloresFaenas } from '../../../core/ui/faena-color.js?v=1f2f8f8';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=1f2f8f8';
+import { cargarCruces, avisoDia } from '../cruces.js?v=1f2f8f8';
+import { ensayo, prepararEnsayo, permisosVb, cargarVbs, cargarNombres, filaVb, darVbFilas, quitarVbPersona, pagoDe } from '../vb.js?v=1f2f8f8';
 
 export default async function vista(ctx) {
   const personaId = ctx.params.p;
@@ -220,7 +220,7 @@ export default async function vista(ctx) {
   const liquidacion = !mes && f ? boton('Liquidación PDF', { icono: 'descargar', title: 'Descargar la liquidación de la semana en PDF', onclick: async (ev) => {
     const b = ev.currentTarget; b.classList.add('cargando');
     try {
-      const { liquidacionPdf } = await import('../liquidacion.js?v=214cf36');
+      const { liquidacionPdf } = await import('../liquidacion.js?v=1f2f8f8');
       await liquidacionPdf(ctx, { f, persona: v.personas, cargo: cargo?.nombre ?? v.cargo, lunes, domingo, contable });
     } catch (e) { avisar(`No se pudo generar el PDF: ${e.message}`, 'error'); } finally { b.classList.remove('cargando'); }
   } }) : null;
@@ -266,32 +266,43 @@ export function campoContable(ctx, personaId, fecha, faena, real, ajuste, quien 
   const monto = el('input', { type: 'number', min: '0', step: '1', class: `campo campo-num${ajuste ? ' campo-ajustado' : ''}`, value: String(ajuste ? ajuste.monto : real),
     'aria-label': `Monto a pagar ${faena || 'del día'} ${fechaCorta(fecha)}`, title: `Calculado ${dinero(real)}` });
   const obs = el('input', { type: 'text', class: 'campo campo-motivo', value: ajuste?.obs ?? '', placeholder: ajuste ? 'motivo de la corrección' : 'motivo (si lo cambias)', 'aria-label': `Motivo ${faena || 'del día'} ${fechaCorta(fecha)}` });
-  const guardar = () => guardarAjuste(ctx, personaId, fecha, faena, real, ajuste, monto.value, obs.value);
+  // Monto y motivo guardan en fila (uno tras otro) y con el ajuste recién guardado: si se cambian los dos
+  // seguidos, el segundo actualiza el que creó el primero en vez de insertarlo otra vez (409 por la clave única).
+  let actual = ajuste, cola = Promise.resolve();
+  const guardar = () => { cola = cola.then(async () => {
+    const nuevo = await guardarAjuste(ctx, personaId, fecha, faena, real, actual, monto.value, obs.value);
+    if (nuevo !== undefined) actual = nuevo;
+  }); return cola; };
   monto.addEventListener('change', guardar); obs.addEventListener('change', guardar);
   const nota = ajuste && ajuste.monto !== real
     ? el('div', { class: 'texto-chico pct-medio remu-ajuste-nota' }, `Corregido a mano${quien ? ` por ${quien}` : ''}${ajuste.obs ? '' : ', sin motivo'}`) : null;
   return el('div', { class: 'remu-ajuste' }, monto, obs, nota);
 }
 
-// Guarda el monto contable de un día (faena '') o de una faena: igual al real y sin motivo = se quita el ajuste
+// Guarda el monto contable de un día (faena '') o de una faena: igual al real y sin motivo = se quita el ajuste.
+// Devuelve el ajuste que queda (null si se quitó) o undefined si no cambió nada o falló.
 export async function guardarAjuste(ctx, personaId, fecha, faena, real, ajuste, valorMonto, valorObs) {
   const monto = valorMonto === '' ? real : Math.round(Number(valorMonto));
   if (!Number.isFinite(monto) || monto < 0) { avisar('Monto inválido.', 'error'); return; }
   const obs = valorObs.trim() || null;
-  let r;
+  let r, nuevo;
   if (monto === real && !obs) {
     if (!ajuste) return;
     r = await ctx.api.from('remu_ajustes').delete().eq('id', ajuste.id).select('id');
+    nuevo = null;
   } else if (ajuste) {
     if (ajuste.monto === monto && (ajuste.obs ?? null) === obs) return;
     r = await ctx.api.from('remu_ajustes').update({ monto, obs }).eq('id', ajuste.id).select('id');
+    nuevo = { ...ajuste, monto, obs };
   } else {
     r = await ctx.api.from('remu_ajustes').insert({ empresa_id: ctx.empresa.id, persona_id: personaId, fecha, faena, monto, obs }).select('id');
+    if (!r.error && r.data?.length) nuevo = { id: r.data[0].id, persona_id: personaId, fecha, faena, monto, obs };
   }
   if (r.error) { avisar(r.error.message, 'error'); return; }
   if (!r.data?.length) { avisar('No tienes permiso para ajustar.', 'error'); return; }
   avisar(monto === real && !obs ? 'Ajuste quitado: vuelve al monto real.' : 'Monto contable guardado.');
   ctx.refrescar();
+  return nuevo;
 }
 
 async function guardarItem(ctx, it, concepto, valorMonto) {
@@ -417,5 +428,5 @@ function notaRepetidos(ctx, d) {
       puede ? 'Si uno sobra, elimínalo:' : 'Si uno sobra, pide que lo eliminen en Asistencia → Registro de horas.'),
     el('div', { class: 'rd-repetidos-lista' }, regs.map((r) => el('div', { class: 'rd-repetido' },
       el('span', {}, el('strong', {}, `${hhmm(r.entrada)}–${hhmm(r.salida)}`), cargado(r) ? el('span', { class: 'texto-suave' }, ` · cargado el ${cargado(r)}`) : null),
-      puede && r.id ? boton('Eliminar', { icono: 'basura', onclick: async () => { const { eliminar } = await import('../../asistencia/vistas/horas.js?v=214cf36'); eliminar(ctx, r); } }) : null))));
+      puede && r.id ? boton('Eliminar', { icono: 'basura', onclick: async () => { const { eliminar } = await import('../../asistencia/vistas/horas.js?v=1f2f8f8'); eliminar(ctx, r); } }) : null))));
 }

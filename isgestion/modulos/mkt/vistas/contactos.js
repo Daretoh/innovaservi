@@ -1,10 +1,10 @@
 // Oportunidades (contactos del embudo): todos en una tabla con búsqueda, filtro por etapa y Excel con el membrete de la empresa.
-import { el } from '../../../core/ui/dom.js?v=214cf36';
-import { listado, boton } from '../../../core/ui/tabla.js?v=214cf36';
-import { dinero, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=214cf36';
-import { exportarExcel } from '../../../core/excel.js?v=214cf36';
-import { cargarBase, cargarCss, nombreOrigen } from '../datos.js?v=214cf36';
-import { formContacto } from '../formularios.js?v=214cf36';
+import { el } from '../../../core/ui/dom.js?v=1f2f8f8';
+import { listado, boton } from '../../../core/ui/tabla.js?v=1f2f8f8';
+import { dinero, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=1f2f8f8';
+import { exportarExcel } from '../../../core/excel.js?v=1f2f8f8';
+import { cargarBase, cargarCss, nombreOrigen } from '../datos.js?v=1f2f8f8';
+import { formContacto } from '../formularios.js?v=1f2f8f8';
 
 const estado = { etapa: '' };
 
