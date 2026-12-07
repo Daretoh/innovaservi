@@ -1,352 +1,1236 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>InnovaServi - Limpieza, Servicios Generales y Obras Menores</title>
-  <meta name="description" content="InnovaServi - Innovación y Servicios SpA. Limpieza industrial, sanitización, servicios generales y obras menores en Puerto Montt." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="innovaservi.css?v=8" />
-  <link rel="icon" type="image/png" href="assets/images/favicon.png?v=6" />
-  <link rel="apple-touch-icon" href="app/icons/apple-touch-icon.png?v=6" />
-</head>
-<body class="subpage innovaservi-page">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>InnovaServi | Higiene industrial, servicios generales y obras menores</title>
+<meta name="description" content="Higiene industrial, sanitización, servicios generales y obras menores con diseño 3D en Puerto Montt y la Región de Los Lagos. Certificación Sernapesca DN-15.">
+<link rel="canonical" href="https://innovaservi.cl/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_CL">
+<meta property="og:url" content="https://innovaservi.cl/">
+<meta property="og:title" content="InnovaServi | Higiene industrial, servicios generales y obras menores">
+<meta property="og:description" content="Higiene industrial, sanitización, servicios generales y obras menores con diseño 3D en Puerto Montt y la Región de Los Lagos. Certificación Sernapesca DN-15.">
+<meta property="og:image" content="https://innovaservi.cl/img/portada.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#12163f">
+<link rel="icon" type="image/png" href="assets/images/favicon.png?v=6">
+<link rel="apple-touch-icon" href="app/icons/apple-touch-icon.png?v=6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>
+/* Una sola página clara y suave (la web es de un solo tema, a propósito): portada oscura de video, todo lo demás en blanco y azul muy pálido */
+:root{
+  color-scheme:light;
+  --marino:#1a1f6e; --marino-2:#12163f; --hondo:#0c0f2e;
+  --naranja:#ff6b00; --naranja-txt:#c24e00;
+  --tinta:#1b1f4d; --cuerpo:#4a5270; --tenue:#7c85a0;
+  --linea:#e6e8f2; --palido:#f5f6fb; --blanco:#ffffff;
+  --f:'Inter',system-ui,-apple-system,sans-serif;
+  --f-tit:'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+  --radio:16px; --ancho:1180px;
+  --sombra:0 18px 50px -24px rgba(26,31,110,.28);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--blanco);color:var(--cuerpo);font-family:var(--f);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:inherit}
+.cont{max-width:var(--ancho);margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.etiqueta{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--naranja-txt);background:#fff1e6;border-radius:99px;padding:5px 14px}
+.titulo{font-family:var(--f-tit);font-size:clamp(32px,4.2vw,48px);line-height:1.08;font-weight:800;letter-spacing:-.03em;color:var(--tinta);margin:16px 0 12px;text-wrap:balance}
+.bajada{font-size:17.5px;color:var(--cuerpo);max-width:58ch;margin:0}
+.cabeza{display:grid;justify-items:center;text-align:center;margin-bottom:52px}
+.cabeza .bajada{margin-inline:auto}
+.sec{padding-block:104px}
+.sec.palida{background:var(--palido)}
+.btn{display:inline-flex;align-items:center;gap:10px;border-radius:99px;padding:14px 26px;font-weight:700;font-size:15.5px;text-decoration:none;transition:transform .25s,background .25s,box-shadow .25s;border:0;cursor:pointer;font-family:inherit}
+.btn svg{width:18px;height:18px}
+.btn.llena{background:var(--naranja);color:#fff;box-shadow:0 14px 30px -14px rgba(255,107,0,.75)}
+.btn.llena:hover{background:var(--naranja-txt);transform:translateY(-2px)}
+.btn.borde{background:#fff;color:var(--marino);box-shadow:inset 0 0 0 1.5px var(--marino)}
+.btn.borde:hover{background:var(--marino);color:#fff}
+:focus-visible{outline:2.5px solid var(--naranja);outline-offset:3px}
 
-  <!-- NAV -->
-  <nav class="navbar" id="navbar">
-    <div class="container nav-container">
-      <a href="#inicio" class="logo">
-        <img src="assets/images/InnovaLOGO.png" alt="InnovaServi" class="logo-img" />
-      </a>
-      <button class="menu-toggle" id="menuToggle" aria-label="Abrir menú">
-        <span></span><span></span><span></span>
-      </button>
-      <ul class="nav-links" id="navLinks">
-        <li><a href="#inicio" class="nav-link">Inicio</a></li>
-        <li><a href="#empresa" class="nav-link">Empresa</a></li>
-        <li><a href="#servicios" class="nav-link">Servicios</a></li>
-        <li><a href="#equipo" class="nav-link">Equipo</a></li>
-        <li><a href="#contacto" class="nav-link">Contacto</a></li>
-        <li><a href="#contacto" class="nav-link nav-cta">Cotizar</a></li>
-      </ul>
-    </div>
-  </nav>
+/* ---------- Barra ---------- */
+.barra{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .35s,box-shadow .35s,padding .35s;padding-top:env(safe-area-inset-top,0px)}
+.barra .cont{display:flex;align-items:center;justify-content:space-between;gap:20px;height:76px}
+.barra .logo{display:flex;align-items:center;gap:10px;text-decoration:none;opacity:0;transform:translateY(-4px);transition:opacity .35s,transform .35s;pointer-events:none}
+.barra .logo img:first-child{height:40px;width:auto}
+.barra .logo img:last-child{height:30px;width:auto}
+.barra nav{display:flex;align-items:center;gap:30px}
+.barra nav a{text-decoration:none;font-weight:600;font-size:15px;color:rgba(255,255,255,.9);position:relative}
+.barra nav a:not(.cot)::after{content:"";position:absolute;left:0;bottom:-6px;height:2px;width:0;background:var(--naranja);transition:width .3s}
+.barra nav a:not(.cot):hover::after{width:100%}
+.barra .cot{border-radius:99px;padding:9px 20px;box-shadow:inset 0 0 0 1.4px rgba(255,255,255,.8);color:#fff}
+.barra.solida{background:rgba(255,255,255,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 30px -18px rgba(12,15,46,.45)}
+.barra.solida .logo{opacity:1;transform:none;pointer-events:auto}
+.barra.solida nav a{color:var(--tinta)}
+.barra.solida .cot{background:var(--naranja);color:#fff;box-shadow:none}
+.menu-btn{display:none;background:none;border:0;padding:8px;cursor:pointer;color:#fff}
+.barra.solida .menu-btn{color:var(--tinta)}
+.menu-btn svg{width:26px;height:26px}
 
-  <!-- HERO con video -->
-  <header class="iv-hero" id="inicio">
-    <video class="iv-hero-video" autoplay muted loop playsinline
-           poster="assets/images/InnovaServi/SeccionLImpieza/Aseo y sanitizacion industrial de plantas de procesos/sanitizacion-1.jpg">
-      <source src="assets/videos/innovaservi-hero.mp4" type="video/mp4" />
-    </video>
-    <div class="iv-hero-overlay"></div>
-    <div class="iv-hero-content">
-      <img class="iv-hero-logo" src="assets/images/InnovaLOGO-blanco.svg" alt="InnovaServi — Innovación y Servicios SpA" />
-    </div>
-    <div class="iv-hero-bottom">
-      <p class="iv-hero-tagline">Soluciones integrales para la industria · Limpieza · Sanitización · Servicios generales · Obras menores</p>
-      <a href="#empresa" class="iv-scroll" aria-label="Bajar"><span></span></a>
-    </div>
-  </header>
+/* ---------- Portada: Escenas con logo a color ---------- */
+.portada{position:relative;min-height:min(100svh,900px);overflow:hidden;background:var(--hondo);color:#fff}
+.portada video,.portada .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.portada .velo{position:absolute;inset:0;transition:background .6s}
+/* Luz al centro: el video sigue oscuro y detrás del logo hay una luz clara y difusa */
+body[data-portada="luz"] .portada .velo{background:radial-gradient(ellipse 34% 44% at 50% 47%,rgba(247,248,252,.95) 0%,rgba(247,248,252,.86) 40%,rgba(247,248,252,0) 100%),linear-gradient(180deg,rgba(12,15,46,.55) 0%,rgba(12,15,46,.15) 40%,rgba(12,15,46,.85) 100%)}
+/* Bruma: todo el video bajo un velo claro */
+body[data-portada="bruma"] .portada .velo{background:radial-gradient(ellipse 28% 36% at 50% 46%,rgba(243,245,251,.6),rgba(243,245,251,0) 100%),linear-gradient(180deg,rgba(243,245,251,.5) 0%,rgba(243,245,251,.12) 45%,rgba(243,245,251,.62) 100%)}
+body[data-portada="bruma"] .portada video{filter:saturate(.9)}
+body[data-portada="bruma"] .escena small{color:var(--naranja-txt)}
+body[data-portada="bruma"] .escena b{color:var(--marino)}
+body[data-portada="bruma"] .tramos i{background:rgba(26,31,110,.18)}body[data-portada="bruma"] .tramos i::after{background:var(--marino)}
+body[data-portada="bruma"] .barra:not(.solida) nav a{color:var(--marino)}
+body[data-portada="bruma"] .barra:not(.solida) .cot{color:var(--marino);box-shadow:inset 0 0 0 1.4px var(--marino)}
+body[data-portada="bruma"] .barra:not(.solida) .menu-btn{color:var(--marino)}
+.portada .centro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.marca-p{display:flex;flex-direction:column;align-items:center;gap:16px}
+.marca-p .is{width:clamp(150px,19vw,280px)}
+.marca-p .pal{width:clamp(140px,15vw,220px)}
+.portada h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.escena{position:absolute;left:0;right:0;bottom:44px}
+.escena .cont{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.escena small{display:block;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#ffb27a}
+.escena b{display:block;font-size:clamp(18px,1.9vw,26px);font-weight:600;letter-spacing:-.01em;margin:6px 0 12px}
+.tramos{display:flex;gap:6px}
+.tramos i{display:block;height:3px;width:46px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden;position:relative}
+.tramos i::after{content:"";position:absolute;inset:0;background:#fff;transform-origin:left;transform:scaleX(var(--p,0))}
+.entra{animation:entra 1.2s .15s cubic-bezier(.2,.7,.2,1) backwards}
+.entra.d2{animation-delay:.8s}
+@keyframes entra{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
 
-  <!-- ESTADÍSTICAS -->
-  <section class="iv-stats reveal">
-    <div class="container iv-stats-grid">
-      <div class="iv-stat"><span class="iv-stat-num" data-count="15">0</span><span class="iv-stat-plus">+</span><p>Años de experiencia</p></div>
-      <div class="iv-stat"><span class="iv-stat-num" data-count="3">0</span><p>Áreas de servicio</p></div>
-      <div class="iv-stat"><span class="iv-stat-num" data-count="100">0</span><span class="iv-stat-plus">+</span><p>Proyectos ejecutados</p></div>
-      <div class="iv-stat"><span class="iv-stat-num-text">DN-15</span><p>Certificación Sernapesca</p></div>
-    </div>
-  </section>
+/* ---------- Confianza ---------- */
+.confianza{border-bottom:1px solid var(--linea)}
+.confianza .cont{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-block:34px}
+.dato{padding:4px 26px;border-left:1px solid var(--linea)}
+.dato:first-child{border-left:0;padding-left:0}
+.dato b{display:block;font-family:var(--f-tit);font-size:36px;font-weight:800;letter-spacing:-.03em;color:var(--marino);line-height:1.1;font-variant-numeric:tabular-nums}
+.dato b em{font-style:normal;color:var(--naranja)}
+.dato span{font-size:14px;color:var(--tenue)}
+.dato b span{font-size:inherit;color:inherit}
 
-  <!-- CLIENTES (carrusel lento) -->
-  <section class="iv-clients reveal">
-    <p class="iv-clients-label">Confían en nosotros</p>
-    <div class="iv-marquee">
-      <div class="iv-marquee-track">
-        <img src="assets/images/InnovaServi/Clientes/CERMAQ.png" alt="Cermaq" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/MOWI.png" alt="Mowi" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/VENTISQUEROS.png" alt="Ventisqueros" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/SKRETTING.png" alt="Skretting" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/KOMATSU.png" alt="Komatsu" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/CPT.png" alt="CPT" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/SEAGARDEN.png" alt="Seagarden" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/LOBOS.png" alt="Lobos" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/VERISURE.png" alt="Verisure" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/PRIMAR.png" alt="Primar" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/VAYASDELSUR.png" alt="Viñas del Sur" loading="lazy" />
-        <!-- copia para loop continuo -->
-        <img src="assets/images/InnovaServi/Clientes/CERMAQ.png" alt="" aria-hidden="true" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/MOWI.png" alt="" aria-hidden="true" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/VENTISQUEROS.png" alt="" aria-hidden="true" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/SKRETTING.png" alt="" aria-hidden="true" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/KOMATSU.png" alt="" aria-hidden="true" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/CPT.png" alt="" aria-hidden="true" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/SEAGARDEN.png" alt="" aria-hidden="true" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/LOBOS.png" alt="" aria-hidden="true" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/VERISURE.png" alt="" aria-hidden="true" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/PRIMAR.png" alt="" aria-hidden="true" loading="lazy" />
-        <img src="assets/images/InnovaServi/Clientes/VAYASDELSUR.png" alt="" aria-hidden="true" loading="lazy" />
+/* ---------- Servicios ---------- */
+.areas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+.area{background:#fff;border-radius:var(--radio);overflow:hidden;box-shadow:var(--sombra);display:flex;flex-direction:column;transition:transform .35s}
+.area:hover{transform:translateY(-4px)}
+.area .foto{aspect-ratio:4/3;overflow:hidden;position:relative}
+.area .foto img{width:100%;height:100%;object-fit:cover;transition:transform .8s}
+.area:hover .foto img{transform:scale(1.04)}
+.area .num{position:absolute;left:16px;top:16px;background:rgba(255,255,255,.92);color:var(--naranja-txt);font-weight:700;font-size:13px;border-radius:99px;padding:4px 11px}
+.area .cuerpo{padding:24px 26px 26px;display:flex;flex-direction:column;gap:14px;flex:1}
+.area h3{margin:0;font-size:22px;font-weight:700;letter-spacing:-.015em;color:var(--tinta)}
+.area p{margin:0;font-size:15px}
+.area ul{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:14.5px;color:var(--tinta)}
+.area li{display:flex;gap:10px;align-items:flex-start}
+.area li svg{flex:none;width:16px;height:16px;margin-top:4px;color:var(--naranja)}
+.area .ver{margin-top:auto;padding-top:6px;font-weight:700;font-size:14.5px;color:var(--naranja-txt);text-decoration:none;display:inline-flex;gap:6px;align-items:center;background:none;border:0;cursor:pointer;font-family:inherit;padding-left:0}
+.area .ver svg{width:16px;height:16px;transition:transform .25s}.area .ver:hover svg{transform:translateX(4px)}
+
+/* ---------- Cómo trabajamos ---------- */
+.pasos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;position:relative;align-items:start}
+.pasos::before{content:"";position:absolute;top:35px;left:12.5%;right:12.5%;height:0;border-top:2px dashed #d3d8ea}
+.paso{text-align:center;display:grid;justify-items:center;align-content:start;gap:10px;position:relative;z-index:1}
+.paso .ic{width:72px;height:72px;border-radius:22px;background:#fff;border:2px solid var(--linea);display:grid;place-items:center;color:var(--marino);position:relative;transition:border-color .5s,background .5s,color .5s;transition-delay:calc(var(--i,0) * .35s)}
+.paso .ic b{position:absolute;top:-9px;right:-9px;width:24px;height:24px;border-radius:50%;background:var(--marino);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;font-family:var(--f-tit)}
+.pasos.visto .paso .ic{border-color:var(--naranja);background:#fff7f1;color:var(--naranja-txt)}
+.paso .ic svg{width:28px;height:28px}
+.paso small{font-size:12px;font-weight:700;color:var(--naranja-txt);letter-spacing:.1em;text-transform:uppercase}
+.paso h3{margin:0;font-size:19px;color:var(--tinta);letter-spacing:-.01em}
+.paso p{margin:0;font-size:15px;max-width:26ch}
+.seguridad{margin:56px auto 0;max-width:820px;display:flex;gap:18px;align-items:center;background:var(--palido);border-radius:var(--radio);padding:22px 26px}
+.seguridad svg{flex:none;width:34px;height:34px;color:var(--marino)}
+.seguridad p{margin:0;font-size:15.5px;color:var(--tinta)}
+
+/* ---------- Trabajos ---------- */
+.filtros{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:-20px 0 36px}
+.filtros button{font-family:inherit;font-size:14.5px;font-weight:600;color:var(--tinta);background:#fff;border:1px solid var(--linea);border-radius:99px;padding:9px 18px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.filtros button[aria-pressed="true"]{background:var(--marino);border-color:var(--marino);color:#fff}
+.galeria{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.trabajo{all:unset;cursor:pointer;display:grid;gap:12px;align-content:start}
+.trabajo .foto{aspect-ratio:4/3;border-radius:14px;overflow:hidden;position:relative;background:#e9ecf5}
+.trabajo .foto img{width:100%;height:100%;object-fit:cover;transition:transform .8s}
+.trabajo:hover .foto img{transform:scale(1.05)}
+.trabajo .n{position:absolute;right:12px;bottom:12px;font-size:12.5px;font-weight:600;color:#fff;background:rgba(12,15,46,.6);backdrop-filter:blur(6px);border-radius:99px;padding:3px 10px;display:flex;gap:6px;align-items:center}
+.trabajo .n svg{width:14px;height:14px}
+.trabajo small{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--naranja-txt)}
+.trabajo b{display:block;font-size:17.5px;color:var(--tinta);line-height:1.3;letter-spacing:-.01em;margin-top:3px}
+.trabajo[hidden]{display:none}
+.mas{display:flex;justify-content:center;margin-top:40px}
+
+/* Visor */
+.visor{position:fixed;inset:0;z-index:80;background:rgba(9,11,35,.92);display:none;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+.visor.on{display:flex}
+.visor .caja{width:min(1100px,100%);display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;background:#fff;border-radius:18px;overflow:hidden;max-height:calc(100dvh - 40px)}
+.visor .img{background:#0c0f2e;position:relative;display:grid;place-items:center;min-height:320px}
+.visor .img img{max-height:calc(100dvh - 140px);width:100%;object-fit:contain}
+.visor .flecha{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:var(--tinta);cursor:pointer;display:grid;place-items:center}
+.visor .flecha svg{width:20px;height:20px}
+.visor .ant{left:14px}.visor .sig{right:14px}
+.visor .info{padding:28px 26px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.visor .info h3{margin:0;font-size:21px;color:var(--tinta);letter-spacing:-.01em;line-height:1.25}
+.visor .info p{margin:0;font-size:15px}
+.visor .cuenta{font-size:13px;color:var(--tenue)}
+.visor .mini{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px}
+.visor .mini button{all:unset;cursor:pointer;aspect-ratio:1;border-radius:8px;overflow:hidden;opacity:.55}
+.visor .mini button[aria-current="true"]{opacity:1;box-shadow:0 0 0 2px var(--naranja)}
+.visor .mini img{width:100%;height:100%;object-fit:cover}
+.visor .cerrar{align-self:flex-end;background:none;border:0;cursor:pointer;color:var(--tenue);padding:4px;margin:-14px -10px 0 0}
+.visor .cerrar svg{width:24px;height:24px}
+.visor .info .btn{margin-top:auto;align-self:flex-start}
+
+/* ---------- Empresa ---------- */
+.empresa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.empresa .texto p{font-size:17px;margin:0 0 16px}
+.sello{display:inline-flex;gap:12px;align-items:center;background:var(--palido);border-radius:12px;padding:12px 16px;margin-top:8px}
+.sello svg{width:30px;height:30px;color:var(--marino);flex:none}
+.sello b{display:block;color:var(--tinta);font-size:15px}.sello span{font-size:13.5px;color:var(--tenue)}
+.mv{display:grid;gap:16px}
+.mv article{position:relative;border-radius:var(--radio);overflow:hidden;min-height:190px;display:flex;align-items:flex-end;color:#fff}
+.mv article img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mv article::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(18,22,63,.9) 0%,rgba(18,22,63,.55) 70%,rgba(18,22,63,.35))}
+.mv article div{position:relative;z-index:2;padding:24px 26px;max-width:46ch}
+.mv small{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#ffb27a}
+.mv p{margin:6px 0 0;font-size:17px;font-weight:500;line-height:1.45}
+.equipo{margin-top:88px}
+.equipo h3.sub{font-size:24px;color:var(--tinta);margin:0 0 6px;letter-spacing:-.015em}
+.equipo > p{margin:0 0 26px}
+.personas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.persona{background:#fff;border:1px solid var(--linea);border-radius:var(--radio);padding:22px;display:grid;gap:12px;align-content:start}
+.persona .av{width:64px;height:64px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#e9ebf8,#fbe3d3);display:grid;place-items:center;color:var(--marino);font-weight:800;font-size:20px;letter-spacing:.02em}
+.persona .av img{width:100%;height:100%;object-fit:cover}
+.persona b{display:block;font-size:16.5px;color:var(--tinta);line-height:1.3}
+.persona .cargo{font-size:13.5px;font-weight:600;color:var(--naranja-txt)}
+.persona p{margin:0;font-size:14px}
+.persona .li{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--marino);text-decoration:none}
+.persona .li svg{width:16px;height:16px}
+
+/* ---------- Contacto ---------- */
+.contacto{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:start}
+.vias{display:grid;gap:14px}
+a.via{text-decoration:none;color:inherit}
+.via{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--linea);border-radius:14px;padding:16px 18px;text-decoration:none}
+.via .ic{width:42px;height:42px;border-radius:12px;background:#fff1e6;color:var(--naranja-txt);display:grid;place-items:center;flex:none}
+.via .ic svg{width:20px;height:20px}
+.via small{display:block;font-size:12.5px;color:var(--tenue)}
+.via b{display:block;font-size:15.5px;color:var(--tinta);font-weight:600;word-break:break-word}
+.via.wsp .ic{background:#e7f8ee;color:#128c4a}
+.formulario{background:#fff;border-radius:20px;box-shadow:var(--sombra);padding:32px;display:grid;gap:16px}
+.formulario h3{margin:0;font-size:22px;color:var(--tinta);letter-spacing:-.015em}
+.formulario .fila{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.campo{display:grid;gap:6px}
+.campo label{font-size:13.5px;font-weight:600;color:var(--tinta)}
+.campo input,.campo select,.campo textarea{font:inherit;font-size:15px;color:var(--tinta);background:var(--palido);border:1px solid transparent;border-radius:10px;padding:12px 14px;width:100%;transition:border-color .2s,background .2s}
+.campo input:focus,.campo select:focus,.campo textarea:focus{outline:none;border-color:var(--naranja);background:#fff}
+.campo textarea{min-height:110px;resize:vertical}
+.formulario .pie{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.formulario .pie small{color:var(--tenue);font-size:13px;max-width:32ch}
+.vista-msj{display:none;background:#e7f8ee;border-radius:12px;padding:14px 16px;font-size:14px;color:#0f5132;white-space:pre-line}
+.vista-msj.on{display:block}
+
+/* ---------- Pie ---------- */
+.pie-sitio{background:var(--palido);color:var(--cuerpo);padding-block:64px 40px;border-top:1px solid var(--linea)}
+.pie-sitio .arriba{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:40px;padding-bottom:40px;border-bottom:1px solid var(--linea)}
+.pie-sitio .marca{display:flex;align-items:center;gap:12px}
+.pie-sitio .marca img:first-child{height:54px;width:auto}.pie-sitio .marca img:last-child{height:38px;width:auto}
+.pie-sitio p{margin:14px 0 0;font-size:14.5px;max-width:40ch}
+.pie-sitio h4{margin:0 0 12px;color:var(--tinta);font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.pie-sitio ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14.5px}
+.pie-sitio a{text-decoration:none}.pie-sitio a:hover{color:var(--naranja-txt)}
+.pie-sitio .abajo{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-top:26px;font-size:13.5px;color:var(--tenue)}
+
+.maqueta{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:90;background:#fff;color:var(--tinta);font-size:12.5px;font-weight:600;border-radius:99px;padding:7px 14px;box-shadow:0 8px 24px -10px rgba(12,15,46,.5);display:flex;gap:8px;align-items:center}
+.maqueta i{width:8px;height:8px;border-radius:50%;background:var(--naranja)}
+.sel-portada{display:inline-flex;margin-left:6px;background:var(--palido);border-radius:99px;padding:2px}
+.sel-portada button{font:inherit;font-size:12px;border:0;background:none;color:var(--tenue);border-radius:99px;padding:4px 10px;cursor:pointer}
+.sel-portada button[aria-pressed="true"]{background:var(--marino);color:#fff}
+
+/* ---------- Teléfono ---------- */
+@media (max-width:900px){
+  .sec{padding-block:72px}
+  .barra .cont{height:64px}
+  .barra nav{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;flex-direction:column;align-items:stretch;gap:0;padding:8px max(20px,env(safe-area-inset-left,0px)) 18px;box-shadow:0 18px 30px -20px rgba(12,15,46,.4)}
+  .barra nav.abierto{display:flex}
+  .barra nav a{color:var(--tinta);padding:13px 0;border-bottom:1px solid var(--linea)}
+  .barra nav a:not(.cot)::after{display:none}
+  .barra nav .cot{margin-top:12px;text-align:center;background:var(--naranja);color:#fff;box-shadow:none;border:0}
+  .menu-btn{display:block}
+  .barra .logo img:first-child{height:34px}.barra .logo img:last-child{height:25px}
+  .portada{min-height:max(620px,92svh)}
+  .marca-p .is{width:48vw;max-width:220px}.marca-p .pal{width:42vw;max-width:190px}
+  .escena{bottom:26px}
+  .escena .cont{flex-direction:column;align-items:stretch}
+  .escena .btn{align-self:flex-start}
+  .tramos i{flex:1;width:auto}
+  .confianza .cont{grid-template-columns:1fr 1fr;row-gap:22px}
+  .dato:nth-child(3){border-left:0;padding-left:0}
+  .dato{padding:2px 16px}
+  .dato b{font-size:28px}
+  .areas,.galeria{grid-template-columns:1fr}
+  .galeria{grid-template-columns:1fr 1fr;gap:14px}
+  .trabajo b{font-size:15px}
+  .pasos{grid-template-columns:1fr 1fr;row-gap:34px}.pasos::before{display:none}
+  .seguridad{flex-direction:column;align-items:flex-start;text-align:left}
+  .empresa,.contacto{grid-template-columns:1fr;gap:36px}
+  .personas{grid-template-columns:1fr 1fr;gap:12px}.persona{padding:16px}
+  .formulario{padding:22px}.formulario .fila{grid-template-columns:1fr}
+  .visor .caja{grid-template-columns:1fr;overflow:auto}
+  .visor .img{min-height:220px}.visor .img img{max-height:52dvh}
+  .pie-sitio .arriba{grid-template-columns:1fr;gap:28px}
+  .cabeza{margin-bottom:36px}
+}
+@media (max-width:420px){.galeria{grid-template-columns:1fr}.personas{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.entra{opacity:1}}
+
+/* ---------- Relato de servicios: imagen fija que cambia al bajar ---------- */
+.relato{padding-block:104px 40px;background:var(--palido)}
+.relato-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;align-items:start}
+.relato-medios{position:sticky;top:96px;height:calc(100svh - 136px);max-height:720px;border-radius:22px;overflow:hidden;background:var(--hondo);box-shadow:var(--sombra)}
+.rm{position:absolute;inset:0;margin:0;opacity:0;transition:opacity .9s ease}
+.rm.on{opacity:1}
+.rm img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.08);transition:transform 6s ease-out}
+.rm.on img{transform:scale(1)}
+.rm .sec2{inset:auto 22px 22px auto;width:38%;height:auto;aspect-ratio:4/3;border-radius:14px;border:4px solid #fff;box-shadow:0 20px 40px -18px rgba(0,0,0,.6);transform:translateY(24px);opacity:0;transition:transform .9s .35s,opacity .9s .35s}
+.rm.on .sec2{transform:none;opacity:1}
+.rm-et{position:absolute;z-index:2;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:rgba(12,15,46,.62);backdrop-filter:blur(6px);border-radius:99px;padding:5px 11px}
+.rm-et.a{left:22px;bottom:22px}.rm-et.b{right:32px;bottom:32px}
+.rm-indice{position:absolute;left:22px;top:20px;display:flex;align-items:baseline;gap:6px;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px rgba(0,0,0,.4)}
+.rm-indice b{font-size:34px;font-weight:800;letter-spacing:-.03em}
+.rm-indice span{font-size:14px;opacity:.8}
+.rm-indice i{display:block;width:90px;height:3px;border-radius:2px;background:rgba(255,255,255,.3);margin-left:10px;align-self:center;overflow:hidden}
+.rm-indice em{display:block;height:100%;width:33%;background:#ff6b00;transition:width .6s}
+.relato-pasos{display:grid;padding-bottom:28vh}
+.rp{min-height:min(78svh,700px);display:flex;flex-direction:column;justify-content:center;gap:14px;padding-block:40px;opacity:.28;transition:opacity .6s}
+.rp.on{opacity:1}
+.rp small{font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--naranja-txt)}
+.rp h3{font-family:var(--f-tit);font-weight:800;margin:0;font-size:clamp(28px,3.2vw,40px);line-height:1.1;letter-spacing:-.03em;color:var(--tinta);text-wrap:balance}
+.rp p{margin:0;font-size:17.5px;max-width:44ch}
+.rp ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.rp li{font-size:14px;font-weight:600;color:var(--marino);background:#fff;border:1px solid var(--linea);border-radius:99px;padding:7px 14px}
+.rp .ver{align-self:flex-start;margin-top:8px;font-weight:700;font-size:15px;color:var(--naranja-txt);background:none;border:0;cursor:pointer;font-family:inherit;padding:0;display:inline-flex;gap:6px;align-items:center}
+.rp .ver svg{width:16px;height:16px;transition:transform .25s}.rp .ver:hover svg{transform:translateX(4px)}
+
+/* ---------- Pasos con línea que se llena ---------- */
+.pasos::after{content:"";position:absolute;top:34px;left:12.5%;height:2px;width:calc(75% * var(--av,0));background:var(--naranja);border-radius:2px;transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
+.pasos.visto{--av:1}
+
+/* ---------- 3D ---------- */
+.tresd{background:radial-gradient(ellipse 80% 60% at 50% 0%,#232a86 0%,var(--marino-2) 55%,var(--hondo) 100%);color:#c9cdf0;padding-block:104px}
+.cabeza.clara .titulo{color:#fff}
+.cabeza.clara .bajada{color:#c9cdf0}
+.cabeza.clara .etiqueta{background:rgba(255,107,0,.16);color:#ffb27a}
+.t-pestanas{display:flex;justify-content:center;gap:6px;margin:-14px auto 26px;background:rgba(255,255,255,.07);border-radius:99px;padding:5px;width:max-content;max-width:100%;overflow-x:auto}
+.t-pestanas button{font-family:inherit;font-size:14.5px;font-weight:600;color:#c9cdf0;background:none;border:0;border-radius:99px;padding:9px 18px;cursor:pointer;white-space:nowrap}
+.t-pestanas button[aria-selected="true"]{background:#fff;color:var(--marino)}
+.t-escena{position:relative;aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#f4f6fc,#dfe4f3);box-shadow:0 40px 80px -40px rgba(0,0,0,.7)}
+.t-capa{position:absolute;inset:0;display:none}
+.t-capa.on{display:block}
+#c3d{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#c3d:active{cursor:grabbing}
+.t-respaldo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.t-cargando{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;color:var(--marino);font-weight:600;font-size:14px;background:linear-gradient(180deg,#f4f6fc,#dfe4f3)}
+.t-cargando i{width:34px;height:34px;border-radius:50%;border:3px solid rgba(26,31,110,.15);border-top-color:var(--naranja);animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.t-cargando[hidden]{display:none}
+.t-ayuda{position:absolute;left:50%;top:18px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--marino);background:rgba(255,255,255,.85);backdrop-filter:blur(8px);border-radius:99px;padding:7px 14px;transition:opacity .6s;pointer-events:none;white-space:nowrap}
+.t-ayuda svg{width:18px;height:18px}
+.t-ayuda.fuera{opacity:0}
+.t-controles{position:absolute;right:16px;top:16px;display:flex;flex-direction:column;gap:6px}
+.t-controles button{font-family:inherit;font-size:13px;font-weight:600;color:var(--marino);background:rgba(255,255,255,.88);backdrop-filter:blur(8px);border:0;border-radius:10px;padding:8px 12px;cursor:pointer;text-align:left;box-shadow:0 6px 16px -10px rgba(12,15,46,.5)}
+.t-controles button[aria-pressed="true"]{background:var(--marino);color:#fff}
+.t-ficha{position:absolute;left:16px;bottom:16px;max-width:min(520px,calc(100% - 32px));background:rgba(12,15,46,.72);backdrop-filter:blur(10px);color:#fff;border-radius:14px;padding:12px 16px;display:grid;gap:2px;pointer-events:none}
+.t-ficha b{font-size:15.5px}.t-ficha span{font-size:13px;color:#c9cdf0}
+.t-capa video{width:100%;height:100%;object-fit:cover;display:block}
+.comparar{position:absolute;inset:0;--x:50%}
+.comparar>img,.c-hoy img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.duo{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#0c0f2e}
+.duo figure{margin:0;position:relative;overflow:hidden}.duo img{width:100%;height:100%;object-fit:cover;transition:opacity .4s}
+.duo figcaption{position:absolute;left:14px;top:14px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:rgba(12,15,46,.62);backdrop-filter:blur(6px);border-radius:99px;padding:5px 12px}
+.duo figure:last-child figcaption{background:var(--naranja)}
+.duo-elegir{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}.duo-elegir[hidden]{display:none}
+.duo-elegir button{font:inherit;font-size:14px;font-weight:600;border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:8px 15px;background:rgba(255,255,255,.07);color:#c9cdf0;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}.duo-elegir button:hover{background:rgba(255,255,255,.14);color:#fff}
+.duo-elegir button[aria-pressed="true"]{background:#fff;color:var(--marino);border-color:#fff}
+@media (max-width:900px){.duo{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.duo-elegir{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;padding-inline:20px}.duo-elegir button{flex:none;font-size:13px;padding:7px 13px}}
+.comparar.plano{background:#fff}.comparar.plano>img,.comparar.plano .c-hoy img{object-fit:contain;background:#fff}
+.c-hoy{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.c-linea{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#fff;pointer-events:none}
+.c-linea span{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff;color:var(--marino);display:grid;place-items:center;box-shadow:0 8px 20px -6px rgba(0,0,0,.5)}
+.c-linea svg{width:22px;height:22px}
+.comparar input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.c-et{position:absolute;top:16px;font-style:normal;font-size:12.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:rgba(12,15,46,.6);border-radius:99px;padding:5px 12px;pointer-events:none}
+.c-et.izq{left:16px}.c-et.der{right:16px}
+.t-mas{margin-top:34px;display:grid;gap:14px}
+.t-mas>span{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#9097c4}
+.t-tiras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.t-tiras button{all:unset;cursor:pointer;display:grid;gap:8px}
+.t-tiras img{aspect-ratio:16/10;width:100%;object-fit:cover;border-radius:12px;opacity:.8;transition:opacity .3s,transform .3s}
+.t-tiras button:hover img,.t-tiras button:focus-visible img{opacity:1;transform:translateY(-3px)}
+.t-tiras b{font-size:14px;color:#fff;font-weight:600}
+.t-tiras button:focus-visible{outline:2.5px solid var(--naranja);outline-offset:3px;border-radius:12px}
+
+/* ---------- Trabajos en carrusel que se arrastra ---------- */
+.galeria.carrusel{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:max(20px,calc((100vw - var(--ancho))/2 + 20px));padding:4px max(20px,calc((100vw - var(--ancho))/2 + 20px)) 18px;margin-inline:calc(-1 * max(20px,calc((100vw - var(--ancho))/2 + 20px)));scrollbar-width:thin;cursor:grab}
+.galeria.carrusel.arrastrando{cursor:grabbing;scroll-snap-type:none}
+.galeria.carrusel .trabajo{flex:0 0 min(440px,84vw);scroll-snap-align:start}
+.galeria.carrusel .trabajo .foto{aspect-ratio:4/3}
+#trabajos{overflow-x:clip}
+/* ---------- Otros espacios diseñados en 3D (mosaico grande + visor) ---------- */
+.esp{margin-top:64px}
+.esp-cab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:end;margin-bottom:26px}
+.esp-cab .etiqueta{background:rgba(255,107,0,.16);color:#ffb27a}
+.esp-cab h3{margin:12px 0 0;font-size:clamp(26px,3vw,38px);line-height:1.1;letter-spacing:-.025em;color:#fff;text-wrap:balance}
+.esp-cab p{margin:0;color:#c9cdf0;font-size:16.5px;max-width:52ch}
+.esp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(170px,17vw,250px);grid-auto-flow:dense;gap:14px}
+.esp-i{all:unset;position:relative;border-radius:18px;overflow:hidden;cursor:pointer;background:#141a5c;box-shadow:0 30px 60px -40px rgba(0,0,0,.8)}
+.esp-i:nth-child(1){grid-column:span 2;grid-row:span 2}
+.esp-i:nth-child(5),.esp-i:nth-child(8){grid-column:span 2}
+.esp-i img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.7,.2,1),filter .6s}
+.esp-i::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(9,11,35,.82));transition:opacity .5s}
+.esp-i:hover img,.esp-i:focus-visible img{transform:scale(1.06)}
+.esp-i:focus-visible{outline:2.5px solid var(--naranja);outline-offset:3px}
+.esp-t{position:absolute;left:18px;right:18px;bottom:16px;z-index:1;display:grid;gap:3px;transform:translateY(4px);transition:transform .5s}
+.esp-i:hover .esp-t{transform:none}
+.esp-t small{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ffb27a}
+.esp-t b{font-size:17px;color:#fff;font-weight:700;letter-spacing:-.01em}
+.esp-i:nth-child(1) .esp-t b{font-size:clamp(20px,2vw,26px)}
+.esp-estado{position:absolute;top:14px;left:14px;z-index:1;font-style:normal;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:99px;padding:5px 11px;background:rgba(255,255,255,.92);color:var(--marino)}
+.esp-estado:empty{display:none}
+.esp-i[data-estado="hecho"] .esp-estado{background:var(--naranja);color:#fff}
+.lb{position:fixed;inset:0;z-index:90;background:rgba(7,9,30,.94);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:20px}
+.lb[hidden]{display:none}
+.lb figure{margin:0;display:grid;gap:14px;justify-items:center;min-width:0}
+.lb img{max-width:100%;max-height:calc(100dvh - 140px);border-radius:14px;box-shadow:0 40px 80px -30px #000;animation:lb-in .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes lb-in{from{opacity:0;transform:scale(.97)}}
+.lb figcaption{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;justify-content:center;color:#fff}
+.lb figcaption small{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ffb27a}
+.lb figcaption b{font-size:19px}.lb figcaption span{font-size:13px;color:#9097c4}
+.lb-f,.lb-cerrar{width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;cursor:pointer;display:grid;place-items:center}
+.lb-f:hover,.lb-cerrar:hover{background:rgba(255,255,255,.2)}
+.lb-f svg,.lb-cerrar svg{width:22px;height:22px}
+.lb-cerrar{position:absolute;top:16px;right:16px}
+@media (max-width:900px){
+  .esp{margin-top:44px}
+  .esp-cab{grid-template-columns:1fr;gap:10px}
+  .esp-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin-inline:-20px;padding:0 20px 8px;scrollbar-width:none}
+  .esp-i{flex:0 0 80vw;height:62vw;max-height:360px;scroll-snap-align:center}
+  .lb{grid-template-columns:1fr;padding:60px 12px 20px}.lb-f{position:absolute;bottom:22px}.lb-ant{left:calc(50% - 60px)}.lb-sig{right:calc(50% - 60px)}
+  .lb img{max-height:calc(100dvh - 200px)}
+}
+/* ---------- Trabajos: tarjetas grandes con sus fotos que pasan solas ---------- */
+.galeria.carrusel{gap:18px}
+.galeria.carrusel .trabajo{flex:0 0 min(420px,80vw);display:block;position:relative;border-radius:20px;overflow:hidden;height:min(560px,70vh);background:#0c0f2e;box-shadow:0 30px 60px -36px rgba(12,15,46,.55)}
+.galeria.carrusel .trabajo.ancho{flex-basis:min(760px,88vw)}
+.galeria.carrusel .trabajo .foto{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;height:100%}
+.trabajo .foto img{position:absolute;inset:0}
+.trabajo .foto img.capa{opacity:0;transition:opacity 1s ease,transform 6s ease-out}
+.trabajo .foto img.capa.on{opacity:1}
+.galeria.carrusel .trabajo>span:last-child{position:absolute;left:0;right:0;bottom:0;padding:70px 24px 22px;background:linear-gradient(180deg,transparent,rgba(9,11,35,.88));display:grid;gap:4px;z-index:2}
+.galeria.carrusel .trabajo small{color:#ffb27a}
+.galeria.carrusel .trabajo b{color:#fff;font-size:clamp(19px,1.8vw,24px);letter-spacing:-.015em}
+.galeria.carrusel .trabajo .n{left:16px;right:auto;top:16px;bottom:auto;z-index:2}
+.trabajo .ver-t{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:700;color:#fff;opacity:.85;margin-top:6px}
+.trabajo .ver-t svg{width:16px;height:16px;transition:transform .25s}
+.trabajo:hover .ver-t svg{transform:translateX(4px)}
+.trabajo .puntos{position:absolute;top:22px;right:16px;display:flex;gap:4px;z-index:2}
+.trabajo .puntos i{width:16px;height:3px;border-radius:2px;background:rgba(255,255,255,.35);transition:background .3s}
+.trabajo .puntos i.on{background:#fff}
+.car-barra{height:3px;border-radius:2px;background:var(--linea);margin-top:10px;overflow:hidden}
+.car-barra i{display:block;height:100%;width:20%;background:var(--naranja);border-radius:2px;transition:transform .15s linear}
+.trab-cab{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.trab-cab .filtros{margin:0}.trab-cab .carrusel-nav{margin:0}
+@media (max-width:900px){.galeria.carrusel .trabajo,.galeria.carrusel .trabajo.ancho{flex-basis:84vw;height:min(520px,72svh)}}
+
+.carrusel-nav{display:flex;justify-content:flex-end;gap:8px;margin:-18px 0 18px}
+.carrusel-nav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--linea);background:#fff;color:var(--tinta);cursor:pointer;display:grid;place-items:center}
+.carrusel-nav button svg{width:20px;height:20px}
+
+@media (max-width:900px){
+  .relato{padding-block:72px 20px}
+  .relato-grid{grid-template-columns:1fr;gap:0}
+  .relato-medios{top:72px;height:38svh;border-radius:16px;z-index:2}
+  .rm .sec2{width:34%;right:12px;bottom:12px;border-width:3px}
+  .rm-indice b{font-size:26px}
+  .rp{min-height:62svh;padding-block:30px}
+  .tresd{padding-block:72px}
+  .t-escena{aspect-ratio:4/5}
+  .t-pestanas{justify-content:flex-start;width:auto;margin-inline:0}
+  .t-pestanas button{padding:8px 11px;font-size:12.5px}
+  .t-ficha span{display:none}
+  .t-controles{flex-direction:row;flex-wrap:wrap;left:12px;right:12px;top:auto;bottom:62px;justify-content:center}
+  .t-controles button{padding:7px 10px;font-size:12.5px}
+  .t-ayuda{top:12px;font-size:12px}
+  .t-ficha{left:12px;bottom:12px;padding:10px 12px}
+  .t-tiras{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:46%;overflow-x:auto;scroll-snap-type:x mandatory}
+  .t-tiras button{scroll-snap-align:start}
+  .carrusel-nav{display:none}
+}
+@media (prefers-reduced-motion:reduce){.rm img,.rm .sec2{transform:none!important}}
+
+/* ---------- Cinta de rubros ---------- */
+.cinta{overflow:hidden;border-bottom:1px solid var(--linea);padding-block:18px;background:#fff;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.cinta-pista{display:flex;align-items:center;gap:28px;width:max-content;animation:cinta 48s linear infinite}
+.cinta span{font-family:var(--f-tit);font-weight:700;font-size:19px;color:var(--marino);opacity:.55;white-space:nowrap;letter-spacing:-.01em}
+.cinta i{width:7px;height:7px;border-radius:50%;background:var(--naranja);opacity:.8;flex:none}
+@keyframes cinta{to{transform:translateX(-50%)}}
+.cinta:hover .cinta-pista{animation-play-state:paused}
+
+/* ---------- Encabezado alineado a la izquierda ---------- */
+.cabeza.izq{justify-items:start;text-align:left;margin-bottom:40px}
+.cabeza.izq .bajada{margin-inline:0}
+
+/* ---------- Franja de cierre con foto en movimiento ---------- */
+.franja{position:relative;overflow:hidden;min-height:520px;display:flex;align-items:center;color:#fff}
+.franja-foto{position:absolute;inset:-12% 0;will-change:transform}
+.franja-foto img{width:100%;height:100%;object-fit:cover}
+.franja::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(12,15,46,.9) 0%,rgba(12,15,46,.62) 42%,rgba(12,15,46,0) 75%)}
+.franja-txt{position:relative;z-index:2;padding-block:80px;display:grid;gap:16px;justify-items:start}
+.franja h2{margin:0;font-family:var(--f-tit);font-size:clamp(32px,4.4vw,54px);line-height:1.05;letter-spacing:-.03em;max-width:15ch;text-wrap:balance}
+.franja p{margin:0;font-size:18px;color:#d9dcf5;max-width:40ch}
+@media (max-width:900px){.franja{min-height:440px}.franja::before{background:linear-gradient(180deg,rgba(12,15,46,.45),rgba(12,15,46,.88))}.franja-txt{padding-block:56px}.cinta span{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.cinta-pista{animation:none}}
+
+/* ---------- Preguntas frecuentes ---------- */
+.faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:56px;align-items:start}
+.faq-lista{display:grid;gap:10px}
+.faq details{background:var(--palido);border-radius:14px;padding:0 22px;transition:background .25s}
+.faq details[open]{background:#fff;box-shadow:var(--sombra)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;font-family:var(--f-tit);font-weight:700;font-size:17.5px;color:var(--tinta)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:28px;height:28px;border-radius:50%;background:#fff1e6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c24e00' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E") center/14px no-repeat;transition:transform .3s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{margin:0 0 20px;font-size:16px;max-width:60ch}
+@media (max-width:900px){.faq{grid-template-columns:1fr;gap:0}}
+
+/* ---------- Antes y después real ---------- */
+.contacto>*,.ad>*,.faq>*,.empresa>*,.relato-grid>*{min-width:0}
+.resumen dl{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
+.ad{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:40px;align-items:center;background:#fff;border-radius:22px;padding:28px;box-shadow:var(--sombra);margin-bottom:56px}
+.ad-texto{display:grid;gap:12px;justify-items:start}
+.ad-texto h3{margin:0;font-family:var(--f-tit);font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.025em;color:var(--tinta)}
+.ad-texto p{margin:0;font-size:16px}
+.ad-elegir{display:flex;gap:6px;flex-wrap:wrap}
+.ad-elegir button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--linea);background:#fff;color:var(--tinta);border-radius:99px;padding:8px 14px;cursor:pointer}
+.ad-elegir button[aria-pressed="true"]{background:var(--marino);border-color:var(--marino);color:#fff}
+.ad-foto{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;--x:50%;background:#0c0f2e}
+.ad-foto>img,.ad-antes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ad-antes{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.ad-linea{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#fff;pointer-events:none}
+.ad-linea span{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff;color:var(--marino);display:grid;place-items:center;box-shadow:0 8px 20px -6px rgba(0,0,0,.5)}
+.ad-linea svg{width:22px;height:22px}
+.ad-foto input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+
+/* ---------- Chat de cotización ---------- */
+.chat{background:#fff;border-radius:22px;box-shadow:var(--sombra);display:flex;flex-direction:column;height:min(640px,82svh);overflow:hidden}
+.chat-cab{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--linea)}
+.chat-av{width:44px;height:44px;border-radius:50%;background:var(--palido);display:grid;place-items:center;flex:none}
+.chat-av img{width:28px;height:28px;object-fit:contain;display:block}
+.chat-rol{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--naranja-txt);line-height:1.2}
+.chat-cab b{font-family:var(--f-tit);font-size:19px !important;line-height:1.15}
+.chat-cab b{display:block;color:var(--tinta);font-size:15.5px}
+.chat-cab span{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--tenue)}
+.chat-cab span i{width:8px;height:8px;border-radius:50%;background:#22b35e;box-shadow:0 0 0 3px rgba(34,179,94,.18);flex:none}
+.chat-otra{margin-left:auto;background:none;border:0;color:var(--tenue);cursor:pointer;padding:8px;border-radius:10px}
+.chat-otra:hover{background:var(--palido)}
+.chat-otra svg{width:20px;height:20px}
+.chat-msjs{flex:1;overflow-y:auto;padding:20px 18px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,#fbfbfe,#f5f6fb);scroll-behavior:smooth}
+.m{max-width:82%;padding:11px 15px;border-radius:18px;font-size:15px;line-height:1.45;animation:aparece .35s cubic-bezier(.2,.7,.2,1) both}
+.m.bot{align-self:flex-start;background:#fff;color:var(--tinta);border:1px solid var(--linea);border-bottom-left-radius:6px}
+.m.yo{align-self:flex-end;background:var(--marino);color:#fff;border-bottom-right-radius:6px}
+.m.escribe{display:flex;gap:4px;padding:14px 16px}
+.m.escribe i{width:7px;height:7px;border-radius:50%;background:#aab0cc;animation:salta 1s infinite}
+.m.escribe i:nth-child(2){animation-delay:.15s}.m.escribe i:nth-child(3){animation-delay:.3s}
+@keyframes salta{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+@keyframes aparece{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+.resumen{align-self:stretch;max-width:none;background:#fff;border:1px solid var(--linea);border-radius:16px;padding:16px;display:grid;gap:8px;animation:aparece .4s both}
+.resumen dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+.resumen dt{color:var(--tenue)}.resumen dd{margin:0;color:var(--tinta);font-weight:600;word-break:break-word}
+.resumen .acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.listo{align-self:stretch;max-width:none;background:linear-gradient(135deg,#1a1f6e,#2a33a8);color:#fff;border-radius:16px;padding:18px;display:grid;gap:6px;animation:aparece .5s both}
+.listo b{font-family:var(--f-tit);font-size:19px}
+.listo small{color:#c9cdf0;font-size:13px}
+.listo .num{font-variant-numeric:tabular-nums;color:#ffb27a}
+.barra-envio{height:4px;border-radius:2px;background:rgba(26,31,110,.12);overflow:hidden;align-self:stretch}
+.barra-envio i{display:block;height:100%;width:0;background:var(--naranja);animation:llena 1.4s ease forwards}
+@keyframes llena{to{width:100%}}
+.chat-pie{padding:12px 14px;border-top:1px solid var(--linea);display:flex;flex-wrap:wrap;gap:8px;min-height:68px;align-items:center}
+.chip{font:inherit;font-size:14px;font-weight:600;border:1.5px solid var(--marino);background:#fff;color:var(--marino);border-radius:99px;padding:9px 15px;cursor:pointer;animation:aparece .3s both;transition:background .2s,color .2s}
+.chip:hover,.chip:focus-visible{background:var(--marino);color:#fff}
+.chip.prim{background:var(--naranja);border-color:var(--naranja);color:#fff}
+.chat-in{display:flex;gap:8px;width:100%}
+.chat-in input,.chat-in textarea{flex:1;font:inherit;font-size:16px;border:1px solid var(--linea);background:var(--palido);border-radius:14px;padding:12px 14px;color:var(--tinta);resize:none}
+.chat-in input:focus,.chat-in textarea:focus{outline:none;border-color:var(--naranja);background:#fff}
+.chat-in button{flex:none;width:48px;border:0;border-radius:14px;background:var(--naranja);color:#fff;cursor:pointer;display:grid;place-items:center}
+.chat-in button svg{width:20px;height:20px}
+.chat-isg{display:flex;align-items:center;gap:8px;justify-content:center;font-size:12.5px;color:var(--tenue);padding:0 14px 12px}
+.chat-isg img{width:14px}
+.isg-sello{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--tenue)}
+.isg-sello img{width:15px}.isg-sello b{color:var(--tinta);font-family:var(--f-tit)}
+@media (max-width:900px){.ad{grid-template-columns:1fr;padding:18px;gap:20px}.chat{height:min(600px,86svh)}.m{max-width:90%}}
+@media (prefers-reduced-motion:reduce){.m,.chip,.resumen,.listo{animation:none}.barra-envio i{animation:none;width:100%}}
+
+/* ---------- Teléfono: servicios sin imagen fija encima y pasos en línea vertical ---------- */
+.rp-foto{display:none}
+@media (max-width:900px){
+  .relato-medios{display:none}
+  .rp{opacity:1;min-height:0;padding-block:18px 34px;gap:12px}
+  .rp-foto{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;box-shadow:var(--sombra);margin-bottom:6px}
+  .relato-pasos{padding-bottom:0}
+  .relato-grid{grid-template-columns:minmax(0,1fr)}
+  .rp>*,.paso>*{min-width:0}
+  .pasos{grid-template-columns:minmax(0,1fr);row-gap:0;max-width:520px;margin-inline:auto}
+  .pasos::before{display:block;top:36px;bottom:36px;left:35px;right:auto;width:0;height:auto;border-top:0;border-left:2px dashed #d3d8ea}
+  .pasos::after{display:block;top:36px;left:34px;width:2px;height:calc((100% - 72px) * var(--av,0));background:var(--naranja)}
+  .paso{grid-template-columns:72px minmax(0,1fr);justify-items:start;text-align:left;column-gap:18px;row-gap:4px;padding-bottom:26px}
+  .paso .ic{grid-row:1/3}
+  .paso h3{align-self:end;margin-top:6px}
+  .paso p{max-width:none}
+}
+
+/* ---------- Teléfono: Lo que hacemos como tarjetas que se deslizan ---------- */
+.rp-puntos{display:none}
+@media (max-width:900px){
+  .relato-pasos{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * max(20px,env(safe-area-inset-left,0px)));padding:6px max(20px,env(safe-area-inset-left,0px)) 18px;scrollbar-width:none}
+  .relato-pasos::-webkit-scrollbar{display:none}
+  .rp{flex:0 0 86%;scroll-snap-align:center;background:#fff;border-radius:22px;padding:12px 12px 20px;box-shadow:0 18px 40px -24px rgba(26,31,110,.35);transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .45s;opacity:.55;transform:scale(.95)}
+  .rp.on{opacity:1;transform:none}
+  .rp>*:not(.rp-foto){margin-inline:6px}
+  .rp-foto{margin-bottom:4px;box-shadow:none;transition:transform 6s ease-out}
+  .rp.on .rp-foto{transform:scale(1.04)}
+  .rp ul{gap:6px}.rp li{font-size:13px;padding:6px 11px}
+  .rp h3{font-size:25px}
+  .rp-puntos{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}
+  .rp-puntos button{width:9px;height:9px;border-radius:99px;border:0;padding:0;background:#cdd2e6;cursor:pointer;transition:width .35s,background .35s}
+  .rp-puntos button[aria-current="true"]{width:26px;background:var(--naranja)}
+  .rp-puntos span{font-size:12.5px;color:var(--tenue);margin-left:8px}
+}
+@media (max-width:900px) and (prefers-reduced-motion:reduce){.rp,.rp-foto{transition:none;transform:none!important}}
+a.via{text-decoration:none;color:inherit}
+</style>
+
+<header class="barra" id="barra">
+  <div class="cont">
+    <a class="logo" href="#inicio" aria-label="InnovaServi, inicio"><img src="img/is-color.png" alt=""><img src="img/palabra-color.png" alt=""></a>
+    <button class="menu-btn" id="menu-btn" aria-label="Abrir menú" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav id="menu">
+      <a href="#servicios">Servicios</a>
+      <a href="#tresd">Diseño 3D</a>
+      <a href="#trabajos">Trabajos</a>
+      <a href="#empresa">Empresa</a>
+      <a href="#contacto">Contacto</a>
+      <a class="cot" href="#contacto">Cotizar</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<script>document.body.dataset.portada="bruma"</script>
+<section class="portada" id="inicio">
+  <img class="poster" src="img/portada.jpg" alt="">
+  <video id="vid" src="img/portada.mp4" autoplay muted loop playsinline poster="img/portada.jpg"></video>
+  <div class="velo"></div>
+  <h1>InnovaServi: higiene industrial, servicios generales y obras menores en Puerto Montt</h1>
+  <div class="centro"><div class="marca-p entra"><img class="is" src="img/is-color.png" alt=""><img class="pal" src="img/palabra-color.png" alt="InnovaServi"></div></div>
+  <div class="escena entra d2">
+    <div class="cont">
+      <div>
+        <small id="esc-n">En terreno · 1 de 6</small>
+        <b id="esc-t">Hidrolavado de fachada en altura</b>
+        <div class="tramos" id="tramos"></div>
+      </div>
+      <a class="btn llena" href="#contacto">Pedir cotización</a>
+    </div>
+  </div>
+</section>
+
+<section class="confianza" aria-label="Datos de la empresa">
+  <div class="cont">
+    <div class="dato"><b><span data-n="17" id="n-anios">17</span><em>+</em></b><span>años en la zona</span></div>
+    <div class="dato"><b><span data-n="2000" id="n-trabajos">2.000</span><em>+</em></b><span>trabajos realizados</span></div>
+    <div class="dato"><b>DN-15</b><span>Sernapesca, Registro N° 891</span></div>
+    <div class="dato"><b>AST</b><span>antes de cada faena</span></div>
+  </div>
+</section>
+<div class="cinta" aria-hidden="true"><div class="cinta-pista"><span>Plantas de proceso</span><i></i><span>Centros de cultivo</span><i></i><span>Cámaras de frío</span><i></i><span>Estanques y riles</span><i></i><span>Oficinas y recintos</span><i></i><span>Industria de la región</span><i></i><span>Turnos de día y de noche</span><i></i><span>Plantas de proceso</span><i></i><span>Centros de cultivo</span><i></i><span>Cámaras de frío</span><i></i><span>Estanques y riles</span><i></i><span>Oficinas y recintos</span><i></i><span>Industria de la región</span><i></i><span>Turnos de día y de noche</span><i></i></div></div>
+
+
+<section class="relato" id="servicios">
+  <div class="cont">
+    <div class="cabeza">
+      <span class="etiqueta">Servicios</span>
+      <h2 class="titulo">Lo que hacemos</h2>
+      <p class="bajada">Trabajamos dentro de plantas de proceso, centros de cultivo e instalaciones industriales, en el turno que la operación necesite.</p>
+    </div>
+    <div class="relato-grid">
+      <div class="relato-medios" aria-hidden="true">
+        <figure class="rm on" data-i="0"><img src="img/t/limpieza-camaras-0.jpg" alt=""><img class="sec2" src="img/t/limpieza-estanques-c.jpg" alt=""></figure>
+        <figure class="rm" data-i="1"><img src="img/t/mallas-mosqueteras-0.jpg" alt=""><img class="sec2" src="img/t/areas-verdes-c.jpg" alt=""></figure>
+        <figure class="rm" data-i="2"><img src="img/paso3-obra.jpg" alt=""><img class="sec2" src="img/diseno-sillones.jpg" alt=""><span class="rm-et a">Obra terminada</span><span class="rm-et b">Diseño 3D</span></figure>
+        <div class="rm-indice"><b id="rm-n">01</b><span>/ 03</span><i><em id="rm-barra"></em></i></div>
+      </div>
+      <div class="relato-pasos">
+        <article class="rp on" data-i="0">
+          <img class="rp-foto" src="img/t/limpieza-camaras-0.jpg" alt="Retiro de hielo en cámara de frío" loading="lazy">
+          <small>01 · Higiene y sanitización</small>
+          <h3>Dejamos la planta lista para producir.</h3>
+          <p>Aseo industrial y desinfección con certificación Sernapesca DN-15, en salas de proceso, cámaras de frío y estanques.</p>
+          <ul><li>Salas de proceso y vapor</li><li>Cámaras de frío y retiro de hielo</li><li>Estanques, riles y lodos</li><li>Limpieza CIP y tuberías</li><li>Fachadas, entretechos y ductos</li></ul>
+          <button class="ver" data-filtro="higiene">Ver trabajos de higiene <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </article>
+        <article class="rp" data-i="1">
+          <img class="rp-foto" src="img/t/mallas-mosqueteras-0.jpg" alt="Equipo instalando mallas" loading="lazy">
+          <small>02 · Servicios generales</small>
+          <h3>Una cuadrilla de apoyo cuando la operación la necesita.</h3>
+          <p>Apoyo en turnos de día y de noche, logística y mantención del recinto.</p>
+          <ul><li>Apoyo en turnos</li><li>Descarga y traslado de equipos</li><li>Áreas verdes</li><li>Demarcación y señalética</li><li>Mallas y fosas sépticas</li></ul>
+          <button class="ver" data-filtro="generales">Ver trabajos de servicios generales <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </article>
+        <article class="rp" data-i="2">
+          <img class="rp-foto" src="img/paso3-obra.jpg" alt="Sala de lactancia terminada" loading="lazy">
+          <small>03 · Obras menores y mantención</small>
+          <h3>Del modelo en 3D a la obra terminada.</h3>
+          <p>Diseñamos el espacio, lo aprobamos con usted viéndolo en 3D y lo construimos.</p>
+          <ul><li>Salas, oficinas y salas de lactancia</li><li>Puertas, portones y pintura</li><li>Goteras, canaletas y cubiertas</li><li>Radier y estructuras metálicas</li><li>Mobiliario a medida</li></ul>
+          <button class="ver" data-ir="tresd">Verlo en 3D <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </article>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- NOSOTROS (banda con color + patrón) -->
-  <section class="iv-about reveal" id="empresa">
-    <div class="iv-about-pattern" aria-hidden="true"></div>
-    <img class="iv-about-logo" src="assets/images/InnovaLOGO.png" alt="" aria-hidden="true" />
-    <div class="container iv-about-inner">
-      <span class="section-tag light">Nosotros</span>
-      <h2 class="iv-about-title">Innovación y Servicios SpA</h2>
-      <p class="iv-about-lead">
-        Nacemos para brindar los servicios necesarios a nivel industrial e institucional,
-        con enfoque en plantas de procesos, limpieza industrial y desinfección en general.
-        Trabajamos con personal idóneo, puntual y comprometido con la seguridad y el medio ambiente.
-      </p>
-      <div class="cert-badge light">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        Certificación Sernapesca DN-15 · Registro N° 891
-      </div>
+<section class="sec" id="como">
+  <div class="cont">
+    <div class="cabeza">
+      <span class="etiqueta">Cómo trabajamos</span>
+      <h2 class="titulo">El mismo orden en cada faena</h2>
+      <p class="bajada">Sea un turno de aseo o una obra de dos semanas, usted sabe qué va a pasar y recibe el respaldo al final.</p>
     </div>
-  </section>
-
-  <!-- MISIÓN / VISIÓN (lado a lado, una sola sección) -->
-  <section class="iv-mv">
-    <div class="iv-mv-col">
-      <div class="iv-mv-img" style="background-image:url('assets/images/InnovaServi/corporativa/mision.jpg')"></div>
-      <div class="iv-mv-shade"></div>
-      <div class="iv-mv-content">
-        <span class="section-tag light">Misión</span>
-        <p class="iv-mv-text">Brindar servicios y soluciones que superen las expectativas de cada cliente, con eficiencia, seguridad y compromiso laboral.</p>
-      </div>
+    <div class="pasos">
+      <div class="paso" style="--i:0"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 3h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3z"/><path d="M9 13h6M9 17h4"/></svg><b>1</b></span><h3>Visita y cotización</h3><p>Vemos el lugar y le enviamos alcance, plazo y precio.</p></div>
+      <div class="paso" style="--i:1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><b>2</b></span><h3>AST y permiso</h3><p>Análisis de riesgo y permiso de trabajo antes de empezar.</p></div>
+      <div class="paso" style="--i:2"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.7 6 5"/></svg><b>3</b></span><h3>Ejecución</h3><p>Cuadrilla con supervisor en terreno, en el turno que se necesite.</p></div>
+      <div class="paso" style="--i:3"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-8 8"/></svg><b>4</b></span><h3>Informe con fotos</h3><p>Antes, durante y después, para su registro.</p></div>
     </div>
-    <div class="iv-mv-col">
-      <div class="iv-mv-img" style="background-image:url('assets/images/InnovaServi/corporativa/vision.jpg')"></div>
-      <div class="iv-mv-shade"></div>
-      <div class="iv-mv-content">
-        <span class="section-tag light">Visión</span>
-        <p class="iv-mv-text">Ser una empresa líder en la Región de Los Lagos y a nivel nacional, innovando en la mejora continua de todos nuestros procesos.</p>
-      </div>
+    <div class="seguridad">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16M6 18v-3a6 6 0 0 1 12 0v3"/><path d="M12 9V5M9 6l1 3M15 6l-1 3"/></svg>
+      <p><b>La seguridad va primero.</b> Tenemos experto en prevención de riesgos, procedimientos de trabajo seguro para cada servicio y control de trabajos en altura, espacios confinados y frío.</p>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- SERVICIOS -->
-  <section class="iv-section reveal" id="servicios">
-    <div class="container">
-      <div class="section-header">
-        <span class="section-tag">Servicios</span>
-        <h2 class="section-title">Áreas de servicio</h2>
-        <p class="section-desc">Tres áreas especializadas para cubrir todas tus necesidades.</p>
-      </div>
-
-      <!-- Área 1: Limpieza y Sanitización -->
-      <a href="limpieza-y-sanitizacion/" class="serv-area-link">
-        <div class="serv-area">
-          <div class="serv-area-img">
-            <img src="assets/images/InnovaServi/SeccionLImpieza/Fachada/fachada-1.jpg" alt="Limpieza y Sanitización" />
-            <div class="serv-area-overlay"></div>
-          </div>
-          <div class="serv-area-content">
-            <h3 class="serv-area-title">
-              <span class="serv-area-num">01</span>
-              Limpieza y Sanitización
-            </h3>
-            <p class="serv-area-desc">
-              Limpieza de fachadas, cámaras frigoríficas, estanques, tuberías,
-              sanitización industrial, vapor, plantas RILES y más.
-            </p>
-            <span class="serv-area-cta">Ver trabajos →</span>
-          </div>
+<section class="tresd" id="tresd">
+  <div class="cont">
+    <div class="cabeza clara">
+      <span class="etiqueta">Diseño en 3D</span>
+      <h2 class="titulo">Véalo antes de construirlo</h2>
+      <p class="bajada">Modelamos el espacio en 3D para que cada decisión se tome viendo el resultado. Un mismo proyecto de punta a punta: gire el modelo, recórralo y compare el diseño con la obra terminada.</p>
+    </div>
+    <div class="t-pestanas" role="tablist" aria-label="Formas de ver el proyecto">
+      <button role="tab" aria-selected="true" data-p="modelo">Modelo 3D</button>
+      <button role="tab" aria-selected="false" data-p="recorrido">Recorrido</button>
+      <button role="tab" aria-selected="false" data-p="antes">Diseño y obra terminada</button>
+    </div>
+    <div class="t-escena">
+      <div class="t-capa on" data-p="modelo">
+        <canvas id="c3d" aria-label="Modelo 3D de la sala de lactancia. Arrastre para girar."></canvas>
+        <img class="t-respaldo" id="t-respaldo" src="img/r-capacitacion.jpg" alt="Propuesta en 3D de una sala" hidden>
+        <div class="t-cargando" id="t-cargando"><i></i>Cargando el modelo</div>
+        <div class="t-ayuda" id="t-ayuda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5A6.5 6.5 0 0 1 11.5 21h-.6a6 6 0 0 1-4.6-2.2L3.6 15.4a1.6 1.6 0 0 1 2.4-2.1L9 16"/></svg>Arrastre para girar · rueda o pellizco para acercar</div>
+        <div class="t-controles">
+          <button id="v-aerea" aria-pressed="true">Vista aérea</button>
+          <button id="v-piso" aria-pressed="false">A la altura de los ojos</button>
+          <button id="v-girar" aria-pressed="true">Girar solo</button>
         </div>
-      </a>
-
-      <!-- Área 2: Servicios Generales -->
-      <a href="servicios-generales/" class="serv-area-link">
-        <div class="serv-area">
-          <div class="serv-area-img">
-            <img src="assets/images/InnovaServi/SeccionServiciosGenerales/Insercion de cesped natural/cesped-1.jpg" alt="Servicios Generales" />
-            <div class="serv-area-overlay"></div>
-          </div>
-          <div class="serv-area-content">
-            <h3 class="serv-area-title">
-              <span class="serv-area-num">02</span>
-              Servicios Generales
-            </h3>
-            <p class="serv-area-desc">
-              Jardinería, demarcación vial, instalación de mallas, fosas sépticas,
-              maquinaria pesada, señaléticas y mantenimiento general.
-            </p>
-            <span class="serv-area-cta">Ver trabajos →</span>
-          </div>
-        </div>
-      </a>
-
-      <!-- Área 3: Obras Menores -->
-      <a href="obras-menores/" class="serv-area-link">
-        <div class="serv-area">
-          <div class="serv-area-img">
-            <img src="assets/images/InnovaServi/SecciionObrasMenores/Fabricacion radier de cemento/radier-1.jpg" alt="Obras Menores" />
-            <div class="serv-area-overlay"></div>
-          </div>
-          <div class="serv-area-content">
-            <h3 class="serv-area-title">
-              <span class="serv-area-num">03</span>
-              Obras Menores
-            </h3>
-            <p class="serv-area-desc">
-              Fabricación de radier, estructuras metálicas, mástiles para banderas
-              y proyectos de construcción a pequeña escala.
-            </p>
-            <span class="serv-area-cta">Ver trabajos →</span>
-          </div>
-        </div>
-      </a>
-    </div>
-  </section>
-
-  <!-- EQUIPO (colapsable) -->
-  <section class="equipo-sec reveal" id="equipo">
-    <div class="container">
-      <details class="equipo-collapse">
-        <summary class="equipo-collapse-summary">
-          <div class="section-header">
-            <span class="section-tag">Equipo</span>
-            <h2 class="section-title">Nuestro equipo</h2>
-            <p class="section-desc">Profesionales comprometidos con la calidad y la seguridad.</p>
-          </div>
-        </summary>
-
-        <div class="equipo-collapse-body">
-
-          <div class="equipo-destacado">
-            <div class="equipo-destacado-img">
-              <img src="assets/images/InnovaServi/Equipo/CRISTOPHER.jpg" alt="Cristopher Ruiz Vidal" />
-            </div>
-            <div class="equipo-destacado-info">
-              <h3>Cristopher Ruiz Vidal</h3>
-              <span class="equipo-cargo">Gerente</span>
-              <p>Ingeniero Industrial. 15 años de experiencia en centros de cultivo y plantas de alimento.</p>
-              <div class="equipo-links">
-                <a href="mailto:Cristopher.Ruiz@InnovaServi.com" class="equipo-link">Cristopher.Ruiz@InnovaServi.com</a>
-                <a href="https://www.linkedin.com/in/cristopher-ruiz-vidal-49070917b/" target="_blank" rel="noopener" class="equipo-link linkedin" title="LinkedIn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div class="equipo-accordion">
-            <details class="equipo-item">
-              <summary class="equipo-summary">
-                <span class="equipo-summary-nombre">Jorge Castro Vega</span>
-                <span class="equipo-summary-cargo">Jefe de Operaciones</span>
-              </summary>
-              <div class="equipo-detail">
-                <p>Técnico nivel superior en logística. 6 años de experiencia en plantas de alimento.</p>
-                <a href="https://www.linkedin.com/in/jorge-enrique-castro-vega-67aa93175" target="_blank" rel="noopener" class="equipo-link linkedin" title="LinkedIn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
-                </a>
-              </div>
-            </details>
-            <details class="equipo-item">
-              <summary class="equipo-summary">
-                <span class="equipo-summary-nombre">Ana Castro Vega</span>
-                <span class="equipo-summary-cargo">Encargada Técnica y Administración</span>
-              </summary>
-              <div class="equipo-detail">
-                <p>Técnico nivel superior en producción de peces. 12 años de experiencia en plantas de alimento. Certificadora de desinfección D.S. N°15 (Registro N° 891).</p>
-                <a href="mailto:Administracion@InnovaServi.com" class="equipo-link">Administracion@InnovaServi.com</a>
-              </div>
-            </details>
-            <details class="equipo-item">
-              <summary class="equipo-summary">
-                <span class="equipo-summary-nombre">Nicolás Muñoz Sánchez</span>
-                <span class="equipo-summary-cargo">Experto en Prevención de Riesgos</span>
-              </summary>
-              <div class="equipo-detail">
-                <p>Ingeniero en Prevención de Riesgos. 8 años de experiencia en producción e higiene en plantas de alimento.</p>
-                <a href="mailto:Prevencion@InnovaServi.com" class="equipo-link">Prevencion@InnovaServi.com</a>
-              </div>
-            </details>
-          </div>
-
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <!-- CONTACTO -->
-  <section class="iv-section reveal" id="contacto">
-    <div class="container">
-      <div class="section-header">
-        <span class="section-tag">Contacto</span>
-        <h2 class="section-title">Solicita una cotización</h2>
+        <div class="t-ficha"><b>Sala de lactancia</b><span>El modelo de SketchUp con que la diseñamos · 5,6 × 5,1 m · hoy está construida</span></div>
       </div>
-      <div class="contacto-grid">
-        <div class="contacto-info">
-          <div class="contacto-item">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-            <span>Cristopher.Ruiz@InnovaServi.com</span>
-          </div>
-          <div class="contacto-item">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-            <span>+569 5663 5547</span>
-          </div>
-          <div class="contacto-item">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            <span>Los Lirios 35, Mirasol, Puerto Montt</span>
-          </div>
-          <div class="contacto-item">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>Certificación Sernapesca DN-15</span>
-          </div>
-          <div class="contacto-social">
-            <a href="https://wa.me/56956635547" target="_blank" rel="noopener noreferrer" class="social-link" title="WhatsApp">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-            </a>
-            <a href="https://www.linkedin.com/company/innova-servi/" target="_blank" rel="noopener noreferrer" class="social-link" title="LinkedIn">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
-            </a>
-            <a href="https://www.youtube.com/@InnovaServi" target="_blank" rel="noopener noreferrer" class="social-link" title="YouTube">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-            </a>
-          </div>
-          <div class="contacto-mapa">
-            <iframe src="https://www.google.com/maps?q=Los+Lirios+35+Mirasol+Puerto+Montt+Chile&output=embed" loading="lazy" title="Mapa de ubicación"></iframe>
-            <a href="https://www.google.com/maps/dir//Los+Lirios+35+Mirasol+Puerto+Montt+Chile" target="_blank" rel="noopener noreferrer" class="contacto-mapa-link">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-              Cómo llegar
-              <span>↗</span>
-            </a>
-          </div>
+      <div class="t-capa" data-p="recorrido">
+        <video id="v-rec" src="img/recorrido.mp4" poster="img/recorrido.jpg" muted loop playsinline preload="none"></video>
+        <div class="t-ficha"><b>Sala de lactancia</b><span>Recorrido renderizado desde el mismo modelo, antes de empezar la obra</span></div>
+      </div>
+      <div class="t-capa" data-p="antes">
+        <div class="duo" id="duo">
+          <figure><img id="duo-d" src="img/diseno-general.jpg" alt="Diseño 3D de la sala de lactancia"><figcaption>Diseño 3D</figcaption></figure>
+          <figure><img id="duo-o" src="img/obra-general.jpg" alt="La misma sala ya construida"><figcaption>Obra terminada</figcaption></figure>
         </div>
-        <form class="contacto-form" id="contactForm">
-          <input type="text" placeholder="Tu nombre" required />
-          <input type="email" placeholder="Tu correo" required />
-          <textarea rows="4" placeholder="Describe el servicio que necesitas..." required></textarea>
-          <button type="submit" class="btn btn-primary">Enviar mensaje</button>
-        </form>
+        <div class="t-ficha"><b>Sala de lactancia</b><span>La diseñamos en 3D, el cliente la aprobó viéndola y la construimos</span></div>
       </div>
     </div>
-  </section>
-
-  <!-- FOOTER -->
-  <footer class="footer">
-    <div class="container footer-content">
-      <div class="footer-brand">
-        <img src="assets/images/ISGROUP-pb2.png" alt="IS GROUP" class="logo-img" />
+    <div class="duo-elegir" id="duo-elegir" hidden role="group" aria-label="Elegir vista"><button data-d="img/diseno-general.jpg" data-o="img/obra-general.jpg" aria-pressed="true">Vista general</button><button data-d="img/diseno-mueble.jpg" data-o="img/obra-mueble.jpg" aria-pressed="false">Mueble</button><button data-d="img/diseno-mesa.jpg" data-o="img/obra-mesa.jpg" aria-pressed="false">Mesa de apoyo</button></div>
+    <div class="esp">
+      <div class="esp-cab">
+        <div><span class="etiqueta">Otros espacios</span><h3>Más espacios que diseñamos en 3D</h3></div>
+        <p>Oficinas, salas de atención y espacios comunes para empresas de la zona. Algunos ya están construidos y otros en camino. Toque uno para verlo en grande.</p>
       </div>
-      <div class="footer-links">
-        <a href="#inicio" class="footer-link">Volver al inicio</a>
+      <div class="esp-grid" id="esp-grid">
+        <button class="esp-i" data-i="0" data-estado=""><img src="img/r-oficina.jpg" alt="Sala de reuniones" loading="lazy"><span class="esp-t"><small>Atención de personal</small><b>Sala de reuniones</b></span><em class="esp-estado"></em></button>
+        <button class="esp-i" data-i="1" data-estado=""><img src="img/r-totem.jpg" alt="Tótem y acceso" loading="lazy"><span class="esp-t"><small>Atención de personal</small><b>Tótem y acceso</b></span><em class="esp-estado"></em></button>
+        <button class="esp-i" data-i="2" data-estado=""><img src="img/r-atencion.jpg" alt="Puestos de atención" loading="lazy"><span class="esp-t"><small>Atención de personal</small><b>Puestos de atención</b></span><em class="esp-estado"></em></button>
+        <button class="esp-i" data-i="3" data-estado=""><img src="img/e-acceso.jpg" alt="Acceso a oficinas" loading="lazy"><span class="esp-t"><small>Atención de personal</small><b>Acceso a oficinas</b></span><em class="esp-estado"></em></button>
+        <button class="esp-i" data-i="4" data-estado=""><img src="img/r-sala-atencion.jpg" alt="Sala de atención" loading="lazy"><span class="esp-t"><small>Atención de personal</small><b>Sala de atención</b></span><em class="esp-estado"></em></button>
+        <button class="esp-i" data-i="5" data-estado=""><img src="img/e-puesto.jpg" alt="Puesto de trabajo" loading="lazy"><span class="esp-t"><small>Atención de personal</small><b>Puesto de trabajo</b></span><em class="esp-estado"></em></button>
+        <button class="esp-i" data-i="6" data-estado=""><img src="img/e-cocina.jpg" alt="Cocina" loading="lazy"><span class="esp-t"><small>Atención de personal</small><b>Cocina</b></span><em class="esp-estado"></em></button>
+        <button class="esp-i" data-i="7" data-estado=""><img src="img/r-capacitacion.jpg" alt="Sala de capacitación" loading="lazy"><span class="esp-t"><small>Piso de oficinas</small><b>Sala de capacitación</b></span><em class="esp-estado"></em></button>
+        <button class="esp-i" data-i="8" data-estado=""><img src="img/r-estar.jpg" alt="Sala de estar" loading="lazy"><span class="esp-t"><small>Piso de oficinas</small><b>Sala de estar</b></span><em class="esp-estado"></em></button>
+        <button class="esp-i" data-i="9" data-estado=""><img src="img/r-mobiliario.jpg" alt="Mobiliario a medida" loading="lazy"><span class="esp-t"><small>Piso de oficinas</small><b>Mobiliario a medida</b></span><em class="esp-estado"></em></button>
+        <button class="esp-i" data-i="10" data-estado=""><img src="img/r-lactancia-mueble.jpg" alt="Mueble de lactancia" loading="lazy"><span class="esp-t"><small>Piso de oficinas</small><b>Mueble de lactancia</b></span><em class="esp-estado"></em></button>
       </div>
-      <p class="footer-isg" style="font-size:.8rem;color:rgba(255,255,255,.6);margin:0;max-width:640px;line-height:1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Innovación y Servicios opera con <strong>ISgestión</strong>, la plataforma de gestión de IS GROUP: trabajos, personal, documentación y finanzas respaldados en un solo lugar.</p>
-      <p class="footer-copy">© 2026 InnovaServi — Innovación y Servicios SpA. IS GROUP.</p>
     </div>
-  </footer>
+  </div>
+</section>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Espacio diseñado en 3D" hidden>
+  <button class="lb-cerrar" id="lb-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button class="lb-f lb-ant" id="lb-ant" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
+  <figure><img id="lb-img" alt=""><figcaption><small id="lb-p"></small><b id="lb-t"></b><span id="lb-n"></span></figcaption></figure>
+  <button class="lb-f lb-sig" id="lb-sig" aria-label="Siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+</div>
 
-  <script src="js/main.js"></script>
-  <script src="innovaservi.js?v=8"></script>
-</body>
-</html>
+<section class="sec palida" id="trabajos">
+  <div class="cont">
+    <div class="cabeza izq">
+      <div><span class="etiqueta">Trabajos</span>
+      <h2 class="titulo">Trabajos realizados</h2>
+      <p class="bajada">Fotos reales de faenas terminadas. Arrastre para ver más y toque un trabajo para verlo completo.</p></div>
+    </div>
+    <div class="ad">
+      <div class="ad-texto">
+        <span class="etiqueta">Antes y después</span>
+        <h3>Limpieza de estanque de salmuera</h3>
+        <p>Fondo del estanque con lodo y sales, y el mismo fondo limpio con las cañerías a la vista. Fotos del parte de trabajo, tomadas por la cuadrilla desde el mismo punto. Deslice para comparar.</p>
+      </div>
+      <div class="ad-foto" id="ad-foto">
+        <img id="ad-d" src="img/despues-estanque.jpg" alt="Estanque después de la limpieza">
+        <div class="ad-antes"><img id="ad-a" src="img/antes-estanque.jpg" alt="Estanque antes de la limpieza"></div>
+        <div class="ad-linea"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
+        <input type="range" min="0" max="100" value="50" id="ad-rango" aria-label="Deslice para comparar antes y después">
+        <em class="c-et izq">Antes</em><em class="c-et der">Después</em>
+      </div>
+    </div>
+    <div class="trab-cab">
+      <div class="filtros" id="filtros" role="group" aria-label="Filtrar trabajos">
+      <button data-f="" aria-pressed="true">Todos</button>
+      <button data-f="higiene" aria-pressed="false">Higiene y sanitización</button>
+      <button data-f="generales" aria-pressed="false">Servicios generales</button>
+      <button data-f="obras" aria-pressed="false">Obras menores</button>
+    </div>
+      <div class="carrusel-nav"><button id="car-ant" aria-label="Trabajos anteriores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button><button id="car-sig" aria-label="Más trabajos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
+    </div>
+    <div class="galeria" id="galeria"></div>
+    <div class="car-barra" aria-hidden="true"><i id="car-barra"></i></div>
+    <div class="mas"><a class="btn borde" href="#contacto">¿Tiene un trabajo parecido? Cotícelo</a></div>
+  </div>
+</section>
+
+<section class="sec" id="empresa">
+  <div class="cont">
+    <div class="empresa">
+      <div class="texto">
+        <span class="etiqueta">Empresa</span>
+        <h2 class="titulo">Innovación y Servicios SpA</h2>
+        <p>Somos una empresa de Puerto Montt que da servicios a la industria: higiene, mantención y obras menores para plantas de proceso, centros de cultivo e instalaciones de la región.</p>
+        <p>Trabajamos con personal con experiencia en plantas de alimento, puntual y comprometido con la seguridad y el medio ambiente.</p>
+        <div class="sello"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="m9.5 9 1.8 1.8L15 7.2"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg><div><b>Certificación Sernapesca DN-15</b><span>Registro N° 891 para desinfección</span></div></div>
+      </div>
+      <div class="mv">
+        <article><img src="img/mision.jpg" alt=""><div><small>Misión</small><p>Brindar servicios y soluciones que superen las expectativas de cada cliente, con eficiencia, seguridad y compromiso laboral.</p></div></article>
+        <article><img src="img/vision.jpg" alt=""><div><small>Visión</small><p>Ser una empresa líder en la Región de Los Lagos y a nivel nacional, innovando en la mejora continua de todos nuestros procesos.</p></div></article>
+      </div>
+    </div>
+    <div class="equipo">
+      <h3 class="sub">Nuestro equipo</h3>
+      <p>Las personas a cargo de cada faena.</p>
+      <div class="personas">
+        <div class="persona"><span class="av"><img src="img/cristopher.jpg" alt="Cristopher Ruiz Vidal"></span><div><b>Cristopher Ruiz Vidal</b><span class="cargo">Gerente</span></div><p>Ingeniero industrial. 15 años en centros de cultivo y plantas de alimento.</p><a class="li" href="https://www.linkedin.com/in/cristopher-ruiz-vidal-49070917b/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>LinkedIn</a></div>
+        <div class="persona"><span class="av">JC</span><div><b>Jorge Castro Vega</b><span class="cargo">Jefe de Operaciones</span></div><p>Técnico en logística. 6 años en plantas de alimento.</p><a class="li" href="https://www.linkedin.com/in/jorge-enrique-castro-vega-67aa93175" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>LinkedIn</a></div>
+        <div class="persona"><span class="av">AC</span><div><b>Ana Castro Vega</b><span class="cargo">Encargada Técnica y Administración</span></div><p>Técnico en producción de peces. 12 años en plantas de alimento. Certificadora de desinfección DN-15.</p></div>
+        <div class="persona"><span class="av">NM</span><div><b>Nicolás Muñoz Sánchez</b><span class="cargo">Prevención de Riesgos</span></div><p>Ingeniero en prevención de riesgos. 8 años en producción e higiene de plantas de alimento.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="preguntas">
+  <div class="cont faq">
+    <div class="cabeza izq"><div><span class="etiqueta">Preguntas frecuentes</span><h2 class="titulo">Antes de cotizar</h2><p class="bajada">Lo que más nos preguntan los encargados de planta y de mantención.</p></div></div>
+    <div class="faq-lista">
+      <details open><summary>¿Trabajan de noche o fines de semana?</summary><p>Sí. Hacemos turnos de día y de noche, y coordinamos los trabajos para no detener la producción: muchas limpiezas se hacen cuando la planta está parada.</p></details>
+      <details><summary>¿Qué documentos entregan para acreditarnos en su planta?</summary><p>Entregamos lo que pide su sistema de acreditación: análisis de riesgo (AST), procedimientos de trabajo seguro, registros de capacitación firmados y la documentación del personal. Todo queda ordenado en nuestro sistema y se envía al día.</p></details>
+      <details><summary>¿Tienen certificación para desinfectar?</summary><p>Sí. Tenemos certificación Sernapesca DN-15, Registro N° 891, para desinfección, incluida la aplicación por vapor.</p></details>
+      <details><summary>¿Hasta dónde van?</summary><p>Trabajamos en Puerto Montt y en la Región de Los Lagos, incluida Chiloé y la zona de Hornopirén.</p></details>
+      <details><summary>¿Cómo cotizan?</summary><p>Nos cuenta qué necesita, vamos a ver el lugar y le enviamos el alcance, el plazo y el precio. En obras menores le mostramos el diseño en 3D antes de empezar.</p></details>
+      <details><summary>¿Qué recibo al terminar?</summary><p>Un informe con fotos de antes, durante y después de cada etapa, para su registro y el de su área de calidad.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="franja" aria-label="Pedir cotización">
+  <div class="franja-foto" id="franja-foto"><img src="img/franja.jpg" alt="Equipo de InnovaServi instalando mallas en una planta"></div>
+  <div class="cont franja-txt">
+    <h2>¿Tiene un trabajo pendiente en la planta?</h2>
+    <p>Cuéntenos qué necesita. Vamos, lo vemos y le cotizamos.</p>
+    <a class="btn llena" href="#contacto">Pedir cotización</a>
+  </div>
+</section>
+
+<section class="sec palida" id="contacto">
+  <div class="cont">
+    <div class="cabeza">
+      <span class="etiqueta">Contacto</span>
+      <h2 class="titulo">Cuéntenos qué necesita</h2>
+      <p class="bajada">Responda unas preguntas en el chat y su solicitud queda registrada al tiro. Si es urgente, escríbanos por WhatsApp.</p>
+    </div>
+    <div class="contacto">
+      <div class="vias">
+        <a class="via wsp" href="https://wa.me/56956635547" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.6-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1.1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></span><div><small>WhatsApp</small><b>+56 9 5663 5547</b></div></a>
+        <a class="via" href="mailto:Cristopher.Ruiz@InnovaServi.com"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span><div><small>Correo</small><b>Cristopher.Ruiz@InnovaServi.com</b></div></a>
+        <a class="via" href="https://www.google.com/maps/dir//Los+Lirios+35+Mirasol+Puerto+Montt+Chile" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg></span><div><small>Oficina</small><b>Los Lirios 35, Mirasol, Puerto Montt</b></div></a>
+      </div>
+      <div class="chat" id="chat" aria-label="Pedir cotización por chat">
+        <div class="chat-cab">
+          <span class="chat-av"><img src="img/is-avatar.png" alt=""></span>
+          <div><small class="chat-rol">Asistente de InnovaServi</small><b>Nova</b><span><i></i>En línea</span></div>
+          <button class="chat-otra" id="chat-otra" title="Empezar de nuevo" aria-label="Empezar de nuevo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+        </div>
+        <div class="chat-msjs" id="chat-msjs" aria-live="polite"></div>
+        <div class="chat-pie" id="chat-pie"></div>
+        <div class="chat-isg"><img src="img/isgestion-isotipo.svg" alt="">Su solicitud entra directo a ISgestión, el sistema con que trabajamos</div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="pie-sitio">
+  <div class="cont">
+    <div class="arriba">
+      <div><div class="marca"><img src="img/is-color.png" alt=""><img src="img/palabra-color.png" alt="InnovaServi"></div><p>Higiene industrial, servicios generales y obras menores en Puerto Montt y la Región de Los Lagos. Parte de ISgroup.</p></div>
+      <div><h4>Sitio</h4><ul><li><a href="#servicios">Servicios</a></li><li><a href="#trabajos">Trabajos</a></li><li><a href="#empresa">Empresa</a></li><li><a href="#contacto">Contacto</a></li></ul></div>
+      <div><h4>Contacto</h4><ul><li><a href="https://wa.me/56956635547" target="_blank" rel="noopener">+56 9 5663 5547</a></li><li><a href="mailto:Cristopher.Ruiz@InnovaServi.com">Cristopher.Ruiz@InnovaServi.com</a></li><li><a href="https://www.google.com/maps/dir//Los+Lirios+35+Mirasol+Puerto+Montt+Chile" target="_blank" rel="noopener">Los Lirios 35, Mirasol, Puerto Montt</a></li></ul></div>
+    </div>
+    <div class="abajo"><span>© 2026 Innovación y Servicios SpA · ISgroup</span><a class="isg-sello" href="#contacto"><span>Página impulsada por</span><img src="img/isgestion-isotipo.svg" alt=""><b>ISgestión</b></a></div>
+  </div>
+</footer>
+
+<div class="visor" id="visor" role="dialog" aria-modal="true" aria-labelledby="v-t">
+  <div class="caja">
+    <div class="img">
+      <img id="v-img" src="" alt="">
+      <button class="flecha ant" id="v-ant" aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button class="flecha sig" id="v-sig" aria-label="Foto siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    <div class="info">
+      <button class="cerrar" id="v-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <small class="etiqueta" id="v-cat" style="align-self:flex-start"></small>
+      <h3 id="v-t"></h3>
+      <p id="v-r"></p>
+      <span class="cuenta" id="v-n"></span>
+      <div class="mini" id="v-mini"></div>
+      <a class="btn llena" href="#contacto" id="v-cot">Cotizar algo así</a>
+    </div>
+  </div>
+</div>
+
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+/* Barra */
+const barra=$('barra');
+function alBajar(){barra.classList.toggle('solida',scrollY>innerHeight*0.6||$('menu').classList.contains('abierto'))}
+addEventListener('scroll',alBajar,{passive:true});alBajar();
+$('menu-btn').onclick=()=>{const a=$('menu').classList.toggle('abierto');$('menu-btn').setAttribute('aria-expanded',a);alBajar()};
+$('menu').querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{$('menu').classList.remove('abierto');$('menu-btn').setAttribute('aria-expanded',false);alBajar()}));
+
+/* Escenas */
+const vid=$('vid');
+const ESC=[[0,'Hidrolavado de fachada en altura'],[5.27,'Limpieza de cámara de frío'],[10.3,'Limpieza interior de estanque'],[15.07,'Succión de lodos en estanque'],[20.47,'Trabajo en altura en cámara de frío'],[24.47,'Sanitización de línea de proceso']];
+const tr=$('tramos');tr.innerHTML=ESC.map(()=>'<i></i>').join('');const ts=[...tr.children];let ult=-1;
+function tic(){const d=vid.duration||29.67,c=vid.currentTime;let k=0;ESC.forEach((e,i)=>{if(c>=e[0])k=i});
+  ts.forEach((el,i)=>{const a=ESC[i][0],b=i<ESC.length-1?ESC[i+1][0]:d;el.style.setProperty('--p',i<k?1:i>k?0:Math.min(1,(c-a)/(b-a)))});
+  if(k!==ult){ult=k;$('esc-n').textContent=`En terreno · ${k+1} de ${ESC.length}`;$('esc-t').textContent=ESC[k][1]}
+  requestAnimationFrame(tic)}
+requestAnimationFrame(tic);vid.play&&vid.play().catch(()=>{});
+
+/* Trabajos */
+const CAT={higiene:'Higiene y sanitización',generales:'Servicios generales',obras:'Obras menores'};
+const T=[
+ ['estanque-salmuera','higiene','Limpieza de estanque de salmuera','Retiro de lodos y sales del interior, lavado de muros y fondo, y revisión de las cañerías de recirculación. Espacio confinado con medición de gases y vigía.'],
+ ['riles-exterior','higiene','Limpieza exterior de planta de riles','Lavado a presión de pisos, canaletas, rejillas y estructuras de la planta de tratamiento, con retiro de residuos.'],
+ ['estanque-interior','higiene','Limpieza interior de estanque','Ingreso al estanque, retiro de sedimentos y lavado completo hasta dejar el fondo y las cañerías a la vista.'],
+ ['limpieza-camaras','higiene','Limpieza y retiro de nieve en cámaras frigoríficas','Retiro de nieve y limpieza profunda de cámaras de frío industriales, manteniendo las condiciones sanitarias de plantas de alimentos.'],
+ ['sanitizacion-plantas','higiene','Sanitización de plantas de proceso','Aseo y sanitización industrial de plantas de proceso, incluida la desinfección por aplicación de vapor. Certificación Sernapesca DN-15.'],
+ ['limpieza-estanques','higiene','Limpieza exterior e interior de estanques','Retiro de sedimentos y residuos y sanitización completa de estanques y contenedores industriales.'],
+ ['mallas-mosqueteras','generales','Instalación de mallas mosqueteras','Fabricación e instalación de mallas mosqueteras para el control de vectores en plantas e instalaciones.'],
+ ['estructuras-metalicas','obras','Estructuras metálicas','Fabricación y modificación de estructuras metálicas para instalaciones industriales.'],
+ ['areas-verdes','generales','Áreas verdes y jardinería','Inserción de césped natural, poda, corte de pasto y mantención de jardines.'],
+ ['radier','obras','Fabricación de radier','Radieres de cemento para bases, pisos industriales, patios y superficies de trabajo.'],
+ ['limpieza-fachadas','higiene','Limpieza de fachadas','Lavado con agua a presión y químicos especializados, con trabajo en altura y equipos certificados.'],
+ ['demarcacion-senaletica','generales','Demarcación vial y señalética','Demarcación de pasos peatonales e instalación o retiro de señaléticas y carteleras.'],
+ ['lactancia-innovaservi','obras','Sala de lactancia en módulo (diseño 3D)','Habilitación de un módulo como sala de lactancia, diseñada en 3D antes de construir: mural, sillones, refrigerador, lavamanos y casilleros.'],
+ ['sanitizacion-caseta','higiene','Lavado y sanitización de caseta de acceso','Lavado a presión y sanitización completa de la caseta de control de acceso, con trabajo en altura.'],
+ ['fosas-septicas','generales','Instalación de fosas sépticas','Excavación, instalación y conexión de fosas sépticas, con maquinaria propia.'],
+ ['mastiles','obras','Mástiles y banderas','Confección e instalación de mástiles para banderas corporativas.']
+];
+const ic='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-8 8"/></svg>';
+const NF=t=>t[0]==='demarcacion-senaletica'?4:5;
+const flecha='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
+$('galeria').innerHTML=T.map((t,i)=>`<button class="trabajo${i%3===0?' ancho':''}" data-i="${i}" data-c="${t[1]}" data-k="${t[0]}" data-nf="${NF(t)}"><span class="foto"><img src="img/t/${t[0]}-c.jpg" alt="" loading="lazy"><span class="n">${ic}${NF(t)} fotos</span></span><span class="puntos">${'<i></i>'.repeat(NF(t))}</span><span><small>${CAT[t[1]]}</small><b>${t[2]}</b><span class="ver-t">Ver el trabajo ${flecha}</span></span></button>`).join('');
+const btns=[...$('filtros').children],tarjetas=[...$('galeria').children];
+function filtrar(f){btns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f));let n=0;tarjetas.forEach(t=>{const ok=!f||t.dataset.c===f;t.hidden=!ok||(!f&&n>=9);if(ok)n++})}
+btns.forEach(b=>b.onclick=()=>filtrar(b.dataset.f));filtrar('');
+document.querySelectorAll('.area .ver').forEach(b=>b.onclick=()=>{filtrar(b.dataset.filtro);$('trabajos').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+/* Visor */
+let cur=0,foto=0,previo=null;
+function pintar(){const t=T[cur];$('v-img').src=`img/t/${t[0]}-${foto}.jpg`;$('v-img').alt=t[2];$('v-n').textContent=`Foto ${foto+1} de ${NF(T[cur])}`;
+  [...$('v-mini').children].forEach((b,j)=>b.setAttribute('aria-current',j===foto))}
+function abrir(i){previo=document.activeElement;cur=i;foto=0;const t=T[i];$('v-cat').textContent=CAT[t[1]];$('v-t').textContent=t[2];$('v-r').textContent=t[3];
+  $('v-mini').innerHTML=[...Array(NF(t)).keys()].map(j=>`<button aria-label="Foto ${j+1}"><img src="img/t/${t[0]}-${j}.jpg" alt=""></button>`).join('');
+  [...$('v-mini').children].forEach((b,j)=>b.onclick=()=>{foto=j;pintar()});
+  pintar();$('visor').classList.add('on');document.body.style.overflow='hidden';$('v-cerrar').focus()}
+function cerrar(){$('visor').classList.remove('on');document.body.style.overflow='';previo&&previo.focus()}
+tarjetas.forEach(t=>t.onclick=()=>abrir(+t.dataset.i));
+$('v-ant').onclick=()=>{const n=NF(T[cur]);foto=(foto+n-1)%n;pintar()};$('v-sig').onclick=()=>{foto=(foto+1)%NF(T[cur]);pintar()};
+$('v-cerrar').onclick=cerrar;$('v-cot').onclick=cerrar;
+$('visor').addEventListener('click',e=>{if(e.target.id==='visor')cerrar()});
+addEventListener('keydown',e=>{if(!$('visor').classList.contains('on'))return;if(e.key==='Escape')cerrar();if(e.key==='ArrowRight')$('v-sig').click();if(e.key==='ArrowLeft')$('v-ant').click()});
+
+
+
+const miles=n=>Number(n).toLocaleString('es-CL');
+/* ---------- Cifras: se leen de datos/cifras.json (lo actualiza ISgestión); si no está, quedan las escritas ---------- */
+fetch('datos/cifras.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(!c)return;
+  const t=$('n-trabajos'),a=$('n-anios');
+  if(c.trabajos&&t){t.dataset.n=c.trabajos;t.textContent=miles(c.trabajos)}if(c.anios&&a){a.dataset.n=c.anios;a.textContent=c.anios}}).catch(()=>{});
+
+/* ---------- Relato: la imagen fija cambia según el texto que está al centro ---------- */
+const rps=[...document.querySelectorAll('.rp')],rms=[...document.querySelectorAll('.rm')];
+function activarRelato(i){if(matchMedia('(max-width:900px)').matches)return;rps.forEach((r,j)=>r.classList.toggle('on',j===i));rms.forEach((r,j)=>r.classList.toggle('on',j===i));$('rm-n').textContent='0'+(i+1);$('rm-barra').style.width=((i+1)/3*100)+'%'}
+if('IntersectionObserver' in window){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)activarRelato(+e.target.dataset.i)}),{rootMargin:'-45% 0px -45% 0px'});
+  rps.forEach(r=>io.observe(r));
+  const ip=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visto');ip.unobserve(e.target)}}),{threshold:.4});
+  ip.observe(document.querySelector('.pasos'));
+  /* cifras que se cuentan una vez */
+  const ic=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;ic.unobserve(e.target);
+    e.target.querySelectorAll('[data-n]').forEach(el=>{const fin=+el.dataset.n,t0=performance.now();
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      setTimeout(()=>{el.textContent=miles(fin)},1800);(function paso(t){const k=Math.min(1,(t-t0)/1300),v=Math.round(fin*(1-Math.pow(1-k,3)));el.textContent=miles(v);if(k<1)requestAnimationFrame(paso)})(t0)})}),{threshold:.5});
+  ic.observe(document.querySelector('.confianza'));
+}else{document.querySelector('.pasos').classList.add('visto')}
+document.querySelectorAll('.rp .ver[data-ir]').forEach(b=>b.onclick=()=>$(b.dataset.ir).scrollIntoView({behavior:'smooth'}));
+
+/* ---------- Trabajos: carrusel que se arrastra con el mouse ---------- */
+const gal=$('galeria');gal.classList.add('carrusel');
+let arr=null;
+gal.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;arr={x:e.clientX,s:gal.scrollLeft,mov:false}});
+addEventListener('pointermove',e=>{if(!arr)return;const d=e.clientX-arr.x;if(Math.abs(d)>5){arr.mov=true;gal.classList.add('arrastrando')}if(arr.mov)gal.scrollLeft=arr.s-d});
+addEventListener('pointerup',()=>{if(!arr)return;const m=arr.mov;arr=null;gal.classList.remove('arrastrando');if(m){gal.dataset.recien='1';setTimeout(()=>delete gal.dataset.recien,50)}});
+gal.addEventListener('click',e=>{if(gal.dataset.recien){e.stopPropagation();e.preventDefault()}},true);
+$('car-ant').onclick=()=>gal.scrollBy({left:-380,behavior:'smooth'});
+$('car-sig').onclick=()=>gal.scrollBy({left:380,behavior:'smooth'});
+/* al filtrar vuelve al comienzo y muestra todos los del filtro */
+btns.forEach(b=>b.addEventListener('click',()=>{tarjetas.forEach(t=>{if(!b.dataset.f)t.hidden=false});gal.scrollLeft=0}));
+tarjetas.forEach(t=>t.hidden=false);
+
+/* Trabajos: al pasar el mouse (o al quedar al centro en el teléfono) pasan sus fotos */
+const pase=new Map();
+function pasar(t,on){clearInterval(pase.get(t));const f=t.querySelector('.foto'),pts=[...t.querySelectorAll('.puntos i')];
+  if(!on){f.querySelectorAll('img.capa').forEach(x=>x.classList.remove('on'));pts.forEach(p=>p.classList.remove('on'));return}
+  const k=t.dataset.k,n=+t.dataset.nf;let i=0;
+  const paso=()=>{let im=f.querySelector(`img.capa[data-j="${i}"]`);if(!im){im=document.createElement('img');im.className='capa';im.dataset.j=i;im.alt='';im.src=`img/t/${k}-${i}.jpg`;f.insertBefore(im,f.querySelector('.n'))}
+    f.querySelectorAll('img.capa').forEach(x=>x.classList.toggle('on',x===im));pts.forEach((p,j)=>p.classList.toggle('on',j===i));i=(i+1)%n};
+  paso();pase.set(t,setInterval(paso,1600))}
+const tactil=matchMedia('(hover: none)').matches;
+if(!tactil)tarjetas.forEach(t=>{t.addEventListener('mouseenter',()=>pasar(t,true));t.addEventListener('mouseleave',()=>pasar(t,false))});
+else if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>pasar(e.target,e.intersectionRatio>.8)),{root:gal,threshold:[0,.8]});tarjetas.forEach(t=>io.observe(t))}
+const carBarra=$('car-barra');function moverBarra(){const max=gal.scrollWidth-gal.clientWidth;const w=Math.max(12,gal.clientWidth/gal.scrollWidth*100);carBarra.style.width=w+'%';carBarra.style.transform=`translateX(${max>0?gal.scrollLeft/max*(100/w*100-100):0}%)`}
+gal.addEventListener('scroll',moverBarra,{passive:true});addEventListener('resize',moverBarra);setTimeout(moverBarra,300);
+/* Otros espacios: visor grande */
+const espI=[...document.querySelectorAll('.esp-i')];let lbI=0,lbPrev=null;
+function lbVer(i){lbI=(i+espI.length)%espI.length;const b=espI[lbI],im=$('lb-img');im.style.animation='none';im.offsetWidth;im.style.animation='';im.src=b.querySelector('img').src;im.alt=b.querySelector('b').textContent;$('lb-t').textContent=b.querySelector('b').textContent;$('lb-p').textContent=b.querySelector('small').textContent;$('lb-n').textContent=(lbI+1)+' de '+espI.length}
+espI.forEach((b,i)=>b.onclick=()=>{lbPrev=b;lbVer(i);$('lb').hidden=false;document.body.style.overflow='hidden';$('lb-cerrar').focus()});
+function lbCerrar(){$('lb').hidden=true;document.body.style.overflow='';lbPrev&&lbPrev.focus()}
+$('lb-cerrar').onclick=lbCerrar;$('lb-ant').onclick=()=>lbVer(lbI-1);$('lb-sig').onclick=()=>lbVer(lbI+1);
+$('lb').addEventListener('click',e=>{if(e.target.id==='lb'||e.target.tagName==='FIGURE')lbCerrar()});
+addEventListener('keydown',e=>{if($('lb').hidden)return;if(e.key==='Escape')lbCerrar();if(e.key==='ArrowRight')lbVer(lbI+1);if(e.key==='ArrowLeft')lbVer(lbI-1)});
+let lbX=null;$('lb').addEventListener('touchstart',e=>{lbX=e.touches[0].clientX},{passive:true});$('lb').addEventListener('touchend',e=>{if(lbX===null)return;const d=e.changedTouches[0].clientX-lbX;if(Math.abs(d)>50)lbVer(lbI+(d<0?1:-1));lbX=null});
+const ESTADOS={hecho:'Construido',proceso:'En construcción',propuesta:'Propuesta'};espI.forEach(b=>{b.querySelector('.esp-estado').textContent=ESTADOS[b.dataset.estado]||''});
+
+/* ---------- 3D: pestañas ---------- */
+const pest=[...document.querySelectorAll('.t-pestanas button')],capas=[...document.querySelectorAll('.t-capa')];
+function verCapa(p){pest.forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));capas.forEach(c=>c.classList.toggle('on',c.dataset.p===p));
+  $('duo-elegir').hidden=p!=='antes';const v=$('v-rec');if(p==='recorrido'){v.preload='auto';v.play().catch(()=>{})}else v.pause();if(p==='modelo')tresd.redibujar&&tresd.redibujar()}
+pest.forEach(b=>b.onclick=()=>verCapa(b.dataset.p));
+/* comparar hoy / propuesta */
+document.querySelectorAll('.duo-elegir button').forEach(b=>b.onclick=()=>{$('duo-d').src=b.dataset.d;$('duo-o').src=b.dataset.o;document.querySelectorAll('.duo-elegir button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+pest.forEach(b=>b.addEventListener('click',()=>{if(b.dataset.p!=='antes')return;const capa=capas.find(c=>c.dataset.p==='antes');const im=capa.querySelector('.t-imagen');if(im)im.hidden=true;capa.querySelector('.duo').hidden=false;$('duo-elegir').hidden=false;capa.querySelector('.t-ficha b').textContent='Sala de lactancia';capa.querySelector('.t-ficha span').textContent='La diseñamos en 3D, el cliente la aprobó viéndola y la construimos'}));
+
+/* ---------- 3D: el modelo (three.js) se carga al acercarse a la sección ---------- */
+const tresd={};
+function respaldo(){$('t-cargando').hidden=true;$('t-respaldo').hidden=false;$('t-ayuda').hidden=true;document.querySelector('.t-controles').hidden=true;$('c3d').hidden=true}
+function cargarScript(src){return new Promise((ok,mal)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=mal;document.head.appendChild(s)})}
+async function iniciar3D(){
+  try{
+    await cargarScript('https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js');
+    await cargarScript('https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js');
+    const [info,bin,binUv]=await Promise.all([fetch('img/modelo.json').then(x=>x.json()),fetch('img/modelo.txt').then(x=>x.text()).then(t=>{const b=atob(t.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}),fetch('img/modelo-uv.txt').then(x=>x.text()).then(t=>{const b=atob(t.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer})]);
+    const T=THREE,canvas=$('c3d');
+    const ren=new T.WebGLRenderer({canvas,antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.outputEncoding=T.sRGBEncoding;
+    const esc=new T.Scene();esc.background=new T.Color('#eef1f9');
+    const cam=new T.PerspectiveCamera(42,1,0.1,200);
+    esc.add(new T.HemisphereLight('#ffffff','#b8c0dc',0.95));
+    const sol=new T.DirectionalLight('#ffffff',0.55);sol.position.set(8,14,6);esc.add(sol);
+    // Sala de lactancia exportada desde SketchUp: triángulos en cm (y arriba), por color o textura
+    const v=new Int16Array(bin),uvs=new Int16Array(binUv),uk=info.uvK||1;let off=0,ou=0;const col=new T.Color();
+    // Casa de muñecas: los muros del lado de la cámara se ocultan (si no, se ven sus caras de afuera)
+    let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<v.length;i+=3){if(v[i]<x0)x0=v[i];if(v[i]>x1)x1=v[i];if(v[i+2]<z0)z0=v[i+2];if(v[i+2]>z1)z1=v[i+2]}
+    x0/=100;x1/=100;z0/=100;z1/=100;const BORDE=0.32;
+    const ladoDe=(p,i)=>{const cx=(p[i]+p[i+3]+p[i+6])/3,cz=(p[i+2]+p[i+5]+p[i+8])/3,d=[cx-x0,x1-cx,cz-z0,z1-cz];let k=0;for(let j=1;j<4;j++)if(d[j]<d[k])k=j;return d[k]>BORDE?0:k+1};
+    const repartir=(p,extra,tam)=>{const out=[0,1,2,3,4].map(()=>({p:[],e:[]}));for(let i=0;i<p.length;i+=9){const o=out[ladoDe(p,i)];for(let j=0;j<9;j++)o.p.push(p[i+j]);if(extra)for(let j=0;j<3*tam;j++)o.e.push(extra[i/3*tam+j])}return out};
+    const lados=[[],[],[],[],[]];
+    const op={p:[],c:[]},tr={p:[],c:[]},conTex=[];const cargador=new T.TextureLoader();const texs={};
+    const tex=id=>{if(!texs[id]){const t=cargador.load('img/tex/'+id+'.jpg',()=>tresd.redibujar&&tresd.redibujar());t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=4;texs[id]=t}return texs[id]};
+    for(const g of info.grupos){
+      if(g.t){const pos=new Float32Array(g.n);for(let i=0;i<g.n;i++)pos[i]=v[off+i]/100;const uv=Float32Array.from(uvs.subarray(ou,ou+g.n/3*2),x=>x/uk);ou+=g.n/3*2;conTex.push({pos,uv,t:g.t,a:g.a})}
+      else{const dst=g.a<1?tr:op;col.setRGB(g.c[0]/255,g.c[1]/255,g.c[2]/255).convertSRGBToLinear();for(let i=0;i<g.n;i++){dst.p.push(v[off+i]/100);if(i%3===0)dst.c.push(col.r,col.g,col.b)}}
+      off+=g.n}
+    const malla=(d,mat)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(d.p,3));geo.setAttribute('color',new T.Float32BufferAttribute(d.c,3));geo.computeVertexNormals();return new T.Mesh(geo,mat)};
+    const grupo=new T.Group();
+    const poner=(k,m)=>{if(!m.geometry.attributes.position.count)return;grupo.add(m);lados[k].push(m)};
+    const mOpMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),mTrMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.35,depthWrite:false});
+    repartir(op.p,op.c,3).forEach((d,k)=>poner(k,malla({p:d.p,c:d.e},mOpMat)));
+    if(tr.p.length)repartir(tr.p,tr.c,3).forEach((d,k)=>poner(k,malla({p:d.p,c:d.e},mTrMat)));
+    for(const g of conTex){const mat=new T.MeshLambertMaterial({map:tex(g.t),side:T.DoubleSide,transparent:g.a<1,opacity:g.a,depthWrite:g.a>=1});
+      repartir(g.pos,g.uv,2).forEach((d,k)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(d.p,3));geo.setAttribute('uv',new T.Float32BufferAttribute(d.e,2));geo.computeVertexNormals();poner(k,new T.Mesh(geo,mat))})}
+    const caja=new T.Box3().setFromObject(grupo),centro=caja.getCenter(new T.Vector3()),tam=caja.getSize(new T.Vector3());
+    grupo.position.sub(new T.Vector3(centro.x,caja.min.y,centro.z));esc.add(grupo);
+    const piso=new T.Mesh(new T.CircleGeometry(Math.max(tam.x,tam.z)*1.1,64),new T.MeshBasicMaterial({color:'#e3e7f3'}));piso.rotation.x=-Math.PI/2;piso.position.y=-0.01;esc.add(piso);
+    const ctl=new T.OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.maxPolarAngle=Math.PI*0.45;ctl.minDistance=1;ctl.maxDistance=40;ctl.autoRotate=true;ctl.autoRotateSpeed=0.6;
+    const R=Math.max(tam.x,tam.z);
+    const vistas={aerea:{pos:[R*0.7,R*1.35,R*0.95],obj:[0,0.4,0]},piso:{pos:[tam.x*0.32,1.5,tam.z*0.32],obj:[-tam.x*0.25,1.1,-tam.z*0.25]}};
+    let anim=null;
+    function irA(v,instant){const d=vistas[v];const p0=cam.position.clone(),o0=ctl.target.clone(),p1=new T.Vector3(...d.pos),o1=new T.Vector3(...d.obj);
+      if(instant){cam.position.copy(p1);ctl.target.copy(o1);ctl.update();return}anim={t0:performance.now(),p0,o0,p1,o1};
+      ctl.minDistance=v==='piso'?0.3:1}
+    irA('aerea',true);
+    function tamano(){const r=canvas.getBoundingClientRect();if(!r.width)return;ren.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
+    addEventListener('resize',tamano);tamano();
+    let visible=true;new IntersectionObserver(es=>{visible=es[0].isIntersecting},{}).observe(canvas);
+    function cuadro(t){requestAnimationFrame(cuadro);if(!visible||!canvas.offsetParent)return;
+      if(anim){const k=Math.min(1,(t-anim.t0)/1400),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;cam.position.lerpVectors(anim.p0,anim.p1,e);ctl.target.lerpVectors(anim.o0,anim.o1,e);if(k>=1)anim=null}
+      ctl.update();muros();ren.render(esc,cam)}
+    const cr=new T.Vector3();
+    function muros(){cr.copy(cam.position).sub(grupo.position);const fuera=[cr.x<x0+0.05,cr.x>x1-0.05,cr.z<z0+0.05,cr.z>z1-0.05];for(let k=1;k<5;k++){const ver=!fuera[k-1];for(const m of lados[k])m.visible=ver}}
+    requestAnimationFrame(cuadro);
+    tresd.redibujar=()=>{tamano();ctl.update();muros();ren.render(esc,cam)};tresd.ir=irA;
+    const bA=$('v-aerea'),bP=$('v-piso'),bG=$('v-girar');
+    bA.onclick=()=>{irA('aerea');bA.setAttribute('aria-pressed',true);bP.setAttribute('aria-pressed',false)};
+    bP.onclick=()=>{irA('piso');bP.setAttribute('aria-pressed',true);bA.setAttribute('aria-pressed',false);ctl.autoRotate=false;bG.setAttribute('aria-pressed',false)};
+    bG.onclick=()=>{ctl.autoRotate=!ctl.autoRotate;bG.setAttribute('aria-pressed',ctl.autoRotate)};
+    ctl.addEventListener('start',()=>{$('t-ayuda').classList.add('fuera');if(ctl.autoRotate){ctl.autoRotate=false;bG.setAttribute('aria-pressed',false)}});
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){ctl.autoRotate=false;bG.setAttribute('aria-pressed',false)}
+    $('t-cargando').hidden=true;
+  }catch(e){console.warn('3D no disponible',e);respaldo()}
+}
+(function(){const c=document.createElement('canvas');if(!(c.getContext('webgl')||c.getContext('experimental-webgl'))){respaldo();return}
+  if(!('IntersectionObserver' in window)){iniciar3D();return}
+  const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){io.disconnect();iniciar3D()}},{rootMargin:'600px 0px'});io.observe($('tresd'))})();
+
+/* ---------- Franja: la foto se mueve un poco al bajar ---------- */
+const ff=$('franja-foto');
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){let pend=false;
+  addEventListener('scroll',()=>{if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;const r=ff.parentElement.getBoundingClientRect(),k=(r.top+r.height/2-innerHeight/2)/innerHeight;ff.style.transform=`translateY(${(-k*60).toFixed(1)}px)`})},{passive:true})}
+
+
+
+/* ---------- Antes y después ---------- */
+$('ad-rango').addEventListener('input',e=>$('ad-foto').style.setProperty('--x',e.target.value+'%'));
+document.querySelectorAll('.ad-elegir button').forEach(b=>b.onclick=()=>{$('ad-a').src=b.dataset.a;$('ad-d').src=b.dataset.d;document.querySelectorAll('.ad-elegir button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+
+/* ---------- Chat de cotización (maqueta: en la web publicada envía la solicitud a ISgestión) ---------- */
+(function(){
+const caja=$('chat-msjs'),pie=$('chat-pie'),lento=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let datos={};
+const PASOS=[
+ {k:'servicio',t:'Hola, soy Nova, la asistente de InnovaServi. Le pido unos datos y dejo su solicitud en nuestro sistema. ¿Qué tipo de trabajo necesita?',op:['Higiene y sanitización','Estanques y riles','Obras menores','Servicios generales','Otro']},
+ {k:'lugar',t:'¿Dónde sería el trabajo?',op:['Puerto Montt','Puerto Varas','Chiloé','Calbuco'],libre:'Otra comuna'},
+ {k:'cuando',t:'¿Para cuándo lo necesita?',op:['Esta semana','Este mes','Más adelante','Solo estoy cotizando']},
+ {k:'detalle',t:'Cuéntenos en pocas palabras qué hay que hacer.',texto:'Ej.: limpiar un estanque de 20 m³ un fin de semana',largo:true},
+ {k:'nombre',t:'¿A nombre de quién y de qué empresa?',texto:'Nombre y empresa'},
+ {k:'contacto',t:'¿A qué teléfono o correo le respondemos?',texto:'+56 9 … o correo'},
+ {k:'privacidad',t:'Para responderle, guardamos estos datos solo para esta solicitud. ¿Está de acuerdo?',op:['Sí, de acuerdo','No']}
+];
+const ISG={url:'https://qipfzftvojxfsecjqdzh.supabase.co/functions/v1/cot-solicitud',t:'1cfc6ce5c35f27f16bf05ac040c5d8168ea168a53c4944ef'};
+const REAL=/(^|\.)innovaservi\.cl$/.test(location.hostname);
+const ETQ={servicio:'Servicio',lugar:'Lugar',cuando:'Plazo',detalle:'Qué hay que hacer',nombre:'Nombre y empresa',contacto:'Contacto',privacidad:'Uso de datos'};
+const baja=()=>{caja.scrollTop=caja.scrollHeight};
+function msj(html,quien,extra){const d=document.createElement('div');d.className=(extra||'m '+quien);d.innerHTML=html;caja.appendChild(d);baja();return d}
+function bot(t){return new Promise(ok=>{pie.innerHTML='';if(!lento){msj(esc(t),'bot');ok();return}
+  const e=msj('<i></i><i></i><i></i>','bot','m bot escribe');setTimeout(()=>{e.remove();msj(esc(t),'bot');ok()},Math.min(1300,450+t.length*14))})}
+function preguntar(n){
+  const p=PASOS[n];if(!p){resumen();return}
+  bot(p.t).then(()=>{pie.innerHTML='';
+    if(p.op){p.op.forEach((o,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=o;b.style.animationDelay=(i*60)+'ms';b.onclick=()=>responder(n,o);pie.appendChild(b)});
+      if(p.libre){const b=document.createElement('button');b.className='chip';b.textContent=p.libre+'…';b.onclick=()=>campo(n,p.libre);pie.appendChild(b)}}
+    else campo(n,p.texto,p.largo)});
+}
+function campo(n,ph,largo){
+  pie.innerHTML='';const f=document.createElement('form');f.className='chat-in';
+  f.innerHTML=(largo?'<textarea rows="2" id="chat-txt" maxlength="400"></textarea>':'<input id="chat-txt" maxlength="120" autocomplete="off">')+'<button aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>';
+  pie.appendChild(f);const t=f.querySelector('#chat-txt');t.placeholder=ph;t.focus({preventScroll:true});
+  if(largo)t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}});
+  f.onsubmit=e=>{e.preventDefault();const v=t.value.trim();if(!v){t.focus();return}responder(n,v)};
+}
+function responder(n,v){datos[PASOS[n].k]=v;msj(esc(v),'yo');pie.innerHTML='';
+  if(PASOS[n].k==='privacidad'&&v==='No'){bot('Entendido. Sin ese permiso no puedo dejar la solicitud, pero puede escribirnos directo por WhatsApp al +56 9 5663 5547.').then(()=>{const b=document.createElement('button');b.className='chip';b.textContent='Empezar de nuevo';b.onclick=reiniciar;pie.appendChild(b)});return}
+  setTimeout(()=>preguntar(n+1),lento?250:0)}
+function resumen(){
+  bot('Perfecto. Revise su solicitud:').then(()=>{
+    const r=msj('<dl>'+PASOS.map(p=>'<dt>'+ETQ[p.k]+'</dt><dd>'+esc(datos[p.k])+'</dd>').join('')+'</dl>','','resumen');
+    pie.innerHTML='';const ok=document.createElement('button');ok.className='chip prim';ok.textContent='Enviar solicitud';
+    const no=document.createElement('button');no.className='chip';no.textContent='Corregir';
+    ok.onclick=enviar;no.onclick=reiniciar;pie.append(ok,no)});
+}
+function enviar(){
+  pie.innerHTML='';const b=msj('<i></i>','','barra-envio');msj('Ingresando su solicitud a ISgestión…','bot');
+  const c=datos.contacto||'',correo=/@/.test(c)?c:'',tel=correo?'':c;
+  const listo=(codigo,simulado)=>{b.remove();
+    msj('<b>Solicitud recibida</b><span>N° <span class="num">'+esc(codigo)+'</span> · '+esc(datos.servicio)+' en '+esc(datos.lugar)+'</span><small>Quedó en ISgestión y la revisa nuestro equipo comercial, que le escribirá al '+esc(c)+' para coordinar. Si es urgente: WhatsApp +56 9 5663 5547.</small>'+(simulado?'<small>(Maqueta: aquí no se envía nada. En innovaservi.cl llega a Cotizaciones → Solicitudes.)</small>':''),'','listo');
+    const otra=document.createElement('button');otra.className='chip';otra.textContent='Hacer otra solicitud';otra.onclick=reiniciar;pie.appendChild(otra)};
+  const fallo=t=>{b.remove();msj(esc(t||'No pude enviar la solicitud.')+' Puede escribirnos por WhatsApp al +56 9 5663 5547.','bot');const o=document.createElement('button');o.className='chip prim';o.textContent='Intentar de nuevo';o.onclick=enviar;pie.appendChild(o)};
+  if(!REAL){setTimeout(()=>listo('SC-'+String(100+Math.floor(Math.random()*900)),true),lento?1500:0);return}
+  fetch(ISG.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:ISG.t,servicio:datos.servicio,lugar:datos.lugar,plazo:datos.cuando,detalle:datos.detalle,nombre:datos.nombre,empresa:'',telefono:tel,correo,privacidad:true,sitio_web:''})})
+    .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>ok&&j.ok?listo(j.codigo,false):fallo(j.error)).catch(()=>fallo());
+}
+function reiniciar(){datos={};caja.innerHTML='';pie.innerHTML='';preguntar(0)}
+$('chat-otra').onclick=reiniciar;
+let iniciado=false;const arrancar=()=>{if(iniciado)return;iniciado=true;caja.innerHTML='';preguntar(0)};
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){io.disconnect();arrancar()}},{threshold:.3});io.observe($('chat'))}else arrancar();
+setTimeout(()=>{if(!iniciado&&caja.childElementCount===0)msj('Hola, soy Nova. Le ayudo a pedir su cotización.','bot')},50);
+})();
+
+/* ---------- Teléfono: tarjetas de servicios que se deslizan, con puntos y avance solo ---------- */
+(function(){
+  const pista=document.querySelector('.relato-pasos');if(!pista)return;
+  const tarjetas=[...pista.querySelectorAll('.rp')];
+  const puntos=document.createElement('div');puntos.className='rp-puntos';
+  puntos.innerHTML=tarjetas.map((_,i)=>`<button aria-label="Servicio ${i+1}"></button>`).join('')+'<span>Deslice para ver más</span>';
+  pista.after(puntos);
+  const movil=()=>matchMedia('(max-width:900px)').matches;
+  let actual=0,tocado=false;
+  const marcar=i=>{actual=i;tarjetas.forEach((t,j)=>t.classList.toggle('on',j===i));[...puntos.querySelectorAll('button')].forEach((b,j)=>b.setAttribute('aria-current',j===i))};
+  const ir=i=>{const t=tarjetas[i];pista.scrollTo({left:t.offsetLeft-(pista.clientWidth-t.clientWidth)/2,behavior:'smooth'})};
+  puntos.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{tocado=true;ir(i)});
+  let pend=false;
+  pista.addEventListener('scroll',()=>{if(!movil()||pend)return;pend=true;requestAnimationFrame(()=>{pend=false;const c=pista.scrollLeft+pista.clientWidth/2;let m=0,d=1e9;tarjetas.forEach((t,i)=>{const x=Math.abs(t.offsetLeft+t.clientWidth/2-c);if(x<d){d=x;m=i}});if(m!==actual)marcar(m)})},{passive:true});
+  ['touchstart','pointerdown','wheel'].forEach(ev=>pista.addEventListener(ev,()=>{tocado=true},{passive:true}));
+  marcar(0);
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){let visible=false;
+    new IntersectionObserver(es=>{visible=es[0].isIntersecting},{threshold:.5}).observe(pista);
+    setInterval(()=>{if(movil()&&visible&&!tocado)ir((actual+1)%tarjetas.length)},4500)}
+})();
+})();
+</script>
