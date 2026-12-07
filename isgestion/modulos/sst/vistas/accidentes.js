@@ -1,10 +1,10 @@
 // Accidentes, enfermedades profesionales e incidentes: listado por año con indicadores simples.
-import { el } from '../../../core/ui/dom.js?v=f1a49a9';
-import { icono } from '../../../core/ui/iconos.js?v=f1a49a9';
-import { listado, boton } from '../../../core/ui/tabla.js?v=f1a49a9';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=f1a49a9';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=f1a49a9';
-import { TIPOS_ACC, GRAVEDAD, nombreDe, cargarPersonas, cargarClientes } from '../datos.js?v=f1a49a9';
+import { el } from '../../../core/ui/dom.js?v=f8d33b9';
+import { icono } from '../../../core/ui/iconos.js?v=f8d33b9';
+import { listado, boton } from '../../../core/ui/tabla.js?v=f8d33b9';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=f8d33b9';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=f8d33b9';
+import { TIPOS_ACC, GRAVEDAD, nombreDe, cargarPersonas, cargarClientes } from '../datos.js?v=f8d33b9';
 
 const estado = { anio: new Date().getFullYear() };
 const tipo = nombreDe(TIPOS_ACC);

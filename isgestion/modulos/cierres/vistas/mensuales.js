@@ -1,11 +1,11 @@
 // Cierres: lista general de todos los meses y clientes, con filtros (2026-11-09, antes era una pantalla por mes).
 // Si el cierre generó una cotización, sus montos y estado son los de la cotización.
-import { el } from '../../../core/ui/dom.js?v=f1a49a9';
-import { listado, boton } from '../../../core/ui/tabla.js?v=f1a49a9';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=f1a49a9';
-import { dinero, hoyISO } from '../../../core/ui/formato.js?v=f1a49a9';
-import { nombreTercero, nombreEstado, CHIP_ESTADO, numeroTexto, nombreMesLargo, IVA } from '../datos.js?v=f1a49a9';
-import { totales, nombreEstado as estadoCot, CHIP_ESTADO as CHIP_COT } from '../../cotizaciones/datos.js?v=f1a49a9';
+import { el } from '../../../core/ui/dom.js?v=f8d33b9';
+import { listado, boton } from '../../../core/ui/tabla.js?v=f8d33b9';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=f8d33b9';
+import { dinero, hoyISO } from '../../../core/ui/formato.js?v=f8d33b9';
+import { nombreTercero, nombreEstado, CHIP_ESTADO, numeroTexto, nombreMesLargo, IVA } from '../datos.js?v=f8d33b9';
+import { totales, nombreEstado as estadoCot, CHIP_ESTADO as CHIP_COT } from '../../cotizaciones/datos.js?v=f8d33b9';
 
 const filtro = { grupo: 'todos', cliente: '', anio: '' };
 const GRUPOS = [['todos', 'Todos'], ['borrador', 'Borrador'], ['proceso', 'Por cobrar'], ['cobrado', 'Cobrados'], ['anulado', 'Anulados']];
