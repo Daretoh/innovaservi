@@ -5,15 +5,15 @@
 // En producción la factura queda registrada en Facturas con el PDF del SII como respaldo y la OC como referencia.
 // En pruebas se emite en el ambiente de desarrollo de Haulmer y solo se muestra el PDF de prueba.
 // Anular: nota de crédito (anularConNota), que quita la factura de Facturas (la cotización queda libre).
-import { el } from '../../core/ui/dom.js?v=267eabb';
-import { icono } from '../../core/ui/iconos.js?v=267eabb';
-import { abrirFormulario } from '../../core/ui/modal.js?v=267eabb';
-import { avisar } from '../../core/ui/aviso.js?v=267eabb';
-import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=267eabb';
-import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=267eabb';
-import { totales, totalLinea, numeroTexto, verPatente, nombreTercero, IVA } from './datos.js?v=267eabb';
-import { PLAZO_PAGO } from './facturas.js?v=267eabb';
-import { nombreFactura, conNombre } from './descargar.js?v=267eabb';
+import { el } from '../../core/ui/dom.js?v=214cf36';
+import { icono } from '../../core/ui/iconos.js?v=214cf36';
+import { abrirFormulario } from '../../core/ui/modal.js?v=214cf36';
+import { avisar } from '../../core/ui/aviso.js?v=214cf36';
+import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=214cf36';
+import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=214cf36';
+import { totales, totalLinea, numeroTexto, verPatente, nombreTercero, IVA } from './datos.js?v=214cf36';
+import { PLAZO_PAGO } from './facturas.js?v=214cf36';
+import { nombreFactura, conNombre } from './descargar.js?v=214cf36';
 // El SII no acepta rayas largas, comillas tipográficas ni otros signos fuera de Latin-1 (OpenFactura los cambiaba y avisaba)
 const textoSii = (t) => String(t ?? '').replace(/[\u2012-\u2015]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...')
   .replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -69,7 +69,7 @@ export function leerLineas(texto) {
 // Borrador (2026-11-17, pedido de Enzo): PDF local con el mismo diseño de la factura de Haulmer y lo mismo que se
 // enviará al SII, marcado BORRADOR, sin folio ni timbre. No llama al SII.
 async function verBorrador(ctx, v, lineas, descuentoPct, { emisor = null, ocFecha = null } = {}) {
-  const { cargarJsPdf, cargarLogo, rgb } = await import('../../core/pdf.js?v=267eabb');
+  const { cargarJsPdf, cargarLogo, rgb } = await import('../../core/pdf.js?v=214cf36');
   const jsPDF = await cargarJsPdf();
   const e = ctx.empresa;
   const em = { razon: emisor?.razon ?? e.razon_social, rut: emisor?.rut ?? e.rut, giro: emisor?.giro ?? e.giro ?? '',
@@ -179,6 +179,17 @@ async function verBorrador(ctx, v, lineas, descuentoPct, { emisor = null, ocFech
   window.open(URL.createObjectURL(doc.output('blob')), '_blank', 'noopener');
 }
 
+// Líneas de una orden sin cotización (2026-12-04, pedido de Enzo): un ítem por servicio de la OT, con el vehículo y la OT;
+// con descuento, un solo ítem por el neto con los servicios en el nombre (el SII no lleva descuentos por línea aquí)
+export function lineasOrden(o) {
+  const cola = [o.detalle, `OT N° ${o.numero}`].filter(Boolean).join(' · ');
+  const servicios = (o.servicios ?? []).filter((s) => s.nombre);
+  if (!servicios.length) return [{ nombre: `${o.detalle || 'Servicio de taller'} · OT N° ${o.numero}`.slice(0, 80), monto: o.neto }];
+  const sinDescuento = servicios.reduce((t, s) => t + s.precio, 0) === o.neto;
+  if (sinDescuento) return servicios.map((s) => ({ nombre: `${s.nombre} · ${cola}`.slice(0, 80), monto: s.precio }));
+  return [{ nombre: `${servicios.map((s) => s.nombre).join(' + ')} · ${cola}`.slice(0, 80), monto: o.neto }];
+}
+
 // Formulario. Igual que formFactura: cotizacion (desde el editor), cotizaciones y clientes (pestaña Facturas),
 // ordenes del taller por facturar y orden ya elegida.
 export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], clientes = [], ordenes = [], orden = null, alGuardar } = {}) {
@@ -189,7 +200,7 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
   const fecha0 = hoyISO();
   const cliente0 = cot0?.tercero_id ?? orden?.tercero ?? '';
   const t0 = clientes.find((t) => t.id === cliente0);
-  const lineas0 = cot0 ? lineasCotizacion(cot0) : orden ? [{ nombre: `${orden.detalle || 'Servicio de taller'} · OT N° ${orden.numero}`.slice(0, 80), monto: orden.neto }] : [];
+  const lineas0 = cot0 ? lineasCotizacion(cot0) : orden ? lineasOrden(orden) : [];
   // Cómo va el detalle: ítems de la cotización (con cantidad y precio), un ítem por vehículo, o escrito a mano
   let cotActual = cot0;
   const items0 = cot0 ? itemsCotizacion(cot0) : [];
@@ -252,7 +263,7 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
         alCambiar: ({ valor, poner }) => {
           const o = ordenes.find((x) => x.id === valor); if (!o) return;
           poner('cliente', o.tercero ?? ''); poner('detalle', o.detalle); poner('ejecucion', o.fecha ?? '');
-          poner('lineas', textoLineas([{ nombre: `${o.detalle || 'Servicio de taller'} · OT N° ${o.numero}`.slice(0, 80), monto: o.neto }]));
+          poner('lineas', textoLineas(lineasOrden(o)));
           const t = clientes.find((x) => x.id === o.tercero); if (t?.rut) traerSii(t.rut, poner);
         } }] : []),
       { id: 'cotizacion', etiqueta: 'Cotización', opciones: opcionesCot, valor: cot0?.id ?? '',
@@ -518,7 +529,7 @@ const ANCHOS = new Set(['orden', 'cotizacion', 'detalle', 'cliente', 'razon', 'g
 
 function cargarCss() {
   if (document.getElementById('cot-factura-css')) return;
-  document.head.append(el('link', { id: 'cot-factura-css', rel: 'stylesheet', href: new URL('./factura.css?v=267eabb', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-factura-css', rel: 'stylesheet', href: new URL('./factura.css?v=214cf36', import.meta.url).href }));
 }
 
 function armarPantalla(ctx, est, leer) {
@@ -566,7 +577,7 @@ function armarPantalla(ctx, est, leer) {
   form.addEventListener('input', repintar);
   form.addEventListener('change', repintar);
   pintar();
-  import('../../core/pdf.js?v=267eabb').then(({ cargarLogo }) => cargarLogo(ctx.api, ctx.empresa.logo_url)).then((l) => { logo = l; repintar(); }).catch(() => {});
+  import('../../core/pdf.js?v=214cf36').then(({ cargarLogo }) => cargarLogo(ctx.api, ctx.empresa.logo_url)).then((l) => { logo = l; repintar(); }).catch(() => {});
 }
 
 function vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo) {

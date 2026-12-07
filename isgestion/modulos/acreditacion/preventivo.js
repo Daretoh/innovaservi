@@ -3,7 +3,7 @@
 // Documentos preventivos; aquí se muestra ligado (acr_tipos.sst_documento_id): su versión vigente, su estado, el mismo
 // editor y quién lo firmó en las entregas de Prevención. Todo esto pide ver Prevención SST (sus archivos y firmas están
 // en la carpeta de SST); sin ese permiso el documento se muestra solo como "en Prevención".
-import { hoyISO } from '../../core/ui/formato.js?v=267eabb';
+import { hoyISO } from '../../core/ui/formato.js?v=214cf36';
 
 const dias = (iso) => Math.round((new Date(`${iso}T12:00`) - new Date(`${hoyISO()}T12:00`)) / 86400000);
 export const puedeVerPrevencion = (ctx) => ctx.puede('sst', 'ver');
@@ -80,7 +80,7 @@ export function sugerirPreventivo(tipo, preventivos, ligados) {
 // título; los antiguos sin documentos, por el tema). Devuelve las entregas agrupadas, con firmados / total.
 export async function firmasDePreventivo(ctx, p) {
   if (!puedeVerPrevencion(ctx)) return [];
-  const { agrupar, claveDoc } = await import('../sst/acreditacion.js?v=267eabb');
+  const { agrupar, claveDoc } = await import('../sst/acreditacion.js?v=214cf36');
   const { data, error } = await ctx.api.from('sst_entregas')
     .select('id, tipo, tema, fecha, relator, estado, lote_id, acr_tercero_id, acr_sitio_id, documentos, created_at, sst_entrega_personas(persona_id)')
     .eq('empresa_id', ctx.empresa.id).is('deleted_at', null).order('fecha', { ascending: false }).limit(1000);
