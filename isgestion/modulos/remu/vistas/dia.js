@@ -1,12 +1,12 @@
 // Detalle de un día (como en InnovaGestión al tocar un día de la semana): faenas planificadas, trabajadores
 // agrupados por faena con sus horarios, horas y monto (real y contable editable si la empresa usa ajuste contable),
 // y totales del día. Ruta: #/remu.dia?f=<aaaa-mm-dd>
-import { coloresFaenas } from '../../../core/ui/faena-color.js?v=f8d33b9';
-import { el } from '../../../core/ui/dom.js?v=f8d33b9';
-import { icono } from '../../../core/ui/iconos.js?v=f8d33b9';
-import { dinero, horas, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana, hhmm, hoyISO } from '../../../core/ui/formato.js?v=f8d33b9';
-import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=f8d33b9';
-import { campoContable } from './detalle.js?v=f8d33b9';
+import { coloresFaenas } from '../../../core/ui/faena-color.js?v=2b26a1c';
+import { el } from '../../../core/ui/dom.js?v=2b26a1c';
+import { icono } from '../../../core/ui/iconos.js?v=2b26a1c';
+import { dinero, horas, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana, hhmm, hoyISO } from '../../../core/ui/formato.js?v=2b26a1c';
+import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=2b26a1c';
+import { campoContable } from './detalle.js?v=2b26a1c';
 
 export default async function vista(ctx) {
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(ctx.params.f ?? '') ? ctx.params.f : hoyISO();

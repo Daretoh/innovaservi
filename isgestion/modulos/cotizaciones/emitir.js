@@ -5,15 +5,15 @@
 // En producción la factura queda registrada en Facturas con el PDF del SII como respaldo y la OC como referencia.
 // En pruebas se emite en el ambiente de desarrollo de Haulmer y solo se muestra el PDF de prueba.
 // Anular: nota de crédito (anularConNota), que quita la factura de Facturas (la cotización queda libre).
-import { el } from '../../core/ui/dom.js?v=f8d33b9';
-import { icono } from '../../core/ui/iconos.js?v=f8d33b9';
-import { abrirFormulario } from '../../core/ui/modal.js?v=f8d33b9';
-import { avisar } from '../../core/ui/aviso.js?v=f8d33b9';
-import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=f8d33b9';
-import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=f8d33b9';
-import { totales, totalLinea, numeroTexto, verPatente, nombreTercero, IVA } from './datos.js?v=f8d33b9';
-import { PLAZO_PAGO } from './facturas.js?v=f8d33b9';
-import { nombreFactura, conNombre } from './descargar.js?v=f8d33b9';
+import { el } from '../../core/ui/dom.js?v=2b26a1c';
+import { icono } from '../../core/ui/iconos.js?v=2b26a1c';
+import { abrirFormulario } from '../../core/ui/modal.js?v=2b26a1c';
+import { avisar } from '../../core/ui/aviso.js?v=2b26a1c';
+import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=2b26a1c';
+import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=2b26a1c';
+import { totales, totalLinea, numeroTexto, verPatente, nombreTercero, IVA } from './datos.js?v=2b26a1c';
+import { PLAZO_PAGO } from './facturas.js?v=2b26a1c';
+import { nombreFactura, conNombre } from './descargar.js?v=2b26a1c';
 // El SII no acepta rayas largas, comillas tipográficas ni otros signos fuera de Latin-1 (OpenFactura los cambiaba y avisaba)
 const textoSii = (t) => String(t ?? '').replace(/[\u2012-\u2015]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...')
   .replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -36,14 +36,14 @@ export function lineasCotizacion(c) {
   });
 }
 // Ítems de la cotización tal cual (pedido de Enzo, 2026-11-12): cantidad, precio unitario y descuento de cada línea; con
-// varios vehículos, cada ítem lleva su patente. El descuento adicional va aparte (descuento global de la factura).
+// vehículo, cada ítem lleva su patente. El descuento adicional va aparte (descuento global de la factura).
 export function itemsCotizacion(c) {
   const clave = (g) => verPatente(g.patente) || g.titulo || g.id;
   const ordenados = [...c.cot_grupos].sort((a, b) => a.orden - b.orden);
   const primero = new Map();
   ordenados.forEach((g, i) => { if (!primero.has(clave(g))) primero.set(clave(g), { i, g }); });
   const grupos = ordenados.map((g, i) => ({ g, i })).sort((a, b) => primero.get(clave(a.g)).i - primero.get(clave(b.g)).i || a.i - b.i).map((x) => x.g);
-  const varios = primero.size > 1;
+  const varios = primero.size > 1 || ordenados.some((g) => verPatente(g.patente));   // con un solo vehículo también va su patente (2026-12-07, pedido de Enzo)
   return grupos.flatMap((g) => c.cot_lineas.filter((l) => l.grupo_id === g.id && l.tipo !== 'seccion').sort((a, b) => a.orden - b.orden)
     .map((l) => ({ l, monto: totalLinea(l) })).filter(({ monto }) => monto > 0)
     .map(({ l, monto }) => {
@@ -69,7 +69,7 @@ export function leerLineas(texto) {
 // Borrador (2026-11-17, pedido de Enzo): PDF local con el mismo diseño de la factura de Haulmer y lo mismo que se
 // enviará al SII, marcado BORRADOR, sin folio ni timbre. No llama al SII.
 async function verBorrador(ctx, v, lineas, descuentoPct, { emisor = null, ocFecha = null } = {}) {
-  const { cargarJsPdf, cargarLogo, rgb } = await import('../../core/pdf.js?v=f8d33b9');
+  const { cargarJsPdf, cargarLogo, rgb } = await import('../../core/pdf.js?v=2b26a1c');
   const jsPDF = await cargarJsPdf();
   const e = ctx.empresa;
   const em = { razon: emisor?.razon ?? e.razon_social, rut: emisor?.rut ?? e.rut, giro: emisor?.giro ?? e.giro ?? '',
@@ -532,7 +532,7 @@ const ANCHOS = new Set(['orden', 'cotizacion', 'detalle', 'cliente', 'razon', 'g
 
 function cargarCss() {
   if (document.getElementById('cot-factura-css')) return;
-  document.head.append(el('link', { id: 'cot-factura-css', rel: 'stylesheet', href: new URL('./factura.css?v=f8d33b9', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-factura-css', rel: 'stylesheet', href: new URL('./factura.css?v=2b26a1c', import.meta.url).href }));
 }
 
 function armarPantalla(ctx, est, leer) {
@@ -580,7 +580,7 @@ function armarPantalla(ctx, est, leer) {
   form.addEventListener('input', repintar);
   form.addEventListener('change', repintar);
   pintar();
-  import('../../core/pdf.js?v=f8d33b9').then(({ cargarLogo }) => cargarLogo(ctx.api, ctx.empresa.logo_url)).then((l) => { logo = l; repintar(); }).catch(() => {});
+  import('../../core/pdf.js?v=2b26a1c').then(({ cargarLogo }) => cargarLogo(ctx.api, ctx.empresa.logo_url)).then((l) => { logo = l; repintar(); }).catch(() => {});
 }
 
 function vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo) {
@@ -641,14 +641,17 @@ function vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo) {
 
 // Anular una factura emitida con una nota de crédito (documento de dte_documentos)
 export function anularConNota(ctx, f, doc, { alGuardar } = {}) {
-  const llave = nuevaLlave();
+  let llave = nuevaLlave();
   abrirFormulario({
     titulo: `Anular la factura N° ${f.numero}`,
     mensaje: `Se emite en el SII una nota de crédito por el total (${dinero(f.total)}) que anula la factura. La factura sale de Facturas${f.cotizacion_id ? ' y la cotización queda libre para facturarla de nuevo' : ''}. No se puede deshacer.`,
     campos: [{ id: 'motivo', etiqueta: 'Motivo', requerido: true, valor: '', ayuda: 'Ej.: error en el RUT del cliente, monto mal calculado.' }],
     textoGuardar: 'Emitir nota de crédito',
     alGuardar: async (v) => {
-      const r = await llamarDte(ctx, 'nota_credito', { documento_id: doc.id, motivo: v.motivo, idempotencia: llave });
+      const r = await llamarDte(ctx, 'nota_credito', { documento_id: doc.id, motivo: v.motivo, idempotencia: llave }).catch((e) => {
+        if (/Validación de Campos/.test(e.message)) llave = nuevaLlave();   // rechazada antes de emitir: el reintento va con otra llave
+        throw /esperando respuesta del SII/.test(e.message) ? new Error('El SII todavía está procesando esta factura: no se anuló. Inténtalo de nuevo en unos minutos.') : e;
+      });
       ofrecerPdf(r.pdf, { titulo: `Nota de crédito N° ${r.folio}` });
       if (r.aviso) avisar(r.aviso, 'error'); else avisar(`Nota de crédito N° ${r.folio} emitida: la factura N° ${f.numero} quedó anulada.`);
       alGuardar?.(r);
