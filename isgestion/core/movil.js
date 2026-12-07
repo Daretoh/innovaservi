@@ -10,12 +10,14 @@
 //   abre en abanico las opciones que el usuario puede usar (mantener y arrastrar hacia una la elige; un toque abre y otro
 //   elige); si queda una sola, la abre directo. Con 3 son tres direcciones; con más, el arco se abre y luego suma otra vuelta.
 // Sin accesos declarados, la barra usa los primeros apartados del menú. Siempre: Inicio al principio y Más al final.
-import { el } from './ui/dom.js?v=1f2f8f8';
-import { icono } from './ui/iconos.js?v=1f2f8f8';
-import { urlFirmada } from './adjuntos.js?v=1f2f8f8';
-import { nombreEmpresa } from './empresas.js?v=1f2f8f8';
-import { avisar } from './ui/aviso.js?v=1f2f8f8';
-import { guardarLogoAviso } from './push.js?v=1f2f8f8';
+import { el } from './ui/dom.js?v=0a91d03';
+import { icono } from './ui/iconos.js?v=0a91d03';
+import { urlFirmada } from './adjuntos.js?v=0a91d03';
+import { nombreEmpresa } from './empresas.js?v=0a91d03';
+import { avisar } from './ui/aviso.js?v=0a91d03';
+import { guardarLogoAviso } from './push.js?v=0a91d03';
+import { logo } from './ui/logo.js?v=0a91d03';
+import { clic } from './ui/ok.js?v=0a91d03';
 
 const MAX_ACCESOS = 2;
 
@@ -299,16 +301,23 @@ export function marcarBarraMovil(nav, id, padre) {
 // se vea la animación) y se desvanece. Sin empresa guardada (primera vez en el equipo), sale ISgestión.
 // Respeta "reducir movimiento" (CSS).
 const CLAVE_MARCA = 'isg.marca';
-const MIN_BIENVENIDA = 1600;
+const MIN_BIENVENIDA = 1900;   // alcanza a terminar la animación del logo y su clic
+// Bienvenida al abrir (manual de marca: base hueso, el logo protagonista). Con la marca de la última empresa usada:
+// aparece su logo, corre la barra en su color y abajo "con ISgestión", cuyo check se dibuja con el clic (si el sonido
+// está encendido). Sin marca guardada: el logo de ISgestión se arma completo (I, S, encaje y check con clic).
 export function bienvenidaInicial() {
   let marca = null;
   try { marca = JSON.parse(localStorage.getItem(CLAVE_MARCA) || 'null'); } catch { /* sin almacenamiento */ }
   const nombre = marca?.nombre ?? 'ISgestión';
   if (marca?.color) document.documentElement.style.setProperty('--empresa', marca.color);
-  const capa = el('div', { class: 'bienvenida', role: 'status', 'aria-label': `Abriendo ${nombre}` },
-    marca?.logo ? el('img', { class: 'bienvenida-logo', src: marca.logo, alt: nombre }) : el('span', { class: 'bienvenida-nombre' }, nombre),
+  const centro = marca?.logo ? el('img', { class: 'bienvenida-logo', src: marca.logo, alt: nombre })
+    : marca ? el('span', { class: 'bienvenida-nombre' }, nombre)
+    : logo({ alto: 64, clase: 'logo-anima bienvenida-isg' });
+  const capa = el('div', { class: `bienvenida${marca ? '' : ' sin-marca'}`, role: 'status', 'aria-label': `Abriendo ${nombre}` },
+    centro,
     el('span', { class: 'bienvenida-pista', 'aria-hidden': 'true' }, el('span', { class: 'bienvenida-barra' })),
-    marca ? el('span', { class: 'bienvenida-pie' }, 'con ISgestión') : null);
+    marca ? el('span', { class: 'bienvenida-pie' }, 'con', logo({ alto: 20, clase: 'bienvenida-firma' })) : null);
+  setTimeout(() => clic(), marca ? 1150 : 1650);   // el clic justo cuando se dibuja el check
   document.body.append(capa);
   const desde = Date.now();
   let cerrada = false;
@@ -335,26 +344,43 @@ export async function recordarMarca(api, empresa) {
   // Ya guardada hace menos de 12 horas con el mismo logo: no se vuelve a firmar ni descargar (la firma en R2 tardaba
   // ~1,7 s y ocupaba una conexión en cada carga; 2026-11-02)
   const previa = marcaGuardada(empresa.id);
-  if (previa && previa.ruta === (empresa.logo_url ?? null) && Date.now() - (previa.hora ?? 0) < 12 * 3600e3) {
+  if (previa && previa.v === 2 && previa.ruta === (empresa.logo_url ?? null) && Date.now() - (previa.hora ?? 0) < 12 * 3600e3) {   // v2: logo recortado
     guardarLogoAviso(empresa.id, previa.logo, previa.ruta);   // ícono de los avisos push de esta empresa (core/push.js)
     return previa.logo;
   }
   let logo = null;
   try { if (empresa.logo_url) logo = await logoChico(await urlFirmada(api, empresa.logo_url, 120)); } catch { /* sin logo: se muestra el nombre */ }
-  try { localStorage.setItem(CLAVE_MARCA, JSON.stringify({ id: empresa.id, nombre: nombreEmpresa(empresa), color: empresa.color || null, logo, ruta: empresa.logo_url ?? null, hora: Date.now() })); } catch { /* sin almacenamiento */ }
+  try { localStorage.setItem(CLAVE_MARCA, JSON.stringify({ v: 2, id: empresa.id, nombre: nombreEmpresa(empresa), color: empresa.color || null, logo, ruta: empresa.logo_url ?? null, hora: Date.now() })); } catch { /* sin almacenamiento */ }
   guardarLogoAviso(empresa.id, logo, empresa.logo_url ?? null);
   return logo;
 }
 
-// El logo achicado (máx. 360 px de ancho, PNG con transparencia) como imagen incrustada: los logos subidos suelen pesar
-// cientos de KB y no cabrían en el almacenamiento del navegador. Se dibuja desde una imagen incrustada (no ensucia el canvas).
-async function logoChico(url) {
+// El logo recortado y achicado (máx. 360 px de ancho, PNG con transparencia) como imagen incrustada: los logos subidos suelen
+// pesar cientos de KB y no cabrían en el almacenamiento del navegador. Se recorta el borde vacío (transparente o blanco): hay
+// logos subidos como un cuadrado grande con el dibujo chico al centro (IS Performance) y así se veían diminutos.
+// Se dibuja desde una imagen incrustada (no ensucia el canvas).
+export async function logoChico(url) {
   const blob = await (await fetch(url)).blob();
   const original = await new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = mal; r.readAsDataURL(blob); });
   const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = original; });
-  const escala = Math.min(1, 360 / (img.naturalWidth || 360));
-  const lienzo = Object.assign(document.createElement('canvas'), { width: Math.round(img.naturalWidth * escala), height: Math.round(img.naturalHeight * escala) });
-  lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
-  const chico = lienzo.toDataURL('image/png');
-  return chico.length < original.length ? chico : original;
+  const W = img.naturalWidth || 1, H = img.naturalHeight || 1;
+  const base = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const cb = base.getContext('2d', { willReadFrequently: true }); cb.drawImage(img, 0, 0);
+  // Caja del dibujo: píxeles ni transparentes ni casi blancos
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  try {
+    const d = cb.getImageData(0, 0, W, H).data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const k = (y * W + x) * 4;
+      if (d[k + 3] > 24 && !(d[k] > 242 && d[k + 1] > 242 && d[k + 2] > 242)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+  } catch { x1 = -1; }
+  if (x1 < 0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
+  const m0 = Math.round(Math.max(x1 - x0, y1 - y0) * 0.03);   // un pequeño aire alrededor
+  x0 = Math.max(0, x0 - m0); y0 = Math.max(0, y0 - m0); x1 = Math.min(W - 1, x1 + m0); y1 = Math.min(H - 1, y1 + m0);
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+  const escala = Math.min(1, 360 / cw);
+  const lienzo = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(cw * escala)), height: Math.max(1, Math.round(ch * escala)) });
+  lienzo.getContext('2d').drawImage(base, x0, y0, cw, ch, 0, 0, lienzo.width, lienzo.height);
+  return lienzo.toDataURL('image/png');
 }

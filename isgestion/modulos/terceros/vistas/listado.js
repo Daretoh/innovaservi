@@ -1,7 +1,7 @@
 // Clientes y proveedores de la empresa activa. Tocar una fila abre su ficha (editar).
-import { el } from '../../../core/ui/dom.js?v=1f2f8f8';
-import { listado, boton } from '../../../core/ui/tabla.js?v=1f2f8f8';
-import { fichaTercero } from '../formulario.js?v=1f2f8f8';
+import { el } from '../../../core/ui/dom.js?v=0a91d03';
+import { listado, boton } from '../../../core/ui/tabla.js?v=0a91d03';
+import { fichaTercero } from '../formulario.js?v=0a91d03';
 
 export default async function vista(ctx) {
   const { data, error } = await ctx.api
@@ -16,6 +16,10 @@ export default async function vista(ctx) {
   if (ctx.puede('terceros', 'crear')) {
     acciones.push(boton('Nuevo', { icono: 'mas', tipo: 'primario', onclick: () => fichaTercero(ctx) }));
   }
+
+  // Desde el buscador de la isla: #/terceros.listado?id=<tercero> abre su ficha
+  const pedido = ctx.params?.id && data.find((f) => f.id === ctx.params.id);
+  if (pedido && ctx.puede('terceros', 'editar')) setTimeout(() => fichaTercero(ctx, pedido), 0);
 
   return listado({
     titulo: 'Clientes y proveedores',

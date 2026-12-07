@@ -4,8 +4,8 @@
 //   pdf.tabla({ columnas: ['RUT', 'Nombre'], filas: [['1-9', 'Ana']] });
 //   pdf.guardar('nomina-personas');
 // Librerías con versión fija desde CDN (08 Seguridad §5); se cargan solo al generar un PDF.
-import { urlFirmada } from './adjuntos.js?v=1f2f8f8';
-import { nombreEmpresa } from './empresas.js?v=1f2f8f8';
+import { urlFirmada } from './adjuntos.js?v=0a91d03';
+import { nombreEmpresa } from './empresas.js?v=0a91d03';
 
 const JSPDF = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm';
 const AUTOTABLE = 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/+esm';
@@ -40,7 +40,24 @@ export async function cargarLogo(api, ruta) {
 export const contactoEmpresa = (e, { direccion = true } = {}) =>
   [direccion && e?.direccion, e?.telefono && `Tel. ${e.telefono}`, e?.email, e?.web].filter(Boolean).join(' · ');
 
-// Sello discreto de ISgestión al pie de cada página: un pequeño isotipo "IS" y "Generado con ISgestión"
+// Isotipo de ISgestión (I + S con su punta) como vectores de jsPDF, desde el SVG de marca/logo (caja 0 -5 74 73):
+// las curvas Q y los arcos de radio 12 pasados a Bézier cúbicas. alto en mm; color [r, g, b].
+const S_ISO = [['m', 36, 0], ['l', 52, 0], ['l', 52, 16], ['l', 42, 16], ['c', 40.667, 16, 40, 16.667, 40, 18], ['l', 40, 24],
+  ['c', 40, 25.333, 40.667, 26, 42, 26], ['l', 62, 26], ['c', 68.628, 26, 74, 31.372, 74, 38], ['l', 74, 56],
+  ['c', 74, 62.628, 68.628, 68, 62, 68], ['l', 24, 68], ['l', 24, 52], ['l', 56, 52], ['c', 57.333, 52, 58, 51.333, 58, 50],
+  ['l', 58, 44], ['c', 58, 42.667, 57.333, 42, 56, 42], ['l', 36, 42], ['c', 29.372, 42, 24, 36.628, 24, 30], ['l', 24, 12],
+  ['c', 24, 5.372, 29.372, 0, 36, 0]];
+export function isotipo(doc, x, y, alto, color) {
+  const k = alto / 73; const px = (v) => x + v * k; const py = (v) => y + (v + 5) * k;
+  doc.setFillColor(...color);
+  doc.roundedRect(px(0), py(0), 16 * k, 68 * k, 3 * k, 3 * k, 'F');
+  doc.roundedRect(px(58), py(-5), 16 * k, 16 * k, 3 * k, 3 * k, 'F');
+  const ops = S_ISO.map(([op, ...c]) => ({ op, c: c.map((v, i) => (i % 2 ? py(v) : px(v))) }));
+  doc.path([...ops, { op: 'h', c: [] }]).fill();   // path() solo traza el camino: fill() lo rellena
+  return doc;
+}
+
+// Sello discreto de ISgestión al pie de cada página: el isotipo de la marca en gris y "Generado con ISgestión"
 // con la fecha y hora. Va en todos los documentos de todas las empresas (07 Decisiones, 2026-10-18).
 // claras: números de página con fondo de color (portadas), donde el sello va en blanco.
 export function sellar(doc, { autor = '', titulo = '', claras = [] } = {}) {
@@ -58,10 +75,8 @@ export function sellar(doc, { autor = '', titulo = '', claras = [] } = {}) {
     const ancho = doc.getTextWidth(texto) + 4.2;
     const x = (W - ancho) / 2;
     const y = H - 4.2;
-    // Isotipo: cuadrado redondeado con "IS"
-    doc.setFillColor(...(claro ? [255, 255, 255] : [96, 108, 128])).roundedRect(x, y - 2.6, 3.2, 3.2, 0.7, 0.7, 'F');
-    doc.setFont('helvetica', 'bold').setFontSize(4.6).setTextColor(...(claro ? [60, 70, 90] : [255, 255, 255]));
-    doc.text('IS', x + 1.6, y - 0.3, { align: 'center' });
+    // Isotipo de ISgestión en una tinta gris (manual de marca: el sello va en gris para todos), dibujado como vectores
+    isotipo(doc, x, y - 2.6, 3.2, claro ? [255, 255, 255] : [140, 148, 160]);
     doc.setFont('helvetica', 'normal').setFontSize(6.5).setTextColor(...(claro ? [255, 255, 255] : [140, 148, 160]));
     doc.text(texto, x + 4.2, y);
   }

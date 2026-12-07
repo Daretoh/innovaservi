@@ -2,8 +2,9 @@
 // 1. Confirmar identidad (RUT y fecha de nacimiento de la ficha) · 2. Leer el documento · 3. Firmar (sin dibujar: en el
 // PDF queda un sello con nombre, RUT, fecha y hora y un QR para verificarla, Núcleo 028).
 // Todo pasa por la Edge Function pública `firmar`; la página no toca la base.
-import { el } from '../core/ui/dom.js?v=1f2f8f8';
-import { icono } from '../core/ui/iconos.js?v=1f2f8f8';
+import { el } from '../core/ui/dom.js?v=0a91d03';
+import { icono } from '../core/ui/iconos.js?v=0a91d03';
+import { okGrande } from '../core/ui/ok.js?v=0a91d03';
 
 const raiz = document.getElementById('app');
 const qs = new URLSearchParams(location.search);
@@ -109,6 +110,7 @@ function pasoFirma() {
     conEspera(b, async () => {
       try {
         const r = await llamar('firmar', { rut: estado.rut, nacimiento: estado.nacimiento, acepto: true });
+        await okGrande('Firmado');   // el OK de la marca (core/ui/ok.js)
         const quien = estado.nombre.split(' ')[0] || '';
         if (r.firmados > 1) mensaje('Documentos firmados', `Listo, ${quien}. Tu firma quedó registrada en los ${r.firmados} registros.${r.fallas?.length ? ` No se pudo firmar: ${r.fallas.join(' · ')}.` : ''} Ya puedes cerrar esta página.`, true);
         else mensaje('Documento firmado', `Listo, ${quien}. Tu firma quedó registrada en "${i.titulo}"${r.codigo ? ` con el código ${r.codigo}` : ''}. Ya puedes cerrar esta página.`, true);

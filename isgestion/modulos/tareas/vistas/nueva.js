@@ -1,7 +1,7 @@
 // Formulario "Nueva tarea" (lo usan Tareas y Grupo → Tareas del grupo). ctx = el de la empresa donde se crea.
-import { abrirFormulario } from '../../../core/ui/modal.js?v=1f2f8f8';
-import { avisar } from '../../../core/ui/aviso.js?v=1f2f8f8';
-import { PRIORIDADES, REPETIR, CATEGORIAS, categoriaAuto, mencionados, sugerirMenciones } from '../datos.js?v=1f2f8f8';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=0a91d03';
+import { avisar } from '../../../core/ui/aviso.js?v=0a91d03';
+import { PRIORIDADES, REPETIR, CATEGORIAS, categoriaAuto, mencionados, sugerirMenciones } from '../datos.js?v=0a91d03';
 
 export const SELECT_TAREA = '*, tar_adjuntos(id), tar_obs(id)';
 

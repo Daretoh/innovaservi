@@ -6,7 +6,7 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil((async () => self.registration.showNotification(d.title || 'ISgestión', {
-    body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, icon: (await logoEmpresa(d.empresa)) || 'core/ui/icono.svg', badge: 'core/ui/icono.svg',
+    body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, icon: (await logoEmpresa(d.empresa)) || 'core/ui/marca/icono-192.png', badge: 'core/ui/marca/insignia-96.png',
     data: { url: d.url || './', empresa: d.empresa || null },
   }))());
 });

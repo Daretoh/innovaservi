@@ -1,23 +1,40 @@
 // Arranque de ISgestión: sesión → empresas y permisos → barra con selector → menú → vista.
-import { iniciarApi, db, urlApp } from './api.js?v=1f2f8f8';
-import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=1f2f8f8';
-import { cargarPermisos, crearPuede } from './permisos.js?v=1f2f8f8';
-import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, recordarEmpresa, nombreEmpresa } from './empresas.js?v=1f2f8f8';
-import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo } from './modulos.js?v=1f2f8f8';
-import { el } from './ui/dom.js?v=1f2f8f8';
-import { activarCombos } from './ui/combo.js?v=1f2f8f8';
-import { icono } from './ui/iconos.js?v=1f2f8f8';
-import { boton } from './ui/tabla.js?v=1f2f8f8';
-import inicio from './vistas/inicio.js?v=1f2f8f8';
-import mas from './vistas/mas.js?v=1f2f8f8';
-import { franja, botonNotificaciones, desactivar } from './push.js?v=1f2f8f8';
-import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, CORTE_TELEFONO } from './movil.js?v=1f2f8f8';
-import { botonSoporte } from './soporte.js?v=1f2f8f8';
-import { contarNoLeidas, alCambiarContador } from './novedades.js?v=1f2f8f8';
-import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=1f2f8f8';
-import { iniciarNavidad } from './navidad.js?v=1f2f8f8';
+import { iniciarApi, db, urlApp } from './api.js?v=0a91d03';
+import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=0a91d03';
+import { cargarPermisos, crearPuede } from './permisos.js?v=0a91d03';
+import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, recordarEmpresa, nombreEmpresa } from './empresas.js?v=0a91d03';
+import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo } from './modulos.js?v=0a91d03';
+import { el } from './ui/dom.js?v=0a91d03';
+import { activarCombos } from './ui/combo.js?v=0a91d03';
+import { icono } from './ui/iconos.js?v=0a91d03';
+import { logo } from './ui/logo.js?v=0a91d03';
+import { urlFirmada } from './adjuntos.js?v=0a91d03';
+import { botonSonido } from './ui/ok.js?v=0a91d03';
+import { buscadorPantallas } from './ui/buscador.js?v=0a91d03';
+import { boton } from './ui/tabla.js?v=0a91d03';
+import inicio from './vistas/inicio.js?v=0a91d03';
+import mas from './vistas/mas.js?v=0a91d03';
+import { franja, botonNotificaciones, desactivar } from './push.js?v=0a91d03';
+import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, logoChico, CORTE_TELEFONO } from './movil.js?v=0a91d03';
+import { botonSoporte } from './soporte.js?v=0a91d03';
+import { contarNoLeidas, alCambiarContador } from './novedades.js?v=0a91d03';
+import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=0a91d03';
+import { iniciarNavidad } from './navidad.js?v=0a91d03';
 
 const COLOR_BASE = '#1f4e8c';
+const COLOR_MARCA = '#ff6b00';   // naranja de ISgestión: ingreso y pantallas sin empresa (manual de marca)
+
+// Color de la empresa en el logo y acentos: si es tan claro que no se lee sobre blanco (contraste < 2,4), se oscurece con grafito
+// hasta que se lea (manual de marca §8). El naranja de la marca (2,85) queda igual.
+function ponerColor(hex) {
+  const r = document.documentElement.style;
+  r.setProperty('--empresa', hex);
+  const lum = (h) => { const c = h.replace('#', '').match(/../g)?.map((x) => { const v = parseInt(x, 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return c ? .2126 * c[0] + .7152 * c[1] + .0722 * c[2] : 0; };
+  const contraste = 1.05 / (lum(hex) + .05);
+  if (!/^#[0-9a-f]{6}$/i.test(hex) || contraste >= 2.4) { r.removeProperty('--empresa-legible'); return; }
+  const p = Math.min(70, Math.ceil((1 - contraste / 2.4) * 100) + 20);
+  r.setProperty('--empresa-legible', `color-mix(in srgb, ${hex} ${100 - p}%, #1E1D19)`);
+}
 const CLAVE_MINIMA = 10;   // 08 Seguridad §4
 const raiz = document.getElementById('app');
 
@@ -39,6 +56,13 @@ function aplicarModo() {
   return m;
 }
 aplicarModo();
+// Forma de la barra superior (prueba de Enzo, 2026-11-30): "isla" = cápsula flotante (por omisión); ?barra=clasica vuelve a la
+// barra de borde a borde en este navegador (isg.barra), ?barra=isla la vuelve a poner
+(() => {
+  let b = 'isla';
+  try { const q = new URLSearchParams(location.search).get('barra'); if (q) localStorage.setItem('isg.barra', q); b = localStorage.getItem('isg.barra') || 'isla'; } catch { /* sin almacenamiento */ }
+  document.documentElement.dataset.barra = b;
+})();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', aplicarModo);
 function cambiarModo(sig) {
   try { localStorage.setItem('isg.modo', sig); } catch { /* sin almacenamiento: dura hasta recargar */ document.documentElement.dataset.modo = sig === 'oscuro' ? 'oscuro' : 'claro'; return; }
@@ -80,6 +104,7 @@ const estado = {
   contenido: null,
   selector: null,
   render: 0,
+  logos: new Map(),   // logo firmado de cada empresa, para la lista del selector
 };
 
 function pantalla(...hijos) {
@@ -88,14 +113,15 @@ function pantalla(...hijos) {
 
 // Ingreso y contraseña nueva: panel de marca a la izquierda (se oculta en teléfono) y el formulario
 function pantallaAcceso(form) {
-  const punto = (t) => el('li', {}, icono('check', { tam: 16 }), t);
+  ponerColor(COLOR_MARCA);
+  const punto = (t) => el('li', {}, el('span', { class: 'acceso-check' }, icono('check', { tam: 14 })), t);
   raiz.replaceChildren(el('main', { class: 'acceso' },
     el('aside', { class: 'acceso-marca' },
-      el('span', { class: 'acceso-logo' }, 'ISgestión'),
+      el('span', { class: 'acceso-logo' }, logo({ alto: 52, clase: 'logo-anima' })),
       el('div', {},
         el('h2', {}, 'Personas, operaciones y finanzas de tus empresas en un solo lugar.'),
         el('ul', {}, punto('Una cuenta para todas tus empresas'), punto('Permisos por rol y por módulo'), punto('Funciona en computador, tablet y celular'))),
-      el('span', { class: 'acceso-pie' }, `© ${new Date().getFullYear()} ISgroup`)),
+      el('span', { class: 'acceso-pie' }, `© ${new Date().getFullYear()} ISgestión`)),
     el('div', { class: 'acceso-form' }, form)));
 }
 
@@ -114,7 +140,7 @@ function campoClave(input) {
 // ---------------------------------------------------------------- Login
 
 function pantallaLogin(mensaje = '') {
-  document.documentElement.style.setProperty('--empresa', COLOR_BASE);
+  ponerColor(COLOR_MARCA);
   delete document.documentElement.dataset.tema;
   document.title = 'ISgestión';
   const error = el('p', { class: 'texto-error', role: 'alert' }, mensaje);
@@ -193,7 +219,7 @@ async function arrancarSesion(sesion) {
   estado.usuario = { id: sesion.user.id, email: sesion.user.email };
   // Bienvenida con el logo de la última empresa usada mientras carga (core/movil.js); reemplaza la pantalla de carga
   const splash = bienvenidaInicial();
-  pantalla(el('div', { class: 'arranque', 'aria-busy': 'true', 'aria-label': 'Cargando' }));
+  pantalla(el('div', { class: 'arranque', 'aria-busy': 'true', 'aria-label': 'Cargando' }, logo({ variante: 'isotipo', alto: 44 })));
   try {
     const [empresas] = await Promise.all([cargarEmpresas(), cargarPermisos()]);
     if (!empresas.length) {
@@ -259,7 +285,7 @@ function montar(empresa) {
   estado.apartados = apartadosPorCategoria(estado.visibles);
   estado.apartadoDe = new Map([...estado.apartados.porId.values()].flatMap((ap) => ap.items.map((it) => [it.id, ap])));
 
-  document.documentElement.style.setProperty('--empresa', empresa.color || COLOR_BASE);
+  ponerColor(empresa.color || COLOR_BASE);
   // Tema visual de la empresa (Administración → Empresa): clasico (sin atributo), taller o moderno
   // Para probar un tema sin cambiarlo en la empresa: ?tema=vidrio en la dirección (queda en este navegador, isg.tema;
   // ?tema=empresa vuelve al de la empresa)
@@ -278,7 +304,7 @@ function montar(empresa) {
 function pintarApp() {
   estado.selector = selectorEmpresa();
   ponerLogo(marcaGuardada(estado.empresa.id)?.logo);   // el guardado, sin esperar la descarga
-  estado.menu = el('nav', { class: 'menu', 'aria-label': 'Menú principal' });
+  estado.menu = el('nav', { class: 'menu con-pestana', 'aria-label': 'Menú principal' });
   estado.contenido = el('main', { class: 'contenido' });
   pintarMenu();
   Promise.resolve(db().rpc('es_equipo')).then(({ data }) => { if (data && estado.consola) estado.consola.hidden = false; }).catch(() => {});
@@ -288,7 +314,9 @@ function pintarApp() {
   const telefono = () => matchMedia('(max-width: 760px)').matches;
   let pref = null;
   try { pref = localStorage.getItem('isg.menu'); } catch { /* sin almacenamiento */ }
-  document.body.classList.toggle('menu-compacto', pref ? pref === 'compacto' : matchMedia('(max-width: 1100px)').matches);
+  // Con la isla (Enzo, 2026-11-30) el menú queda siempre compacto y se despliega al pasar el mouse: sin botón para cambiarlo
+  const isla = document.documentElement.dataset.barra === 'isla';
+  document.body.classList.toggle('menu-compacto', isla || (pref ? pref === 'compacto' : matchMedia('(max-width: 1100px)').matches));
   const alternarMenu = (abrir) => {
     if (abrir === false || telefono()) { document.body.classList.toggle('menu-abierto', abrir); return; }
     const compacto = document.body.classList.toggle('menu-compacto');
@@ -300,14 +328,18 @@ function pintarApp() {
     el('div', { class: 'app' },
       el('header', { class: 'barra' },
         el('button', { type: 'button', class: 'boton-icono menu-boton', 'aria-label': 'Mostrar u ocultar el menú', title: 'Mostrar u ocultar el menú', onclick: () => alternarMenu() }, icono('menu')),
-        el('span', { class: 'marca' }, 'ISgestión'),
         estado.selector,
+        // El cliente es el protagonista; ISgestión va chico al lado, como firma ("con ISgestión", igual que en la bienvenida)
+        el('span', { class: 'barra-con', title: 'Hecho con ISgestión' }, 'con', logo({ alto: 15 })),
+        el('div', { class: 'barra-espacio' }),
+        buscadorPantallas(() => estado.menu, { buscarDatos }),
         el('div', { class: 'barra-espacio' }),
         el('div', { class: 'usuario' },
           (estado.consola = el('a', { class: 'boton boton-secundario boton-chico solo-escritorio', href: 'consola/', hidden: true, title: 'Consola de la plataforma (equipo ISgestión)' }, icono('ajustes', { tam: 14 }), 'Consola')),
-          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=1f2f8f8').then((m) => m.miPin(db())) }, estado.usuario.email),
+          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=0a91d03').then((m) => m.miPin(db())) }, estado.usuario.email),
           (estado.botonNotif = botonNotificaciones(estado.usuario.id, () => (estado.empresa?.grupo ? estado.empresas[0]?.id : estado.empresa?.id))),
           botonModo(),
+          botonSonido(),
           el('button', { type: 'button', class: 'boton-icono solo-escritorio', title: 'Cerrar sesión', 'aria-label': 'Cerrar sesión', onclick: () => salir() }, icono('salir')))),
       franja(),
       el('div', { class: 'cuerpo' }, estado.menu, el('div', { class: 'menu-velo', onclick: () => alternarMenu(false) }), estado.contenido),
@@ -343,7 +375,8 @@ const iconoVista = (it) => it.icono ?? ICONO_VISTA.find(([re]) => re.test(it.lab
 const MAX_MENU_EXPANDIDO = 10;
 
 function pintarMenu() {
-  const enlace = (href, ic, texto) => el('a', { href, title: texto }, icono(ic), el('span', { class: 'menu-texto' }, texto));
+  const enlace = (href, ic, texto) => el('a', { href }, icono(ic),   // sin title: el menú se despliega al pasar el mouse y el texto ya se ve
+    el('span', { class: 'menu-texto' }, texto));
   const total = [...estado.apartados.grupos.values()].flat().reduce((s, ap) => s + ap.items.length, 0);
   estado.menuExpandido = total <= MAX_MENU_EXPANDIDO;
   // Grupos plegables (Enzo, 2026-11-02): el título abre o cierra el grupo y se recuerda en el navegador (isg.menu.cerrados)
@@ -379,7 +412,7 @@ function pintarMenu() {
   alCambiarContador(ponerContador);
   contarNoLeidas(db()).then(ponerContador).catch(() => {});
   const arriba = [...(estado.empresa.grupo ? [] : [enlace('#/', 'inicio', 'Inicio')]), ...enlaces(fijos), novedades];
-  estado.menu.replaceChildren(...(arriba.length ? [el('div', { class: 'menu-grupo' }, arriba)] : []), ...grupos);
+  estado.menu.replaceChildren(el('span', { class: 'menu-pestana', 'aria-hidden': 'true' }), el('div', { class: 'menu-logo', 'aria-hidden': 'true' }, logo({ alto: 34 })), ...(arriba.length ? [el('div', { class: 'menu-grupo' }, arriba)] : []), ...grupos);
   actualizarContadores();
 }
 
@@ -407,6 +440,28 @@ window.addEventListener('isg:contadores', () => actualizarContadores());
 setInterval(() => { if (document.visibilityState === 'visible') actualizarContadores(); }, 120000);
 
 // Logo de la empresa en el selector de la barra, en lugar del punto de color (si la empresa tiene logo)
+// Pestaña del menú (opción E elegida por Enzo, 2026-11-30): la dibuja la misma opción activa (CSS, .menu.con-pestana), así
+// sigue a su opción aunque el menú se contraiga, se abra o se pliegue un grupo. Al cambiar de pantalla, una copia viaja
+// desde la opción anterior a la nueva y desaparece al llegar: solo es la animación de paso, nunca queda una medida vieja.
+function viajarPestana(antes) {
+  const menu = estado.menu; const p = menu?.querySelector('.menu-pestana');
+  const a = menu?.querySelector('a[aria-current="page"]');
+  if (!p || !a || !antes || !a.offsetParent || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const rm = menu.getBoundingClientRect(); const ra = a.getBoundingClientRect();
+  if (Math.abs(ra.top - antes.top) < 2) return;
+  // Parte en la opción anterior y se desliza con transform (sin recalcular la página en cada cuadro); al llegar, la copia
+  // se apaga y la opción se llena en el mismo cuadro, sin transición: no hay cuadros con dos pestañas o ninguna.
+  const lugar = (r) => ({ top: `${r.top - rm.top + menu.scrollTop}px`, height: `${r.height}px`, left: `${r.left - rm.left}px` });
+  clearTimeout(viajarPestana.t);
+  a.classList.add('llegando');
+  p.classList.add('sin-mov'); Object.assign(p.style, lugar(antes), { transform: 'translate3d(0,0,0)' }); p.hidden = false; p.classList.add('viajando');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    p.classList.remove('sin-mov');
+    Object.assign(p.style, { transform: `translate3d(${ra.left - antes.left}px, ${ra.top - antes.top}px, 0)`, height: `${ra.height}px` });
+  }));
+  viajarPestana.t = setTimeout(() => { a.classList.remove('llegando'); p.classList.remove('viajando'); }, 330);
+}
+
 function ponerLogo(logo) {
   const punto = estado.selector?.querySelector('.punto, .selector-logo');
   if (!logo || !punto) return;
@@ -443,14 +498,14 @@ function selectorEmpresa() {
   const lista = el('div', { class: 'selector-lista', hidden: true }, filtro, opciones,
     el('div', { class: 'atajo' }, 'Ctrl+K para cambiar de empresa'));
   const botonSel = el('button', { type: 'button', class: 'selector-boton', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' },
-    el('span', { class: 'punto' }), nombre, icono('abajo', { tam: 16 }));
+    el('span', { class: 'punto' }), el('span', { class: 'selector-nombre' }, nombre), icono('abajo', { tam: 16 }));
 
   function pintarOpciones() {
     const q = filtro.value.trim().toLowerCase();
     // Primera opción: el espacio Grupo (todas las empresas juntas)
     const grupo = !q || 'grupo todas las empresas'.includes(q) ? (() => {
       const op = el('button', { type: 'button', class: 'selector-opcion selector-grupo', role: 'option', 'aria-current': String(!!estado.empresa.grupo) },
-        el('span', { class: 'selector-grupo-icono' }, icono('building', { tam: 14 })), 'Grupo', el('span', { class: 'rut' }, 'todas las empresas'));
+        el('span', { class: 'selector-logo-op' }, icono('building', { tam: 18 })), el('span', { class: 'selector-op-nombre' }, 'Grupo'), el('span', { class: 'rut' }, 'todas las empresas'));
       op.addEventListener('click', () => { cerrar(); if (!estado.empresa.grupo) { history.replaceState(null, '', `${location.pathname}${location.search}#/`); activarGrupo(); } });
       return op;
     })() : null;
@@ -458,8 +513,9 @@ function selectorEmpresa() {
       .filter((e) => !q || `${nombreEmpresa(e)} ${e.rut}`.toLowerCase().includes(q))
       .map((e) => {
         const op = el('button', { type: 'button', class: 'selector-opcion', role: 'option', 'aria-current': String(e.id === estado.empresa.id) },
-          el('span', { class: 'punto', style: `background:${e.color || COLOR_BASE}` }),
-          nombreEmpresa(e), el('span', { class: 'rut' }, e.rut));
+          marcaOpcion(e),
+          el('span', { class: 'selector-op-nombre' }, nombreEmpresa(e)), el('span', { class: 'rut' }, e.rut),
+          e.id === estado.empresa.id ? el('span', { class: 'selector-actual', 'aria-hidden': 'true' }, icono('check', { tam: 16 })) : null);
         op.addEventListener('click', () => {
           cerrar(); if (e.id === estado.empresa.id) return;
           if (estado.empresa.grupo) history.replaceState(null, '', `${location.pathname}${location.search}#/`);   // las vistas del Grupo no existen en una empresa
@@ -468,9 +524,21 @@ function selectorEmpresa() {
         return op;
       }));
   }
+  // Logo de cada empresa en la lista (o su punto de color si no tiene); se firman al abrir la lista por primera vez
+  function marcaOpcion(e) {
+    const url = estado.logos.get(e.id) ?? (e.id === estado.empresa.id && marcaGuardada(e.id)?.v === 2 ? marcaGuardada(e.id).logo : null);
+    return el('span', { class: 'selector-logo-op' }, url ? el('img', { src: url, alt: '' }) : el('span', { class: 'punto', style: `background:${e.color || COLOR_BASE}` }));
+  }
+  async function cargarLogos() {
+    const faltan = estado.empresas.filter((e) => e.logo_url && !estado.logos.has(e.id));
+    if (!faltan.length) return;
+    // logoChico (core/movil.js) recorta el borde vacío de cada logo
+    await Promise.all(faltan.map(async (e) => { try { estado.logos.set(e.id, await logoChico(await urlFirmada(db(), e.logo_url, 120))); } catch { /* sin logo: queda el punto */ } }));
+    if (!lista.hidden) pintarOpciones();
+  }
   function abrir() {
     lista.hidden = false; botonSel.setAttribute('aria-expanded', 'true');
-    filtro.value = ''; pintarOpciones(); filtro.focus();
+    filtro.value = ''; pintarOpciones(); filtro.focus(); cargarLogos();
   }
   function cerrar() { lista.hidden = true; botonSel.setAttribute('aria-expanded', 'false'); }
 
@@ -538,19 +606,21 @@ async function navegar() {
   const resaltar = actual?.item.padre ?? id;
   // Si la pantalla padre está oculta para la empresa (vista compartida), se marca el apartado de su módulo
   const apartado = estado.apartadoDe?.get(resaltar) ?? [...(estado.apartadoDe?.values() ?? [])].find((ap) => ap.items.some((it) => it.id.split('.')[0] === id.split('.')[0]));
+  const antes = estado.menu.querySelector('a[aria-current="page"]')?.getBoundingClientRect();   // de dónde parte la pestaña
   for (const a of estado.menu.querySelectorAll('a')) {
     const marcado = a.dataset.vista ? a.dataset.vista === resaltar
       : apartado ? a.dataset.apartado === apartado.id : a.getAttribute('href') === `#/${resaltar}`;
     a.toggleAttribute('aria-current', marcado);
     if (marcado) { a.setAttribute('aria-current', 'page'); a.closest('.menu-grupo.cerrado')?.classList.remove('cerrado'); }
   }
+  viajarPestana(antes);
   marcarBarraMovil(estado.barraMovil, id, actual?.item.padre);
   anotarHistorial(id);
   const turno = ++estado.render;
   const ctx = contexto(query);
 
   if (id === 'novedades') {
-    const nodo = await import('./novedades.js?v=1f2f8f8').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
+    const nodo = await import('./novedades.js?v=0a91d03').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
     if (turno !== estado.render) return;
     if (estado.vistaActual !== location.hash) nodo.classList.add('vista-entra');
     estado.contenido.replaceChildren(nodo); estado.vistaActual = location.hash; return;
@@ -693,3 +763,40 @@ async function arrancar() {
 arrancar();
 iniciarNavidad();   // nieve y luces solo con ?navidad=1 (videos de marketing), core/navidad.js
 vigilarVersion();   // aviso cuando se publica una versión nueva (core/version.js)
+
+// Buscador de la isla: clientes (y proveedores) y patentes de la empresa actual, solo lectura y con los permisos de la
+// cuenta (RLS). Cada resultado lleva a la pantalla que esta empresa tiene para verlo; si no tiene ninguna, no aparece.
+async function buscarDatos(texto) {
+  const empresa = estado.empresa; if (!empresa || empresa.grupo) return [];
+  const limpio = texto.replace(/[^\p{L}\p{N} .-]/gu, ' ').trim(); if (limpio.length < 2) return [];
+  const patente = limpio.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const hay = (id) => estado.rutas.has(id);
+  const tareas = [];
+  // Innova no ve Clientes y proveedores (está en el Grupo): sus clientes se abren como mandantes de Acreditación
+  const vistaCliente = ['taller.clientes', 'terceros.listado', 'acreditacion.mandante'].find(hay) ?? null;
+  if (vistaCliente) tareas.push(db().from('terceros').select('id, rut, razon_social, nombre_fantasia, tipo').eq('empresa_id', empresa.id).is('deleted_at', null)
+    .or(`razon_social.ilike.%${limpio}%,nombre_fantasia.ilike.%${limpio}%,rut.ilike.%${limpio}%`).limit(6)
+    .then(({ data }) => (data ?? []).map((t) => {
+      const cliente = (t.tipo ?? []).includes('cliente');
+      const destino = vistaCliente !== 'terceros.listado' && !cliente ? (hay('terceros.listado') ? 'terceros.listado' : null) : vistaCliente;
+      const grupo = !cliente ? 'Proveedor' : destino === 'acreditacion.mandante' ? 'Mandante' : 'Cliente';
+      return destino && { href: ruta(destino, { id: t.id }), nombre: t.nombre_fantasia || t.razon_social, detalle: t.rut || '', grupo, icono: 'building' };
+    }).filter(Boolean)));
+  if (patente.length >= 2 && hay('taller.vehiculo')) tareas.push(db().from('tal_vehiculos').select('id, patente, marca, modelo').eq('empresa_id', empresa.id).is('deleted_at', null)
+    .ilike('patente', `%${patente}%`).limit(6)
+    .then(({ data }) => (data ?? []).map((v) => ({ href: ruta('taller.vehiculo', { id: v.id }), nombre: v.patente, detalle: [v.marca, v.modelo].filter(Boolean).join(' '), grupo: 'Vehículo', icono: 'auto' }))));
+  if (patente.length >= 2 && hay('flota.vehiculo')) tareas.push(db().from('flo_vehiculos').select('id, patente, marca, modelo').eq('empresa_id', empresa.id).is('deleted_at', null)
+    .ilike('patente', `%${patente}%`).limit(6)
+    .then(({ data }) => (data ?? []).map((v) => ({ href: ruta('flota.vehiculo', { id: v.id }), nombre: v.patente, detalle: [v.marca, v.modelo].filter(Boolean).join(' '), grupo: 'Flota', icono: 'auto' }))));
+  // Órdenes y cotizaciones por número ("248", "000248", "N° 248", "#248")
+  const numero = /^\s*(?:n[°º.]?\s*|#\s*)?(\d{1,9})\s*$/i.exec(texto)?.[1];
+  const n = numero ? Number(numero) : null;
+  if (n && hay('taller.orden')) tareas.push(db().from('tal_ordenes').select('id, numero, estado, tal_vehiculos(patente, marca, modelo)').eq('empresa_id', empresa.id).eq('numero', n).limit(1)
+    .then(({ data }) => (data ?? []).map((o) => ({ href: ruta('taller.orden', { id: o.id }), nombre: `Orden N° ${String(o.numero).padStart(6, '0')}`,
+      detalle: [o.tal_vehiculos?.patente, o.tal_vehiculos?.marca, o.tal_vehiculos?.modelo].filter(Boolean).join(' '), grupo: 'Orden', icono: 'llave' }))));
+  if (n && hay('cotizaciones.editor')) tareas.push(db().from('cot_cotizaciones').select('id, numero, estado, terceros(razon_social, nombre_fantasia)').eq('empresa_id', empresa.id).is('deleted_at', null).eq('numero', n).limit(1)
+    .then(({ data }) => (data ?? []).map((c) => ({ href: ruta('cotizaciones.editor', { id: c.id }), nombre: `Cotización N° ${String(c.numero).padStart(6, '0')}`,
+      detalle: c.terceros?.nombre_fantasia || c.terceros?.razon_social || '', grupo: 'Cotización', icono: 'documento' }))));
+  const listas = await Promise.all(tareas.map((t) => t.catch(() => [])));
+  return listas.flat();
+}

@@ -3,14 +3,14 @@
 // duplicados con "Unir"; ficha con total gastado, visitas, última visita y ticket, historial de servicios, vehículos,
 // servicios usados, cotizaciones, corregir cliente (mover vehículos o cotizaciones a otro), datos y facturación,
 // y postventa: mensaje de reactivación por WhatsApp y bitácora de contacto.
-import { el } from '../../../core/ui/dom.js?v=1f2f8f8';
-import { icono } from '../../../core/ui/iconos.js?v=1f2f8f8';
-import { boton } from '../../../core/ui/tabla.js?v=1f2f8f8';
-import { avisar } from '../../../core/ui/aviso.js?v=1f2f8f8';
-import { dinero, fechaLarga, hoyISO, diaLocal, telefono, nombrePropio } from '../../../core/ui/formato.js?v=1f2f8f8';
-import { nombreEmpresa } from '../../../core/empresas.js?v=1f2f8f8';
-import { nombreEstado, verPatente, nombreVehiculo, totales, esEmpresa } from '../datos.js?v=1f2f8f8';
-import { cierresDeOrdenes, chipCierre } from '../../cierres/en-cierre.js?v=1f2f8f8';
+import { el } from '../../../core/ui/dom.js?v=0a91d03';
+import { icono } from '../../../core/ui/iconos.js?v=0a91d03';
+import { boton } from '../../../core/ui/tabla.js?v=0a91d03';
+import { avisar } from '../../../core/ui/aviso.js?v=0a91d03';
+import { dinero, fechaLarga, hoyISO, diaLocal, telefono, nombrePropio } from '../../../core/ui/formato.js?v=0a91d03';
+import { nombreEmpresa } from '../../../core/empresas.js?v=0a91d03';
+import { nombreEstado, verPatente, nombreVehiculo, totales, esEmpresa } from '../datos.js?v=0a91d03';
+import { cierresDeOrdenes, chipCierre } from '../../cierres/en-cierre.js?v=0a91d03';
 
 const estado = { q: '', clase: 'todos', orden: 'reciente', sel: null, ordenBitacora: 'desc' };
 const RESULTADOS = ['Contactado', 'Contestó', 'No contestó', 'Agendó', 'No interesado', 'Volver a contactar'];
@@ -31,6 +31,8 @@ const servicioCorto = (n) => { const i = String(n ?? '').indexOf('—'); return 
 
 export default async function vista(ctx) {
   const e = ctx.empresa.id;
+  // Desde el buscador de la isla: #/taller.clientes?id=<tercero> abre esa ficha
+  if (ctx.params?.id) { estado.sel = ctx.params.id; estado.q = ''; estado.clase = 'todos'; }
   const conCot = ctx.puede('cotizaciones', 'ver');
   const [ter, ord, veh, cot, con] = await Promise.all([
     ctx.api.from('terceros').select('id, rut, razon_social, nombre_fantasia, giro, direccion, contacto, email, telefono, clase, representante, por_cotizar')

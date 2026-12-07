@@ -22,6 +22,8 @@
   --menu-activo-fondo: color-mix(in srgb, var(--empresa) 12%, transparent); --menu-activo-texto: var(--empresa);
   --tarjeta-borde: 1px solid var(--borde);
   --transicion: 160ms ease-out;
+  /* Logo de ISgestión (core/ui/logo.js): I y "gestion" en tinta, S, punta y check en el color de la empresa (o el naranja de la marca) */
+  --logo-tinta: #1E1D19; --logo-acento: var(--empresa-legible, var(--empresa));
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
 }
@@ -44,23 +46,26 @@ h2 { font-size: 1.1rem; margin: 0; }
 }
 .tarjeta-login h1 { text-align: center; }
 .marca { color: var(--primario); font-weight: 700; letter-spacing: .2px; }
-/* Ingreso: marca a la izquierda, formulario a la derecha */
-.acceso { min-height: 100vh; display: grid; grid-template-columns: minmax(320px, 44%) 1fr; background: var(--fondo); }
+/* Ingreso: panel de marca a la izquierda (hueso, logo a color, grafito solo en texto: manual de marca) y el formulario sobre blanco */
+.acceso {
+  --acceso-fondo: #F6F4EF; --acceso-texto: #1E1D19; --acceso-suave: #6b6a65;
+  min-height: 100vh; display: grid; grid-template-columns: minmax(320px, 44%) 1fr; background: var(--superficie);
+}
 .acceso-marca {
-  display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 40px 48px; color: #fff;
-  background: #16263f; position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 40px 48px; color: var(--acceso-texto);
+  background: var(--acceso-fondo); position: relative; overflow: hidden; border-right: 4px solid var(--empresa);
 }
-.acceso-marca::after {   /* círculos suaves de fondo */
-  content: ""; position: absolute; right: -120px; bottom: -120px; width: 420px; height: 420px; border-radius: 50%;
-  border: 60px solid rgba(255, 255, 255, .05); pointer-events: none;
+.acceso-marca::after {   /* la punta de la S, grande y suave, como gráfico de fondo */
+  content: ""; position: absolute; right: -70px; bottom: -70px; width: 300px; height: 300px; border-radius: 48px;
+  background: color-mix(in srgb, var(--empresa) 9%, transparent); pointer-events: none;
 }
-.acceso-logo { font-size: 1.4rem; font-weight: 700; letter-spacing: .2px; }
-.acceso-marca h2 { font-size: 1.9rem; line-height: 1.2; font-weight: 650; max-width: 440px; margin-bottom: 22px; letter-spacing: -.01em; }
-.acceso-marca ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; color: rgba(255, 255, 255, .85); }
+.acceso-logo { display: block; line-height: 0; }
+.acceso-marca h2 { font-family: "Archivo", "Inter", system-ui, sans-serif; font-size: 1.9rem; line-height: 1.2; font-weight: 700; max-width: 440px; margin-bottom: 22px; letter-spacing: -.015em; }
+.acceso-marca ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; color: var(--acceso-suave); }
 .acceso-marca li { display: flex; align-items: center; gap: 10px; animation: isg-entrar 400ms ease-out both; }
 .acceso-marca li:nth-child(2) { animation-delay: 80ms; } .acceso-marca li:nth-child(3) { animation-delay: 160ms; }
-.acceso-marca li .icono { color: #7fb2ff; }
-.acceso-pie { font-size: .8rem; color: rgba(255, 255, 255, .5); }
+.acceso-check { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--empresa); color: #fff; flex: none; }
+.acceso-pie { font-size: .8rem; color: var(--acceso-suave); }
 .acceso-form { display: grid; place-items: center; padding: 24px; }
 .acceso .tarjeta-login { width: min(400px, 100%); padding: 32px; gap: 16px; border-radius: 16px; animation: isg-entrar 300ms ease-out; }
 .acceso-titulo h1 { text-align: left; font-size: 1.5rem; }
@@ -72,7 +77,8 @@ h2 { font-size: 1.1rem; margin: 0; }
 .campo-clave .boton-icono.activo { color: var(--empresa); }
 @media (max-width: 760px) {
   .acceso { grid-template-columns: 1fr; }
-  .acceso-marca { padding: 20px 24px; gap: 0; }
+  .acceso-marca { padding: 20px 24px; gap: 0; border-right: 0; border-bottom: 4px solid var(--empresa); }
+  .acceso-marca::after { display: none; }
   .acceso-marca > div, .acceso-pie { display: none; }
 }
 
@@ -112,7 +118,10 @@ h2 { font-size: 1.1rem; margin: 0; }
 /* Con la lista del selector abierta, la barra pasa sobre la barra lateral (6) para que no quede tapada; cerrada queda
    debajo, así el menú desplegado al pasar el mouse (tema innova, de alto completo) no queda cortado */
 .barra:has(.selector-lista:not([hidden])) { z-index: 7; }
-.barra .marca { margin-right: 4px; }
+.barra .marca { margin-right: 4px; display: inline-flex; align-items: center; line-height: 0; }
+.logo-isg { display: block; overflow: visible; }
+/* Logo arriba de la barra lateral: solo en los temas con menú a toda la altura (innova, escritorio) */
+.menu-logo { display: none; }
 .barra-espacio { flex: 1; }
 .usuario { display: flex; align-items: center; gap: 8px; color: var(--texto-suave); font-size: .9rem; }
 button.correo { background: none; border: 0; padding: 4px 6px; border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
@@ -123,10 +132,23 @@ button.correo:hover { background: var(--hover); }
   display: inline-flex; align-items: center; gap: 8px; font: inherit; font-weight: 600; cursor: pointer;
   padding: 6px 10px; border-radius: 6px; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto);
 }
+/* Logos de la lista: sin cajas; una columna fija de 76 px donde cada logo se ve a su forma (alto 28, ancho hasta 72),
+   así los nombres quedan alineados y un logo ancho (IS Performance) se lee igual que uno cuadrado (InnovaServi) */
+.selector-logo-op { display: flex; align-items: center; justify-content: flex-start; width: 76px; height: 32px; flex: none; color: var(--texto-suave); }
+.selector-logo-op img { display: block; width: auto; height: auto; max-width: 72px; max-height: 28px; object-fit: contain; }
+.selector-logo-op .icono, .selector-logo-op .punto { margin-left: 6px; }
+.selector-opcion .rut { white-space: nowrap; flex: none; }
+.selector-op-nombre { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selector-actual { color: var(--logo-acento); display: inline-flex; flex: none; }
+/* Botón del selector: siempre en una línea; el nombre largo se corta con "…" */
+.selector-boton { white-space: nowrap; max-width: min(320px, 52vw); }
+.selector-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Separación entre el logo de ISgestión y la empresa elegida */
+.barra .marca { padding-right: 14px; margin-right: 2px; border-right: 1px solid color-mix(in srgb, currentColor 18%, transparent); align-self: stretch; }
 .punto { width: 10px; height: 10px; border-radius: 50%; background: var(--empresa); flex: none; }
-.selector-logo { height: 30px; max-width: 90px; margin: -4px 0; object-fit: contain; flex: none; }
+.selector-logo { height: 26px; width: auto; max-width: 64px; margin: -3px 0; object-fit: contain; flex: none; }
 .selector-lista {
-  position: absolute; top: calc(100% + 6px); left: 0; min-width: 300px; z-index: 10; background: var(--superficie);
+  position: absolute; top: calc(100% + 6px); left: 0; min-width: 360px; z-index: 10; background: var(--superficie);
   border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); padding: 6px;
 }
 .selector-lista .campo { margin-bottom: 6px; }
@@ -135,7 +157,11 @@ button.correo:hover { background: var(--hover); }
   border: 0; border-radius: 6px; background: transparent; color: var(--texto); cursor: pointer;
 }
 .selector-opcion:hover, .selector-opcion:focus-visible { background: var(--fondo); }
-.selector-opcion[aria-current="true"] { font-weight: 600; }
+.selector-opcion { gap: 12px; }
+.selector-opcion { padding: 10px 12px; }
+.selector-opcion[aria-current="true"] { background: transparent; }
+.selector-opcion[aria-current="true"]:hover { background: var(--hover); }
+.selector-opcion:hover, .selector-opcion:focus-visible { background: var(--hover); }
 .selector-opcion .rut { margin-left: auto; color: var(--texto-suave); font-size: .85rem; }
 .atajo { font-size: .75rem; color: var(--texto-suave); padding: 4px 10px 2px; }
 
@@ -178,8 +204,14 @@ button.correo:hover { background: var(--hover); }
   .menu-compacto .cuerpo { --ancho-menu: 64px; }
   .menu-compacto .menu { padding: 12px 10px; }
   .menu-compacto .menu a { padding: 9px 12px; }
-  .menu-compacto .menu:not(:hover) .menu-texto, .menu-compacto .menu:not(:hover) .menu-grupo h3 { opacity: 0; }
-  .menu-compacto .menu:not(:hover) .menu-grupo h3 { height: 1px; margin: 10px 6px; background: var(--borde); }
+  .menu-compacto .menu:not(:hover) .menu-texto { opacity: 0; }
+  /* Títulos de grupo: conservan su alto al contraerse (antes pasaban a 1 px y todos los íconos saltaban al abrir y cerrar);
+     el texto se vuelve transparente y queda una raya corta en el tono del menú, que aparece cuando el menú ya se cerró */
+  .menu-grupo h3 { position: relative; transition: color 180ms; }
+  .menu-grupo h3::after { content: ""; position: absolute; left: 4px; width: 26px; top: 50%; height: 1px; opacity: 0;
+    background: color-mix(in srgb, var(--menu-texto) 22%, transparent); transition: opacity 0s; pointer-events: none; }
+  .menu-compacto .menu:not(:hover) .menu-grupo h3 { color: transparent; }
+  .menu-compacto .menu:not(:hover) .menu-grupo h3::after { opacity: 1; transition: opacity 160ms ease-out 240ms; }
   .menu-compacto .menu:hover { width: 248px; box-shadow: var(--sombra); transition-delay: 120ms; }
   .menu-compacto .menu:not(:hover) { scrollbar-width: none; }
   .menu-compacto .menu:not(:hover)::-webkit-scrollbar { width: 0; }
@@ -904,7 +936,8 @@ a.ger-alerta:hover { background: var(--fondo); }
 
 /* ---------- Arranque (después del login, mientras carga la empresa) ---------- */
 .arranque { display: grid; gap: 14px; justify-items: center; }
-.arranque .marca { font-size: 1.6rem; animation: isg-entrar 300ms ease-out; }
+.arranque .logo-isg { animation: isg-latir 1.4s ease-in-out infinite; }
+@keyframes isg-latir { 50% { transform: scale(.94); opacity: .75; } }
 
 /* ---------- Taller: orden de trabajo ---------- */
 .orden-cabecera { align-items: flex-end; }
@@ -1258,7 +1291,7 @@ a.ind-barra-fila:hover .ind-nombre { color: var(--empresa); }
   --radio: 6px; --radio-control: 4px;
 }
 [data-tema="taller"] .barra { border-bottom-color: #1f2124; }
-[data-tema="taller"] .barra .marca { color: #fff; }
+[data-tema="taller"] .barra .marca { color: #fff; --logo-tinta: #fff; }
 [data-tema="taller"] .barra .usuario { color: #b9b7b0; }
 [data-tema="taller"] .barra .selector-boton { background: #2c2f33; color: #eceae4; border-color: #3a3d42; }
 [data-tema="taller"] .menu { border-right-color: #1f2124; }
@@ -1342,8 +1375,12 @@ a.ind-barra-fila:hover .ind-nombre { color: var(--empresa); }
   [data-tema="innova"] .contenido { grid-column: 2; grid-row: 2; padding: 26px 32px; }
   [data-tema="innova"] .menu-velo { display: none !important; }
   /* Marca arriba de la barra lateral, como en InnovaGestión */
-  [data-tema="innova"] .menu::before { content: "ISgestión"; display: block; padding: 4px 10px 12px; color: #fff; font-weight: 800; font-size: 1rem; white-space: nowrap; overflow: hidden; }
-  [data-tema="innova"] .menu-compacto .menu:not(:hover)::before { content: "IS"; padding: 4px 0 12px; text-align: center; }
+  [data-tema="innova"] .menu { --logo-tinta: #fff; }
+  [data-tema="innova"] .menu-logo { display: block; padding: 4px 10px 16px; line-height: 0; }
+  /* Un solo logo que no cambia de tamaño ni de lugar: contraído, la palabra y el check se desvanecen y quedan la I y la S */
+  [data-tema="innova"] .menu-logo .lg-palabra, [data-tema="innova"] .menu-logo .lg-check { transition: opacity 180ms 160ms; }
+  [data-tema="innova"] .menu-compacto .menu:not(:hover) .menu-logo .lg-palabra,
+  [data-tema="innova"] .menu-compacto .menu:not(:hover) .menu-logo .lg-check { opacity: 0; transition-delay: 0s; }
   [data-tema="innova"] .barra .marca { display: none; }
 }
 
@@ -1692,7 +1729,7 @@ button.cmo-barra { cursor: pointer; } button.cmo-barra:hover, .cmo-barra.activa 
 
 /* ---------- Modo oscuro (data-modo="oscuro" en <html>, sobre cualquier tema): solo variables ---------- */
 html[data-modo="oscuro"] {
-  color-scheme: dark;
+  color-scheme: dark; --logo-tinta: #fff;
   --fondo: #111419; --superficie: #191d24; --texto: #e6e9ef; --texto-suave: #9aa3b2; --borde: #2a303a;
   --fondo-sutil: #1d222a; --fondo-hundido: #14181e; --hover: rgba(255, 255, 255, .06);
   --sombra: 0 8px 24px rgba(0, 0, 0, .5); --sombra-suave: 0 4px 14px rgba(0, 0, 0, .35); --velo: rgba(0, 0, 0, .6);
@@ -2123,21 +2160,28 @@ html.bm-sin-seleccion, html.bm-sin-seleccion * { -webkit-user-select: none !impo
 /* Bienvenida al abrir: logo de la empresa */
 .bienvenida {
   position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
-  background: var(--bienvenida-fondo, #101113);   /* siempre oscura: el logo de la marca resalta */
+  background: var(--bienvenida-fondo, #F6F4EF);   /* hueso (manual de marca: el negro no predomina) */
 }
 .bienvenida.sale { animation: bienvenida-sale 380ms ease forwards; pointer-events: none;
 }
 .bienvenida-logo { width: min(168px, 50vw); max-height: 40vh; object-fit: contain; animation: bienvenida-logo 900ms cubic-bezier(.2, .8, .2, 1) both; }
-.bienvenida-nombre { font-size: 30px; font-weight: 800; color: #fff; animation: bienvenida-logo 900ms cubic-bezier(.2, .8, .2, 1) both; }
-.bienvenida-pista { width: 120px; height: 4px; border-radius: 999px; background: rgb(255 255 255 / .14); overflow: hidden; display: flex; }
+.bienvenida-nombre { font-size: 30px; font-weight: 800; color: var(--logo-tinta); animation: bienvenida-logo 900ms cubic-bezier(.2, .8, .2, 1) both; }
+.bienvenida-pista { width: 120px; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--logo-tinta) 12%, transparent); overflow: hidden; display: flex; }
 .bienvenida-barra { flex: 1; border-radius: 999px; background: var(--empresa); transform-origin: left; animation: bienvenida-barra 1.5s cubic-bezier(.4, 0, .2, 1) .25s both; }
-.bienvenida-pie { position: absolute; bottom: calc(40px + env(safe-area-inset-bottom)); font-size: 12px; font-weight: 600; letter-spacing: .04em; color: rgb(255 255 255 / .62); animation: bienvenida-texto 400ms ease .6s both; }
+.bienvenida-pie { position: absolute; bottom: calc(40px + env(safe-area-inset-bottom)); font-size: 12px; font-weight: 600; letter-spacing: .04em; color: color-mix(in srgb, var(--logo-tinta) 60%, transparent); animation: bienvenida-texto 400ms ease .6s both;
+  display: flex; align-items: center; gap: 7px; }
+html[data-modo="oscuro"] .bienvenida { --logo-tinta: #1E1D19; }   /* siempre hueso: los logos de los clientes están hechos para fondo claro */
+.bienvenida.sin-marca .bienvenida-pista { display: none; }
+/* El check de la firma "con ISgestión" se dibuja a 1,15 s, con el clic */
+.bienvenida-firma .lg-check { stroke-dasharray: 22; stroke-dashoffset: 22; animation: lg-trazo 280ms ease-out 1150ms forwards; }
+.bienvenida-isg { animation: none; }
 @keyframes bienvenida-logo { 0% { opacity: 0; transform: scale(.72) translateY(12px); } 55% { opacity: 1; transform: scale(1.06); } 75% { transform: scale(.98); } 100% { opacity: 1; transform: none; } }
 @keyframes bienvenida-barra { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes bienvenida-texto { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes bienvenida-sale { to { opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) {
   .bienvenida-logo, .bienvenida-nombre, .bienvenida-barra, .bienvenida-pie { animation: none; }
+  .bienvenida-firma .lg-check { stroke-dashoffset: 0; animation: none; }
   .bienvenida.sale { animation: bienvenida-sale 150ms ease forwards; }
 }
 
@@ -3474,7 +3518,7 @@ span.rcal-item { cursor: default; }
   --sombra: 0 24px 60px rgba(20, 30, 60, .18);
   --barra-fondo: rgba(255, 255, 255, .55); --barra-texto: var(--texto);
   --menu-fondo: rgba(255, 255, 255, .45); --menu-texto: #26324d; --menu-titulo: #7b87a1; --menu-hover: rgba(255, 255, 255, .6);
-  --menu-activo-fondo: linear-gradient(135deg, var(--empresa), color-mix(in srgb, var(--empresa) 70%, #6d28d9)); --menu-activo-texto: #fff;
+  --menu-activo-fondo: linear-gradient(135deg, var(--empresa), color-mix(in srgb, var(--empresa) 75%, #1E1D19)); --menu-activo-texto: #fff;
   --ok: #15965c; --ok-fondo: rgba(21, 150, 92, .12); --prox: #a66300; --prox-fondo: rgba(240, 160, 30, .16);
   --venc: #d6293e; --venc-fondo: rgba(214, 41, 62, .11); --pend: #5b6780; --pend-fondo: rgba(91, 103, 128, .12);
   --mancha-1: color-mix(in srgb, var(--empresa) 38%, transparent); --mancha-2: rgba(59, 130, 246, .30); --mancha-3: rgba(20, 184, 166, .24);
@@ -3969,9 +4013,208 @@ html[data-espacio="consola"][data-modo="oscuro"] { --consola-puntos: rgba(255, 2
 .rs-ensayo-roles .pestana.activa { background: var(--empresa); color: var(--sobre-empresa); font-weight: 600; }
 .rs-vb-espera { margin-left: auto; color: var(--texto-suave); font-style: italic; }
 
-/* Remuneraciones: horas que se pisan con otra empresa del grupo (Remuneraciones 016) */
-.rs-cruce { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; color: var(--prox); background: var(--prox-fondo); cursor: help; }
-.rd-cruce { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; padding: 6px 10px; border-radius: var(--radio-control); color: var(--prox); background: var(--prox-fondo); font-size: .82rem; }
+/* ---------- Marca: animación del logo (manual §7: sube la I, entra la S, encaja la punta, aparece la palabra, se dibuja el check)
+   y el OK (core/ui/ok.js: el check se dibuja en el botón o en el aviso) ---------- */
+.logo-anima .lg-i, .logo-anima .lg-s, .logo-anima .lg-punta, .logo-anima .lg-palabra { transform-box: fill-box; transform-origin: center; }
+.logo-anima .lg-i { animation: lg-subir 420ms cubic-bezier(.2, .8, .2, 1) 250ms both; }
+.logo-anima .lg-s { animation: lg-entrar 480ms cubic-bezier(.2, .8, .2, 1) 360ms both; }
+.logo-anima .lg-punta { animation: lg-encajar 300ms cubic-bezier(.3, 1.6, .5, 1) 800ms both; }
+.logo-anima .lg-palabra { animation: isg-aparece 380ms ease-out 1050ms both; opacity: 0; }
+.logo-anima .lg-check { stroke-dasharray: 22; stroke-dashoffset: 22; animation: lg-trazo 280ms ease-out 1650ms forwards; }
+@keyframes lg-subir { from { transform: translateY(60%); opacity: 0; } }
+@keyframes lg-entrar { from { transform: translateX(40%); opacity: 0; } }
+@keyframes lg-encajar { from { transform: translate(40%, -120%); opacity: 0; } }
+@keyframes lg-trazo { to { stroke-dashoffset: 0; } }
+
+.ok-check { display: inline-block; vertical-align: middle; }
+.ok-check path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; animation: lg-trazo 320ms ease-out forwards; }
+.boton.ok-listo { position: relative; color: transparent !important; pointer-events: none; }
+.boton.ok-listo .ok-check { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; color: var(--sobre-empresa); }
+.boton:not(.boton-primario).ok-listo .ok-check { color: var(--empresa); }
+.boton.ok-listo > :not(.ok-check) { visibility: hidden; }
+.aviso-ok .ok-check { width: 16px; height: 16px; color: var(--ok); }
+.ok-grande { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: color-mix(in srgb, var(--superficie) 80%, transparent); animation: isg-aparece 160ms ease-out; }
+.ok-grande > div { display: grid; justify-items: center; gap: 12px; font-size: 1.15rem; font-weight: 600; color: var(--texto); }
+.ok-grande .ok-circulo { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: var(--empresa); color: var(--sobre-empresa); animation: lg-encajar-c 360ms cubic-bezier(.3, 1.5, .5, 1); }
+.ok-grande .ok-check { width: 54px; height: 54px; }
+.ok-grande .ok-check path { stroke-width: 2.6; animation-delay: 180ms; }
+@keyframes lg-encajar-c { from { transform: scale(.4); opacity: 0; } }
+.ok-grande.saliendo { opacity: 0; transition: opacity 200ms; }
+@media (prefers-reduced-motion: reduce) {
+  .ok-check path, .logo-anima .lg-check { stroke-dashoffset: 0 !important; }
+  .logo-anima .lg-palabra { opacity: 1; }
+}
+
+/* ---------- Menú: pestaña unida a la página (opción E) ----------
+   La opción activa ES la pestaña: toma el color de la página, llega al borde (el menú no tiene margen a la derecha) y lleva
+   esquinas curvas hacia afuera arriba y abajo. Así sigue siempre a su opción (menú contraído, abierto o grupos plegados).
+   Al cambiar de pantalla, .menu-pestana (core/app.js, viajarPestana) viaja de la opción anterior a la nueva y se apaga.
+   Solo variables: sirve en todos los temas y en el modo oscuro. */
+html body nav.menu.con-pestana { padding-right: 0; border-right-color: transparent; scrollbar-width: none; }
+.menu.con-pestana::-webkit-scrollbar { display: none; }   /* sin barra a la vista: cortaba la unión; se baja con rueda o dedo */
+.menu.con-pestana a { border-radius: 12px 0 0 12px; }
+.menu.con-pestana a::before { display: none; }
+.menu.con-pestana a:hover { background: color-mix(in srgb, var(--menu-texto) 10%, transparent); }
+html body .menu.con-pestana a[aria-current="page"], html body .menu.con-pestana a[aria-current="page"]:hover {
+  background: var(--fondo); color: var(--texto); box-shadow: none; transition: background 140ms ease-out, color 140ms ease-out;
+}
+/* Esquinas hacia afuera: dos cuadritos de 14 px a la derecha, arriba y abajo de la opción */
+html body .menu.con-pestana a[aria-current="page"]::before {
+  display: block; content: ""; position: absolute; inset: auto 0 100% auto; width: 14px; height: 14px; transform: none; z-index: 0;
+  border-radius: 0; background: radial-gradient(circle at 0 0, transparent 13.5px, var(--fondo) 14px);
+}
+.menu.con-pestana a[aria-current="page"] { overflow: visible; }
+.menu.con-pestana a[aria-current="page"] .icono { color: var(--logo-acento); }
+html body .menu.con-pestana a[aria-current="page"]::after {
+  content: ""; position: absolute; right: 0; top: 100%; width: 14px; height: 14px; pointer-events: none;
+  background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--fondo) 14px);
+}
+/* Mientras viaja la copia, la opción nueva espera transparente y se llena al llegar */
+html body .menu.con-pestana a[aria-current="page"].llegando { background: transparent; color: var(--menu-texto); }
+html body .menu.con-pestana a[aria-current="page"].llegando::before, html body .menu.con-pestana a[aria-current="page"].llegando::after { opacity: 0; }
+.menu-pestana { display: none; }
+.menu.con-pestana .menu-pestana.viajando {
+  display: block; position: absolute; z-index: 0; right: 0; background: var(--fondo); border-radius: 12px 0 0 12px; pointer-events: none;
+  transition: top 400ms cubic-bezier(.6, 1.3, .4, 1), height 400ms ease-out, left 200ms ease-out;
+}
+.menu.con-pestana .menu-pestana.sin-mov { transition: none; }
+.menu.con-pestana a, .menu.con-pestana .menu-grupo h3, .menu.con-pestana .menu-logo { position: relative; z-index: 1; }
+/* Modo oscuro (el "Performance para todos"): menú grafito un poco más claro que la página, para que la pestaña se lea */
+html[data-modo="oscuro"] { --menu-fondo: #1d2027; }
+
+/* ---------- Modo oscuro con la identidad de cada empresa (pedido de Enzo, 2026-11-30: con el oscuro genérico no se notaba
+   si se estaba en Innova o en Performance). Innova: azul marino; Performance (taller): grafito cálido. Los demás temas
+   usan el oscuro general; vidrio tiene el suyo. Solo variables. */
+html[data-tema="innova"][data-modo="oscuro"] {
+  --fondo: #0c0f2b; --superficie: #141841; --fondo-sutil: #181d4a; --fondo-hundido: #0a0d24; --borde: #272d66;
+  --texto: #e9ebf8; --texto-suave: #9da3cf; --hover: rgba(255, 255, 255, .06); --velo: rgba(5, 7, 25, .65);
+  --barra-fondo: #10143a; --menu-fondo: #1a1f6e; --menu-texto: rgba(255, 255, 255, .86); --menu-titulo: rgba(255, 255, 255, .45);
+  --menu-hover: rgba(255, 255, 255, .09); --menu-activo-texto: #fff; --fijo: #8c97e0;
+  --sombra-suave: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .3);
+}
+html[data-tema="taller"][data-modo="oscuro"] {
+  --fondo: #141517; --superficie: #1d1f22; --fondo-sutil: #222428; --fondo-hundido: #101113; --borde: #2e3136;
+  --texto: #eceae4; --texto-suave: #a3a19a; --hover: rgba(255, 255, 255, .06);
+  --barra-fondo: #1a1b1e; --menu-fondo: #26282c; --menu-texto: #d6d4cd; --menu-titulo: #8d8b84; --menu-hover: #33363b; --menu-activo-texto: #fff;
+}
+
+/* ---------- Barra superior: el logo del cliente protagonista y "con ISgestión" chico al lado (Enzo, 2026-11-30) ---------- */
+html body .barra .selector-boton:not(#x) { background: transparent; border-color: transparent; padding: 4px 8px 4px 4px; gap: 10px; font-size: 1rem; font-weight: 700; color: var(--barra-texto); }
+html body .barra .selector-boton:not(#x):hover, html body .barra .selector-boton:not(#x)[aria-expanded="true"] { background: var(--hover); }
+.barra .selector-logo { height: 34px; max-width: 96px; margin: -4px 0; }
+.barra .selector-boton .icono { opacity: .6; }
+.barra-con { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding-left: 12px; margin-left: 2px; white-space: nowrap;
+  border-left: 1px solid color-mix(in srgb, var(--barra-texto) 18%, transparent); color: color-mix(in srgb, var(--barra-texto) 55%, transparent); font-size: .74rem; font-weight: 500; }
+.barra-con .logo-isg { opacity: .9; }
+[data-tema="taller"] .barra-con { --logo-tinta: #fff; }
+html body .barra .marca { display: none; }
+@media (max-width: 760px) { .barra-con { display: none; } }
+
+/* ---------- Isla flotante: barra superior en cápsula y barra lateral flotando igual (html[data-barra="isla"], core/app.js;
+   prueba de Enzo, 2026-11-30) ----------
+   Igual para todas las empresas: la barra lateral es un panel redondeado que flota a 12 px del borde, con el logo de
+   ISgestión arriba, y la isla (cápsula) flota a su lado a la misma altura y con la misma separación. La opción activa del
+   menú sigue unida a la página: llega al borde del panel y se funde con el espacio que lo rodea. La isla usa la superficie
+   del tema (clara, u oscura en modo oscuro); lo que cambia por empresa es el color del menú, el logo y el acento.
+   Solo variables. En el teléfono sigue la barra normal. */
+.isla-buscar { position: relative; display: flex; align-items: center; gap: 8px; width: clamp(200px, 30vw, 400px); height: 38px; padding: 0 8px 0 14px;
+  border-radius: 999px; background: var(--fondo-hundido, var(--fondo)); border: 1px solid transparent; color: var(--texto-suave); transition: border-color 140ms, background 140ms; }
+.isla-buscar:focus-within { border-color: var(--empresa); background: var(--superficie); }
+.isla-buscar-entrada { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--texto); font: inherit; font-size: .9rem; padding: 0; }
+.isla-buscar-entrada::-webkit-search-cancel-button { display: none; }
+.isla-buscar-atajo { font: 600 .72rem/1 inherit; color: var(--texto-suave); border: 1px solid var(--borde); border-radius: 6px; padding: 3px 7px; background: var(--superficie); }
+.isla-buscar:focus-within .isla-buscar-atajo { display: none; }
+.isla-buscar-lista { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 30; padding: 6px; border-radius: 16px;
+  background: var(--superficie); border: 1px solid var(--borde); box-shadow: var(--sombra, 0 12px 32px rgba(0, 0, 0, .18)); }
+.isla-buscar-op { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; color: var(--texto); text-decoration: none; font-size: .9rem; }
+.isla-buscar-op svg { width: 16px; height: 16px; flex: none; color: var(--texto-suave); }
+.isla-buscar-op small { margin-left: auto; color: var(--texto-suave); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; }
+.isla-buscar-op.marcado, .isla-buscar-op:hover { background: var(--hover); }
+.isla-buscar-op.marcado svg { color: var(--empresa); }
+.isla-buscar-vacio { padding: 10px; color: var(--texto-suave); font-size: .88rem; }
+@media (max-width: 760px) { .isla-buscar { display: none; } }
+
+@media (min-width: 761px) {
+  html[data-barra="isla"] { --alto-barra: 80px; --isla-sep: 12px; }
+  html[data-barra="isla"] body .app { --ancho-menu: 232px; display: grid; grid-template-columns: calc(var(--ancho-menu) + var(--isla-sep)) minmax(0, 1fr); grid-template-rows: auto 1fr; transition: grid-template-columns 240ms ease-out; }
+  html[data-barra="isla"] body.menu-compacto .app { --ancho-menu: 64px; }
+  html[data-barra="isla"] body .cuerpo { display: contents; }
+  /* Barra lateral flotante */
+  html[data-barra="isla"] body .menu:not(#x) {
+    grid-column: 1; grid-row: 1 / span 2; align-self: start; position: sticky; top: var(--isla-sep);
+    height: calc(100vh - 2 * var(--isla-sep)); margin: var(--isla-sep) 0 var(--isla-sep) var(--isla-sep); padding-top: 12px;
+    border: 0; border-radius: 22px; box-shadow: 0 10px 28px -12px rgba(15, 18, 30, .35);
+  }
+  html[data-barra="isla"] body .menu { width: var(--ancho-menu); }
+  html[data-barra="isla"] body.menu-compacto .menu:hover { width: 232px; z-index: 9; box-shadow: 0 16px 40px -10px rgba(15, 18, 30, .45); }
+  html[data-barra="isla"] body .menu-velo { display: none !important; }
+  html[data-barra="isla"] body .contenido { grid-column: 2; grid-row: 2; }
+  /* Logo de ISgestión arriba del panel en todas las empresas; contraído quedan la I y la S */
+  html[data-barra="isla"] .menu-logo:not(#x) { display: block; padding: 6px 10px 18px 5px; line-height: 0; }   /* la I y la S quedan centradas sobre los iconos del menú compacto */
+  html[data-barra="isla"] .menu-logo .lg-palabra, html[data-barra="isla"] .menu-logo .lg-check { transition: opacity 180ms 160ms; }
+  html[data-barra="isla"] .menu-compacto .menu:not(:hover) .menu-logo .lg-palabra,
+  html[data-barra="isla"] .menu-compacto .menu:not(:hover) .menu-logo .lg-check { opacity: 0; transition-delay: 0s; }
+  html[data-barra="isla"][data-tema="innova"] .menu, html[data-barra="isla"][data-tema="taller"] .menu, html[data-barra="isla"][data-modo="oscuro"] .menu { --logo-tinta: #fff; }
+  /* La isla: cápsula a la misma altura y separación que el panel */
+  html[data-barra="isla"] body .barra:not(#x) {
+    --barra-fondo: var(--superficie); --barra-texto: var(--texto);
+    grid-column: 2; grid-row: 1; position: sticky; top: var(--isla-sep); z-index: 8; height: 58px;
+    margin: var(--isla-sep) var(--isla-sep) 4px var(--isla-sep); padding: 0 8px 0 8px; gap: 10px;
+    border: 1px solid var(--borde); border-radius: 999px;
+    background: color-mix(in srgb, var(--superficie) 80%, transparent); color: var(--texto);
+    -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%);
+    box-shadow: 0 10px 28px -12px rgba(15, 18, 30, .25);
+  }
+  html[data-barra="isla"] body .barra .usuario:not(#x) { color: var(--texto-suave); }
+  html[data-barra="isla"] body .barra .selector-boton:not(#x) { border-radius: 999px; border-color: transparent; background: var(--fondo-hundido, var(--fondo)); color: var(--texto); padding: 4px 12px 4px 4px; }
+  html[data-barra="isla"] body .barra .selector-boton:not(#x):hover, html[data-barra="isla"] body .barra .selector-boton:not(#x)[aria-expanded="true"] { background: var(--hover); }
+  html[data-barra="isla"] .barra .selector-logo { height: 30px; margin: 0; }
+  html[data-barra="isla"] .barra .boton-icono, html[data-barra="isla"] .barra .menu-boton, html[data-barra="isla"] .barra .boton-chico { border-radius: 999px; }
+  html[data-barra="isla"] body .barra-con:not(#x) { --logo-tinta: inherit; border-left-color: var(--borde); color: var(--texto-suave); }
+  html[data-barra="isla"] .barra .selector-lista { top: calc(100% + 10px); border-radius: 18px; }
+  html[data-barra="isla"] body .contenido:not(#x) { padding-top: 20px; }
+}
+
+/* ---------- El logo del cliente basta (Enzo, 2026-11-30: "¿qué pasa cuando el logo sea CERMAQ Cermaq?") ----------
+   En la barra: si la empresa tiene logo, solo el logo (el nombre queda para lectores de pantalla); sin logo, punto y nombre. */
+.selector-boton:has(img.selector-logo) .selector-nombre {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.barra .selector-boton img.selector-logo { max-width: 140px; }
+/* La lista que se abre va solo con nombres (Enzo, 2026-11-30): sin logos ni puntos, se lee y se elige más rápido */
+.selector-lista .selector-logo-op { display: none; }
+@media (min-width: 761px) {
+  /* Con la isla: el menú siempre compacto (se despliega al pasar el mouse), sin botón; ISgestión va una sola vez, arriba del menú */
+  html[data-barra="isla"] .barra .menu-boton { display: none; }
+  html[data-barra="isla"] body .barra-con:not(#x) { display: none; }
+  html[data-barra="isla"] body .barra:not(#x) { padding-left: 10px; }
+}
+.isla-buscar-op > span { display: flex; flex-direction: column; min-width: 0; }
+.isla-buscar-op em { font-style: normal; font-size: .76rem; color: var(--texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Movimiento más fluido (Enzo, 2026-11-30: "se siente tieso, como a 5 fps") ----------
+   1) La isla ya no desenfoca lo de atrás: el desenfoque se recalcula en cada cuadro al bajar la página y es lo más caro.
+   2) El menú se abre sin la espera de 120 ms (se sentía "pegado") y sin animar su sombra grande (se repintaba en cada cuadro).
+   3) El brillo de tarjetas y botones se mueve con transform (lo hace la tarjeta gráfica) en vez de "left" (recalcula la página).
+   4) Curvas suaves de salida para todo lo que entra o se despliega. */
+:root { --curva-suave: cubic-bezier(.22, 1, .36, 1); }
+@media (min-width: 761px) {
+  html[data-barra="isla"] body .barra:not(#x) {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    background: color-mix(in srgb, var(--superficie) 97%, transparent);
+  }
+  html body.menu-compacto .menu:not(#x) { transition: width 260ms var(--curva-suave); contain: layout style; }
+  html body.menu-compacto .menu:not(#x):hover { transition-delay: 40ms; }
+  html[data-barra="isla"] body.menu-compacto .menu:not(#x):hover { box-shadow: 0 12px 30px -14px rgba(15, 18, 30, .5); }
+  .menu-compacto .menu .menu-texto { transition: opacity 160ms ease-out; }
+  .menu-compacto .menu:hover .menu-texto, .menu-compacto .menu:hover .menu-grupo h3 { transition-delay: 70ms; }
+  html[data-barra="isla"] .menu-logo .lg-palabra, html[data-barra="isla"] .menu-logo .lg-check { transition: opacity 160ms ease-out 70ms; }
+}
+.tarjeta::after, .tarjeta-persona::after, .plan-tarjeta::after, .tal-tarjeta::after, .ger-alerta::after, .boton-primario::after { will-change: transform; }
+@keyframes isg-barrido { 0% { opacity: 1; transform: translateX(0) skewX(-18deg); } 100% { opacity: 1; transform: translateX(380%) skewX(-18deg); } }
+.vista-entra { animation: isg-entrar 280ms var(--curva-suave); }
+.menu.con-pestana .menu-pestana.viajando { transition: top 380ms var(--curva-suave), height 380ms var(--curva-suave), left 200ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .vista-entra { animation: none; } }
 
 /* Remuneraciones: avisos en la fila de cada persona (sin salida, sin entrada, horas que se pisan, sin valor hora) */
 .remu-avisos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
@@ -3980,6 +4223,24 @@ html[data-espacio="consola"][data-modo="oscuro"] { --consola-puntos: rgba(255, 2
 .rd-repetidos { flex-direction: column; align-items: stretch; }
 .rd-repetidos-lista { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .rd-repetido { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 8px; border-radius: var(--radio-control); background: var(--superficie); color: var(--texto); }
+
+/* ---------- Pestaña del menú sin cuadros feos al cambiar de pantalla (2026-11-30) ----------
+   Antes la opción anterior se desvanecía mientras sus esquinas desaparecían de golpe, la copia viajaba cuadrada y con rebote,
+   y la opción nueva se llenaba con transición después de que la copia ya se había ido (un parpadeo). Ahora: el fondo de las
+   opciones cambia sin transición (el hover sí la tiene al entrar), la copia lleva las mismas esquinas y viaja con transform. */
+html body .menu.con-pestana a, html body .menu.con-pestana a[aria-current="page"], html body .menu.con-pestana a[aria-current="page"]:hover {
+  transition: color 160ms ease-out;
+}
+html body .menu.con-pestana a:not([aria-current]):hover { transition: background 120ms ease-out, color 160ms ease-out; }
+html body .menu.con-pestana .menu-pestana.viajando:not(#x) {
+  transition: transform 300ms var(--curva-suave), height 300ms var(--curva-suave); will-change: transform;
+}
+html body .menu.con-pestana .menu-pestana.sin-mov:not(#x) { transition: none; }
+.menu.con-pestana .menu-pestana.viajando::before, .menu.con-pestana .menu-pestana.viajando::after {
+  content: ""; position: absolute; right: 0; width: 14px; height: 14px; pointer-events: none;
+}
+.menu.con-pestana .menu-pestana.viajando::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 13.5px, var(--fondo) 14px); }
+.menu.con-pestana .menu-pestana.viajando::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--fondo) 14px); }
 
 /* Dónde vive un documento y dónde más se muestra (core/ui/ubicacion.js) */
 .ubicacion { display: grid; gap: 4px; margin: 2px 0 6px; font-size: .85rem; }
@@ -3991,6 +4252,7 @@ html[data-espacio="consola"][data-modo="oscuro"] { --consola-puntos: rgba(255, 2
 .ubic-sep { opacity: .55; }
 .ubic-tambien { opacity: .9; }
 .chip-vive { background: var(--fondo-sutil); border-color: var(--borde); color: inherit; }
+
 /* Remuneraciones: liquidaciones en sombra (solo local) */
 .remu-liquidaciones .liq-fila { cursor: pointer; }
 .remu-liquidaciones .liq-detalle { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; padding: 8px 4px; white-space: normal; }
@@ -4003,7 +4265,6 @@ html[data-espacio="consola"][data-modo="oscuro"] { --consola-puntos: rgba(255, 2
 .bono-tabla td { vertical-align: top; }
 .bono-tabla td.texto-chico, .bono-tabla td .texto-chico { white-space: normal; min-width: 150px; max-width: 300px; }
 .bono-servicios { max-width: 220px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-
 
 /* ---------- Tema "grupo" (espacio Grupo de ISgroup, 2026-12-02, reemplaza al vidrio a pedido de Enzo) ----------
    Sin transparencias ni desenfoque: superficies sólidas, menú pizarra (ni el azul de Innova ni el grafito de
@@ -4058,3 +4319,10 @@ html[data-tema="grupo"][data-modo="oscuro"] {
   background: var(--venc-fondo);
   border-color: color-mix(in srgb, var(--venc) 45%, var(--borde));
 }
+
+/* Remuneraciones: horas que se pisan con otra empresa del grupo (Remuneraciones 016) */
+.rs-cruce { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; color: var(--prox); background: var(--prox-fondo); cursor: help; }
+.rd-cruce { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; padding: 6px 10px; border-radius: var(--radio-control); color: var(--prox); background: var(--prox-fondo); font-size: .82rem; }
+
+/* Grupo: su color es pizarra y no se leía sobre el menú pizarra; el logo y la opción activa van con el naranja de la marca */
+html[data-tema="grupo"] .menu { --logo-tinta: #fff; --logo-acento: #ff6b00; }
