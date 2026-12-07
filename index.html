@@ -541,7 +541,12 @@ a.via{text-decoration:none;color:inherit}
 .chat-cab{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--linea)}
 .chat-av{width:44px;height:44px;border-radius:50%;background:var(--palido);display:grid;place-items:center;flex:none}
 .chat-cab .chat-av{display:grid;place-items:center}
-.chat-av img{width:28px;height:28px;object-fit:contain;display:block}
+.chat-av{overflow:hidden;background:#e1e8fb}
+.chat-av img{width:100%;height:100%;display:block}
+.nova-caja{position:relative;min-width:0}
+.nova-fig{position:absolute;right:26px;bottom:calc(100% - 46px);width:118px;height:auto;z-index:0;pointer-events:none}
+.nova-caja>.chat{position:relative;z-index:1}
+@media (max-width:900px){.nova-caja{margin-top:96px}}
 .chat-rol{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--naranja-txt);line-height:1.2}
 .chat-cab b{font-family:var(--f-tit);font-size:19px !important;line-height:1.15}
 .chat-cab b{display:block;color:var(--tinta);font-size:15.5px}
@@ -916,16 +921,17 @@ a.via{text-decoration:none;color:inherit}
         <a class="via" href="mailto:Cristopher.Ruiz@InnovaServi.com"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span><div><small>Correo</small><b>Cristopher.Ruiz@InnovaServi.com</b></div></a>
         <a class="via" href="https://www.google.com/maps/dir//Los+Lirios+35+Mirasol+Puerto+Montt+Chile" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg></span><div><small>Oficina</small><b>Los Lirios 35, Mirasol, Puerto Montt</b></div></a>
       </div>
+      <div class="nova-caja"><img class="nova-fig" src="img/nova.svg" alt="" width="212" height="270" loading="lazy">
       <div class="chat" id="chat" aria-label="Pedir cotización por chat">
         <div class="chat-cab">
-          <span class="chat-av"><img src="img/is-avatar.png" alt=""></span>
+          <span class="chat-av"><img src="img/nova-cara.svg" alt=""></span>
           <div><small class="chat-rol">Asistente de InnovaServi</small><b>Nova</b><span><i></i>En línea</span></div>
           <button class="chat-otra" id="chat-otra" title="Empezar de nuevo" aria-label="Empezar de nuevo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
         </div>
         <div class="chat-msjs" id="chat-msjs" aria-live="polite"></div>
         <div class="chat-pie" id="chat-pie"></div>
         <div class="chat-isg"><img src="img/isgestion-isotipo.svg" alt="">Su solicitud entra directo a ISgestión, el sistema con que trabajamos</div>
-      </div>
+      </div></div>
     </div>
   </div>
 </section>
