@@ -515,31 +515,32 @@ a.via{text-decoration:none;color:inherit}
 @media (max-width:900px){.faq{grid-template-columns:1fr;gap:0}}
 
 /* ---------- Antes y después real ---------- */
-.contacto>*,.ad>*,.faq>*,.empresa>*,.relato-grid>*{min-width:0}
+.contacto>*,.cmp>*,.faq>*,.empresa>*,.relato-grid>*{min-width:0}
 .resumen dl{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
-.ad{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:40px;align-items:center;background:#fff;border-radius:22px;padding:28px;box-shadow:var(--sombra);margin-bottom:56px}
-.ad-texto{display:grid;gap:12px;justify-items:start}
-.ad-texto h3{margin:0;font-family:var(--f-tit);font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.025em;color:var(--tinta)}
-.ad-texto p{margin:0;font-size:16px}
-.ad-elegir{display:flex;gap:6px;flex-wrap:wrap}
-.ad-elegir button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--linea);background:#fff;color:var(--tinta);border-radius:99px;padding:8px 14px;cursor:pointer}
-.ad-elegir button[aria-pressed="true"]{background:var(--marino);border-color:var(--marino);color:#fff}
-.ad-foto{cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;--x:50%;background:#0c0f2e}
-.ad-foto>img,.ad-antes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.ad-foto{container-type:inline-size}
-.ad-antes{position:absolute;top:0;bottom:0;left:0;width:var(--x);overflow:hidden;z-index:1}
-.ad-antes img{right:auto;width:100cqw;max-width:none}
-.ad-foto .ad-linea,.ad-foto input,.ad-foto .c-et{z-index:2}
-.ad-linea{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#fff;pointer-events:none}
-.ad-linea span{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff;color:var(--marino);display:grid;place-items:center;box-shadow:0 8px 20px -6px rgba(0,0,0,.5)}
-.ad-linea svg{width:22px;height:22px}
-.ad-foto img{-webkit-user-drag:none;pointer-events:none}
-.ad-foto input{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.cmp{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:40px;align-items:center;background:#fff;border-radius:22px;padding:28px;box-shadow:var(--sombra);margin-bottom:56px}
+.cmp-texto{display:grid;gap:12px;justify-items:start}
+.cmp-texto h3{margin:0;font-family:var(--f-tit);font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.025em;color:var(--tinta)}
+.cmp-texto p{margin:0;font-size:16px}
+.cmp-elegir{display:flex;gap:6px;flex-wrap:wrap}
+.cmp-elegir button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--linea);background:#fff;color:var(--tinta);border-radius:99px;padding:8px 14px;cursor:pointer}
+.cmp-elegir button[aria-pressed="true"]{background:var(--marino);border-color:var(--marino);color:#fff}
+.cmp-foto{cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;--x:50%;background:#0c0f2e}
+.cmp-foto>img,.cmp-antes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cmp-foto{container-type:inline-size}
+.cmp-antes{position:absolute;top:0;bottom:0;left:0;width:var(--x);overflow:hidden;z-index:1}
+.cmp-antes img{right:auto;width:100cqw;max-width:none}
+.cmp-foto .cmp-linea,.cmp-foto input,.cmp-foto .c-et{z-index:2}
+.cmp-linea{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#fff;pointer-events:none}
+.cmp-linea span{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff;color:var(--marino);display:grid;place-items:center;box-shadow:0 8px 20px -6px rgba(0,0,0,.5)}
+.cmp-linea svg{width:22px;height:22px}
+.cmp-foto img{-webkit-user-drag:none;pointer-events:none}
+.cmp-foto input{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
 
 /* ---------- Chat de cotización ---------- */
 .chat{background:#fff;border-radius:22px;box-shadow:var(--sombra);display:flex;flex-direction:column;height:min(640px,82svh);overflow:hidden}
 .chat-cab{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--linea)}
 .chat-av{width:44px;height:44px;border-radius:50%;background:var(--palido);display:grid;place-items:center;flex:none}
+.chat-cab .chat-av{display:grid;place-items:center}
 .chat-av img{width:28px;height:28px;object-fit:contain;display:block}
 .chat-rol{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--naranja-txt);line-height:1.2}
 .chat-cab b{font-family:var(--f-tit);font-size:19px !important;line-height:1.15}
@@ -582,8 +583,20 @@ a.via{text-decoration:none;color:inherit}
 .chat-isg img{width:14px}
 .isg-sello{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--tenue)}
 .isg-sello img{width:15px}.isg-sello b{color:var(--tinta);font-family:var(--f-tit)}
-@media (max-width:900px){.ad{grid-template-columns:1fr;padding:18px;gap:20px}.chat{height:min(600px,86svh)}.m{max-width:90%}}
+@media (max-width:900px){.cmp{grid-template-columns:1fr;padding:18px;gap:20px}.chat{height:min(600px,86svh)}.m{max-width:90%}}
 @media (prefers-reduced-motion:reduce){.m,.chip,.resumen,.listo{animation:none}.barra-envio i{animation:none;width:100%}}
+
+/* ---------- Cómo trabajamos: la línea avanza despacio y enciende cada paso al llegar ---------- */
+.pasos::after{transition:none}
+.pasos.visto::after{transition:width 6s linear,height 6s linear;box-shadow:0 0 12px rgba(255,107,0,.55)}
+.paso .ic{transition:border-color .5s,background .5s,color .5s,transform .5s;transition-delay:0s}
+.paso h3,.paso p{opacity:.3;transition:opacity .9s,transform .9s;transform:translateY(8px)}
+.paso .ic b{background:#b9bfd8;transition:background .5s}
+.pasos.visto .paso .ic{transition-delay:calc(var(--i,0)*2s);animation:paso-llega .9s calc(var(--i,0)*2s) both}
+.pasos.visto .paso .ic b{background:var(--marino);transition-delay:calc(var(--i,0)*2s)}
+.pasos.visto .paso h3,.pasos.visto .paso p{opacity:1;transform:none;transition-delay:calc(var(--i,0)*2s + .15s)}
+@keyframes paso-llega{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,107,0,.5)}40%{transform:scale(1.18)}100%{transform:scale(1);box-shadow:0 0 0 22px rgba(255,107,0,0)}}
+@media (prefers-reduced-motion:reduce){.paso h3,.paso p{opacity:1;transform:none}}
 
 /* ---------- Teléfono: servicios sin imagen fija encima y pasos en línea vertical ---------- */
 .rp-foto{display:none}
@@ -807,17 +820,17 @@ a.via{text-decoration:none;color:inherit}
       <h2 class="titulo">Trabajos realizados</h2>
       <p class="bajada">Fotos reales de faenas terminadas. Toque un trabajo para ver todas sus fotos.</p></div>
     </div>
-    <div class="ad">
-      <div class="ad-texto">
+    <div class="cmp">
+      <div class="cmp-texto">
         <span class="etiqueta">Antes y después</span>
         <h3>Limpieza de estanque de salmuera</h3>
         <p>Fondo del estanque con lodo y sales, y el mismo fondo limpio con las cañerías a la vista. Fotos del parte de trabajo, tomadas por la cuadrilla desde el mismo punto. Mueva la línea para comparar.</p>
       </div>
-      <div class="ad-foto" id="ad-foto">
-        <img id="ad-d" fetchpriority="high" decoding="sync" src="img/despues-estanque.jpg" alt="Estanque después de la limpieza">
-        <div class="ad-antes"><img id="ad-a" fetchpriority="high" decoding="sync" src="img/antes-estanque.jpg" alt="Estanque antes de la limpieza"></div>
-        <div class="ad-linea"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
-        <input type="range" min="0" max="100" value="50" id="ad-rango" aria-label="Deslice para comparar antes y después">
+      <div class="cmp-foto" id="cmp-foto">
+        <img id="cmp-d" fetchpriority="high" decoding="sync" src="img/despues-estanque.jpg" alt="Estanque después de la limpieza">
+        <div class="cmp-antes"><img id="cmp-a" fetchpriority="high" decoding="sync" src="img/antes-estanque.jpg" alt="Estanque antes de la limpieza"></div>
+        <div class="cmp-linea"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
+        <input type="range" min="0" max="100" value="50" id="cmp-rango" aria-label="Deslice para comparar antes y después">
         <em class="c-et izq">Antes</em><em class="c-et der">Después</em>
       </div>
     </div>
@@ -1026,7 +1039,8 @@ function activarRelato(i){if(matchMedia('(max-width:900px)').matches)return;rps.
 if('IntersectionObserver' in window){
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)activarRelato(+e.target.dataset.i)}),{rootMargin:'-45% 0px -45% 0px'});
   rps.forEach(r=>io.observe(r));
-  const ip=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visto');ip.unobserve(e.target)}}),{threshold:.4});
+  /* se repite cada vez que la sección vuelve a entrar a la pantalla */
+  const ip=new IntersectionObserver(es=>es.forEach(e=>{if(e.intersectionRatio>=.4)e.target.classList.add('visto');else if(!e.isIntersecting)e.target.classList.remove('visto')}),{threshold:[0,.4]});
   ip.observe(document.querySelector('.pasos'));
   /* cifras que se cuentan una vez */
   const ic=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;ic.unobserve(e.target);
@@ -1166,18 +1180,19 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){let pend=false;
 
 
 /* ---------- Si una foto del comparador falla o se queda pegada cargando, se vuelve a pedir ---------- */
-['ad-a','ad-d'].forEach(id=>{const im=$(id),base=im.getAttribute('src');let n=0;const otra=()=>{if(n++<4)im.src=base+'?r='+n};
+['cmp-a','cmp-d'].forEach(id=>{const im=$(id),base=im.getAttribute('src');let n=0;const otra=()=>{if(n++<4)im.src=base+'?r='+n};
   im.addEventListener('error',()=>setTimeout(otra,1500));
   if(im.complete&&!im.naturalWidth)otra();
   const v=setInterval(()=>{if(im.naturalWidth||n>=4){clearInterval(v);return}otra()},8000)});
 /* ---------- Antes y después ---------- */
 /* con el mouse basta pasar por encima (sin clic); en el teléfono se arrastra con el dedo; con teclado, las flechas */
-(function(){const f=$('ad-foto'),ra=$('ad-rango');const pon=p=>{f.style.setProperty('--x',p+'%');ra.value=p};
+(function(){const f=$('cmp-foto'),ra=$('cmp-rango');const pon=p=>{f.style.setProperty('--x',p+'%');ra.value=p};
   ra.addEventListener('input',e=>pon(e.target.value));
   const mover=e=>{const r=f.getBoundingClientRect();pon(Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)).toFixed(1))};
   f.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault();else mover(e)});
-  f.addEventListener('pointermove',mover);f.addEventListener('dragstart',e=>e.preventDefault())})();
-document.querySelectorAll('.ad-elegir button').forEach(b=>b.onclick=()=>{$('ad-a').src=b.dataset.a;$('ad-d').src=b.dataset.d;document.querySelectorAll('.ad-elegir button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  f.addEventListener('pointermove',mover);
+  f.addEventListener('pointerleave',e=>{if(e.pointerType!=='mouse')return;const t0=performance.now(),de=+ra.value;(function v(t){if(f.matches(':hover'))return;const k=Math.min(1,Math.max(0,(t-t0)/600));pon((de+(50-de)*(1-Math.pow(1-k,3))).toFixed(1));if(k<1)requestAnimationFrame(v)})(t0)});f.addEventListener('dragstart',e=>e.preventDefault())})();
+document.querySelectorAll('.cmp-elegir button').forEach(b=>b.onclick=()=>{$('cmp-a').src=b.dataset.a;$('cmp-d').src=b.dataset.d;document.querySelectorAll('.cmp-elegir button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 
 /* ---------- Chat de cotización (maqueta: en la web publicada envía la solicitud a ISgestión) ---------- */
 (function(){
@@ -1195,6 +1210,11 @@ const PASOS=[
 ];
 const ISG={url:'https://qipfzftvojxfsecjqdzh.supabase.co/functions/v1/cot-solicitud',t:'1cfc6ce5c35f27f16bf05ac040c5d8168ea168a53c4944ef'};
 const REAL=/(^|\.)innovaservi\.cl$/.test(location.hostname);
+/* el contacto se revisa al escribirlo (antes el servidor lo rechazaba recién al enviar) */
+const partes=t=>{const m=String(t||'').match(/[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+/),correo=m?m[0]:'',tel=(String(t||'').replace(correo,'').match(/\+?\d[\d\s().-]{6,}\d/)||[''])[0].trim().slice(0,25);return{correo,tel:tel.replace(/\D/g,'').length>=8?tel:''}};
+const revisar=(k,v)=>{if(k==='nombre'&&v.length<2)return 'Escriba su nombre, por favor.';
+  if(k==='contacto'){const p=partes(v);if(!p.correo&&!p.tel)return v.includes('@')?'Ese correo parece incompleto. Revíselo, por favor (ej.: nombre@empresa.cl).':'A ese teléfono le faltan números. Escríbalo completo, por favor (ej.: 9 1234 5678), o deje un correo.'}
+  return ''};
 const ETQ={servicio:'Servicio',lugar:'Lugar',cuando:'Plazo',detalle:'Qué hay que hacer',nombre:'Nombre y empresa',contacto:'Contacto',privacidad:'Uso de datos'};
 const baja=()=>{caja.scrollTop=caja.scrollHeight};
 function msj(html,quien,extra){const d=document.createElement('div');d.className=(extra||'m '+quien);d.innerHTML=html;caja.appendChild(d);baja();return d}
@@ -1212,10 +1232,11 @@ function campo(n,ph,largo){
   f.innerHTML=(largo?'<textarea rows="2" id="chat-txt" maxlength="400"></textarea>':'<input id="chat-txt" maxlength="120" autocomplete="off">')+'<button aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>';
   pie.appendChild(f);const t=f.querySelector('#chat-txt');t.placeholder=ph;t.focus({preventScroll:true});
   if(largo)t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}});
-  f.onsubmit=e=>{e.preventDefault();const v=t.value.trim();if(!v){t.focus();return}responder(n,v)};
+  f.onsubmit=e=>{e.preventDefault();const v=t.value.trim();if(!v){t.focus();return}const mal=revisar(PASOS[n].k,v);if(mal){msj(esc(v),'yo');bot(mal).then(()=>{campo(n,ph,largo);document.getElementById('chat-txt').value=v});return}responder(n,v)};
 }
 function responder(n,v){datos[PASOS[n].k]=v;msj(esc(v),'yo');pie.innerHTML='';
   if(PASOS[n].k==='privacidad'&&v==='No'){bot('Entendido. Sin ese permiso no puedo dejar la solicitud, pero puede escribirnos directo por WhatsApp al +56 9 5663 5547.').then(()=>{const b=document.createElement('button');b.className='chip';b.textContent='Empezar de nuevo';b.onclick=reiniciar;pie.appendChild(b)});return}
+  if(PASOS[n].k==='contacto'&&datos.privacidad){setTimeout(resumen,lento?250:0);return}
   setTimeout(()=>preguntar(n+1),lento?250:0)}
 function resumen(){
   bot('Perfecto. Revise su solicitud:').then(()=>{
@@ -1226,14 +1247,14 @@ function resumen(){
 }
 function enviar(){
   pie.innerHTML='';const b=msj('<i></i>','','barra-envio');msj('Ingresando su solicitud a ISgestión…','bot');
-  const c=datos.contacto||'',correo=/@/.test(c)?c:'',tel=correo?'':c;
+  const c=datos.contacto||'',{correo,tel}=partes(c);
   const listo=(codigo,simulado)=>{b.remove();
     msj('<b>Solicitud recibida</b><span>N° <span class="num">'+esc(codigo)+'</span> · '+esc(datos.servicio)+' en '+esc(datos.lugar)+'</span><small>Quedó en ISgestión y la revisa nuestro equipo comercial, que le escribirá al '+esc(c)+' para coordinar. Si es urgente: WhatsApp +56 9 5663 5547.</small>'+(simulado?'<small>(Maqueta: aquí no se envía nada. En innovaservi.cl llega a Cotizaciones → Solicitudes.)</small>':''),'','listo');
     const otra=document.createElement('button');otra.className='chip';otra.textContent='Hacer otra solicitud';otra.onclick=reiniciar;pie.appendChild(otra)};
-  const fallo=t=>{b.remove();msj(esc(t||'No pude enviar la solicitud.')+' Puede escribirnos por WhatsApp al +56 9 5663 5547.','bot');const o=document.createElement('button');o.className='chip prim';o.textContent='Intentar de nuevo';o.onclick=enviar;pie.appendChild(o)};
+  const fallo=t=>{b.remove();msj('<b>No se envió:</b> '+esc(t||'no pude conectar con el sistema.')+' Puede escribirnos por WhatsApp al +56 9 5663 5547.','bot');const o=document.createElement('button');o.className='chip prim';o.textContent='Intentar de nuevo';o.onclick=enviar;pie.appendChild(o);const k=document.createElement('button');k.className='chip';k.textContent='Corregir mi contacto';k.onclick=()=>preguntar(PASOS.findIndex(p=>p.k==='contacto'));pie.appendChild(k)};
   if(!REAL){setTimeout(()=>listo('SC-'+String(100+Math.floor(Math.random()*900)),true),lento?1500:0);return}
   fetch(ISG.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:ISG.t,servicio:datos.servicio,lugar:datos.lugar,plazo:datos.cuando,detalle:datos.detalle,nombre:datos.nombre,empresa:'',telefono:tel,correo,privacidad:true,sitio_web:''})})
-    .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>ok&&j.ok?listo(j.codigo,false):fallo(j.error)).catch(()=>fallo());
+    .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>ok&&j.ok&&j.codigo?listo(j.codigo,false):fallo(j.error)).catch(()=>fallo());
 }
 function reiniciar(){datos={};caja.innerHTML='';pie.innerHTML='';preguntar(0)}
 $('chat-otra').onclick=reiniciar;
