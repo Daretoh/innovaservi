@@ -421,7 +421,16 @@ a.via{text-decoration:none;color:inherit}
   .lb img{max-height:calc(100dvh - 200px)}
 }
 /* ---------- Trabajos: tarjetas grandes con sus fotos que pasan solas ---------- */
-.galeria.carrusel{gap:18px}
+.car-caja{position:relative;margin-inline:calc(-1 * max(20px,calc((100vw - var(--ancho))/2 + 20px)))}
+.galeria.carrusel{gap:18px;margin-inline:0;cursor:auto;scroll-snap-type:x proximity;scrollbar-width:none;user-select:none;-webkit-user-select:none;padding-bottom:8px}
+.galeria.carrusel::-webkit-scrollbar{display:none}
+.galeria.carrusel img{-webkit-user-drag:none;pointer-events:none}
+.car-lado{position:absolute;top:50%;z-index:4;width:64px;height:64px;margin-top:-32px;border:0;border-radius:50%;background:#fff;color:var(--marino);display:grid;place-items:center;cursor:pointer;box-shadow:0 14px 34px -10px rgba(12,15,46,.55);transition:background .2s,color .2s,opacity .25s,transform .2s}
+.car-lado svg{width:28px;height:28px}
+.car-lado.ant{left:24px}.car-lado.sig{right:40px}
+.car-lado:hover{background:var(--naranja);color:#fff;transform:scale(1.06)}
+.car-lado:disabled{opacity:0;pointer-events:none}
+@media (max-width:900px),(hover:none){.car-lado{display:none}}
 .galeria.carrusel .trabajo{flex:0 0 min(420px,80vw);display:block;position:relative;border-radius:20px;overflow:hidden;height:min(560px,70vh);background:#0c0f2e;box-shadow:0 30px 60px -36px rgba(12,15,46,.55)}
 .galeria.carrusel .trabajo.ancho{flex-basis:min(760px,88vw)}
 .galeria.carrusel .trabajo .foto{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;height:100%}
@@ -515,13 +524,17 @@ a.via{text-decoration:none;color:inherit}
 .ad-elegir{display:flex;gap:6px;flex-wrap:wrap}
 .ad-elegir button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--linea);background:#fff;color:var(--tinta);border-radius:99px;padding:8px 14px;cursor:pointer}
 .ad-elegir button[aria-pressed="true"]{background:var(--marino);border-color:var(--marino);color:#fff}
-.ad-foto{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;--x:50%;background:#0c0f2e}
+.ad-foto{cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;--x:50%;background:#0c0f2e}
 .ad-foto>img,.ad-antes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.ad-antes{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.ad-foto{container-type:inline-size}
+.ad-antes{position:absolute;top:0;bottom:0;left:0;width:var(--x);overflow:hidden;z-index:1}
+.ad-antes img{right:auto;width:100cqw;max-width:none}
+.ad-foto .ad-linea,.ad-foto input,.ad-foto .c-et{z-index:2}
 .ad-linea{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#fff;pointer-events:none}
 .ad-linea span{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff;color:var(--marino);display:grid;place-items:center;box-shadow:0 8px 20px -6px rgba(0,0,0,.5)}
 .ad-linea svg{width:22px;height:22px}
-.ad-foto input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.ad-foto img{-webkit-user-drag:none;pointer-events:none}
+.ad-foto input{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
 
 /* ---------- Chat de cotización ---------- */
 .chat{background:#fff;border-radius:22px;box-shadow:var(--sombra);display:flex;flex-direction:column;height:min(640px,82svh);overflow:hidden}
@@ -792,17 +805,17 @@ a.via{text-decoration:none;color:inherit}
     <div class="cabeza izq">
       <div><span class="etiqueta">Trabajos</span>
       <h2 class="titulo">Trabajos realizados</h2>
-      <p class="bajada">Fotos reales de faenas terminadas. Arrastre para ver más y toque un trabajo para verlo completo.</p></div>
+      <p class="bajada">Fotos reales de faenas terminadas. Toque un trabajo para ver todas sus fotos.</p></div>
     </div>
     <div class="ad">
       <div class="ad-texto">
         <span class="etiqueta">Antes y después</span>
         <h3>Limpieza de estanque de salmuera</h3>
-        <p>Fondo del estanque con lodo y sales, y el mismo fondo limpio con las cañerías a la vista. Fotos del parte de trabajo, tomadas por la cuadrilla desde el mismo punto. Deslice para comparar.</p>
+        <p>Fondo del estanque con lodo y sales, y el mismo fondo limpio con las cañerías a la vista. Fotos del parte de trabajo, tomadas por la cuadrilla desde el mismo punto. Mueva la línea para comparar.</p>
       </div>
       <div class="ad-foto" id="ad-foto">
-        <img id="ad-d" src="img/despues-estanque.jpg" alt="Estanque después de la limpieza">
-        <div class="ad-antes"><img id="ad-a" src="img/antes-estanque.jpg" alt="Estanque antes de la limpieza"></div>
+        <img id="ad-d" fetchpriority="high" decoding="sync" src="img/despues-estanque.jpg" alt="Estanque después de la limpieza">
+        <div class="ad-antes"><img id="ad-a" fetchpriority="high" decoding="sync" src="img/antes-estanque.jpg" alt="Estanque antes de la limpieza"></div>
         <div class="ad-linea"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
         <input type="range" min="0" max="100" value="50" id="ad-rango" aria-label="Deslice para comparar antes y después">
         <em class="c-et izq">Antes</em><em class="c-et der">Después</em>
@@ -815,9 +828,12 @@ a.via{text-decoration:none;color:inherit}
       <button data-f="generales" aria-pressed="false">Servicios generales</button>
       <button data-f="obras" aria-pressed="false">Obras menores</button>
     </div>
-      <div class="carrusel-nav"><button id="car-ant" aria-label="Trabajos anteriores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button><button id="car-sig" aria-label="Más trabajos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
     </div>
-    <div class="galeria" id="galeria"></div>
+    <div class="car-caja">
+      <button class="car-lado ant" id="car-ant" aria-label="Trabajos anteriores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
+      <div class="galeria" id="galeria"></div>
+      <button class="car-lado sig" id="car-sig" aria-label="Más trabajos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
     <div class="car-barra" aria-hidden="true"><i id="car-barra"></i></div>
     <div class="mas"><a class="btn borde" href="#contacto">¿Tiene un trabajo parecido? Cotícelo</a></div>
   </div>
@@ -974,7 +990,7 @@ const T=[
  ['mastiles','obras','Mástiles y banderas','Confección e instalación de mástiles para banderas corporativas.']
 ];
 const ic='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-8 8"/></svg>';
-const NF=t=>t[0]==='demarcacion-senaletica'?4:5;
+const NF=t=>({'demarcacion-senaletica':4,'limpieza-camaras':3}[t[0]]||5);
 const flecha='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
 $('galeria').innerHTML=T.map((t,i)=>`<button class="trabajo${i%3===0?' ancho':''}" data-i="${i}" data-c="${t[1]}" data-k="${t[0]}" data-nf="${NF(t)}"><span class="foto"><img src="img/t/${t[0]}-c.jpg" alt="" loading="lazy"><span class="n">${ic}${NF(t)} fotos</span></span><span class="puntos">${'<i></i>'.repeat(NF(t))}</span><span><small>${CAT[t[1]]}</small><b>${t[2]}</b><span class="ver-t">Ver el trabajo ${flecha}</span></span></button>`).join('');
 const btns=[...$('filtros').children],tarjetas=[...$('galeria').children];
@@ -1021,15 +1037,19 @@ if('IntersectionObserver' in window){
 }else{document.querySelector('.pasos').classList.add('visto')}
 document.querySelectorAll('.rp .ver[data-ir]').forEach(b=>b.onclick=()=>$(b.dataset.ir).scrollIntoView({behavior:'smooth'}));
 
-/* ---------- Trabajos: carrusel que se arrastra con el mouse ---------- */
+/* ---------- Trabajos: carrusel con flechas a los costados (sin arrastrar con el mouse); en el teléfono se desliza con el dedo ---------- */
 const gal=$('galeria');gal.classList.add('carrusel');
-let arr=null;
-gal.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;arr={x:e.clientX,s:gal.scrollLeft,mov:false}});
-addEventListener('pointermove',e=>{if(!arr)return;const d=e.clientX-arr.x;if(Math.abs(d)>5){arr.mov=true;gal.classList.add('arrastrando')}if(arr.mov)gal.scrollLeft=arr.s-d});
-addEventListener('pointerup',()=>{if(!arr)return;const m=arr.mov;arr=null;gal.classList.remove('arrastrando');if(m){gal.dataset.recien='1';setTimeout(()=>delete gal.dataset.recien,50)}});
-gal.addEventListener('click',e=>{if(gal.dataset.recien){e.stopPropagation();e.preventDefault()}},true);
-$('car-ant').onclick=()=>gal.scrollBy({left:-380,behavior:'smooth'});
-$('car-sig').onclick=()=>gal.scrollBy({left:380,behavior:'smooth'});
+gal.addEventListener('dragstart',e=>e.preventDefault());
+function avanzar(dir){const vis=[...gal.children].filter(t=>!t.hidden);if(!vis.length)return;
+  const margen=parseFloat(getComputedStyle(gal).paddingLeft)||0,pos=t=>t.offsetLeft-margen,x=gal.scrollLeft,ancho=gal.clientWidth;
+  let destino;
+  if(dir>0){const fin=x+ancho-70;const t=vis.find(t=>pos(t)>x+8&&t.offsetLeft+t.offsetWidth>fin)||vis[vis.length-1];destino=pos(t)}
+  else{const desde=x-(ancho-margen-70);const t=vis.find(t=>pos(t)>=desde-8)||vis[0];destino=Math.min(pos(t),x-8);if(t===vis[0])destino=0}
+  gal.scrollTo({left:Math.max(0,destino),behavior:'smooth'})}
+function topes(){const max=gal.scrollWidth-gal.clientWidth;$('car-ant').disabled=gal.scrollLeft<8;$('car-sig').disabled=gal.scrollLeft>max-8}
+$('car-ant').onclick=()=>avanzar(-1);$('car-sig').onclick=()=>avanzar(1);
+gal.addEventListener('scroll',topes,{passive:true});addEventListener('resize',topes);
+btns.forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{topes();moverBarra()},60)));setTimeout(topes,0);
 /* al filtrar vuelve al comienzo y muestra todos los del filtro */
 btns.forEach(b=>b.addEventListener('click',()=>{tarjetas.forEach(t=>{if(!b.dataset.f)t.hidden=false});gal.scrollLeft=0}));
 tarjetas.forEach(t=>t.hidden=false);
@@ -1145,8 +1165,18 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){let pend=false;
 
 
 
+/* ---------- Si una foto del comparador falla o se queda pegada cargando, se vuelve a pedir ---------- */
+['ad-a','ad-d'].forEach(id=>{const im=$(id),base=im.getAttribute('src');let n=0;const otra=()=>{if(n++<4)im.src=base+'?r='+n};
+  im.addEventListener('error',()=>setTimeout(otra,1500));
+  if(im.complete&&!im.naturalWidth)otra();
+  const v=setInterval(()=>{if(im.naturalWidth||n>=4){clearInterval(v);return}otra()},8000)});
 /* ---------- Antes y después ---------- */
-$('ad-rango').addEventListener('input',e=>$('ad-foto').style.setProperty('--x',e.target.value+'%'));
+/* con el mouse basta pasar por encima (sin clic); en el teléfono se arrastra con el dedo; con teclado, las flechas */
+(function(){const f=$('ad-foto'),ra=$('ad-rango');const pon=p=>{f.style.setProperty('--x',p+'%');ra.value=p};
+  ra.addEventListener('input',e=>pon(e.target.value));
+  const mover=e=>{const r=f.getBoundingClientRect();pon(Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)).toFixed(1))};
+  f.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault();else mover(e)});
+  f.addEventListener('pointermove',mover);f.addEventListener('dragstart',e=>e.preventDefault())})();
 document.querySelectorAll('.ad-elegir button').forEach(b=>b.onclick=()=>{$('ad-a').src=b.dataset.a;$('ad-d').src=b.dataset.d;document.querySelectorAll('.ad-elegir button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 
 /* ---------- Chat de cotización (maqueta: en la web publicada envía la solicitud a ISgestión) ---------- */
