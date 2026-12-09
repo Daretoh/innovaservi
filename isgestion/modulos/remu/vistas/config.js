@@ -1,10 +1,10 @@
 // Parámetros de remuneraciones y feriados de la empresa (antes fijos en el código de InnovaGestión).
-import { el } from '../../../core/ui/dom.js?v=84470d1';
-import { icono } from '../../../core/ui/iconos.js?v=84470d1';
-import { boton } from '../../../core/ui/tabla.js?v=84470d1';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=84470d1';
-import { avisar } from '../../../core/ui/aviso.js?v=84470d1';
-import { dinero, fechaLarga, nombreDia, hoyISO } from '../../../core/ui/formato.js?v=84470d1';
+import { el } from '../../../core/ui/dom.js?v=3b44226';
+import { icono } from '../../../core/ui/iconos.js?v=3b44226';
+import { boton } from '../../../core/ui/tabla.js?v=3b44226';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=3b44226';
+import { avisar } from '../../../core/ui/aviso.js?v=3b44226';
+import { dinero, fechaLarga, nombreDia, hoyISO } from '../../../core/ui/formato.js?v=3b44226';
 
 let anio = Number(hoyISO().slice(0, 4));
 
@@ -28,7 +28,7 @@ export default async function vista(ctx) {
       el('dt', {}, 'Horas por trato'), el('dd', {}, `${Number(cfg.horas_trato)} (valor hora = trato ÷ ${Number(cfg.horas_trato)})`),
       el('dt', {}, 'Período de pago'), el('dd', {}, cfg.periodo === 'mensual' ? 'Mensual (extras y descuentos por mes)' : 'Semanal (extras y descuentos por semana)'),
       el('dt', {}, 'Ajuste contable'), el('dd', {}, cfg.ajuste_contable ? 'Sí: en el detalle de pago se puede ajustar el monto de cada día o faena (real vs. contable) con su motivo' : 'No: se paga lo calculado'),
-      el('dt', {}, 'Bono por auto'), el('dd', {}, cfg.bono_auto ? `${dinero(cfg.bono_auto)} por auto trabajado en el mes${cfg.bono_auto_tope ? `, máximo ${dinero(cfg.bono_auto_tope)} por persona` : ''}, a cada persona que trabajó (pago mensual)` : 'Sin bono')));
+      el('dt', {}, 'Bono por auto'), el('dd', {}, cfg.bono_auto ? `${dinero(cfg.bono_auto)} por auto trabajado en el mes${cfg.bono_auto_tope ? `, máximo ${dinero(cfg.bono_auto_tope)} por persona` : ''}, a cada fijo que trabajó (pago mensual; los spot no lo reciben)` : 'Sin bono')));
 
   const filasFer = feriados.data.map((f) => el('tr', {},
     el('td', {}, `${nombreDia(f.fecha)} ${fechaLarga(f.fecha)}`),
