@@ -4,11 +4,11 @@
 // - Gestiones: lo que hay que hacer fuera del trabajo mismo (comprar, coordinar, cotizar…). Son tareas del módulo
 //   Tareas ligadas a la orden (tar_tareas.orden_id): llegan con aviso al responsable y se ven también en Tareas.
 //   Se escriben en una planilla (filas y columnas, sin ventanas; pedido de Enzo).
-import { el } from '../../core/ui/dom.js?v=369538c';
-import { icono } from '../../core/ui/iconos.js?v=369538c';
-import { avisar } from '../../core/ui/aviso.js?v=369538c';
-import { hoyISO } from '../../core/ui/formato.js?v=369538c';
-import { verPatente, textoMinutos } from './datos.js?v=369538c';
+import { el } from '../../core/ui/dom.js?v=85e51c6';
+import { icono } from '../../core/ui/iconos.js?v=85e51c6';
+import { avisar } from '../../core/ui/aviso.js?v=85e51c6';
+import { hoyISO } from '../../core/ui/formato.js?v=85e51c6';
+import { verPatente, textoMinutos } from './datos.js?v=85e51c6';
 
 export const UNIDADES = [['horas', 'Horas'], ['dias', 'Días'], ['semanas', 'Semanas']];
 // Tipo de gestión → categoría de Tareas
@@ -119,7 +119,7 @@ export async function seccionPlanificacion(ctx, o, { durTrabajo, anulada, alCamb
       el('td', {}, titulo), el('td', {}, estado), el('td', {}, tipo), el('td', {}, resp), el('td', {}, fecha),
       el('td', { class: 'plan-ot-acc' },
         el('button', { type: 'button', class: 'boton-icono', title: 'Abrir en Tareas (seguimiento y archivos)', 'aria-label': `Abrir ${g.titulo}`, onclick: async () => {
-          const { abrirDetalle } = await import('../tareas/vistas/detalle.js?v=369538c');
+          const { abrirDetalle } = await import('../tareas/vistas/detalle.js?v=85e51c6');
           abrirDetalle(ctx, g, { usuarios, alCambiar: () => pintar() });
         } }, icono('expandir', { tam: 15 })),
         ctx.puede('tareas', 'eliminar') && !anulada ? el('button', { type: 'button', class: 'boton-icono', title: 'Quitar', 'aria-label': `Quitar ${g.titulo}`, onclick: async () => {

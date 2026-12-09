@@ -1,7 +1,7 @@
 // Avance por trabajo de una orden del taller (2026-12-09, pedido de Enzo): qué está listo y qué falta, según las tareas
 // marcadas en la orden (tal_ordenes.tareas = [{ t, ok }]). Lo usan la cotización (líneas en verde y "x de y listos") y la
 // cuenta corriente (Resumen con abonos, saldo y avance de cada vehículo).
-import { normalizar } from '../../core/ui/combo.js?v=369538c';
+import { normalizar } from '../../core/ui/combo.js?v=85e51c6';
 
 // "Focos delanteros × 2" y "Focos delanteros" son el mismo trabajo
 const clave = (t) => normalizar(t).replace(/\s*[×x]\s*\d+\s*$/, '').replace(/\s+/g, ' ').trim();
@@ -31,4 +31,11 @@ export function tareaDe(o, texto) {
 export function resumenTareas(o) {
   const ts = tareasOrden(o);
   return { listas: ts.filter((x) => x.ok), pendientes: ts.filter((x) => !x.ok), total: ts.length };
+}
+
+// Marca o desmarca un trabajo (como lo muestra tareasOrden) en todas las tareas repetidas de la orden que lo forman.
+// Devuelve el arreglo nuevo para guardar en tal_ordenes.tareas.
+export function marcarTarea(o, texto, ok) {
+  const k = clave(texto);
+  return (o.tareas ?? []).map((x) => (mismo(clave(x.t), k) ? { ...x, ok } : x));
 }

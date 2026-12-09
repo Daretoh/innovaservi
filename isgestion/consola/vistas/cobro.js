@@ -1,12 +1,12 @@
 // Uso y cobro: por cliente, trabajadores y usuarios activos y el cobro mensual estimado según su plan
 // (UF base + UF por trabajador activo sobre los incluidos). El valor de la UF lo escribe el equipo.
 // También los planes (crear y editar).
-import { el } from '../../core/ui/dom.js?v=369538c';
-import { listado, boton } from '../../core/ui/tabla.js?v=369538c';
-import { abrirFormulario } from '../../core/ui/modal.js?v=369538c';
-import { avisar } from '../../core/ui/aviso.js?v=369538c';
-import { dinero } from '../../core/ui/formato.js?v=369538c';
-import { cargarTodo, nombreEstado, cobroUF, leerUF, guardarUF, uf } from './datos.js?v=369538c';
+import { el } from '../../core/ui/dom.js?v=85e51c6';
+import { listado, boton } from '../../core/ui/tabla.js?v=85e51c6';
+import { abrirFormulario } from '../../core/ui/modal.js?v=85e51c6';
+import { avisar } from '../../core/ui/aviso.js?v=85e51c6';
+import { dinero } from '../../core/ui/formato.js?v=85e51c6';
+import { cargarTodo, nombreEstado, cobroUF, leerUF, guardarUF, uf } from './datos.js?v=85e51c6';
 
 export default async function vista(ctx) {
   const d = await cargarTodo(ctx);

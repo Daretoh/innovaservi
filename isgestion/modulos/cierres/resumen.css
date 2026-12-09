@@ -27,3 +27,5 @@
 .cie-res-flecha { transform: rotate(-90deg); transition: transform .15s; }
 tr.abierta .cie-res-flecha { transform: none; }
 .cie-res-detalle .cie-res-trabajos td { white-space: normal; }
+.cie-res-estado { margin-left: auto; display: inline-flex; gap: .4rem; }
+.cie-res-caja { width: 1.15rem; height: 1.15rem; accent-color: var(--ok); cursor: pointer; }

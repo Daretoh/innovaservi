@@ -2,17 +2,19 @@
 // cerrar o reabrir, estado de cuenta en PDF, texto para el correo e historial. Resumen (2026-12-09, pedido de Enzo): por
 // cotización, abonos, saldo y qué trabajos están listos o pendientes en su orden del taller.
 // Ruta: #/cierres.cuenta?id=<id>
-import { el } from '../../../core/ui/dom.js?v=369538c';
-import { icono } from '../../../core/ui/iconos.js?v=369538c';
-import { boton } from '../../../core/ui/tabla.js?v=369538c';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=369538c';
-import { avisar } from '../../../core/ui/aviso.js?v=369538c';
-import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=369538c';
-import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=369538c';
-import { nombreTercero, MEDIOS, nombreMedio, ARCHIVOS, verPatente, numeroTexto, totalesCuenta, estadoCuenta, totalCotizacion, verHistorial, archivoSeguro } from '../datos.js?v=369538c';
-import { SELECT_CUENTA } from './cuentas.js?v=369538c';
-import { resumenTareas } from '../../taller/tareas-avance.js?v=369538c';
+import { el } from '../../../core/ui/dom.js?v=85e51c6';
+import { icono } from '../../../core/ui/iconos.js?v=85e51c6';
+import { boton } from '../../../core/ui/tabla.js?v=85e51c6';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=85e51c6';
+import { avisar } from '../../../core/ui/aviso.js?v=85e51c6';
+import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=85e51c6';
+import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=85e51c6';
+import { nombreTercero, MEDIOS, nombreMedio, ARCHIVOS, verPatente, numeroTexto, totalesCuenta, estadoCuenta, totalCotizacion, verHistorial, archivoSeguro } from '../datos.js?v=85e51c6';
+import { SELECT_CUENTA } from './cuentas.js?v=85e51c6';
+import { resumenTareas, marcarTarea } from '../../taller/tareas-avance.js?v=85e51c6';
+import { mover, textoAvance, puedeVolver } from '../../taller/acciones.js?v=85e51c6';
 
+const ESTADOS_ORDEN = ['agendado', 'espera', 'proceso', 'terminado', 'entregado'];
 const ESTADO_ORDEN = { agendado: 'Agendado', espera: 'En espera', proceso: 'En proceso', terminado: 'Terminado', entregado: 'Entregado', anulada: 'Anulada' };
 
 export default async function vista(ctx) {
@@ -34,7 +36,7 @@ export default async function vista(ctx) {
   // Estado de las órdenes ligadas a las cotizaciones (avance del trabajo)
   const ordenIds = items.flatMap((i) => (i.cot_cotizaciones?.cot_grupos ?? []).map((g) => g.orden_id)).filter(Boolean);
   const ordenes = conTaller && ordenIds.length
-    ? new Map(((await ctx.api.from('tal_ordenes').select('id, numero, estado, tareas').in('id', ordenIds)).data ?? []).map((o) => [o.id, o])) : new Map();
+    ? new Map(((await ctx.api.from('tal_ordenes').select('*').in('id', ordenIds)).data ?? []).map((o) => [o.id, o])) : new Map();
 
   const subir = async (archivo, registroId) => (archivo?.size ? (await subirArchivo(ctx.api, { empresaId: k.empresa_id, modulo: 'cierres', archivo, tabla: 'cie_cuentas', registroId, tipos: ARCHIVOS })).ruta : null);
   const verArchivo = (ruta, texto) => (ruta ? boton(texto, { icono: 'ojo', onclick: async () => { try { window.open(await urlFirmada(ctx.api, ruta, 300), '_blank', 'noopener'); } catch (e) { avisar(e.message, 'error'); } } }) : null);
@@ -65,7 +67,7 @@ export default async function vista(ctx) {
     const grupos = c?.cot_grupos ?? [];
     const avances = grupos.map((g) => g.orden_id && ordenes.get(g.orden_id)).filter(Boolean);
     // Plegable (2026-12-09): la flecha (o tocar la fila) abre debajo el avance de su orden: lo listo y lo pendiente
-    const detalle = avances.length ? el('tr', { class: 'cie-res-detalle', hidden: true }, el('td', { colspan: 8 }, avanceOrdenes(ctx, avances.map((o) => ({ o, r: resumenTareas(o) }))))) : null;
+    const detalle = avances.length ? el('tr', { class: 'cie-res-detalle', hidden: true }, el('td', { colspan: 8 }, avanceOrdenes(ctx, avances.map((o) => ({ o, r: resumenTareas(o) })), { editable: ctx.puede('taller', 'editar') }))) : null;
     const plegar = (fila) => { const abrir = detalle.hidden; detalle.hidden = !abrir; fila.classList.toggle('abierta', abrir); fila.querySelector('.cie-res-flecha')?.setAttribute('aria-expanded', String(abrir)); };
     return [el('tr', { class: avances.length ? 'cie-res-fila' : '', title: avances.length ? 'Ver el avance: lo hecho y lo pendiente' : null,
       onclick: (ev) => { if (!detalle || ev.target.closest('a, button:not(.cie-res-flecha), input')) return; plegar(ev.currentTarget); } },
@@ -74,7 +76,7 @@ export default async function vista(ctx) {
         el('div', { class: 'texto-suave texto-chico' }, c ? fechaLarga(c.fecha) : '')),
       el('td', {}, grupos.map((g) => [g.titulo, verPatente(g.patente)].filter(Boolean).join(' ')).join(', ') || '—',
         i.nota ? el('div', { class: 'texto-suave texto-chico' }, i.nota) : null),
-      el('td', {}, avances.length ? avances.map((o) => el('a', { class: 'chip chip-prox', href: ctx.ruta('taller.orden', { id: o.id }) }, `N° ${o.numero} · ${ESTADO_ORDEN[o.estado] ?? o.estado}${resumenTareas(o).total ? ` · ${resumenTareas(o).listas.length}/${resumenTareas(o).total}` : ''}`))
+      el('td', {}, avances.length ? avances.map((o) => el('a', { class: 'chip chip-prox', 'data-orden-chip': o.id, href: ctx.ruta('taller.orden', { id: o.id }) }, `N° ${o.numero} · ${ESTADO_ORDEN[o.estado] ?? o.estado}${resumenTareas(o).total ? ` · ${resumenTareas(o).listas.length}/${resumenTareas(o).total}` : ''}`))
         : el('span', { class: 'texto-suave texto-chico' }, 'sin orden')),
       el('td', { class: 'num' }, dinero(x.total), i.monto != null ? el('div', { class: 'texto-suave texto-chico' }, 'monto ajustado') : null),
       el('td', { class: 'num pct-bien' }, dinero(x.abonado)),
@@ -172,7 +174,7 @@ export default async function vista(ctx) {
   const pdf = async (b) => {
     b.disabled = true;
     try {
-      const { pdfCuenta } = await import('../documentos.js?v=369538c');
+      const { pdfCuenta } = await import('../documentos.js?v=85e51c6');
       const doc = await pdfCuenta(ctx, k, items, abonos, t, k.terceros);
       doc.save(`estado-de-cuenta-${archivoSeguro(k.nombre)}.pdf`);
     } catch (e) { avisar(e.message, 'error'); } finally { b.disabled = false; }
@@ -235,23 +237,43 @@ function textoCorreo(ctx, k, items, t) {
 }
 
 // Avance de las órdenes de una cotización: barra y tabla de trabajos (pendientes primero) con Listo o Pendiente.
-// Lo usan la tabla de la cuenta (plegable por vehículo) y el Resumen.
-function avanceOrdenes(ctx, ords) {
+// Lo usan la tabla de la cuenta (plegable por vehículo) y el Resumen. Con editable (plegable de la cuenta, quien edita el
+// taller) cada trabajo tiene su casilla y la orden sus botones Volver y Avanzar, como en la orden (2026-12-09).
+function avanceOrdenes(ctx, ords, { editable = false } = {}) {
   const pct = (r) => (r.total ? Math.round((r.listas.length / r.total) * 100) : 0);
   if (!ords.length) return el('p', { class: 'texto-suave texto-chico' }, 'Sin orden de trabajo: no hay avance que mostrar.');
   return ords.map(({ o, r }) => el('div', { class: 'cie-res-orden' },
     el('div', { class: 'cie-res-orden-cab' },
       el('a', { href: ctx.ruta('taller.orden', { id: o.id }) }, `Orden N° ${o.numero}`), el('span', {}, ESTADO_ORDEN[o.estado] ?? o.estado),
-      r.total ? el('strong', {}, `${r.listas.length} de ${r.total} listos · ${pct(r)}%`) : el('span', { class: 'texto-suave' }, 'sin trabajos para marcar')),
+      r.total ? el('strong', { class: 'cie-res-cuenta' }, `${r.listas.length} de ${r.total} listos · ${pct(r)}%`) : el('span', { class: 'texto-suave' }, 'sin trabajos para marcar'),
+      editable && o.estado !== 'anulada' ? el('span', { class: 'cie-res-estado' },
+        ESTADOS_ORDEN.indexOf(o.estado) > 0 && puedeVolver(ctx, o) ? boton('Volver', { icono: 'volver', onclick: async () => { if (await mover(ctx, o, -1)) ctx.refrescar(); } }) : null,
+        textoAvance(ctx, o) ? boton(textoAvance(ctx, o), { icono: 'derecha', tipo: 'primario', onclick: async () => { if (await mover(ctx, o, 1)) ctx.refrescar(); } }) : null) : null),
     r.total ? el('div', { class: 'cie-barra' }, el('i', { style: `width:${pct(r)}%` })) : null,
     r.total ? el('table', { class: 'tabla cie-res-trabajos' },
-      el('thead', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Trabajo'), el('th', {}, 'Estado'))),
-      el('tbody', {}, [...r.pendientes, ...r.listas].map((x, n) => el('tr', {},
-        el('td', { class: 'texto-suave' }, String(n + 1)), el('td', {}, x.t),
-        el('td', {}, el('span', { class: `chip ${x.ok ? 'chip-ok' : 'chip-prox'}` }, x.ok ? 'Listo' : 'Pendiente')))))) : null));
+      el('thead', {}, el('tr', {}, el('th', {}, editable && o.estado !== 'anulada' ? 'Hecho' : '#'), el('th', {}, 'Trabajo'), el('th', {}, 'Estado'))),
+      el('tbody', {}, [...r.pendientes, ...r.listas].map((x, n) => {
+        const chip = el('span', { class: `chip ${x.ok ? 'chip-ok' : 'chip-prox'}` }, x.ok ? 'Listo' : 'Pendiente');
+        const caja = editable && o.estado !== 'anulada' ? el('input', { type: 'checkbox', class: 'cie-res-caja', checked: x.ok, 'aria-label': `Hecho: ${x.t}`,
+          onchange: async (ev) => {
+            const c = ev.target; c.disabled = true;
+            const tareas = marcarTarea(o, x.t, c.checked);
+            const { error } = await ctx.api.from('tal_ordenes').update({ tareas }).eq('id', o.id);
+            if (error) { c.checked = !c.checked; c.disabled = false; avisar(error.message, 'error'); return; }
+            o.tareas = tareas; x.ok = c.checked; c.disabled = false;
+            chip.className = `chip ${x.ok ? 'chip-ok' : 'chip-prox'}`; chip.textContent = x.ok ? 'Listo' : 'Pendiente';
+            const nr = resumenTareas(o);
+            const caja2 = c.closest('.cie-res-orden');
+            caja2.querySelector('.cie-res-cuenta').textContent = `${nr.listas.length} de ${nr.total} listos · ${pct(nr)}%`;
+            caja2.querySelector('.cie-barra i').style.width = `${pct(nr)}%`;
+            const chipFila = document.querySelector(`[data-orden-chip="${o.id}"]`);
+            if (chipFila) chipFila.textContent = `N° ${o.numero} · ${ESTADO_ORDEN[o.estado] ?? o.estado} · ${nr.listas.length}/${nr.total}`;
+          } }) : null;
+        return el('tr', {}, el('td', { class: caja ? '' : 'texto-suave' }, caja ?? String(n + 1)), el('td', {}, x.t), el('td', {}, chip));
+      }))) : null));
 }
 function cargarCssResumen() {
-  if (!document.getElementById('cie-resumen-css')) document.head.append(el('link', { id: 'cie-resumen-css', rel: 'stylesheet', href: new URL('../resumen.css?v=369538c', import.meta.url).href }));
+  if (!document.getElementById('cie-resumen-css')) document.head.append(el('link', { id: 'cie-resumen-css', rel: 'stylesheet', href: new URL('../resumen.css?v=85e51c6', import.meta.url).href }));
 }
 
 // Resumen (pedido de Enzo, 2026-12-09): tabla con una fila por cotización (vehículo, orden, avance, total, abonado y
@@ -338,7 +360,7 @@ function verResumen(ctx, { k, items, vivos, t, ordenes }) {
     alGuardar: async () => {
       const l = sel();
       if (!l.length) throw new Error('Elige al menos una cotización.');
-      const { pdfResumen } = await import('../documentos.js?v=369538c');
+      const { pdfResumen } = await import('../documentos.js?v=85e51c6');
       const abonos = vivos.filter((a) => elegidas.has(a.cotizacion_id) || (!a.cotizacion_id && l.length === filas.length));
       const doc = await pdfResumen(ctx, k, l, abonos, suma(l), ESTADO_ORDEN);
       doc.save(`resumen-${archivoSeguro(k.nombre)}.pdf`);
