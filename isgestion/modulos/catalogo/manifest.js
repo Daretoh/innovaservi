@@ -1,7 +1,7 @@
 export default {
   id: 'catalogo',
   nombre: 'Catálogo de equipamiento',
-  version: '1.1.0',
+  version: '1.2.0',
   icono: 'etiqueta',
   apartados: { catalogo: { label: 'Catálogo', icono: 'etiqueta' } },
   categoria: 'Comercial',
@@ -9,9 +9,9 @@ export default {
   rubros: ['automotriz'],
   acciones: ['ver', 'crear', 'editar', 'eliminar', 'aprobar', 'exportar'],   // aprobar: ver y cambiar costos y márgenes
   menu: [
-    { id: 'catalogo.productos', label: 'Catálogo de equipamiento', pestana: 'Productos', icono: 'etiqueta', vista: () => import('./vistas/productos.js?v=7b983f6') },
-    { id: 'catalogo.producto', label: 'Producto', oculto: true, padre: 'catalogo.productos', vista: () => import('./vistas/producto.js?v=7b983f6') },
-    { id: 'catalogo.ajustes', label: 'Categorías y marcas', pestana: 'Categorías y marcas', icono: 'ajustes', ajustes: true, vista: () => import('./vistas/ajustes.js?v=7b983f6') },
+    { id: 'catalogo.productos', label: 'Catálogo de equipamiento', pestana: 'Productos', icono: 'etiqueta', vista: () => import('./vistas/productos.js?v=b43f5dc') },
+    { id: 'catalogo.producto', label: 'Producto', oculto: true, padre: 'catalogo.productos', vista: () => import('./vistas/producto.js?v=b43f5dc') },
+    { id: 'catalogo.ajustes', label: 'Categorías y marcas', pestana: 'Categorías y marcas', icono: 'ajustes', ajustes: true, vista: () => import('./vistas/ajustes.js?v=b43f5dc') },
   ],
   config: {
     frase: { tipo: 'text', etiqueta: 'Frase bajo el título del PDF', default: 'Protección, diseño y funcionalidad para tu camioneta' },
@@ -20,5 +20,5 @@ export default {
     instagram: { tipo: 'text', etiqueta: 'Instagram para el PDF', default: '' },
     cierre: { tipo: 'text', etiqueta: 'Texto de la última página del PDF', default: 'Gracias por confiar en nosotros.' },
   },
-  migraciones: ['db/001_catalogo.sql', 'db/002_versiones_galeria.sql'],
+  migraciones: ['db/001_catalogo.sql', 'db/002_versiones_galeria.sql', 'db/003_sku_producto.sql'],
 };

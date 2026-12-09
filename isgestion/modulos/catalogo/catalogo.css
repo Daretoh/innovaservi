@@ -8,24 +8,35 @@
 .cat-titulo { margin: 0; font-size: 1.25rem; padding-bottom: 6px; border-bottom: 2px solid var(--empresa); }
 .cat-seccion { display: flex; flex-direction: column; gap: 8px; }
 .cat-subtitulo { margin: 4px 0 0; font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-suave); }
-.cat-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.cat-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 14px; }
 
+/* Tarjeta como en una tienda: foto cuadrada igual en todas, marca, nombre en 2 líneas, compatibilidad y precio al pie */
 .cat-tarjeta { display: flex; flex-direction: column; overflow: hidden; background: var(--superficie); border: 1px solid var(--borde);
-  border-radius: var(--radio); box-shadow: var(--sombra-suave); transition: border-color var(--transicion), transform var(--transicion); }
+  border-radius: var(--radio); transition: border-color var(--transicion), box-shadow var(--transicion); }
 .cat-tarjeta.cat-editable { cursor: pointer; }
-.cat-tarjeta.cat-editable:hover { border-color: var(--empresa); transform: translateY(-2px); }
+.cat-tarjeta.cat-editable:hover { border-color: var(--empresa); box-shadow: var(--sombra-suave); }
 .cat-tarjeta:focus-visible { outline: 2px solid var(--empresa); outline-offset: 2px; }
 .cat-tarjeta.inactiva { opacity: .6; }
-.cat-foto { aspect-ratio: 4 / 3; display: grid; place-items: center; background: var(--fondo-sutil); color: var(--texto-suave); border-bottom: 1px solid var(--borde); }
-.cat-foto img { width: 100%; height: 100%; object-fit: contain; background: var(--superficie); }
-.cat-info { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; flex: 1; }
-.cat-nombre { font-size: .95rem; line-height: 1.25; }
-.cat-desc { font-size: .84rem; font-style: italic; color: var(--texto-suave); }
-.cat-ficha { display: flex; flex-direction: column; font-size: .78rem; color: var(--texto-suave); }
-.cat-ficha b { color: var(--texto); font-weight: 600; }
-.cat-pie { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+.cat-foto { position: relative; aspect-ratio: 1 / 1; overflow: hidden; background: var(--superficie); }
+.cat-foto > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 10px;
+  transition: transform .25s ease; }
+.cat-tarjeta.cat-editable:hover .cat-foto > img { transform: scale(1.04); }
+.cat-foto.sin-foto { background: var(--fondo-sutil); }
+.cat-sin-foto { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  color: var(--texto-suave); font-size: .78rem; }
+.cat-sin-foto-logo { max-width: 55%; max-height: 30%; object-fit: contain; opacity: .45; filter: grayscale(1); }
+.cat-marcas { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; }
+.cat-info { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px 12px; flex: 1; border-top: 1px solid var(--borde); }
+.cat-marca { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-suave);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-nombre { font-size: .92rem; font-weight: 600; line-height: 1.3; min-height: 2.6em;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cat-compat { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; color: var(--texto-suave); }
+.cat-pie { margin-top: auto; padding-top: 8px; }
+.cat-precio { font-size: 1.08rem; font-weight: 700; color: var(--texto); }
+.cat-precio small { font-size: .72rem; font-weight: 500; color: var(--texto-suave); }
+.cat-sin-precio { font-size: .82rem; color: var(--texto-suave); }
 .cat-logo { max-height: 22px; max-width: 110px; object-fit: contain; }
-.cat-precio { font-weight: 700; color: var(--empresa); }
 .cat-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 40px 0; color: var(--texto-suave); text-align: center; }
 .cat-eliminar { margin-right: auto; color: var(--venc); }
 

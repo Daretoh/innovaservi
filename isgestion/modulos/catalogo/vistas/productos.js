@@ -2,14 +2,14 @@
 // de Canva), con filtros (también por camioneta), PDF del catálogo, Excel y traer un producto desde el enlace de otra
 // página. Cada tarjeta abre la ficha del producto (vistas/producto.js).
 // Ruta: #/catalogo.productos
-import { el } from '../../../core/ui/dom.js?v=7b983f6';
-import { icono } from '../../../core/ui/iconos.js?v=7b983f6';
-import { boton } from '../../../core/ui/tabla.js?v=7b983f6';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=7b983f6';
-import { avisar } from '../../../core/ui/aviso.js?v=7b983f6';
-import { dinero } from '../../../core/ui/formato.js?v=7b983f6';
-import { cargarCatalogo, urlsFotos, subirFoto, agrupar, cargarEstilos, nombreVersion, traerDesdeEnlace, MARCAS_VEHICULO, CABINAS } from '../datos.js?v=7b983f6';
-import { elegirFotos } from './producto.js?v=7b983f6';
+import { el } from '../../../core/ui/dom.js?v=b43f5dc';
+import { icono } from '../../../core/ui/iconos.js?v=b43f5dc';
+import { boton } from '../../../core/ui/tabla.js?v=b43f5dc';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b43f5dc';
+import { avisar } from '../../../core/ui/aviso.js?v=b43f5dc';
+import { dinero } from '../../../core/ui/formato.js?v=b43f5dc';
+import { cargarCatalogo, urlsFotos, subirFoto, agrupar, cargarEstilos, nombreVersion, traerDesdeEnlace, MARCAS_VEHICULO, CABINAS } from '../datos.js?v=b43f5dc';
+import { elegirFotos } from './producto.js?v=b43f5dc';
 
 const filtro = { categoria: '', marca: '', texto: '', inactivos: false };   // se mantiene al refrescar
 
@@ -112,22 +112,26 @@ function tarjeta(ctx, datos, urls, p, puedeEditar) {
   const vs = (datos.versionesDe.get(p.id) ?? []).filter((v) => v.activo);
   const precios = vs.map((v) => v.precio ?? p.precio).filter((x) => x != null);
   const desde = precios.length ? Math.min(...precios) : p.precio;
+  // Como una tienda: foto cuadrada del mismo tamaño en todas, marca, nombre (2 líneas), para cuántas camionetas y precio.
+  // La descripción y la ficha técnica quedan en la ficha del producto.
   return el('article', { class: `cat-tarjeta cat-editable ${p.activo ? '' : 'inactiva'}`,
-    tabindex: 0, role: 'button', 'aria-label': `Abrir ${p.nombre}`,
+    tabindex: 0, role: 'button', 'aria-label': `Abrir ${p.nombre}`, title: p.nombre,
     onclick: abrir, onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrir(); } } },
-    el('div', { class: 'cat-foto' }, url ? el('img', { src: url, alt: p.nombre, loading: 'lazy' }) : icono('camara', { tam: 32 })),
-    el('div', { class: 'cat-info' },
-      el('strong', { class: 'cat-nombre' }, p.nombre),
-      vs.length ? el('span', { class: 'texto-suave texto-chico' }, `${vs.length} ${vs.length === 1 ? 'camioneta' : 'camionetas'}`) : null,
-      p.descripcion ? el('span', { class: 'cat-desc' }, p.descripcion) : null,
-      el('span', { class: 'cat-ficha' },
-        p.material ? el('span', {}, el('b', {}, 'Material: '), p.material) : null,
-        p.procedencia ? el('span', {}, el('b', {}, 'Procedencia: '), p.procedencia) : null),
-      el('div', { class: 'cat-pie' },
-        logo ? el('img', { class: 'cat-logo', src: logo, alt: m.nombre }) : m ? el('span', { class: 'chip' }, m.nombre) : null,
-        desde != null ? el('span', { class: 'cat-precio', title: 'Precio neto' }, `${precios.length > 1 ? 'desde ' : ''}${dinero(desde)}`) : null,
+    el('div', { class: `cat-foto ${url ? '' : 'sin-foto'}` },
+      url ? el('img', { src: url, alt: p.nombre, loading: 'lazy' })
+        : el('div', { class: 'cat-sin-foto' }, logo ? el('img', { class: 'cat-sin-foto-logo', src: logo, alt: '' }) : icono('camara', { tam: 28 }),
+          el('span', {}, 'Sin foto')),
+      el('div', { class: 'cat-marcas' },
         p.publicar_web ? el('span', { class: 'chip chip-ok', title: 'Se publica en la web' }, 'Web') : null,
-        p.activo ? null : el('span', { class: 'chip chip-na' }, 'Inactivo'))));
+        p.activo ? null : el('span', { class: 'chip chip-na' }, 'Inactivo'))),
+    el('div', { class: 'cat-info' },
+      m ? el('span', { class: 'cat-marca' }, m.nombre) : null,
+      el('strong', { class: 'cat-nombre' }, p.nombre),
+      vs.length ? el('span', { class: 'cat-compat' }, icono('auto', { tam: 14 }), `${vs.length} ${vs.length === 1 ? 'camioneta' : 'camionetas'}`) : null,
+      el('div', { class: 'cat-pie' },
+        desde != null
+          ? el('span', { class: 'cat-precio', title: 'Precio neto' }, precios.length > 1 ? el('small', {}, 'Desde ') : null, dinero(desde), el('small', {}, ' + IVA'))
+          : el('span', { class: 'cat-sin-precio' }, 'Sin precio'))));
 }
 
 // ---- Crear o editar un producto
@@ -207,7 +211,7 @@ function elegirPdf(ctx, datos) {
     textoGuardar: 'Descargar PDF',
     alGuardar: async (v) => {
       if (!v.categorias.length) throw new Error('Elige al menos una categoría.');
-      const { pdfCatalogo } = await import('../pdf.js?v=7b983f6');
+      const { pdfCatalogo } = await import('../pdf.js?v=b43f5dc');
       await pdfCatalogo(ctx, datos, { categorias: v.categorias, precios: v.precios === 'si', marcas: v.marcas === 'si' });
       avisar('PDF descargado.');
     },
@@ -215,7 +219,7 @@ function elegirPdf(ctx, datos) {
 }
 
 async function excel(ctx, datos) {
-  const { exportarExcel } = await import('../../../core/excel.js?v=7b983f6');
+  const { exportarExcel } = await import('../../../core/excel.js?v=b43f5dc');
   const filas = agrupar(datos, datos.productos).flatMap((g) => g.secciones.flatMap((s) => s.productos.map((p) => [
     g.categoria.nombre, s.nombre, p.nombre, datos.marcaDe.get(p.marca_id)?.nombre ?? '', p.descripcion ?? '', p.material ?? '', p.procedencia ?? '',
     p.precio, p.activo ? 'Sí' : 'No'])));
