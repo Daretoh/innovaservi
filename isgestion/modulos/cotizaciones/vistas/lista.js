@@ -1,30 +1,25 @@
 // Cotizaciones: listado con filtro por estado y búsqueda; nueva cotización. Cada fila dice quién la creó y quién la
 // editó por última vez (como el OS; updated_by lo pone la base).
-import { el } from '../../../core/ui/dom.js?v=b537ccd';
-import { listado, boton } from '../../../core/ui/tabla.js?v=b537ccd';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b537ccd';
-import { dinero, fechaLarga, fechaCorta, hoyISO, diaLocal, nombrePropio } from '../../../core/ui/formato.js?v=b537ccd';
-import { avance, colorAvance } from '../../taller/seguimiento.js?v=b537ccd';
-import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=b537ccd';
-import { costosDeGrupos, costoFuera, sinRepetir, yaTraidos } from '../costos-orden.js?v=b537ccd';
-import { ESTADOS, nombreEstado, CHIP_ESTADO, SELECT_COT, totales, costoLinea, numeroTexto, nombreTercero, verPatente, siguienteNumero, cargarConfig, datosCliente } from '../datos.js?v=b537ccd';
+import { el } from '../../../core/ui/dom.js?v=537fbb8';
+import { listado, boton } from '../../../core/ui/tabla.js?v=537fbb8';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=537fbb8';
+import { dinero, fechaLarga, fechaCorta, hoyISO, diaLocal, nombrePropio } from '../../../core/ui/formato.js?v=537fbb8';
+import { avance, colorAvance } from '../../taller/seguimiento.js?v=537fbb8';
+import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=537fbb8';
+import { costosDeGrupos, costoFuera, sinRepetir, yaTraidos, enTrozos } from '../costos-orden.js?v=537fbb8';
+import { ESTADOS, nombreEstado, CHIP_ESTADO, SELECT_COT, totales, costoLinea, numeroTexto, nombreTercero, verPatente, siguienteNumero, cargarConfig, datosCliente } from '../datos.js?v=537fbb8';
 
 const filtro = { estado: 'todas', buscar: '' };
 
+// Última carga (empresa y estado): el buscador filtra sobre ella sin volver a la base en cada tecla
+let cache = null;
+let soloBuscar = false;
+
 export default async function vista(ctx) {
-  let q = ctx.api.from('cot_cotizaciones').select(SELECT_COT).eq('empresa_id', ctx.empresa.id).is('deleted_at', null).order('numero', { ascending: false }).limit(500);
-  if (filtro.estado !== 'todas') q = q.eq('estado', filtro.estado);
-  const [{ data, error }, us] = await Promise.all([q, ctx.api.rpc('cot_usuarios', { p_empresa: ctx.empresa.id })]);
-  if (error) throw error;
-  const quien = new Map((us.data ?? []).map((u) => [u.user_id, u.nombre]));
-  // N° de la cotización de la que nace (copiada o dividida); si no está en la página, se busca
-  const numeroDe = new Map(data.map((c) => [c.id, numeroTexto(c.numero)]));
-  const faltan = [...new Set(data.flatMap((c) => [c.origen_id, c.madre_id]).filter((id) => id && !numeroDe.has(id)))];
-  // Cotización del mes (009): cuántas hijas junta; las hijas no suman (su monto está en la madre)
-  const nHijas = new Map();
-  for (const c of data) if (c.madre_id) nHijas.set(c.madre_id, (nHijas.get(c.madre_id) ?? 0) + 1);
-  if (faltan.length) for (const o of (await ctx.api.from('cot_cotizaciones').select('id, numero').in('id', faltan)).data ?? []) numeroDe.set(o.id, numeroTexto(o.numero));
-  const extra = await avanceYGastos(ctx, data);
+  const clave = `${ctx.empresa.id}|${filtro.estado}`;
+  if (!(soloBuscar && cache?.clave === clave)) cache = { clave, ...(await cargar(ctx)) };
+  soloBuscar = false;
+  const { data, quien, numeroDe, nHijas, extra } = cache;
   const b = filtro.buscar.trim().toLowerCase();
   const filas = data.map((c) => ({ ...c, t: totales(c, c.cot_grupos, c.cot_lineas) }))
     .filter((c) => !b || [String(c.numero), c.cliente_nombre, ...c.cot_grupos.map((g) => `${g.titulo ?? ''} ${g.patente ?? ''}`)].join(' ').toLowerCase().includes(b));
@@ -32,7 +27,7 @@ export default async function vista(ctx) {
   const segmento = el('div', { class: 'segmento', role: 'group', 'aria-label': 'Estado' },
     [['todas', 'Todas'], ...ESTADOS].map(([k, n]) => el('button', { type: 'button', 'aria-pressed': String(filtro.estado === k), onclick: () => { filtro.estado = k; ctx.refrescar(); } }, n)));
   const buscador = el('input', { class: 'campo campo-filtro', type: 'search', placeholder: 'N°, cliente o patente…', value: filtro.buscar, 'aria-label': 'Buscar cotización' });
-  buscador.addEventListener('input', () => { filtro.buscar = buscador.value; clearTimeout(buscador.t); buscador.t = setTimeout(() => ctx.refrescar(), 300); });
+  buscador.addEventListener('input', () => { filtro.buscar = buscador.value; clearTimeout(buscador.t); buscador.t = setTimeout(() => { soloBuscar = true; ctx.refrescar(); }, 300); });
   const acciones = [segmento, buscador];
   if (ctx.puede('cotizaciones', 'crear')) acciones.push(boton('Nueva cotización', { icono: 'mas', tipo: 'primario', onclick: () => nueva(ctx) }));
 
@@ -148,8 +143,8 @@ async function avanceYGastos(ctx, cots) {
   const grupos = cots.flatMap((c) => c.cot_grupos);
   const idsOrden = [...new Set(grupos.map((g) => g.orden_id).filter(Boolean))];
   const ords = ctx.puede('taller', 'ver') && idsOrden.length
-    ? await ctx.api.from('tal_ordenes').select('id, numero, estado, tareas, ingreso_at, fecha_cita, created_at, termino_at, entregado_at').in('id', idsOrden) : { data: [] };
-  const orden = new Map((ords.data ?? []).map((o) => [o.id, o]));
+    ? await enTrozos((t) => ctx.api.from('tal_ordenes').select('id, numero, estado, tareas, ingreso_at, fecha_cita, created_at, termino_at, entregado_at').in('id', t), idsOrden) : [];
+  const orden = new Map(ords.map((o) => [o.id, o]));
   const costos = await costosDeGrupos(ctx, grupos, orden);
   return {
     taller: (c) => {
@@ -169,4 +164,21 @@ async function avanceYGastos(ctx, cots) {
       return c.cot_lineas.reduce((s, l) => s + costoLinea(l), 0) + extra;
     },
   };
+}
+
+async function cargar(ctx) {
+  let q = ctx.api.from('cot_cotizaciones').select(SELECT_COT).eq('empresa_id', ctx.empresa.id).is('deleted_at', null).order('numero', { ascending: false }).limit(500);
+  if (filtro.estado !== 'todas') q = q.eq('estado', filtro.estado);
+  const [{ data, error }, us] = await Promise.all([q, ctx.api.rpc('cot_usuarios', { p_empresa: ctx.empresa.id })]);
+  if (error) throw error;
+  const quien = new Map((us.data ?? []).map((u) => [u.user_id, u.nombre]));
+  // N° de la cotización de la que nace (copiada o dividida); si no está en la página, se busca
+  const numeroDe = new Map(data.map((c) => [c.id, numeroTexto(c.numero)]));
+  const faltan = [...new Set(data.flatMap((c) => [c.origen_id, c.madre_id]).filter((id) => id && !numeroDe.has(id)))];
+  // Cotización del mes (009): cuántas hijas junta; las hijas no suman (su monto está en la madre)
+  const nHijas = new Map();
+  for (const c of data) if (c.madre_id) nHijas.set(c.madre_id, (nHijas.get(c.madre_id) ?? 0) + 1);
+  if (faltan.length) for (const o of (await ctx.api.from('cot_cotizaciones').select('id, numero').in('id', faltan)).data ?? []) numeroDe.set(o.id, numeroTexto(o.numero));
+  const extra = await avanceYGastos(ctx, data);
+  return { data, quien, numeroDe, nHijas, extra };
 }

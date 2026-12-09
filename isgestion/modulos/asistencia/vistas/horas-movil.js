@@ -6,12 +6,12 @@
 // las horas se ponen después. "Agregar persona en esta faena" hace lo mismo con esa faena.
 // Mismos datos y reglas que la planilla de escritorio (horas.js): las del marcaje se corrigen en Marcajes y los fijos con
 // turno quedan presentes "según horario".
-import { el } from '../../../core/ui/dom.js?v=b537ccd';
-import { icono } from '../../../core/ui/iconos.js?v=b537ccd';
-import { boton } from '../../../core/ui/tabla.js?v=b537ccd';
-import { avisar } from '../../../core/ui/aviso.js?v=b537ccd';
-import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=b537ccd';
-import { estado, minutosRegistro, ausente, eliminar, campoFiltroFaena, pasaFiltroFaena, resumenDia, vinculosAsistencia, horaTs, registrarSalida, anularEntrada, personasVueltas } from './horas.js?v=b537ccd';
+import { el } from '../../../core/ui/dom.js?v=537fbb8';
+import { icono } from '../../../core/ui/iconos.js?v=537fbb8';
+import { boton } from '../../../core/ui/tabla.js?v=537fbb8';
+import { avisar } from '../../../core/ui/aviso.js?v=537fbb8';
+import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=537fbb8';
+import { estado, minutosRegistro, ausente, eliminar, campoFiltroFaena, pasaFiltroFaena, resumenDia, vinculosAsistencia, horaTs, registrarSalida, anularEntrada, personasVueltas } from './horas.js?v=537fbb8';
 
 const pantalla = { pestana: null, buscar: '', marcados: new Set(), abiertas: new Set(), diaAbierto: null, faenaDestino: null, nuevas: [], enfocar: null, verSinFaena: new Set() };   // verSinFaena: días con "Sin faena" (fijos) a la vista   // faenaDestino: faena a la que se agrega desde Sin horas; nuevas: filas vacías por llenar   // abiertas: faenas desplegadas a mano (día|faena); parten plegadas (Enzo, 2026-12-02: buscar primero y desplegar)
 const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -93,7 +93,7 @@ export default async function asistenciaMovil(ctx) {
   const avisarChoque = (otra) => { if (otra) avisar(`Ojo: se pisa con otra hora de ese día (${hhmm(otra.entrada)} – ${hhmm(otra.salida)}${otra.faena ? ` · ${otra.faena}` : ''}). Quedó guardada igual.`, 'aviso'); };
   // Horarios más usados de la semana (atajos de la hoja)
   const cuenta = new Map([[HORARIO_BASE, 1]]);
-  for (const r of regs.data) { const h = `${hhmm(r.entrada)}-${hhmm(r.salida)}`; cuenta.set(h, (cuenta.get(h) ?? 0) + 1); }
+  for (const r of regs.data) { if (!r.entrada || !r.salida) continue; const h = `${hhmm(r.entrada)}-${hhmm(r.salida)}`; cuenta.set(h, (cuenta.get(h) ?? 0) + 1); }
   const atajos = [...cuenta.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([h]) => h);
 
   const dias = [0, 1, 2, 3, 4, 5, 6].map((i) => sumarDias(desde, i));

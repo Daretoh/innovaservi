@@ -5,15 +5,15 @@
 // una se puede ver (PDF y detalle) antes de registrarla, y al registrarla se sugiere la cotización que calza
 // (mismo cliente y monto, con sus patentes) para que quede tan completa como las ya registradas.
 // En el ambiente de pruebas se ven las de la empresa de pruebas de Haulmer y "Registrar" solo muestra el PDF.
-import { el } from '../../core/ui/dom.js?v=b537ccd';
-import { icono } from '../../core/ui/iconos.js?v=b537ccd';
-import { boton } from '../../core/ui/tabla.js?v=b537ccd';
-import { abrirFormulario } from '../../core/ui/modal.js?v=b537ccd';
-import { avisar } from '../../core/ui/aviso.js?v=b537ccd';
-import { dinero, fechaLarga, fechaCorta, sumarDias } from '../../core/ui/formato.js?v=b537ccd';
-import { llamarDte, estadoDte, NOMBRE_DTE, ofrecerPdf } from '../../core/dte.js?v=b537ccd';
-import { numeroTexto, nombreTercero, totales, verPatente } from './datos.js?v=b537ccd';
-import { PLAZO_PAGO } from './facturas.js?v=b537ccd';
+import { el } from '../../core/ui/dom.js?v=537fbb8';
+import { icono } from '../../core/ui/iconos.js?v=537fbb8';
+import { boton } from '../../core/ui/tabla.js?v=537fbb8';
+import { abrirFormulario } from '../../core/ui/modal.js?v=537fbb8';
+import { avisar } from '../../core/ui/aviso.js?v=537fbb8';
+import { dinero, fechaLarga, fechaCorta, sumarDias } from '../../core/ui/formato.js?v=537fbb8';
+import { llamarDte, estadoDte, NOMBRE_DTE, ofrecerPdf } from '../../core/dte.js?v=537fbb8';
+import { numeroTexto, nombreTercero, totales, verPatente } from './datos.js?v=537fbb8';
+import { PLAZO_PAGO } from './facturas.js?v=537fbb8';
 
 const limpio = (r) => String(r ?? '').replace(/[^0-9kK]/g, '').toUpperCase();
 const REF = { 801: 'OC', 802: 'Nota de pedido', 803: 'Contrato', HES: 'HES', 33: 'Factura', 52: 'Guía' };
@@ -22,8 +22,10 @@ const REF = { 801: 'OC', 802: 'Nota de pedido', 803: 'Contrato', HES: 'HES', 33:
 function abrirPdf(b64, nombre) {
   const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-  const w = window.open(url, '_blank', 'noopener');
-  if (!w) { const a = el('a', { href: url, download: `${nombre}.pdf` }); document.body.append(a); a.click(); a.remove(); }
+  // Sin 'noopener': con él window.open siempre devuelve null y el PDF se descargaba además de abrirse
+  const w = window.open(url, '_blank');
+  if (w) w.opener = null;
+  else { const a = el('a', { href: url, download: `${nombre}.pdf` }); document.body.append(a); a.click(); a.remove(); }
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
@@ -184,7 +186,7 @@ function tablaNotas(ctx, anuladas, otras) {
 
 function cargarEstilos() {
   if (document.getElementById('cot-emitidas-css')) return;
-  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('./emitidas.css?v=b537ccd', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('./emitidas.css?v=537fbb8', import.meta.url).href }));
 }
 
 // La lista del SII queda en memoria entre visitas a Facturas (por empresa) y se vuelve a revisar sola si tiene más

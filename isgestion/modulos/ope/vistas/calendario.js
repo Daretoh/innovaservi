@@ -3,11 +3,11 @@
 // varios días (⟶), ventana del día, detalle, formulario de trabajo (cliente, sitio sugerido, descripción, tareas,
 // fechas, horario con atajos, personas necesarias por rol, repetir) y borrar uno o toda la serie.
 // Los datos son las faenas (ope_faenas): lo que se pone aquí aparece en Planificación al armar la faena.
-import { el } from '../../../core/ui/dom.js?v=b537ccd';
-import { avisar } from '../../../core/ui/aviso.js?v=b537ccd';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b537ccd';
-import { hhmm } from '../../../core/ui/formato.js?v=b537ccd';
-import { cargarBase } from '../datos.js?v=b537ccd';
+import { el } from '../../../core/ui/dom.js?v=537fbb8';
+import { avisar } from '../../../core/ui/aviso.js?v=537fbb8';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=537fbb8';
+import { hhmm, aISO as iso, hoyISO as hoy } from '../../../core/ui/formato.js?v=537fbb8';
+import { cargarBase } from '../datos.js?v=537fbb8';
 
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -15,8 +15,6 @@ const ROLES = [['op', 'Operarios', '#7cb342'], ['cap', 'Capataz', '#0d9488'], ['
 const estado = { ref: new Date(), vista: 'mes', buscar: '', anio: '' };   // se conserva al volver a la pantalla
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const hoy = () => iso(new Date());
 const fecha = (f) => new Date(`${f}T00:00:00`);
 // Sin tope el navegador acepta años de 6 dígitos (112026-10-27) si el foco cae en el año del campo de fecha
 const FECHA_MIN = '2000-01-01'; const FECHA_MAX = '2099-12-31';
@@ -52,7 +50,7 @@ const SVG = {
 function cargarEstilos() {
   if (document.getElementById('igcal-css')) return;
   const l = document.createElement('link');
-  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=b537ccd', import.meta.url).href;
+  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=537fbb8', import.meta.url).href;
   document.head.append(l);
 }
 
@@ -274,7 +272,7 @@ export default async function vista(ctx) {
     grid.querySelectorAll('[data-anio]').forEach((b) => b.addEventListener('click', () => { estado.anio = b.dataset.anio; render(); }));
     grid.querySelector('.igcal-bexcel').addEventListener('click', async () => {
       try {
-        const { nuevoExcel } = await import('../../../core/excel.js?v=b537ccd');
+        const { nuevoExcel } = await import('../../../core/excel.js?v=537fbb8');
         const x = await nuevoExcel(ctx, { titulo: 'Trabajos', subtitulo: `Búsqueda: "${buscador.value.trim()}"${estado.anio ? ` · ${estado.anio}` : ''} · ${res.length} trabajos` });
         x.tabla({ columnas: [{ t: 'Fecha', tipo: 'fecha' }, { t: 'Hasta', tipo: 'fecha' }, { t: 'Días', tipo: 'numero' }, 'Cliente', 'Sitio', 'Trabajo', 'Descripción'],
           filas: [...res].reverse().map((e) => [e.fecha, evFin(e), dias(e), e.ubic, e.sitio, e.titulo, e.desc]) });

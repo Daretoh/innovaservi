@@ -5,11 +5,18 @@
 // el PDF. Cada costo guarda `registro_id` (o `insumos:<orden>`) para no traerlo dos veces.
 // No entran las compras hechas por cuenta de un tercero (a_cuenta_de): se le descuentan a él, no son costo de la empresa.
 // La lista y el editor de cotizaciones muestran estos mismos costos aunque nadie los haya traído (costosDeGrupos).
-import { diaLocal, hoyISO } from '../../core/ui/formato.js?v=b537ccd';
+import { diaLocal, hoyISO } from '../../core/ui/formato.js?v=537fbb8';
 
 const nombreT = (t) => t?.nombre_fantasia || t?.razon_social || '';
 
-const trozos = (l, n = 80) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, (i + 1) * n));
+export const trozos = (l, n = 80) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, (i + 1) * n));
+// Corre la consulta por tramos de ids (una lista larga no cabe en la dirección), junta las filas y lanza el error
+export async function enTrozos(consulta, ids, n = 80) {
+  const res = await Promise.all(trozos(ids, n).map(consulta));
+  const malo = res.find((r) => r.error);
+  if (malo) throw malo.error;
+  return res.flatMap((r) => r.data ?? []);
+}
 
 // Gastos e insumos de esas órdenes y patentes, por partes (la lista de cotizaciones no cabe en una sola dirección)
 async function fuentes(ctx, idsOrden, patentes, idsGrupo = []) {

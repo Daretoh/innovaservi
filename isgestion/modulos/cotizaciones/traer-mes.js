@@ -3,12 +3,12 @@
 // servicios de la orden: los normales en una sección (GM: "Preparación de Venta y Pulido / Realce de Brillo") y los
 // extras en "Extras". Así se arma la cotización del mes de un cliente de flota y se ve qué autos tuvo.
 // También "Autos por cotizar" (traerPorCotizar).
-import { abrirFormulario } from '../../core/ui/modal.js?v=b537ccd';
-import { avisar } from '../../core/ui/aviso.js?v=b537ccd';
-import { diaLocal, hoyISO } from '../../core/ui/formato.js?v=b537ccd';
-import { numeroTexto, verPatente } from './datos.js?v=b537ccd';
-import { costosDeOrdenes, lineasCosto } from './costos-orden.js?v=b537ccd';
-import { trabajosOrden, listaCliente } from './trabajos-orden.js?v=b537ccd';
+import { abrirFormulario } from '../../core/ui/modal.js?v=537fbb8';
+import { avisar } from '../../core/ui/aviso.js?v=537fbb8';
+import { diaLocal, hoyISO } from '../../core/ui/formato.js?v=537fbb8';
+import { numeroTexto, verPatente } from './datos.js?v=537fbb8';
+import { costosDeOrdenes, lineasCosto, enTrozos } from './costos-orden.js?v=537fbb8';
+import { trabajosOrden, listaCliente } from './trabajos-orden.js?v=537fbb8';
 
 const SECCION_FLOTA = 'Preparación de Venta y Pulido / Realce de Brillo';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -46,8 +46,11 @@ export async function traerPorCotizar(ctx, c, grupos) {
     .eq('empresa_id', ctx.empresa.id).eq('tercero_id', c.tercero_id).neq('estado', 'anulada');
   if (error) { avisar(error.message, 'error'); return; }
   const porCotizar = (ords ?? []).filter((o) => o.tal_orden_servicios.some((x) => x.tal_servicios?.variable || /cotiz/i.test(x.nombre)));
-  const { data: ya } = porCotizar.length ? await ctx.api.from('cot_grupos').select('orden_id, cot_cotizaciones!inner(deleted_at)')
-    .in('orden_id', porCotizar.map((o) => o.id)).is('cot_cotizaciones.deleted_at', null) : { data: [] };
+  let ya;
+  try {
+    ya = await enTrozos((t) => ctx.api.from('cot_grupos').select('orden_id, cot_cotizaciones!inner(deleted_at)')
+      .in('orden_id', t).is('cot_cotizaciones.deleted_at', null), porCotizar.map((o) => o.id));
+  } catch (e) { avisar(e.message, 'error'); return; }
   const cotizadas = new Set((ya ?? []).map((g) => g.orden_id));
   const pendientes = porCotizar.filter((o) => !cotizadas.has(o.id));
   if (!pendientes.length) { avisar('Este cliente no tiene autos por cotizar.'); return; }
@@ -56,8 +59,11 @@ export async function traerPorCotizar(ctx, c, grupos) {
 
 async function elegirAutos(ctx, c, grupos, delMes, mes, { titulo = null } = {}) {
   // Autos que ya están en una cotización (esta u otra): se avisa y quedan sin marcar
-  const { data: ya } = await ctx.api.from('cot_grupos').select('orden_id, cot_cotizaciones!inner(numero, deleted_at)')
-    .in('orden_id', delMes.map((o) => o.id)).is('cot_cotizaciones.deleted_at', null);
+  let ya;
+  try {
+    ya = await enTrozos((t) => ctx.api.from('cot_grupos').select('orden_id, cot_cotizaciones!inner(numero, deleted_at)')
+      .in('orden_id', t).is('cot_cotizaciones.deleted_at', null), delMes.map((o) => o.id));
+  } catch (e) { avisar(e.message, 'error'); return; }
   const enCot = new Map((ya ?? []).map((g) => [g.orden_id, g.cot_cotizaciones.numero]));
   const orden = [...delMes].sort((a, b) => String(diaDe(a)).localeCompare(String(diaDe(b))));
   const etiqueta = (o) => {

@@ -2,12 +2,12 @@
 // tienen fecha de vencimiento se leen una tras otra en este equipo (gratis, sin enviar las imágenes a nadie). Las
 // fechas del reverso (zona MRZ, con dígito de control y RUN igual a la ficha) quedan marcadas; las del frente se
 // comparan con la imagen antes de marcarlas. Solo se guardan las marcadas.
-import { el } from '../../../core/ui/dom.js?v=b537ccd';
-import { icono } from '../../../core/ui/iconos.js?v=b537ccd';
-import { boton } from '../../../core/ui/tabla.js?v=b537ccd';
-import { avisar } from '../../../core/ui/aviso.js?v=b537ccd';
-import { urlFirmada } from '../../../core/adjuntos.js?v=b537ccd';
-import { cargarRrhh, nombreCompleto } from '../datos.js?v=b537ccd';
+import { el } from '../../../core/ui/dom.js?v=537fbb8';
+import { icono } from '../../../core/ui/iconos.js?v=537fbb8';
+import { boton } from '../../../core/ui/tabla.js?v=537fbb8';
+import { avisar } from '../../../core/ui/aviso.js?v=537fbb8';
+import { urlFirmada } from '../../../core/adjuntos.js?v=537fbb8';
+import { cargarRrhh, nombreCompleto } from '../datos.js?v=537fbb8';
 
 export default async function vista(ctx) {
   const datos = await cargarRrhh(ctx);
@@ -36,7 +36,7 @@ export default async function vista(ctx) {
   const comenzar = async (ev) => {
     if (corriendo) return; corriendo = true;
     const b = ev.currentTarget; b.disabled = true;
-    const L = await import('../../../core/lector-venc.js?v=b537ccd');
+    const L = await import('../../../core/lector-venc.js?v=537fbb8');
     for (const f of filas) {
       if (!document.body.contains(b)) return;   // se salió de la vista
       f.estado.className = 'texto-chico lec-estado'; f.estado.textContent = 'Leyendo…';

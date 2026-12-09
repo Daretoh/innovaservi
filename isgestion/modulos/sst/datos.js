@@ -1,4 +1,5 @@
 // Datos y utilidades compartidas de Prevención SST.
+import { hoyISO } from '../../core/ui/formato.js?v=537fbb8';
 
 export const SINTOMAS = ['Dolor de cabeza', 'Dolor estomacal', 'Resfrío o congestión nasal', 'Dolor muscular', 'Dolor de oído',
   'Fiebre', 'Mareos', 'Cólicos', 'Fatiga y decaimiento', 'Malestar general'];
@@ -12,7 +13,7 @@ export const nombreCompleto = (p) => (p ? [p.nombres, p.apellido_paterno, p.apel
 export const nombreTercero = (t) => t?.nombre_fantasia || t?.razon_social || '';
 
 // Mes "AAAA-MM"
-export const mesActual = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+export const mesActual = () => hoyISO().slice(0, 7);
 export const mesTexto = (p) => {
   const [a, m] = p.split('-').map(Number);
   return `${new Date(a, m - 1, 1).toLocaleDateString('es-CL', { month: 'long' })} del ${a}`;

@@ -6,16 +6,16 @@
 // Fijos con turno (2026-10-30): cada día hábil quedan presentes "según horario" solos (asis_generar_fijos); aquí solo se
 // corrigen las excepciones: retraso o salida temprana (cambiar la hora), horas extra (cambiar la salida o agregar otra
 // fila) y ausencias (botón Ausente: el día deja de contar y no se vuelve a crear).
-import { el } from '../../../core/ui/dom.js?v=b537ccd';
-import { navSemana } from '../../../core/ui/semana.js?v=b537ccd';
-import { icono } from '../../../core/ui/iconos.js?v=b537ccd';
-import { boton } from '../../../core/ui/tabla.js?v=b537ccd';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b537ccd';
-import { arrastrarHorario } from './arrastre.js?v=b537ccd';
-import { campoHora } from '../../../core/ui/hora.js?v=b537ccd';
-import { avisar } from '../../../core/ui/aviso.js?v=b537ccd';
-import { esTelefono } from '../../../core/movil.js?v=b537ccd';
-import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=b537ccd';
+import { el } from '../../../core/ui/dom.js?v=537fbb8';
+import { navSemana } from '../../../core/ui/semana.js?v=537fbb8';
+import { icono } from '../../../core/ui/iconos.js?v=537fbb8';
+import { boton } from '../../../core/ui/tabla.js?v=537fbb8';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=537fbb8';
+import { arrastrarHorario } from './arrastre.js?v=537fbb8';
+import { campoHora } from '../../../core/ui/hora.js?v=537fbb8';
+import { avisar } from '../../../core/ui/aviso.js?v=537fbb8';
+import { esTelefono } from '../../../core/movil.js?v=537fbb8';
+import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=537fbb8';
 
 const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 export const estado = { lunes: lunesDe(hoyISO()), dia: hoyISO(), nuevas: [], abiertas: new Set(), diasAbiertos: new Set(), verSinFaena: new Set(), filtro: '', borradorLeido: new Set() };   // abiertas: faenas desplegadas (día|faena)   // nuevas: filas en blanco aún sin guardar
@@ -37,7 +37,7 @@ export function minutosRegistro(h) {
 const clave = (s) => String(s ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[·—-]+/g, ' ').replace(/\s+/g, ' ');
 
 export default async function vista(ctx) {
-  if (esTelefono()) return (await import('./horas-movil.js?v=b537ccd')).default(ctx);   // en el teléfono, lista de personas en vez de planilla
+  if (esTelefono()) return (await import('./horas-movil.js?v=537fbb8')).default(ctx);   // en el teléfono, lista de personas en vez de planilla
   const desde = estado.lunes;
   const hasta = sumarDias(desde, 6);
   const hoy = hoyISO();
@@ -528,7 +528,8 @@ function campos(r, activos, varios) {
 
 const datosDe = (v) => {
   if (v.salida && v.entrada === v.salida) throw new Error('La entrada y la salida no pueden ser iguales.');
-  return { fecha: v.fecha, entrada: v.entrada, salida: v.salida || null,   // sin salida (Asistencia 007): no cuenta hasta completarla faena: v.faena === undefined ? undefined : v.faena.trim() || null,   // sin el campo (empresa sin faenas) no se toca
+  return { fecha: v.fecha, entrada: v.entrada, salida: v.salida || null,   // sin salida (Asistencia 007): no cuenta hasta completarla
+    faena: v.faena === undefined ? undefined : v.faena.trim() || null,   // sin el campo (empresa sin faenas) no se toca
     vueltas: Number(v.vueltas) || 0, notas: v.notas.trim() || null };
 };
 

@@ -11,12 +11,10 @@ export function horas(min) {
   return h && r ? `${h} h ${r} min` : h ? `${h} h` : `${r} min`;
 }
 
-export const hoyISO = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+// Date → 'aaaa-mm-dd' con el día local (no usar toISOString, que da el día UTC)
+export const aISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const hoyISO = () => aISO(new Date());
 const aFecha = (iso) => new Date(`${iso}T12:00:00`);
-const aISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 // Marca de tiempo (timestamptz) → 'aaaa-mm-dd' en la hora local (cortar el texto daría el día UTC)
 export const diaLocal = (ts) => (ts ? aISO(new Date(ts)) : '');
 

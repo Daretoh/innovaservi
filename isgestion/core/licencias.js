@@ -4,13 +4,13 @@
 // (común) o la mutual (laboral), no la empresa.
 // Archivos en `adjuntos` (tabla 'licencias'): van a la carpeta de RRHH si quien sube puede crear en RRHH (así RRHH los
 // abre), si no a la de SST.
-import { el } from './ui/dom.js?v=b537ccd';
-import { icono } from './ui/iconos.js?v=b537ccd';
-import { boton } from './ui/tabla.js?v=b537ccd';
-import { abrirFormulario } from './ui/modal.js?v=b537ccd';
-import { avisar } from './ui/aviso.js?v=b537ccd';
-import { fechaLarga, hoyISO } from './ui/formato.js?v=b537ccd';
-import { subirArchivo, urlFirmada } from './adjuntos.js?v=b537ccd';
+import { el } from './ui/dom.js?v=537fbb8';
+import { icono } from './ui/iconos.js?v=537fbb8';
+import { boton } from './ui/tabla.js?v=537fbb8';
+import { abrirFormulario } from './ui/modal.js?v=537fbb8';
+import { avisar } from './ui/aviso.js?v=537fbb8';
+import { fechaLarga, hoyISO, sumarDias } from './ui/formato.js?v=537fbb8';
+import { subirArchivo, urlFirmada } from './adjuntos.js?v=537fbb8';
 
 export const TIPOS_LICENCIA = [
   ['comun', 'Enfermedad común', 'Paga la ISAPRE o FONASA (si es de 10 días o menos, los 3 primeros no se pagan)'],
@@ -140,4 +140,4 @@ export async function ventanaLicencias(ctx, { salida, nombre, alCambiar }) {
   };
   await pintar();
 }
-const siguiente = (iso) => { const d = new Date(`${iso}T12:00`); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const siguiente = (iso) => sumarDias(iso, 1);

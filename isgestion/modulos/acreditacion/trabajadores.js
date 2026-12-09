@@ -2,14 +2,15 @@
 // cada trabajador (general o por lugar), estado de cada uno (Validado, Por vencer, Listo para enviar, Enviado, Faltan
 // documentos), marca de validación con vigencia, "a quién validar" (faenas de los próximos 14 días y validaciones por
 // vencer) y ZIP con lo que pide el cliente (LEEME con faltantes y lo que va desde Buk; fotos achicadas; partes de 20 MB).
-import { el } from '../../core/ui/dom.js?v=b537ccd';
-import { icono } from '../../core/ui/iconos.js?v=b537ccd';
-import { boton } from '../../core/ui/tabla.js?v=b537ccd';
-import { abrirFormulario } from '../../core/ui/modal.js?v=b537ccd';
-import { avisar } from '../../core/ui/aviso.js?v=b537ccd';
-import { urlsFirmadas } from '../../core/adjuntos.js?v=b537ccd';
-import { comprimirFoto } from '../../core/imagenes.js?v=b537ccd';
-import { fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../core/ui/formato.js?v=b537ccd';
+import { el } from '../../core/ui/dom.js?v=537fbb8';
+import { icono } from '../../core/ui/iconos.js?v=537fbb8';
+import { boton } from '../../core/ui/tabla.js?v=537fbb8';
+import { abrirFormulario } from '../../core/ui/modal.js?v=537fbb8';
+import { avisar } from '../../core/ui/aviso.js?v=537fbb8';
+import { urlsFirmadas } from '../../core/adjuntos.js?v=537fbb8';
+import { comprimirFoto } from '../../core/imagenes.js?v=537fbb8';
+import { cargarScript } from '../../core/cargar-script.js?v=537fbb8';
+import { fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../core/ui/formato.js?v=537fbb8';
 
 const CHIP_DOC = { ok: 'chip-ok', prox: 'chip-prox', venc: 'chip-venc', pend: 'chip-venc', na: 'chip-na' };
 export const ESTADOS = { validado: ['Validado', 'chip-ok'], por_vencer: ['Por vencer', 'chip-prox'], listo: ['Listo para enviar', 'chip-pend'], enviado: ['Enviado', 'chip-pend'], rechazado: ['Rechazado', 'chip-venc'], faltan: ['Faltan documentos', 'chip-venc'] };
@@ -20,7 +21,7 @@ const MAX_PARTE = 20 * 1024 * 1024;
 // Datos de acreditación de trabajadores de la empresa (todos los clientes)
 export async function cargarAcreditacion(ctx) {
   const e = ctx.empresa.id;
-  const m = await import('../rrhh/datos.js?v=b537ccd');
+  const m = await import('../rrhh/datos.js?v=537fbb8');
   const [rrhh, req, val, sit] = await Promise.all([
     m.cargarRrhh(ctx),
     ctx.api.from('acr_req_trabajador').select('*').eq('empresa_id', e).order('orden'),
@@ -163,17 +164,10 @@ export async function aQuienValidar(ctx) {
 }
 
 // ---- ZIP
-let jszip = null;
+const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
 async function cargarJsZip() {
-  if (jszip) return jszip;
-  await new Promise((ok, mal) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-    s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar el generador de ZIP.'));
-    document.head.append(s);
-  });
-  jszip = window.JSZip;
-  return jszip;
+  if (!window.JSZip) await cargarScript(JSZIP, 'No se pudo cargar el generador de ZIP.');
+  return window.JSZip;
 }
 const limpio = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w .()-]+/g, '').trim().slice(0, 60) || 'archivo';
 

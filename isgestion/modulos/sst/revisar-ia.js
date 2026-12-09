@@ -1,25 +1,20 @@
 // Revisión de documentos preventivos con IA (SST 004): leer el Word o PDF, pedir la revisión y la versión corregida a
 // la Edge Function revisar-documento (Claude) y exportar el documento corregido a Word y PDF con el logo y el color de
 // la empresa. Librerías con versión fija desde CDN (08 Seguridad §5), solo al usarlas.
-import { textoDocx } from './texto-docx.js?v=b537ccd';
-import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=b537ccd';
-import { nombreEmpresa } from '../../core/empresas.js?v=b537ccd';
-import { tieneFirmas } from './firmas-doc-base.js?v=b537ccd';
+import { textoDocx } from './texto-docx.js?v=537fbb8';
+import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=537fbb8';
+import { nombreEmpresa } from '../../core/empresas.js?v=537fbb8';
+import { tieneFirmas } from './firmas-doc-base.js?v=537fbb8';
+import { cargarScript } from '../../core/cargar-script.js?v=537fbb8';
 
 const DOCX_LIB = 'https://cdn.jsdelivr.net/npm/docx@9.0.2/+esm';
 const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
 export const MIME_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const MAX_PDF = 10 * 1024 * 1024;
 
-let jszip = null;
 async function cargarJsZip() {
-  if (jszip || window.JSZip) return (jszip = jszip || window.JSZip);
-  await new Promise((ok, mal) => {
-    const s = document.createElement('script');
-    s.src = JSZIP; s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar el lector de Word.'));
-    document.head.append(s);
-  });
-  return (jszip = window.JSZip);
+  if (!window.JSZip) await cargarScript(JSZIP, 'No se pudo cargar el lector de Word.');
+  return window.JSZip;
 }
 const aBase64 = (blob) => new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] ?? ''); fr.onerror = mal; fr.readAsDataURL(blob); });
 export const esDocx = (nombre = '', tipo = '') => tipo === MIME_DOCX || /\.docx$/i.test(nombre);
@@ -135,7 +130,7 @@ export async function exportarWord(ctx, doc) {
   ] });
   const pie = new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [r(`${[doc.codigo, doc.version && `v${doc.version}`].filter(Boolean).join(' ')} · ${nombreEmpresa(e)} · Generado con ISgestión`, { size: 14, color: GRIS })] })] });
 
-  const FW = tieneFirmas(doc) ? await import('./firmas-doc.js?v=b537ccd') : null;
+  const FW = tieneFirmas(doc) ? await import('./firmas-doc.js?v=537fbb8') : null;
   const firmasW = FW ? await FW.cargarFirmasDoc(ctx) : null;
   const bytesDe = (img) => Uint8Array.from(atob(img.dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
   const hijos = [];
@@ -180,7 +175,7 @@ export async function exportarPdf(ctx, doc) {
   const M = 15, ARRIBA = 38, ABAJO = H - 16, ancho = W - 2 * M;
   let y = ARRIBA;
   const espacio = (mm) => { if (y + mm > ABAJO) { pdf.addPage(); y = ARRIBA; } return y; };
-  const FP = tieneFirmas(doc) ? await import('./firmas-doc.js?v=b537ccd') : null;
+  const FP = tieneFirmas(doc) ? await import('./firmas-doc.js?v=537fbb8') : null;
   const firmasP = FP ? await FP.cargarFirmasDoc(ctx) : null;
   // Escribe una línea; cada ¤ se dibuja como una casilla vacía para marcar a mano
   const linea = (l, x, yb, tam) => {

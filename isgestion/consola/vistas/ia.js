@@ -5,13 +5,13 @@
 // Desde Consola 006 (2026-11-27) se mide por ciclo del crédito (del día de renovación al día anterior del mes
 // siguiente; ?mes=AAAA-MM es el mes en que empieza el ciclo) y se ven los topes por función, los umbrales y los avisos.
 // Ruta: #/ia (?mes=AAAA-MM). Solo el equipo (es_equipo()).
-import { el } from '../../core/ui/dom.js?v=b537ccd';
-import { icono } from '../../core/ui/iconos.js?v=b537ccd';
-import { boton } from '../../core/ui/tabla.js?v=b537ccd';
-import { avisar } from '../../core/ui/aviso.js?v=b537ccd';
-import { abrirFormulario } from '../../core/ui/modal.js?v=b537ccd';
-import { moverMes } from '../../core/ui/formato.js?v=b537ccd';
-import { nuevoExcel } from '../../core/excel.js?v=b537ccd';
+import { el } from '../../core/ui/dom.js?v=537fbb8';
+import { icono } from '../../core/ui/iconos.js?v=537fbb8';
+import { boton } from '../../core/ui/tabla.js?v=537fbb8';
+import { avisar } from '../../core/ui/aviso.js?v=537fbb8';
+import { abrirFormulario } from '../../core/ui/modal.js?v=537fbb8';
+import { moverMes, aISO } from '../../core/ui/formato.js?v=537fbb8';
+import { nuevoExcel } from '../../core/excel.js?v=537fbb8';
 
 const PERFORMANCE = '78270149-1000-4000-8000-000000000001';   // la organización de Anthropic que paga es IS Performance
 const MESES_ATRAS = 5;
@@ -22,12 +22,11 @@ const FUNCIONES = {
 const MODULOS = { costos: 'Costos', rrhh: 'RRHH', flota: 'Flota', acreditacion: 'Acreditación', sst: 'Prevención SST', mkt: 'Marketing', soporte: 'Ayuda', cotizaciones: 'Cotizaciones' };
 
 const MESES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const isoDe = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 // Ciclo del crédito que empieza el día `dia` del mes `mes` (AAAA-MM): días, desde y hasta (igual que con_ia_ciclo)
 function ciclo(mes, dia) {
   const [a, m] = mes.split('-').map(Number);
   const fin = new Date(a, m, dia - 1, 12); const dias = [];   // a mediodía: el cambio de hora no corre los días
-  for (const d = new Date(a, m - 1, dia, 12); d <= fin; d.setDate(d.getDate() + 1)) dias.push(isoDe(d));
+  for (const d = new Date(a, m - 1, dia, 12); d <= fin; d.setDate(d.getDate() + 1)) dias.push(aISO(d));
   return { mes, desde: dias[0], hasta: dias[dias.length - 1], dias };
 }
 const cicloDeHoy = (hoy, dia) => (Number(hoy.slice(8, 10)) >= dia ? hoy.slice(0, 7) : moverMes(hoy.slice(0, 7), -1));

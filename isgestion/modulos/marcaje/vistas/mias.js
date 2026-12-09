@@ -1,11 +1,10 @@
 // Mis horas: las marcas de la persona vinculada a la cuenta, por mes, con lo trabajado cada día.
-import { el } from '../../../core/ui/dom.js?v=b537ccd';
-import { icono } from '../../../core/ui/iconos.js?v=b537ccd';
-import { horas, hoyISO, rangoMes, moverMes, nombreMes, fechaLarga, nombreDia } from '../../../core/ui/formato.js?v=b537ccd';
+import { el } from '../../../core/ui/dom.js?v=537fbb8';
+import { icono } from '../../../core/ui/iconos.js?v=537fbb8';
+import { horas, hoyISO, rangoMes, moverMes, nombreMes, fechaLarga, nombreDia, diaLocal } from '../../../core/ui/formato.js?v=537fbb8';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const hora = (ts) => new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const dia = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 export default async function vista(ctx) {
   const { desde, hasta } = rangoMes(estado.mes);
@@ -26,7 +25,7 @@ export default async function vista(ctx) {
   // Agrupa por día y suma las parejas entrada → salida
   const porDia = new Map();
   for (const m of data) {
-    const d = dia(m.ts);
+    const d = diaLocal(m.ts);
     if (!porDia.has(d)) porDia.set(d, []);
     porDia.get(d).push(m);
   }

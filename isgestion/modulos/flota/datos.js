@@ -1,5 +1,5 @@
 // Datos y reglas compartidas de Flota.
-import { hoyISO } from '../../core/ui/formato.js?v=b537ccd';
+import { hoyISO, aISO } from '../../core/ui/formato.js?v=537fbb8';
 
 // [clave, nombre, ¿tiene vencimiento?]
 export const CATEGORIAS = [
@@ -57,7 +57,7 @@ export function estadoMantencion(m, kmActual) {
   let proxFecha = null;
   if (m.cada_meses && m.ultima_fecha) {
     const d = new Date(`${m.ultima_fecha}T12:00`); d.setMonth(d.getMonth() + m.cada_meses);
-    proxFecha = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    proxFecha = aISO(d);
   }
   if (proxKm == null && proxFecha == null) return { k: 'sin', proxKm, proxFecha, texto: 'Registra la primera para calcular la próxima' };
   const faltaKm = proxKm != null && kmActual != null ? proxKm - kmActual : null;

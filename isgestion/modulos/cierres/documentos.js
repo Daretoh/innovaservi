@@ -2,10 +2,11 @@
 // información de pago, totales, firma, contactos y sello de ISgestión):
 // - Resumen del período (cierre mensual)
 // - Estado de cuenta (cuenta corriente)
-import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=b537ccd';
-import { nombreEmpresa } from '../../core/empresas.js?v=b537ccd';
-import { cargarConfig } from '../cotizaciones/datos.js?v=b537ccd';
-import { numeroTexto, verPatente, nombreMesLargo, nombreMedio, totalCotizacion, totalesCierre } from './datos.js?v=b537ccd';
+import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=537fbb8';
+import { nombreEmpresa } from '../../core/empresas.js?v=537fbb8';
+import { hoyISO } from '../../core/ui/formato.js?v=537fbb8';
+import { cargarConfig } from '../cotizaciones/datos.js?v=537fbb8';
+import { numeroTexto, verPatente, nombreMesLargo, nombreMedio, totalCotizacion, totalesCierre } from './datos.js?v=537fbb8';
 
 const M = 15;
 const TEXTO = [28, 35, 48];
@@ -14,7 +15,6 @@ const LINEA = [221, 225, 231];
 const SUAVE = [247, 248, 250];
 const pesos = (n) => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n)).toLocaleString('es-CL')}`;
 const fecha = (iso) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
-const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 // Encabezado, caja del cliente y pie comunes
 async function base(ctx, { etiqueta, numero, lineas, cliente, filasCaja }) {
@@ -96,7 +96,7 @@ export async function pdfCierre(ctx, c, lineas, cliente, nota) {
   const t = totalesCierre(c, lineas);
   const p = await base(ctx, {
     etiqueta: c.numero ? 'CIERRE' : 'BORRADOR', numero: c.numero ? nombreMesLargo(c.mes).toUpperCase() : 'SIN EMITIR',
-    lineas: [`Período: ${nombreMesLargo(c.mes)}`, `Fecha: ${fecha(c.emitido_at ? c.emitido_at.slice(0, 10) : hoy())}`],
+    lineas: [`Período: ${nombreMesLargo(c.mes)}`, `Fecha: ${fecha(c.emitido_at ? c.emitido_at.slice(0, 10) : hoyISO())}`],
     cliente,
     filasCaja: [['Empresa', cliente?.razon_social], ['RUT', cliente?.rut], ['Período', nombreMesLargo(c.mes)], ['Líneas', String(vivas.length)],
       ...(c.oc_numero ? [['Orden de compra', c.oc_numero]] : []), ...(c.factura_numero ? [['Factura', c.factura_numero]] : [])],
@@ -116,7 +116,7 @@ export async function pdfCierre(ctx, c, lineas, cliente, nota) {
 // ---- Estado de cuenta (cuenta corriente)
 export async function pdfCuenta(ctx, k, items, abonos, t, cliente) {
   const p = await base(ctx, {
-    etiqueta: 'ESTADO DE CUENTA', numero: fecha(hoy()), lineas: [k.nombre.slice(0, 34)], cliente,
+    etiqueta: 'ESTADO DE CUENTA', numero: fecha(hoyISO()), lineas: [k.nombre.slice(0, 34)], cliente,
     filasCaja: [['Empresa', cliente?.razon_social], ['RUT', cliente?.rut], ['Cuenta', k.nombre], ['Cotizaciones', String(items.length)],
       ...(k.oc_numero ? [['Orden de compra', k.oc_numero]] : []), ...(k.factura_numero ? [['Factura', k.factura_numero]] : [])],
   });

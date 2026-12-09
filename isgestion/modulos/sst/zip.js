@@ -1,22 +1,16 @@
 // Descargar registros de entrega en ZIP (pedido de Enzo, 2026-11-23): una carpeta por trabajador con cada documento
 // (firmado si ya se firmó), en partes de hasta 19 MB para adjuntarlas en Outlook (límite de 20 MB por correo).
 // JSZip 3.10.1 fijo desde cdnjs, se carga solo al usarlo.
-import { avisar } from '../../core/ui/aviso.js?v=b537ccd';
-import { hoyISO, fechaLarga } from '../../core/ui/formato.js?v=b537ccd';
-import { urlsFirmadas } from '../../core/adjuntos.js?v=b537ccd';
+import { avisar } from '../../core/ui/aviso.js?v=537fbb8';
+import { hoyISO, fechaLarga } from '../../core/ui/formato.js?v=537fbb8';
+import { urlsFirmadas } from '../../core/adjuntos.js?v=537fbb8';
+import { cargarScript } from '../../core/cargar-script.js?v=537fbb8';
 
+const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
 const MAX_PARTE = 19 * 1024 * 1024;
-let jszip = null;
 async function cargarJsZip() {
-  if (jszip) return jszip;
-  await new Promise((ok, mal) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-    s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar el generador de ZIP. Revisa la conexión.'));
-    document.head.append(s);
-  });
-  jszip = window.JSZip;
-  return jszip;
+  if (!window.JSZip) await cargarScript(JSZIP, 'No se pudo cargar el generador de ZIP. Revisa la conexión.');
+  return window.JSZip;
 }
 const limpio = (t, n = 80) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w .()·-]+/g, ' ').replace(/·/g, '-').replace(/\s+/g, ' ').trim().slice(0, n) || 'archivo';
 const nombreDe = (p) => [p?.apellido_paterno, p?.apellido_materno, p?.nombres].filter(Boolean).join(' ');

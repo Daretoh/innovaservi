@@ -2,11 +2,11 @@
 // anticipadas, ausencias, días sin marca (solo "según horario") y entradas sin salida, comparando el Registro de horas con
 // su turno de Remuneraciones → Condiciones. La base lo calcula (asis_puntualidad, permiso asistencia ver) y no entrega
 // montos. Tocar una fila muestra el detalle por día. Las horas extra están en Resumen del mes.
-import { el } from '../../../core/ui/dom.js?v=b537ccd';
-import { icono } from '../../../core/ui/iconos.js?v=b537ccd';
-import { boton } from '../../../core/ui/tabla.js?v=b537ccd';
-import { avisar } from '../../../core/ui/aviso.js?v=b537ccd';
-import { hoyISO, rangoMes, nombreMes, moverMes, fechaCorta, nombreDia, horas, hhmm } from '../../../core/ui/formato.js?v=b537ccd';
+import { el } from '../../../core/ui/dom.js?v=537fbb8';
+import { icono } from '../../../core/ui/iconos.js?v=537fbb8';
+import { boton } from '../../../core/ui/tabla.js?v=537fbb8';
+import { avisar } from '../../../core/ui/aviso.js?v=537fbb8';
+import { hoyISO, rangoMes, nombreMes, moverMes, fechaCorta, nombreDia, horas, hhmm } from '../../../core/ui/formato.js?v=537fbb8';
 
 const estado = { mes: hoyISO().slice(0, 7), abierto: null };
 const ESTADOS = {
@@ -17,7 +17,9 @@ const min = (m) => (m ? horas(m) : '—');
 
 export default async function vista(ctx) {
   const { desde, hasta } = rangoMes(estado.mes);
-  const r = await ctx.api.rpc('asis_puntualidad', { p_empresa: ctx.empresa.id, p_desde: desde, p_hasta: hasta < hoyISO() ? hasta : hoyISO() });
+  // Un mes que todavía no empieza no se consulta (hasta quedaría antes de desde y la base responde error)
+  const r = desde > hoyISO() ? { data: [] }
+    : await ctx.api.rpc('asis_puntualidad', { p_empresa: ctx.empresa.id, p_desde: desde, p_hasta: hasta < hoyISO() ? hasta : hoyISO() });
   if (r.error) throw new Error(r.error.message);
   const dias = desde > hoyISO() ? [] : (r.data ?? []);
 
@@ -79,7 +81,7 @@ export default async function vista(ctx) {
   pintar();
 
   const exportar = async () => {
-    const { exportarExcel } = await import('../../../core/excel.js?v=b537ccd');
+    const { exportarExcel } = await import('../../../core/excel.js?v=537fbb8');
     await exportarExcel(ctx, {
       titulo: 'Atrasos y ausencias', subtitulo: nombreMes(estado.mes), nombre: `atrasos-${estado.mes}`,
       columnas: ['Trabajador', 'Fecha', 'Turno', 'Entrada', 'Salida', { t: 'Atraso', tipo: 'horas' }, { t: 'Salió antes', tipo: 'horas' }, 'Estado', 'Nota'],

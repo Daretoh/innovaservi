@@ -1,6 +1,8 @@
 // Formatos del cliente (SST 009): el PDF original del cliente (ej.: AST y permiso de trabajo crítico de Cermaq) con campos
 // para rellenar encima. Al imprimir se escribe sobre el original: queda el formato del cliente tal cual, sin nada de
 // ISgestión. pdf.js 3.11.174 (ver y detectar) y pdf-lib 1.17.1 (escribir), desde cdnjs, se cargan solo al usarlos.
+import { aISO } from '../../core/ui/formato.js?v=537fbb8';
+
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const PDFLIB = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
@@ -218,7 +220,7 @@ export async function faenasCercanas(ctx, { desde, hasta, terceroId = null } = {
   const out = [];
   for (const f of data ?? []) {
     for (let t = new Date(`${f.fecha_inicio < desde ? desde : f.fecha_inicio}T12:00`); ; t.setDate(t.getDate() + 1)) {
-      const iso = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+      const iso = aISO(t);
       if (iso > hasta || iso > f.fecha_fin) break;
       if (!f.dias?.length || f.dias.includes(iso)) out.push({ faenaId: f.id, fecha: iso, titulo: f.titulo, tercero_id: f.tercero_id });
     }

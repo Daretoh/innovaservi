@@ -3,14 +3,14 @@
 // duplicados con "Unir"; ficha con total gastado, visitas, última visita y ticket, historial de servicios, vehículos,
 // servicios usados, cotizaciones, corregir cliente (mover vehículos o cotizaciones a otro), datos y facturación,
 // y postventa: mensaje de reactivación por WhatsApp y bitácora de contacto.
-import { el } from '../../../core/ui/dom.js?v=b537ccd';
-import { icono } from '../../../core/ui/iconos.js?v=b537ccd';
-import { boton } from '../../../core/ui/tabla.js?v=b537ccd';
-import { avisar } from '../../../core/ui/aviso.js?v=b537ccd';
-import { dinero, fechaLarga, hoyISO, diaLocal, telefono, nombrePropio } from '../../../core/ui/formato.js?v=b537ccd';
-import { nombreEmpresa } from '../../../core/empresas.js?v=b537ccd';
-import { nombreEstado, verPatente, nombreVehiculo, totales, esEmpresa } from '../datos.js?v=b537ccd';
-import { cierresDeOrdenes, chipCierre } from '../../cierres/en-cierre.js?v=b537ccd';
+import { el } from '../../../core/ui/dom.js?v=537fbb8';
+import { icono } from '../../../core/ui/iconos.js?v=537fbb8';
+import { boton } from '../../../core/ui/tabla.js?v=537fbb8';
+import { avisar } from '../../../core/ui/aviso.js?v=537fbb8';
+import { dinero, fechaLarga, hoyISO, diaLocal, telefono, nombrePropio } from '../../../core/ui/formato.js?v=537fbb8';
+import { nombreEmpresa } from '../../../core/empresas.js?v=537fbb8';
+import { nombreEstado, verPatente, nombreVehiculo, totales, esEmpresa } from '../datos.js?v=537fbb8';
+import { cierresDeOrdenes, chipCierre } from '../../cierres/en-cierre.js?v=537fbb8';
 
 const estado = { q: '', clase: 'todos', orden: 'reciente', sel: null, ordenBitacora: 'desc' };
 const RESULTADOS = ['Contactado', 'Contestó', 'No contestó', 'Agendó', 'No interesado', 'Volver a contactar'];
@@ -117,7 +117,7 @@ export default async function vista(ctx) {
       enCierre ? el('td', {}, chipCierre(ctx, enCierre.get(o.id))) : null,
       el('td', { class: 'num' }, dinero(totales(o, o.tal_orden_servicios).total)),
       el('td', {}, el('a', { class: 'boton boton-secundario boton-chico', href: ctx.ruta('taller.orden', { id: o.id }) }, `N° ${o.numero}`))));
-    const tbody = el('tbody', {}, filas.length ? filas : el('tr', {}, el('td', { colspan: 6, class: 'tabla-vacia' }, 'Sin visitas al taller.')));
+    const tbody = el('tbody', {}, filas.length ? filas : el('tr', {}, el('td', { colspan: enCierre ? 7 : 6, class: 'tabla-vacia' }, 'Sin visitas al taller.')));
     histBuscar.addEventListener('input', () => { const q = histBuscar.value.toLowerCase().trim(); filas.forEach((f) => { f.style.display = !q || f.textContent.toLowerCase().includes(q) ? '' : 'none'; }); });
 
     // Cotizaciones del cliente
