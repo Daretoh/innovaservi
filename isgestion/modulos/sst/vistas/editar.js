@@ -3,18 +3,18 @@
 // o seguir pidiendo). Tocar un bloque lo marca para el chat. Lo que se edita queda como borrador (se guarda solo) hasta
 // "Guardar versión", que arma el PDF o Word con el logo y el color de la empresa y lo deja como versión nueva.
 // Ruta: #/sst.editar?id=<documento>
-import { el } from '../../../core/ui/dom.js?v=c73bc6c';
-import { icono } from '../../../core/ui/iconos.js?v=c73bc6c';
-import { boton } from '../../../core/ui/tabla.js?v=c73bc6c';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=c73bc6c';
-import { avisar } from '../../../core/ui/aviso.js?v=c73bc6c';
-import { urlFirmada } from '../../../core/adjuntos.js?v=c73bc6c';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=c73bc6c';
-import { guardarVersion, estadoDocumento } from './documentos.js?v=c73bc6c';
-import { cargarFirmasDoc, vistaFirmas, nuevaFirma } from '../firmas-doc.js?v=c73bc6c';
-import { ubicacion } from '../../../core/ui/ubicacion.js?v=c73bc6c';
-import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=c73bc6c';
-import { numeroItem, leerContenido, pedirIA, exportarWord, exportarPdf, descargar, nombreArchivo, esDocx, esPdf, MIME_DOCX } from '../revisar-ia.js?v=c73bc6c';
+import { el } from '../../../core/ui/dom.js?v=87b5386';
+import { icono } from '../../../core/ui/iconos.js?v=87b5386';
+import { boton } from '../../../core/ui/tabla.js?v=87b5386';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=87b5386';
+import { avisar } from '../../../core/ui/aviso.js?v=87b5386';
+import { urlFirmada } from '../../../core/adjuntos.js?v=87b5386';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=87b5386';
+import { guardarVersion, estadoDocumento } from './documentos.js?v=87b5386';
+import { cargarFirmasDoc, vistaFirmas, nuevaFirma } from '../firmas-doc.js?v=87b5386';
+import { ubicacion } from '../../../core/ui/ubicacion.js?v=87b5386';
+import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=87b5386';
+import { numeroItem, leerContenido, pedirIA, exportarWord, exportarPdf, descargar, nombreArchivo, esDocx, esPdf, MIME_DOCX } from '../revisar-ia.js?v=87b5386';
 
 const ACCION = { reemplazar: 'Cambiar', insertar_despues: 'Agregar', eliminar: 'Quitar', titulo_seccion: 'Cambiar título', nueva_seccion: 'Nueva sección' };
 const vacioBloque = () => ({ tipo: 'parrafo', texto: '', items: [], columnas: [], filas: [] });

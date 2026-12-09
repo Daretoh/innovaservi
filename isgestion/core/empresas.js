@@ -1,5 +1,5 @@
 // Empresas del usuario y la empresa activa (se recuerda la última usada).
-import { db } from './api.js?v=c73bc6c';
+import { db } from './api.js?v=87b5386';
 
 const CLAVE = 'isg.empresa';
 
@@ -25,13 +25,20 @@ export async function cargarModulosEmpresa(empresaId) {
   return mapa;
 }
 
+// La empresa se recuerda en la pestaña (sessionStorage: sobrevive a recargar y a "Actualizar") y en el navegador
+// (localStorage: la que abre una pestaña o ventana nueva). Antes solo en el navegador: con la app abierta en dos
+// pestañas o ventanas, una en cada empresa, al recargar una tomaba la empresa elegida en la otra (2026-12-09, Jorge).
+export function empresaGuardada() {
+  try { return sessionStorage.getItem(CLAVE) ?? localStorage.getItem(CLAVE); } catch { return null; }
+}
+
 export function elegirEmpresa(empresas) {
-  let guardada = null;
-  try { guardada = localStorage.getItem(CLAVE); } catch { /* sin almacenamiento */ }
+  const guardada = empresaGuardada();
   return empresas.find((e) => e.id === guardada) ?? empresas[0];
 }
 
 export function recordarEmpresa(id) {
+  try { sessionStorage.setItem(CLAVE, id); } catch { /* sin almacenamiento */ }
   try { localStorage.setItem(CLAVE, id); } catch { /* sin almacenamiento */ }
 }
 

@@ -4,11 +4,11 @@
 //   cronómetro desde la recepción y barra de avance, que se arrastra para priorizar (tal_ordenes.orden_manual)
 // - flujo de los "por cotizar": P.C → COTIZADO → PAGADO
 // - detalle a pantalla completa (tablet): cronómetro grande, avance, tareas para marcar, tiempos por etapa y avanzar/volver.
-import { el } from '../../core/ui/dom.js?v=c73bc6c';
-import { icono } from '../../core/ui/iconos.js?v=c73bc6c';
-import { avisar } from '../../core/ui/aviso.js?v=c73bc6c';
-import { ESTADOS, PRIORIDADES, nombreEstado, verPatente, nombreVehiculo, nombreTercero, textoMinutos } from './datos.js?v=c73bc6c';
-import { mover } from './acciones.js?v=c73bc6c';
+import { el } from '../../core/ui/dom.js?v=87b5386';
+import { icono } from '../../core/ui/iconos.js?v=87b5386';
+import { avisar } from '../../core/ui/aviso.js?v=87b5386';
+import { ESTADOS, PRIORIDADES, nombreEstado, verPatente, nombreVehiculo, nombreTercero, textoMinutos } from './datos.js?v=87b5386';
+import { mover } from './acciones.js?v=87b5386';
 
 const ORDEN_PRIO = { urgente: 0, prioridad: 1, normal: 2, programado: 3 };
 const hoyLocal = () => new Date().toLocaleDateString('sv');
