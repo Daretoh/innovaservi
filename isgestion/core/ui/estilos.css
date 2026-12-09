@@ -3454,6 +3454,25 @@ html[data-modo="oscuro"] { --faena-1: #6ea8e8; --faena-2: #f0894f; --faena-3: #5
 .asm .asm-fila-horas .asm-flecha { color: var(--texto-suave); font-weight: 800; }
 .asm .asm-fila-total { font-size: 12px; font-weight: 800; color: var(--empresa); text-align: right; white-space: nowrap; }
 .asm .asm-fila-nueva { background: color-mix(in srgb, var(--empresa) 5%, var(--superficie)); border-radius: 10px; padding: 10px 8px; }
+/* Teléfono (2026-12-09, "se sale"): con letra grande o pantallas angostas las horas se cortaban ("09:") por los rellenos
+   anidados y el reloj del campo; campos en 16 px para que el iPhone no agrande la página al tocarlos */
+@media (max-width: 760px) {
+  .sem-dias .sem-dia-cabeza { padding: 8px 10px; }
+  .sem-dias .sem-dia-resumen { flex-basis: 100%; margin-left: 28px; padding-left: 0; border-left: 0; }
+  .sem-dia-cuerpo { padding: 4px 8px 10px; }
+  .asm .asm-grupo-cuerpo { padding: 2px 8px 8px; }
+  .asm .asm-fila-cabeza { flex-wrap: wrap; row-gap: 4px; }
+  .asm .asm-fila-cabeza .asm-fila-nombre { flex: 1 1 140px; }
+  .asm .asm-fila-horas { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 46px; gap: 4px; }
+  .asm .asm-fila-horas .campo { padding: 8px 2px; font-size: 16px; }
+  .asm .asm-fila-horas .asm-fila-total { white-space: normal; line-height: 1.15; }
+  .asm .campo, .asm-form .campo { font-size: 16px; }
+  .asm .ag-semana span { white-space: nowrap; }
+}
+@media (max-width: 760px) and (pointer: coarse) {
+  /* El teléfono abre su selector al tocar el campo: el reloj solo quita espacio */
+  .asm .asm-fila-horas input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+}
 
 /* ---------- Reportes: calendario por estado (rcal-*) ---------- */
 .rcal-falta { --rcal: var(--venc); --rcal-fondo: var(--venc-fondo); }
