@@ -19,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "LocalBusiness", "@id": "https://innovaservi.cl/#empresa", "name": "InnovaServi", "legalName": "Innovación y Servicios SpA", "url": "https://innovaservi.cl/", "logo": "https://innovaservi.cl/img/is-color.png", "image": "https://innovaservi.cl/img/portada.jpg", "telephone": "+56956635547", "email": "cristopher.ruiz@innovaservi.com", "areaServed": "Región de Los Lagos, Chile", "address": {"@type": "PostalAddress", "streetAddress": "Los Lirios 35, Mirasol", "addressLocality": "Puerto Montt", "addressRegion": "Los Lagos", "addressCountry": "CL"}, "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Servicios", "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Higiene y sanitización industrial", "url": "https://innovaservi.cl/limpieza-y-sanitizacion/"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Limpieza de estanques y riles", "url": "https://innovaservi.cl/limpieza-de-estanques/"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Obras menores", "url": "https://innovaservi.cl/obras-menores/"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Servicios generales", "url": "https://innovaservi.cl/servicios-generales/"}}]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Trabajan de noche o fines de semana?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Hacemos turnos de día y de noche, y coordinamos los trabajos para no detener la producción: muchas limpiezas se hacen cuando la planta está parada."}}, {"@type": "Question", "name": "¿Qué documentos entregan para acreditarnos en su planta?", "acceptedAnswer": {"@type": "Answer", "text": "Entregamos lo que pide su sistema de acreditación: análisis de riesgo (AST), procedimientos de trabajo seguro, registros de capacitación firmados y la documentación del personal. Todo queda ordenado en nuestro sistema y se envía al día."}}, {"@type": "Question", "name": "¿Tienen certificación para desinfectar?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Tenemos certificación Sernapesca DN-15, Registro N° 891, para desinfección, incluida la aplicación por vapor."}}, {"@type": "Question", "name": "¿Hasta dónde van?", "acceptedAnswer": {"@type": "Answer", "text": "Trabajamos en Puerto Montt y en la Región de Los Lagos, incluida Chiloé y la zona de Hornopirén."}}, {"@type": "Question", "name": "¿Cómo cotizan?", "acceptedAnswer": {"@type": "Answer", "text": "Nos cuenta qué necesita, vamos a ver el lugar y le enviamos el alcance, el plazo y el precio. En obras menores le mostramos el diseño en 3D antes de empezar."}}, {"@type": "Question", "name": "¿Qué recibo al terminar?", "acceptedAnswer": {"@type": "Answer", "text": "Un informe con fotos de antes, durante y después de cada etapa, para su registro y el de su área de calidad."}}]}]</script>
 <style>
 /* Una sola página clara y suave (la web es de un solo tema, a propósito): portada oscura de video, todo lo demás en blanco y azul muy pálido */
 :root{
@@ -641,6 +642,25 @@ a.via{text-decoration:none;color:inherit}
 }
 @media (max-width:900px) and (prefers-reduced-motion:reduce){.rp,.rp-foto{transition:none;transform:none!important}}
 a.via{text-decoration:none;color:inherit}
+
+/* ---------- Teléfono: barra para cotizar, rótulo de portada legible y equipo compacto ---------- */
+.cot-home{display:none}
+.paso h3,.paso p{opacity:.55}
+@media (max-width:700px){
+  .cot-home{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:45;display:grid;grid-template-columns:1fr 54px;gap:8px;transition:transform .35s,opacity .35s,visibility .35s}
+  .cot-home.fuera{transform:translateY(90px);opacity:0;visibility:hidden}
+  .cot-home a{height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:16px;text-decoration:none;color:#fff;background:var(--marino);box-shadow:0 14px 30px -12px rgba(18,22,63,.65)}
+  .cot-home a.w{background:#128c4b}
+  .cot-home svg{width:26px;height:26px}
+  body[data-portada="bruma"] .portada .velo{background:radial-gradient(ellipse 60% 30% at 50% 46%,rgba(243,245,251,.6),rgba(243,245,251,0) 100%),linear-gradient(180deg,rgba(243,245,251,.5) 0%,rgba(243,245,251,.1) 45%,rgba(243,245,251,.94) 86%)}
+  .personas{grid-template-columns:minmax(0,1fr)}
+  .persona{grid-template-columns:56px minmax(0,1fr);column-gap:14px;row-gap:4px}
+  .persona .av{width:56px;height:56px;grid-row:1/4;font-size:18px}
+  .persona>div,.persona>p,.persona>.li{grid-column:2}
+  .persona .li{min-height:40px}
+}
+@media (prefers-reduced-motion:reduce){.paso h3,.paso p{opacity:1}}
+.pasos.visto .paso h3,.pasos.visto .paso p{opacity:1}
 </style>
 
 <header class="barra" id="barra">
@@ -661,8 +681,8 @@ a.via{text-decoration:none;color:inherit}
 <main>
 <script>document.body.dataset.portada="bruma"</script>
 <section class="portada" id="inicio">
-  <img class="poster" src="img/portada.jpg" alt="">
-  <video id="vid" src="img/portada.mp4" autoplay muted loop playsinline poster="img/portada.jpg"></video>
+  <picture><source srcset="img/portada-m.jpg" media="(max-width:640px) and (orientation:portrait)"><img class="poster" src="img/portada.jpg" alt=""></picture>
+  <video id="vid" autoplay muted loop playsinline><source src="img/portada-m.mp4" type="video/mp4" media="(max-width:640px) and (orientation:portrait)"><source src="img/portada.mp4" type="video/mp4"></video>
   <div class="velo"></div>
   <h1>InnovaServi: higiene industrial, servicios generales y obras menores en Puerto Montt</h1>
   <div class="centro"><div class="marca-p entra"><img class="is" src="img/is-color.png" alt=""><img class="pal" src="img/palabra-color.png" alt="InnovaServi"></div></div>
@@ -698,9 +718,9 @@ a.via{text-decoration:none;color:inherit}
     </div>
     <div class="relato-grid">
       <div class="relato-medios" aria-hidden="true">
-        <figure class="rm on" data-i="0"><img src="img/t/limpieza-camaras-0.jpg" alt=""><img class="sec2" src="img/t/limpieza-estanques-c.jpg" alt=""></figure>
-        <figure class="rm" data-i="1"><img src="img/t/mallas-mosqueteras-0.jpg" alt=""><img class="sec2" src="img/t/areas-verdes-c.jpg" alt=""></figure>
-        <figure class="rm" data-i="2"><img src="img/paso3-obra.jpg" alt=""><img class="sec2" src="img/diseno-sillones.jpg" alt=""><span class="rm-et a">Obra terminada</span><span class="rm-et b">Diseño 3D</span></figure>
+        <figure class="rm on" data-i="0"><img loading="lazy" src="img/t/limpieza-camaras-0.jpg" alt=""><img class="sec2" loading="lazy" src="img/t/limpieza-estanques-c.jpg" alt=""></figure>
+        <figure class="rm" data-i="1"><img loading="lazy" src="img/t/mallas-mosqueteras-0.jpg" alt=""><img class="sec2" loading="lazy" src="img/t/areas-verdes-c.jpg" alt=""></figure>
+        <figure class="rm" data-i="2"><img loading="lazy" src="img/paso3-obra.jpg" alt=""><img class="sec2" loading="lazy" src="img/diseno-sillones.jpg" alt=""><span class="rm-et a">Obra terminada</span><span class="rm-et b">Diseño 3D</span></figure>
         <div class="rm-indice"><b id="rm-n">01</b><span>/ 03</span><i><em id="rm-barra"></em></i></div>
       </div>
       <div class="relato-pasos">
@@ -948,6 +968,8 @@ a.via{text-decoration:none;color:inherit}
     <div class="abajo"><span>© 2026 Innovación y Servicios SpA · ISgroup</span><a class="isg-sello" href="#contacto"><span>Página impulsada por</span><img src="img/isgestion-isotipo.svg" alt=""><b>ISgestión</b></a></div>
   </div>
 </footer>
+<div class="cot-home fuera" id="cot-home"><a href="#contacto">Pedir cotización</a><a class="w" href="https://wa.me/56956635547" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.6-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1.1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a></div>
+<script>(()=>{const b=document.getElementById('cot-home'),c=document.getElementById('contacto'),p=document.getElementById('inicio');const v=()=>b.classList.toggle('fuera',p.getBoundingClientRect().bottom>80||c.getBoundingClientRect().top<innerHeight*.8);addEventListener('scroll',v,{passive:true});addEventListener('resize',v);v()})()</script>
 
 <div class="visor" id="visor" role="dialog" aria-modal="true" aria-labelledby="v-t">
   <div class="caja">

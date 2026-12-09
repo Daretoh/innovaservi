@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /isgestion/
+Disallow: /app/
+
+Sitemap: https://innovaservi.cl/sitemap.xml
