@@ -1,13 +1,13 @@
 // Venta en mesón: productos del almacén de venta (con su stock), ítems manuales, cliente, medio de pago
 // voucher y descuento. Al registrar, la base calcula el total y descuenta el stock. Avisa si la caja del día
 // no está abierta o ya se cerró (cerrada, la base no acepta ventas en efectivo de ese día).
-import { el } from '../../../core/ui/dom.js?v=be19535';
-import { icono } from '../../../core/ui/iconos.js?v=be19535';
-import { boton } from '../../../core/ui/tabla.js?v=be19535';
-import { avisar } from '../../../core/ui/aviso.js?v=be19535';
-import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=be19535';
-import { dinero, hoyISO } from '../../../core/ui/formato.js?v=be19535';
-import { MEDIOS, DOCS } from '../datos.js?v=be19535';
+import { el } from '../../../core/ui/dom.js?v=ec46b53';
+import { icono } from '../../../core/ui/iconos.js?v=ec46b53';
+import { boton } from '../../../core/ui/tabla.js?v=ec46b53';
+import { avisar } from '../../../core/ui/aviso.js?v=ec46b53';
+import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=ec46b53';
+import { dinero, hoyISO } from '../../../core/ui/formato.js?v=ec46b53';
+import { MEDIOS, DOCS } from '../datos.js?v=ec46b53';
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png'];
 // El carro se mantiene mientras se navega dentro de la sesión

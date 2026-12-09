@@ -13,10 +13,10 @@ export default {
   rubros: ['todos'],
   acciones: ['ver', 'crear', 'editar', 'eliminar', 'exportar'],
   menu: [
-    { id: 'remates.lista', label: 'Remates', pestana: 'Oportunidades', icono: 'martillo', requiere: ['remates', 'ver'], vista: () => import('./vistas/lista.js?v=be19535') },
-    { id: 'remates.ficha', label: 'Oportunidad', oculto: true, padre: 'remates.lista', requiere: ['remates', 'ver'], vista: () => import('./vistas/ficha.js?v=be19535') },
-    { id: 'remates.aprender', label: 'Aprender', pestana: 'Aprender', icono: 'birrete', requiere: ['remates', 'ver'], vista: () => import('./vistas/aprender.js?v=be19535') },
-    { id: 'remates.guia', label: 'Cómo funciona', pestana: 'Cómo funciona y fuentes', icono: 'documento', requiere: ['remates', 'ver'], vista: () => import('./vistas/guia.js?v=be19535') },
+    { id: 'remates.lista', label: 'Remates', pestana: 'Oportunidades', icono: 'martillo', requiere: ['remates', 'ver'], vista: () => import('./vistas/lista.js?v=ec46b53') },
+    { id: 'remates.ficha', label: 'Oportunidad', oculto: true, padre: 'remates.lista', requiere: ['remates', 'ver'], vista: () => import('./vistas/ficha.js?v=ec46b53') },
+    { id: 'remates.aprender', label: 'Aprender', pestana: 'Aprender', icono: 'birrete', requiere: ['remates', 'ver'], vista: () => import('./vistas/aprender.js?v=ec46b53') },
+    { id: 'remates.guia', label: 'Cómo funciona', pestana: 'Cómo funciona y fuentes', icono: 'documento', requiere: ['remates', 'ver'], vista: () => import('./vistas/guia.js?v=ec46b53') },
   ],
   config: {
     comunas: { tipo: 'text', etiqueta: 'Comunas de interés (separadas por coma; la primera es el filtro por defecto y suman puntaje)', default: 'Puerto Montt' },

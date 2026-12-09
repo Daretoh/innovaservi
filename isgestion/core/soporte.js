@@ -2,10 +2,10 @@
 // Pregunta a la Edge Function `soporte` (Claude, con la clave solo en el servidor), que responde con el manual de los
 // módulos que la cuenta puede ver y enlaces #/<modulo>.<vista>. La respuesta se arma con nodos de texto (sin innerHTML):
 // solo **negrita**, listas y enlaces a rutas de la app. La conversación vive en la pestaña hasta cambiar de empresa.
-import { el } from './ui/dom.js?v=be19535';
-import { icono } from './ui/iconos.js?v=be19535';
-import { formularioSugerencia, misSugerencias } from './sugerencias.js?v=be19535';
-import { microfono, controlesVoz, barraLectura, vozActiva, hablar, callar, tarjetaAccion } from './soporte-voz.js?v=be19535';
+import { el } from './ui/dom.js?v=ec46b53';
+import { icono } from './ui/iconos.js?v=ec46b53';
+import { formularioSugerencia, misSugerencias } from './sugerencias.js?v=ec46b53';
+import { microfono, controlesVoz, barraLectura, vozActiva, hablar, callar, tarjetaAccion } from './soporte-voz.js?v=ec46b53';
 
 const RUTA = /^#\/[a-z]+\.[a-z0-9_]+(\?[\w=&%.-]*)?$/;
 const SUGERENCIAS = ['¿Cómo agrego a un usuario nuevo?', '¿Dónde veo lo que tengo pendiente?', '¿Cómo descargo esta pantalla en Excel?'];
@@ -48,7 +48,7 @@ function respuestaNodos(txt) {
 // db: cliente de Supabase · empresaId(): empresa real activa · usuarioId · pantallas(): [{ id, nombre, modulo, moduloNombre, oculto }]
 // Pestañas: Preguntar (asistente), Sugerir (core/sugerencias.js, Núcleo 024) y Mis sugerencias.
 // Voz (dictar y escuchar) y acciones con Confirmar en core/soporte-voz.js.
-export function botonSoporte({ db, empresaId, usuarioId, pantallas }) {
+export function botonSoporte({ db, empresaId, usuarioId, pantallas, cambiarEmpresa }) {
   const historial = [];   // { p, r, id }
   let enviando = false, cerradoAntes = false;
 
@@ -152,7 +152,18 @@ export function botonSoporte({ db, empresaId, usuarioId, pantallas }) {
   entrada.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); preguntar(entrada.value); } });
   form.addEventListener('submit', (ev) => { ev.preventDefault(); preguntar(entrada.value); });
   // Un enlace de la respuesta lleva a la pantalla; en el teléfono el chat se cierra para verla
-  mensajes.addEventListener('click', (ev) => { if (ev.target.closest('a.sop-enlace') && matchMedia('(max-width: 760px)').matches) abrir(false); });
+  mensajes.addEventListener('click', (ev) => {
+    const a = ev.target.closest('a.sop-enlace');
+    if (!a) return;
+    // Enlace de otra empresa del grupo (&empresa=<id>): cambia de empresa y abre la pantalla
+    const href = a.getAttribute('href');
+    const otra = /[?&]empresa=([0-9a-f-]{36})/i.exec(href)?.[1];
+    if (otra && cambiarEmpresa) {
+      ev.preventDefault();
+      cambiarEmpresa(otra, href.replace(/[?&]empresa=[0-9a-f-]{36}/i, '').replace(/&$/, ''));
+    }
+    if (matchMedia('(max-width: 760px)').matches) abrir(false);
+  });
   panel.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); abrir(false); boton.focus(); } });
 
   function abrir(si) {
