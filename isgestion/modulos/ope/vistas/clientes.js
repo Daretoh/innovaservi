@@ -1,13 +1,13 @@
 // Clientes (del maestro de Clientes y proveedores) con su color en el calendario y sus sitios de faena. Arriba, como
 // InnovaGestión, un gráfico circular con el % de faenas por cliente en los últimos 12 meses (6 mayores + Otros).
-import { el } from '../../../core/ui/dom.js?v=87b5386';
-import { icono } from '../../../core/ui/iconos.js?v=87b5386';
-import { boton } from '../../../core/ui/tabla.js?v=87b5386';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=87b5386';
-import { avisar } from '../../../core/ui/aviso.js?v=87b5386';
-import { cargarBase, olvidarBase } from '../datos.js?v=87b5386';
-import { hoyISO, sumarDias } from '../../../core/ui/formato.js?v=87b5386';
-import { fichaTercero } from '../../terceros/formulario.js?v=87b5386';
+import { el } from '../../../core/ui/dom.js?v=84470d1';
+import { icono } from '../../../core/ui/iconos.js?v=84470d1';
+import { boton } from '../../../core/ui/tabla.js?v=84470d1';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=84470d1';
+import { avisar } from '../../../core/ui/aviso.js?v=84470d1';
+import { cargarBase, olvidarBase } from '../datos.js?v=84470d1';
+import { hoyISO, sumarDias } from '../../../core/ui/formato.js?v=84470d1';
+import { fichaTercero } from '../../terceros/formulario.js?v=84470d1';
 
 export default async function vista(ctx) {
   const [base, fae] = await Promise.all([cargarBase(ctx),

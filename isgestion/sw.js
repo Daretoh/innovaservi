@@ -1,4 +1,4 @@
-// Service worker de ISgestión: solo notificaciones push. No guarda nada en caché (la app siempre se baja fresca).
+// Service worker de ISgestión: notificaciones push y caché del código de cada versión publicada (abajo).
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
@@ -36,3 +36,51 @@ self.addEventListener('notificationclick', (e) => {
     return self.clients.openWindow(destino);
   })());
 });
+
+// ---------------------------------------------------------------- Caché del código (2026-12-09, pedido de Enzo)
+// Cada versión publicada vive en su carpeta v/<commit>/ y nunca cambia (publicar/publicar.mjs): sus archivos se
+// guardan en el dispositivo la primera vez y después se abren desde ahí, sin descargar (más rápido, sobre todo con
+// mala señal). Una versión nueva usa otra carpeta, así que nunca queda código viejo; se guardan las 2 últimas
+// (una pestaña abierta con la anterior sigue funcionando) y las demás se borran. Lo demás no pasa por aquí:
+// index.html, version.json, datos de la base y archivos siempre van a la red. Bibliotecas de CDN con la versión en
+// la dirección (cdnjs, jsDelivr) también se guardan. En local no hay v/<commit>/: no se guarda nada.
+const VERSION_EN = /\/v\/([0-9a-f]{7,40})\//;
+const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\/.*\d+\.\d+/;
+const GUARDAR_VERSIONES = 2;
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const propia = url.origin === self.location.origin && url.pathname.startsWith(new URL(self.registration.scope).pathname);
+  const v = propia ? url.pathname.match(VERSION_EN)?.[1] : null;
+  if (!v && !CDN.test(req.url)) return;   // a la red, como siempre
+  e.respondWith(desdeCache(req, v ? `isg-v-${v}` : 'isg-cdn'));
+});
+
+async function desdeCache(req, nombre) {
+  try {
+    const cache = await caches.open(nombre);
+    const guardada = await cache.match(req, { ignoreVary: true });
+    if (guardada) return guardada;
+    const r = await fetch(req);
+    // Solo respuestas completas y legibles (no opacas ni parciales); si falla, el navegador la pide normal la próxima vez
+    if (r.ok && r.status === 200 && (r.type === 'basic' || r.type === 'cors')) {
+      await cache.put(req, r.clone()).catch(() => null);
+      if (nombre !== 'isg-cdn') limpiarVersiones(nombre);
+    }
+    return r;
+  } catch {
+    return fetch(req);
+  }
+}
+
+// Deja las últimas GUARDAR_VERSIONES carpetas (por orden de creación; la recién usada va al final)
+let limpiando = null;
+function limpiarVersiones(actual) {
+  limpiando ??= (async () => {
+    const versiones = (await caches.keys()).filter((k) => k.startsWith('isg-v-'));
+    const quedan = new Set([...versiones.filter((k) => k !== actual).slice(-(GUARDAR_VERSIONES - 1)), actual]);
+    await Promise.all(versiones.filter((k) => !quedan.has(k)).map((k) => caches.delete(k)));
+  })().finally(() => { limpiando = null; });
+}
