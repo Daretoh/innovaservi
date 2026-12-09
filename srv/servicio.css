@@ -170,3 +170,7 @@ body .pie-sitio{position:relative}
 /* Sin vidrio esmerilado sobre imágenes en movimiento: en varios equipos parpadea */
 .barra.solida{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
 .barra.bajo:not(.solida){background:rgba(12,15,46,.92)}
+/* Menos scroll (2026-12-09): las escenas avanzan más rápido */
+.drena{height:340vh}.obra{height:380vh}.hero.larga{height:220vh}.parada{min-height:70vh}
+@media (max-width:700px){.pie-sitio .arriba>div:nth-child(2){display:none}}
+.amb:not(:last-child){margin-bottom:30vh}

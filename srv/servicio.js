@@ -8,7 +8,10 @@ $('menu-btn').onclick=()=>{const a=menu.classList.toggle('abierto');$('menu-btn'
 Q('a',menu).forEach(a=>a.addEventListener('click',()=>{menu.classList.remove('abierto');$('menu-btn').setAttribute('aria-expanded',false)}));
 function pintarBarra(){const os=oscuras.some(o=>{const r=o.getBoundingClientRect();return r.top<=38&&r.bottom>38});barra.classList.toggle('bajo',scrollY>innerHeight*.6);barra.classList.toggle('solida',!os||menu.classList.contains('abierto'))}
 /* Videos: solo corren cuando se ven */
-const vo=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){if(v.dataset.src){v.src=v.dataset.src;delete v.dataset.src}if(!quieto)v.play().catch(()=>{})}else v.pause()}),{rootMargin:'25% 0px'});
+/* Se cargan y arrancan con una pantalla y media de anticipación y se pausan solo cuando quedan lejos:
+   así el arranque (y cualquier salto del decodificador) pasa fuera de la vista. En el teléfono, versión más liviana. */
+const movilV=matchMedia('(max-width:700px)').matches;
+const vo=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){if(v.dataset.src){v.src=(movilV&&v.dataset.m)||v.dataset.src;delete v.dataset.src}if(!quieto)v.play().catch(()=>{})}else v.pause()}),{rootMargin:'150% 0px'});
 Q('video').forEach(v=>{vo.observe(v)});
 /* El título entra cuando su letra ya cargó */
 const letra=()=>document.documentElement.classList.add('letra');Promise.race([document.fonts.load('800 40px "Plus Jakarta Sans"'),new Promise(k=>setTimeout(k,1200))]).then(letra,letra);
