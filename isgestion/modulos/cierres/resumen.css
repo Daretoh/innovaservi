@@ -1,0 +1,29 @@
+/* Resumen de la cuenta corriente: tabla por cotización con avance plegable y abonos */
+.modal:has(.cie-resumen) { width: min(1000px, calc(100vw - 32px)); }
+.modal-mensaje:has(.cie-resumen) { margin: 0; }
+.cie-resumen { display: grid; gap: .6rem; }
+.cie-resumen h3 { margin: .4rem 0 0; font-size: 1rem; }
+.cie-res-elegir { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; }
+.cie-res-check { display: inline-flex; align-items: center; gap: .25rem; font-size: .85rem; cursor: pointer; }
+.cie-res-fila { cursor: pointer; }
+.cie-res-fila:hover { background: var(--hover); }
+.cie-res-flecha { display: inline-flex; transition: transform .15s; transform: rotate(-90deg); color: var(--texto-suave); }
+.cie-res-fila.abierta .cie-res-flecha { transform: none; }
+.cie-res-avance { display: grid; gap: .25rem; min-width: 150px; }
+.cie-res-detalle > td { background: var(--fondo-sutil); padding: .6rem .8rem; }
+.cie-res-orden { display: grid; gap: .4rem; }
+.cie-res-orden + .cie-res-orden { border-top: 1px solid var(--borde); margin-top: .5rem; padding-top: .5rem; }
+.cie-res-orden-cab { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: baseline; font-size: .9rem; }
+.cie-res-trabajos { background: var(--superficie); }
+.cie-res-trabajos td:first-child { width: 2.2rem; }
+.cie-res-trabajos td:last-child { width: 7rem; }
+.cie-res-acciones { display: flex; justify-content: flex-end; }
+.cie-resumen .tabla td, .cie-resumen .tabla th { white-space: normal; }
+.cie-resumen .tabla td.num, .cie-resumen .tabla th.num { white-space: nowrap; }
+.cie-resumen .tabla-contenedor { overflow-x: auto; }
+.cie-res-trabajos td, .cie-res-trabajos th { padding-top: .3rem; padding-bottom: .3rem; font-size: .85rem; }
+/* Plegable en la tabla de la cuenta */
+.cie-col-flecha { width: 2.4rem; }
+.cie-res-flecha { transform: rotate(-90deg); transition: transform .15s; }
+tr.abierta .cie-res-flecha { transform: none; }
+.cie-res-detalle .cie-res-trabajos td { white-space: normal; }

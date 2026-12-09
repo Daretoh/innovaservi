@@ -2,11 +2,11 @@
 // tarjeta de la pestaña Bot para revisarlas: crear una ficha con la corrección, sumarla a una ficha que ya existe o
 // descartarla. La base copia la pregunta y la respuesta cuando viene de un mensaje real (mensaje_id).
 // También el horario de atención del bot (cuándo responde solo).
-import { el } from '../../core/ui/dom.js?v=537fbb8';
-import { icono } from '../../core/ui/iconos.js?v=537fbb8';
-import { boton } from '../../core/ui/tabla.js?v=537fbb8';
-import { avisar } from '../../core/ui/aviso.js?v=537fbb8';
-import { abrirFormulario } from '../../core/ui/modal.js?v=537fbb8';
+import { el } from '../../core/ui/dom.js?v=369538c';
+import { icono } from '../../core/ui/iconos.js?v=369538c';
+import { boton } from '../../core/ui/tabla.js?v=369538c';
+import { avisar } from '../../core/ui/aviso.js?v=369538c';
+import { abrirFormulario } from '../../core/ui/modal.js?v=369538c';
 
 const corto = (t, n) => { const s = String(t ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
 
