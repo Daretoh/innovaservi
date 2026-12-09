@@ -6,14 +6,14 @@
 // las horas se ponen después. "Agregar persona en esta faena" hace lo mismo con esa faena.
 // Mismos datos y reglas que la planilla de escritorio (horas.js): las del marcaje se corrigen en Marcajes y los fijos con
 // turno quedan presentes "según horario".
-import { el } from '../../../core/ui/dom.js?v=1271276';
-import { icono } from '../../../core/ui/iconos.js?v=1271276';
-import { boton } from '../../../core/ui/tabla.js?v=1271276';
-import { avisar } from '../../../core/ui/aviso.js?v=1271276';
-import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=1271276';
-import { estado, minutosRegistro, ausente, eliminar, campoFiltroFaena, pasaFiltroFaena, resumenDia, vinculosAsistencia, horaTs, registrarSalida, anularEntrada, personasVueltas } from './horas.js?v=1271276';
+import { el } from '../../../core/ui/dom.js?v=b537ccd';
+import { icono } from '../../../core/ui/iconos.js?v=b537ccd';
+import { boton } from '../../../core/ui/tabla.js?v=b537ccd';
+import { avisar } from '../../../core/ui/aviso.js?v=b537ccd';
+import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=b537ccd';
+import { estado, minutosRegistro, ausente, eliminar, campoFiltroFaena, pasaFiltroFaena, resumenDia, vinculosAsistencia, horaTs, registrarSalida, anularEntrada, personasVueltas } from './horas.js?v=b537ccd';
 
-const pantalla = { pestana: null, buscar: '', marcados: new Set(), abiertas: new Set(), diaAbierto: null, faenaDestino: null, nuevas: [], enfocar: null };   // faenaDestino: faena a la que se agrega desde Sin horas; nuevas: filas vacías por llenar   // abiertas: faenas desplegadas a mano (día|faena); parten plegadas (Enzo, 2026-12-02: buscar primero y desplegar)
+const pantalla = { pestana: null, buscar: '', marcados: new Set(), abiertas: new Set(), diaAbierto: null, faenaDestino: null, nuevas: [], enfocar: null, verSinFaena: new Set() };   // verSinFaena: días con "Sin faena" (fijos) a la vista   // faenaDestino: faena a la que se agrega desde Sin horas; nuevas: filas vacías por llenar   // abiertas: faenas desplegadas a mano (día|faena); parten plegadas (Enzo, 2026-12-02: buscar primero y desplegar)
 const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const HORARIO_BASE = '08:00-17:00';
 const diaLargo = (d) => `${DIAS_LARGOS[(new Date(`${d}T12:00:00`).getDay() + 6) % 7]} ${Number(d.slice(8))}`;
@@ -379,6 +379,12 @@ export default async function asistenciaMovil(ctx) {
         const k = clave(n.faena); if (!grupos.has(k)) grupos.set(k, { texto: n.faena, filas: [], nuevas: [] });
         grupos.get(k).nuevas.push(n);
       }
+      // Como el PC (sugerencia #142): con Faenas, "Sin faena" son los fijos y quedan ocultos tras un enlace (sus horas se
+      // ven en Remuneraciones); se muestran al buscar, al filtrar, al agregar una fila sin faena o con el enlace
+      const sinFaena = verOpe ? grupos.get('') : null;
+      const nSinFaena = sinFaena ? sinFaena.filas.length : 0;
+      const mostrarSinFaena = !sinFaena || verSinFaenaDia() || !!pantalla.buscar.trim() || !!estado.filtro || sinFaena.nuevas.length > 0;
+      if (sinFaena && !mostrarSinFaena) grupos.delete('');
       contenido = [...grupos.entries()].sort(([a], [b]) => (a === '') - (b === '') || a.localeCompare(b)).map(([k, g]) => {
         // Como InnovaGestión: al abrir el día se ven sus faenas con la gente (se pueden plegar); al buscar o filtrar siempre abiertas
         const conCabeza = verOpe || !!g.texto;
@@ -392,8 +398,12 @@ export default async function asistenciaMovil(ctx) {
         } }, el('i', { 'aria-hidden': 'true' }), el('span', {}, g.texto || 'Sin faena'), el('small', {}, `${g.filas.length} · ${horas(g.filas.reduce((s, r) => s + minutosRegistro(r), 0))}`), icono('derecha', { tam: 18 })) : null;
         return el('div', { class: 'asm-grupo', style: colorFaena.get(k) ? `--asm-color:${colorFaena.get(k)}` : '' }, cabeza, cuerpo);
       });
-      if (!contenido.length) contenido = [el('div', { class: 'tm-vacio' }, el('span', {}, pantalla.buscar ? 'Nadie con ese nombre.' : 'Nadie con horas este día.'),
+      if (!contenido.length) contenido = [el('div', { class: 'tm-vacio' }, el('span', {}, pantalla.buscar ? 'Nadie con ese nombre.' : nSinFaena ? 'Nadie con horas en faenas este día.' : 'Nadie con horas este día.'),
         puedeCrear ? boton('Agregar persona', { icono: 'mas', onclick: () => nuevaFila('') }) : null)];
+      if (nSinFaena && !pantalla.buscar.trim() && !estado.filtro) contenido.push(el('button', { type: 'button', class: 'boton-enlace asm-ver-sinfaena', onclick: () => {
+        const d = estado.dia; if (pantalla.verSinFaena.has(d)) pantalla.verSinFaena.delete(d); else { pantalla.verSinFaena.add(d); pantalla.abiertas.add(`${d}|`); }
+        pintar();
+      } }, mostrarSinFaena ? 'Ocultar sin faena' : `Ver sin faena (${nSinFaena} ${nSinFaena === 1 ? 'registro' : 'registros'} · fijos)`));
     } else if (pantalla.pestana === 'sin') {
       const visibles = sin.filter(coincide);
       const planificados = visibles.filter((v) => plan.has(v.persona_id));
@@ -444,12 +454,13 @@ export default async function asistenciaMovil(ctx) {
       boton(`Agregar a ${n}`, { tipo: 'primario', icono: 'mas', onclick: (ev) => { const ids = [...pantalla.marcados]; agregarDirecto(ids, null, ev.currentTarget, (x) => plan.get(x)); } }));
   }
 
+  const verSinFaenaDia = () => pantalla.verSinFaena.has(estado.dia);
   // El día abierto: pestañas y lista
   function pintar() {
     if (pantalla.diaAbierto) estado.dia = pantalla.diaAbierto;
     calcularDia();
     const { delDia, aus, sin } = datosDia;
-    pestanas.replaceChildren(...[['con', 'Con horas', new Set(delDia.map((r) => r.persona_id)).size], ['sin', 'Sin horas', sin.length], ['aus', 'Ausentes', aus.length]].map(([k, t, n]) =>
+    pestanas.replaceChildren(...[['con', 'Con horas', new Set(delDia.filter((r) => !verOpe || clave(r.faena) || verSinFaenaDia()).map((r) => r.persona_id)).size], ['sin', 'Sin horas', sin.length], ['aus', 'Ausentes', aus.length]].map(([k, t, n]) =>
       el('button', { type: 'button', role: 'tab', class: `asm-pestana asm-${k}`, 'aria-selected': String(pantalla.pestana === k), onclick: () => { pantalla.pestana = k; pintar(); } }, el('strong', {}, String(n)), el('span', {}, t))));
     pintarLista();
   }
@@ -457,6 +468,12 @@ export default async function asistenciaMovil(ctx) {
   // La semana: un bloque por día con carga (o abierto); uno abierto a la vez
   const registrosDe = (d) => regs.data.filter((r) => r.fecha === d && pasaFiltroFaena(r));
   const ausentesDe = (d) => (ausencias.data ?? []).filter((a) => a.fecha === d);
+  // Con Faenas el resumen cuenta solo lo cargado en faenas (los fijos van aparte), igual que el PC
+  const resumenSemana = (d) => {
+    if (!verOpe) return resumenDia(registrosDe(d), regs.data.some((r) => r.faena));
+    const enFaenas = registrosDe(d).filter((r) => clave(r.faena));
+    return enFaenas.length || !registrosDe(d).length ? resumenDia(enFaenas, true) : 'sin horas en faenas';
+  };
   const abrirDia = (d) => {
     pantalla.diaAbierto = pantalla.diaAbierto === d ? null : d;
     pantalla.pestana = null; pantalla.marcados.clear(); pantalla.faenaDestino = null; pantalla.nuevas = [];
@@ -488,7 +505,7 @@ export default async function asistenciaMovil(ctx) {
       return el('div', { class: `sem-dia${d === hoy ? ' hoy' : ''}` },
         el('button', { type: 'button', class: 'sem-dia-cabeza', 'aria-expanded': String(abierto), onclick: () => abrirDia(d) },
           icono('derecha', { tam: 18 }), el('strong', {}, diaLargo(d)), d === hoy ? el('span', { class: 'chip chip-ok' }, 'Hoy') : null,
-          el('span', { class: 'sem-dia-resumen' }, resumenDia(registrosDe(d), verOpe || regs.data.some((r) => r.faena)))),
+          el('span', { class: 'sem-dia-resumen' }, resumenSemana(d))),
         abierto ? el('div', { class: 'sem-dia-cuerpo' }, pestanas, activos.length > 8 ? buscador : null, lista) : null);
     }) : [el('div', { class: 'tm-vacio' }, el('span', {}, 'Sin horas cargadas esta semana.'))]));
     const otros = estado.filtro ? [] : dias.filter((d) => !listados.includes(d));

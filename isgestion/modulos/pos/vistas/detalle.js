@@ -1,12 +1,12 @@
 // Detalle de una venta: líneas, pago, voucher, salida de stock y anular (repone el stock).
-import { el } from '../../../core/ui/dom.js?v=1271276';
-import { icono } from '../../../core/ui/iconos.js?v=1271276';
-import { boton } from '../../../core/ui/tabla.js?v=1271276';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=1271276';
-import { avisar } from '../../../core/ui/aviso.js?v=1271276';
-import { urlFirmada } from '../../../core/adjuntos.js?v=1271276';
-import { dinero, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=1271276';
-import { nombreMedio, nombreDocVenta } from '../datos.js?v=1271276';
+import { el } from '../../../core/ui/dom.js?v=b537ccd';
+import { icono } from '../../../core/ui/iconos.js?v=b537ccd';
+import { boton } from '../../../core/ui/tabla.js?v=b537ccd';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b537ccd';
+import { avisar } from '../../../core/ui/aviso.js?v=b537ccd';
+import { urlFirmada } from '../../../core/adjuntos.js?v=b537ccd';
+import { dinero, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=b537ccd';
+import { nombreMedio, nombreDocVenta } from '../datos.js?v=b537ccd';
 
 const cant = (n) => String(Number(n));
 
