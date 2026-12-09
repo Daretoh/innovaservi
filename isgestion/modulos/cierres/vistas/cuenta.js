@@ -2,17 +2,17 @@
 // cerrar o reabrir, estado de cuenta en PDF, texto para el correo e historial. Resumen (2026-12-09, pedido de Enzo): por
 // cotización, abonos, saldo y qué trabajos están listos o pendientes en su orden del taller.
 // Ruta: #/cierres.cuenta?id=<id>
-import { el } from '../../../core/ui/dom.js?v=85e51c6';
-import { icono } from '../../../core/ui/iconos.js?v=85e51c6';
-import { boton } from '../../../core/ui/tabla.js?v=85e51c6';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=85e51c6';
-import { avisar } from '../../../core/ui/aviso.js?v=85e51c6';
-import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=85e51c6';
-import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=85e51c6';
-import { nombreTercero, MEDIOS, nombreMedio, ARCHIVOS, verPatente, numeroTexto, totalesCuenta, estadoCuenta, totalCotizacion, verHistorial, archivoSeguro } from '../datos.js?v=85e51c6';
-import { SELECT_CUENTA } from './cuentas.js?v=85e51c6';
-import { resumenTareas, marcarTarea } from '../../taller/tareas-avance.js?v=85e51c6';
-import { mover, textoAvance, puedeVolver } from '../../taller/acciones.js?v=85e51c6';
+import { el } from '../../../core/ui/dom.js?v=c73bc6c';
+import { icono } from '../../../core/ui/iconos.js?v=c73bc6c';
+import { boton } from '../../../core/ui/tabla.js?v=c73bc6c';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=c73bc6c';
+import { avisar } from '../../../core/ui/aviso.js?v=c73bc6c';
+import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=c73bc6c';
+import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=c73bc6c';
+import { nombreTercero, MEDIOS, nombreMedio, ARCHIVOS, verPatente, numeroTexto, totalesCuenta, estadoCuenta, totalCotizacion, verHistorial, archivoSeguro } from '../datos.js?v=c73bc6c';
+import { SELECT_CUENTA } from './cuentas.js?v=c73bc6c';
+import { resumenTareas, marcarTarea } from '../../taller/tareas-avance.js?v=c73bc6c';
+import { mover, textoAvance, puedeVolver } from '../../taller/acciones.js?v=c73bc6c';
 
 const ESTADOS_ORDEN = ['agendado', 'espera', 'proceso', 'terminado', 'entregado'];
 const ESTADO_ORDEN = { agendado: 'Agendado', espera: 'En espera', proceso: 'En proceso', terminado: 'Terminado', entregado: 'Entregado', anulada: 'Anulada' };
@@ -37,6 +37,15 @@ export default async function vista(ctx) {
   const ordenIds = items.flatMap((i) => (i.cot_cotizaciones?.cot_grupos ?? []).map((g) => g.orden_id)).filter(Boolean);
   const ordenes = conTaller && ordenIds.length
     ? new Map(((await ctx.api.from('tal_ordenes').select('*').in('id', ordenIds)).data ?? []).map((o) => [o.id, o])) : new Map();
+  // Secciones de la cotización para agrupar los trabajos de cada orden (Pintura, PPF, Varios…)
+  if (ordenes.size) {
+    const grupos = items.flatMap((i) => i.cot_cotizaciones?.cot_grupos ?? []).filter((g) => g.orden_id && ordenes.has(g.orden_id));
+    const { data: lineas } = await ctx.api.from('cot_lineas').select('grupo_id, tipo, descripcion, orden').in('grupo_id', grupos.map((g) => g.id));
+    for (const g of grupos) {
+      const o = ordenes.get(g.orden_id);
+      o._lineas = [...(o._lineas ?? []), ...(lineas ?? []).filter((l) => l.grupo_id === g.id).sort((a, b) => a.orden - b.orden)];
+    }
+  }
 
   const subir = async (archivo, registroId) => (archivo?.size ? (await subirArchivo(ctx.api, { empresaId: k.empresa_id, modulo: 'cierres', archivo, tabla: 'cie_cuentas', registroId, tipos: ARCHIVOS })).ruta : null);
   const verArchivo = (ruta, texto) => (ruta ? boton(texto, { icono: 'ojo', onclick: async () => { try { window.open(await urlFirmada(ctx.api, ruta, 300), '_blank', 'noopener'); } catch (e) { avisar(e.message, 'error'); } } }) : null);
@@ -174,7 +183,7 @@ export default async function vista(ctx) {
   const pdf = async (b) => {
     b.disabled = true;
     try {
-      const { pdfCuenta } = await import('../documentos.js?v=85e51c6');
+      const { pdfCuenta } = await import('../documentos.js?v=c73bc6c');
       const doc = await pdfCuenta(ctx, k, items, abonos, t, k.terceros);
       doc.save(`estado-de-cuenta-${archivoSeguro(k.nombre)}.pdf`);
     } catch (e) { avisar(e.message, 'error'); } finally { b.disabled = false; }
@@ -252,7 +261,10 @@ function avanceOrdenes(ctx, ords, { editable = false } = {}) {
     r.total ? el('div', { class: 'cie-barra' }, el('i', { style: `width:${pct(r)}%` })) : null,
     r.total ? el('table', { class: 'tabla cie-res-trabajos' },
       el('thead', {}, el('tr', {}, el('th', {}, editable && o.estado !== 'anulada' ? 'Hecho' : '#'), el('th', {}, 'Trabajo'), el('th', {}, 'Estado'))),
-      el('tbody', {}, [...r.pendientes, ...r.listas].map((x, n) => {
+      el('tbody', {}, r.secciones.flatMap((sec) => [
+        sec.titulo ? el('tr', { class: 'cie-res-sec' }, el('td', { colspan: 3 }, el('strong', {}, sec.titulo), ' ',
+          el('span', { class: 'cie-res-sec-cuenta texto-suave texto-chico' }, `${sec.items.filter((x) => x.ok).length}/${sec.items.length}`))) : null,
+        ...sec.items.map((x, n) => {
         const chip = el('span', { class: `chip ${x.ok ? 'chip-ok' : 'chip-prox'}` }, x.ok ? 'Listo' : 'Pendiente');
         const caja = editable && o.estado !== 'anulada' ? el('input', { type: 'checkbox', class: 'cie-res-caja', checked: x.ok, 'aria-label': `Hecho: ${x.t}`,
           onchange: async (ev) => {
@@ -266,14 +278,18 @@ function avanceOrdenes(ctx, ords, { editable = false } = {}) {
             const caja2 = c.closest('.cie-res-orden');
             caja2.querySelector('.cie-res-cuenta').textContent = `${nr.listas.length} de ${nr.total} listos · ${pct(nr)}%`;
             caja2.querySelector('.cie-barra i').style.width = `${pct(nr)}%`;
+            const filaSec = c.closest('tr').parentNode;
+            let cab = c.closest('tr').previousElementSibling;
+            while (cab && !cab.classList.contains('cie-res-sec')) cab = cab.previousElementSibling;
+            if (cab && filaSec) cab.querySelector('.cie-res-sec-cuenta').textContent = `${sec.items.filter((y) => y.ok).length}/${sec.items.length}`;
             const chipFila = document.querySelector(`[data-orden-chip="${o.id}"]`);
             if (chipFila) chipFila.textContent = `N° ${o.numero} · ${ESTADO_ORDEN[o.estado] ?? o.estado} · ${nr.listas.length}/${nr.total}`;
           } }) : null;
         return el('tr', {}, el('td', { class: caja ? '' : 'texto-suave' }, caja ?? String(n + 1)), el('td', {}, x.t), el('td', {}, chip));
-      }))) : null));
+      })]))) : null));
 }
 function cargarCssResumen() {
-  if (!document.getElementById('cie-resumen-css')) document.head.append(el('link', { id: 'cie-resumen-css', rel: 'stylesheet', href: new URL('../resumen.css?v=85e51c6', import.meta.url).href }));
+  if (!document.getElementById('cie-resumen-css')) document.head.append(el('link', { id: 'cie-resumen-css', rel: 'stylesheet', href: new URL('../resumen.css?v=c73bc6c', import.meta.url).href }));
 }
 
 // Resumen (pedido de Enzo, 2026-12-09): tabla con una fila por cotización (vehículo, orden, avance, total, abonado y
@@ -345,8 +361,10 @@ function verResumen(ctx, { k, items, vivos, t, ordenes }) {
       if (!f.ords.length) L.push('  Sin orden de trabajo');
       for (const { o, r } of f.ords) {
         L.push(`  Orden N° ${o.numero} · ${ESTADO_ORDEN[o.estado] ?? o.estado}${r.total ? ` · ${r.listas.length} de ${r.total} listos` : ''}`);
-        if (r.pendientes.length) L.push('  Pendiente:', ...r.pendientes.map((x) => `   - ${x.t}`));
-        if (r.listas.length) L.push('  Listo:', ...r.listas.map((x) => `   - ${x.t}`));
+        for (const sec of r.secciones) {
+          if (sec.titulo) L.push(`  ${sec.titulo} (${sec.items.filter((x) => x.ok).length}/${sec.items.length})`);
+          L.push(...sec.items.map((x) => `   ${x.ok ? '[listo]' : '[pendiente]'} ${x.t}`));
+        }
       }
       L.push('');
     }
@@ -360,7 +378,7 @@ function verResumen(ctx, { k, items, vivos, t, ordenes }) {
     alGuardar: async () => {
       const l = sel();
       if (!l.length) throw new Error('Elige al menos una cotización.');
-      const { pdfResumen } = await import('../documentos.js?v=85e51c6');
+      const { pdfResumen } = await import('../documentos.js?v=c73bc6c');
       const abonos = vivos.filter((a) => elegidas.has(a.cotizacion_id) || (!a.cotizacion_id && l.length === filas.length));
       const doc = await pdfResumen(ctx, k, l, abonos, suma(l), ESTADO_ORDEN);
       doc.save(`resumen-${archivoSeguro(k.nombre)}.pdf`);

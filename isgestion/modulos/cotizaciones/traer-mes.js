@@ -3,12 +3,12 @@
 // servicios de la orden: los normales en una sección (GM: "Preparación de Venta y Pulido / Realce de Brillo") y los
 // extras en "Extras". Así se arma la cotización del mes de un cliente de flota y se ve qué autos tuvo.
 // También "Autos por cotizar" (traerPorCotizar).
-import { abrirFormulario } from '../../core/ui/modal.js?v=85e51c6';
-import { avisar } from '../../core/ui/aviso.js?v=85e51c6';
-import { diaLocal, hoyISO } from '../../core/ui/formato.js?v=85e51c6';
-import { numeroTexto, verPatente } from './datos.js?v=85e51c6';
-import { costosDeOrdenes, lineasCosto, enTrozos } from './costos-orden.js?v=85e51c6';
-import { trabajosOrden, listaCliente } from './trabajos-orden.js?v=85e51c6';
+import { abrirFormulario } from '../../core/ui/modal.js?v=c73bc6c';
+import { avisar } from '../../core/ui/aviso.js?v=c73bc6c';
+import { diaLocal, hoyISO } from '../../core/ui/formato.js?v=c73bc6c';
+import { numeroTexto, verPatente } from './datos.js?v=c73bc6c';
+import { costosDeOrdenes, lineasCosto, enTrozos } from './costos-orden.js?v=c73bc6c';
+import { trabajosOrden, listaCliente } from './trabajos-orden.js?v=c73bc6c';
 
 const SECCION_FLOTA = 'Preparación de Venta y Pulido / Realce de Brillo';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];

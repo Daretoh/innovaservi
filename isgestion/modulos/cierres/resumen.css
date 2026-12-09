@@ -29,3 +29,4 @@ tr.abierta .cie-res-flecha { transform: none; }
 .cie-res-detalle .cie-res-trabajos td { white-space: normal; }
 .cie-res-estado { margin-left: auto; display: inline-flex; gap: .4rem; }
 .cie-res-caja { width: 1.15rem; height: 1.15rem; accent-color: var(--ok); cursor: pointer; }
+.cie-res-sec > td { background: var(--fondo-hundido); padding-top: .45rem; padding-bottom: .35rem; color: var(--empresa); }

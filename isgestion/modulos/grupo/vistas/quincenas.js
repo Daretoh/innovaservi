@@ -1,6 +1,6 @@
 // Grupo → Quincenas: las quincenas de todas las empresas con Remuneraciones (modulos/remu/quincenas.js).
-import { vistaQuincenas } from '../../remu/quincenas.js?v=85e51c6';
-import { empresasCon } from '../empresas.js?v=85e51c6';
+import { vistaQuincenas } from '../../remu/quincenas.js?v=c73bc6c';
+import { empresasCon } from '../empresas.js?v=c73bc6c';
 
 export default function vista(ctx) {
   return vistaQuincenas(ctx, { empresas: empresasCon(ctx, 'remu'), cierre: '#/grupo.remu' });

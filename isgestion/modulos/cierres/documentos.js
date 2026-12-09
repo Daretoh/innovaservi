@@ -2,11 +2,11 @@
 // información de pago, totales, firma, contactos y sello de ISgestión):
 // - Resumen del período (cierre mensual)
 // - Estado de cuenta (cuenta corriente)
-import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=85e51c6';
-import { nombreEmpresa } from '../../core/empresas.js?v=85e51c6';
-import { hoyISO } from '../../core/ui/formato.js?v=85e51c6';
-import { cargarConfig } from '../cotizaciones/datos.js?v=85e51c6';
-import { numeroTexto, verPatente, nombreMesLargo, nombreMedio, totalCotizacion, totalesCierre } from './datos.js?v=85e51c6';
+import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=c73bc6c';
+import { nombreEmpresa } from '../../core/empresas.js?v=c73bc6c';
+import { hoyISO } from '../../core/ui/formato.js?v=c73bc6c';
+import { cargarConfig } from '../cotizaciones/datos.js?v=c73bc6c';
+import { numeroTexto, verPatente, nombreMesLargo, nombreMedio, totalCotizacion, totalesCierre } from './datos.js?v=c73bc6c';
 
 const M = 15;
 const TEXTO = [28, 35, 48];
@@ -198,7 +198,9 @@ export async function pdfResumen(ctx, k, filas, abonos, s, ESTADO_ORDEN) {
     doc.autoTable({
       startY: titulo(`AVANCE · N° ${numeroTexto(f.c?.numero)} · ${f.vehiculo} · OT N° ${o.numero} (${ESTADO_ORDEN[o.estado] ?? o.estado}) · ${r.listas.length} de ${r.total} listos`.toUpperCase().slice(0, 110)),
       head: [['#', 'Trabajo', 'Estado']],
-      body: [...r.pendientes, ...r.listas].map((x, n) => [String(n + 1), x.t, x.ok ? 'Listo' : 'Pendiente']),
+      body: r.secciones.flatMap((sec) => [
+        ...(sec.titulo ? [[{ content: `${sec.titulo}   (${sec.items.filter((x) => x.ok).length} de ${sec.items.length} listos)`, colSpan: 3, styles: { fillColor: SUAVE, textColor: color, fontStyle: 'bold' } }]] : []),
+        ...sec.items.map((x, n) => [String(n + 1), x.t, x.ok ? 'Listo' : 'Pendiente'])]),
       ...estilosTabla(color),
       columnStyles: { 0: { cellWidth: 9, halign: 'center' }, 2: { cellWidth: 24, halign: 'center' } },
       didParseCell: (d) => {
