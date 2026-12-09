@@ -5,18 +5,18 @@
 // Doble VB (Remuneraciones 014, 2026-11-29): si la empresa lo exige (remu_config.vb_pago), antes de pagar cada
 // trabajador lleva el VB de revisión (Innova: Jorge) y el de aprobación (otra persona, Innova: Cristopher); recién
 // aprobado se registra el pago, con su comprobante (se puede adjuntar después).
-import { el } from '../../../core/ui/dom.js?v=b43f5dc';
-import { icono } from '../../../core/ui/iconos.js?v=b43f5dc';
-import { boton } from '../../../core/ui/tabla.js?v=b43f5dc';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b43f5dc';
-import { avisar } from '../../../core/ui/aviso.js?v=b43f5dc';
-import { dinero, horas, hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana } from '../../../core/ui/formato.js?v=b43f5dc';
-import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=b43f5dc';
-import { coloresFaenas } from '../../../core/ui/faena-color.js?v=b43f5dc';
-import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=b43f5dc';
-import { enLocal, ensayo, claveE, cargarVbs, cargarNombres, prepararEnsayo, permisosVb } from '../vb.js?v=b43f5dc';
-import { cargarCruces, crucesDe, textoCruce } from '../cruces.js?v=b43f5dc';
-import { chipsAvisos } from '../avisos.js?v=b43f5dc';
+import { el } from '../../../core/ui/dom.js?v=be19535';
+import { icono } from '../../../core/ui/iconos.js?v=be19535';
+import { boton } from '../../../core/ui/tabla.js?v=be19535';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=be19535';
+import { avisar } from '../../../core/ui/aviso.js?v=be19535';
+import { dinero, horas, hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana } from '../../../core/ui/formato.js?v=be19535';
+import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=be19535';
+import { coloresFaenas } from '../../../core/ui/faena-color.js?v=be19535';
+import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=be19535';
+import { enLocal, ensayo, claveE, cargarVbs, cargarNombres, prepararEnsayo, permisosVb } from '../vb.js?v=be19535';
+import { cargarCruces, crucesDe, textoCruce } from '../cruces.js?v=be19535';
+import { chipsAvisos } from '../avisos.js?v=be19535';
 
 const estado = { lunes: lunesDe(hoyISO()) };
 
@@ -460,7 +460,7 @@ async function abrirComprobante(ctx, p, b) {
 async function exportarPdf(ctx, R, lunes, domingo, b) {
   b.disabled = true;
   try {
-    const { nuevoPdf } = await import('../../../core/pdf.js?v=b43f5dc');
+    const { nuevoPdf } = await import('../../../core/pdf.js?v=be19535');
     const pdf = await nuevoPdf(ctx, { titulo: `Pago semanal · semana ${numSemana(lunes)}`, subtitulo: `${fechaCorta(lunes)} al ${fechaCorta(domingo)} · total ${dinero(R.total)}`, horizontal: true });
     pdf.tabla({
       columnas: ['Trabajador', 'RUT', 'Modo', 'Días', 'Horas', 'Base', 'Vueltas', 'Extras', 'Descuentos', 'Total'],

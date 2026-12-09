@@ -1,8 +1,8 @@
 // Rol operativo de cada trabajador (para la dotación de las faenas).
-import { el } from '../../../core/ui/dom.js?v=b43f5dc';
-import { listado } from '../../../core/ui/tabla.js?v=b43f5dc';
-import { avisar } from '../../../core/ui/aviso.js?v=b43f5dc';
-import { cargarBase, olvidarBase, ROLES, nombreCompleto } from '../datos.js?v=b43f5dc';
+import { el } from '../../../core/ui/dom.js?v=be19535';
+import { listado } from '../../../core/ui/tabla.js?v=be19535';
+import { avisar } from '../../../core/ui/aviso.js?v=be19535';
+import { cargarBase, olvidarBase, ROLES, nombreCompleto } from '../datos.js?v=be19535';
 
 export default async function vista(ctx) {
   const base = await cargarBase(ctx);

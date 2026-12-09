@@ -2,9 +2,10 @@
 // Pregunta a la Edge Function `soporte` (Claude, con la clave solo en el servidor), que responde con el manual de los
 // módulos que la cuenta puede ver y enlaces #/<modulo>.<vista>. La respuesta se arma con nodos de texto (sin innerHTML):
 // solo **negrita**, listas y enlaces a rutas de la app. La conversación vive en la pestaña hasta cambiar de empresa.
-import { el } from './ui/dom.js?v=b43f5dc';
-import { icono } from './ui/iconos.js?v=b43f5dc';
-import { formularioSugerencia, misSugerencias } from './sugerencias.js?v=b43f5dc';
+import { el } from './ui/dom.js?v=be19535';
+import { icono } from './ui/iconos.js?v=be19535';
+import { formularioSugerencia, misSugerencias } from './sugerencias.js?v=be19535';
+import { microfono, controlesVoz, barraLectura, vozActiva, hablar, callar, tarjetaAccion } from './soporte-voz.js?v=be19535';
 
 const RUTA = /^#\/[a-z]+\.[a-z0-9_]+(\?[\w=&%.-]*)?$/;
 const SUGERENCIAS = ['¿Cómo agrego a un usuario nuevo?', '¿Dónde veo lo que tengo pendiente?', '¿Cómo descargo esta pantalla en Excel?'];
@@ -46,6 +47,7 @@ function respuestaNodos(txt) {
 
 // db: cliente de Supabase · empresaId(): empresa real activa · usuarioId · pantallas(): [{ id, nombre, modulo, moduloNombre, oculto }]
 // Pestañas: Preguntar (asistente), Sugerir (core/sugerencias.js, Núcleo 024) y Mis sugerencias.
+// Voz (dictar y escuchar) y acciones con Confirmar en core/soporte-voz.js.
 export function botonSoporte({ db, empresaId, usuarioId, pantallas }) {
   const historial = [];   // { p, r, id }
   let enviando = false, cerradoAntes = false;
@@ -54,10 +56,12 @@ export function botonSoporte({ db, empresaId, usuarioId, pantallas }) {
   const entrada = el('textarea', { class: 'sop-entrada', rows: 1, maxlength: 2000, placeholder: 'Escribe tu pregunta…', 'aria-label': 'Tu pregunta' });
   const enviar = el('button', { type: 'submit', class: 'boton boton-chico', 'aria-label': 'Enviar' }, icono('derecha', { tam: 16 }));
   const pie = el('div', { class: 'sop-quedan' });
-  const form = el('form', { class: 'sop-form' }, entrada, enviar);
+  // Dictado: se envía solo al terminar de hablar (la respuesta se lee solo con el parlante encendido)
+  const mic = microfono(entrada, (texto) => preguntar(texto));
+  const form = el('form', { class: 'sop-form' }, entrada, mic, enviar);
   const actual = () => (location.hash.match(/^#\/([a-z]+\.[a-z0-9_]+)/) ?? [])[1] ?? null;
   const visibles = () => pantallas().filter((p) => !p.oculto).map(({ id, nombre }) => ({ id, nombre }));
-  const preguntarCaja = el('div', { class: 'sop-cuerpo' }, mensajes, form, pie);
+  const preguntarCaja = el('div', { class: 'sop-cuerpo' }, mensajes, barraLectura(), form, pie);
   const sugerirCaja = el('div', { class: 'sop-cuerpo sop-desliza', hidden: true });
   const miasCaja = el('div', { class: 'sop-cuerpo sop-desliza', hidden: true });
   let sugerir = null;
@@ -85,7 +89,8 @@ export function botonSoporte({ db, empresaId, usuarioId, pantallas }) {
   const panel = el('section', { class: 'sop-panel', hidden: true, role: 'dialog', 'aria-label': 'Ayuda de ISgestión' },
     el('header', { class: 'sop-cabeza' },
       el('span', { class: 'sop-titulo' }, icono('chat', { tam: 16 }), 'Ayuda'),
-      el('button', { type: 'button', class: 'boton-icono', title: 'Cerrar', 'aria-label': 'Cerrar ayuda', onclick: () => abrir(false) }, icono('cerrar'))),
+      el('span', { class: 'sop-cabeza-botones' }, controlesVoz(),
+        el('button', { type: 'button', class: 'boton-icono', title: 'Cerrar', 'aria-label': 'Cerrar ayuda', onclick: () => abrir(false) }, icono('cerrar')))),
     barra, preguntarCaja, sugerirCaja, miasCaja);
   const boton = el('button', { type: 'button', class: 'sop-boton', title: 'Ayuda: pregúntale al asistente', 'aria-label': 'Abrir la ayuda', onclick: () => abrir(panel.hidden) }, icono('chat', { tam: 22 }));
 
@@ -103,17 +108,20 @@ export function botonSoporte({ db, empresaId, usuarioId, pantallas }) {
     Promise.resolve(db.from('soporte_preguntas').update({ util }).eq('id', id)).catch(() => {});
   }
 
-  async function preguntar(texto) {
+  async function preguntar(texto, { voz = false } = {}) {
     const q = String(texto ?? '').trim();
     if (!q || enviando) return;
+    const porVoz = voz;
     enviando = true; enviar.disabled = true;
     entrada.value = ''; ajustarAlto();
     burbuja('yo', el('p', {}, q));
     const espera = burbuja('ia', el('span', { class: 'sop-escribiendo' }, el('i'), el('i'), el('i')));
     try {
       const pantalla = (location.hash.match(/^#\/([a-z]+\.[a-z0-9_]+)/) ?? [])[1] ?? null;
+      // El registro abierto (ej.: la ficha ?p=<id>) para que "este trabajador" funcione; solo ids
+      const registro = Object.fromEntries([...new URLSearchParams(location.hash.split('?')[1] ?? '')].filter(([, v]) => /^[0-9a-f-]{36}$/i.test(v)).slice(0, 3));
       const { data, error } = await db.functions.invoke('soporte', {
-        body: { empresa_id: empresaId(), pregunta: q, pantalla, pantallas: visibles(), historial: historial.slice(-4).map(({ p, r }) => ({ p, r })) },
+        body: { empresa_id: empresaId(), pregunta: q, pantalla, registro, pantallas: visibles(), historial: historial.slice(-4).map(({ p, r }) => ({ p, r })) },
       });
       if (error) {
         let j = null; try { j = await error.context?.json?.(); } catch { /* sin cuerpo */ }
@@ -123,7 +131,8 @@ export function botonSoporte({ db, empresaId, usuarioId, pantallas }) {
       const votos = el('div', { class: 'sop-votos' }, el('span', {}, '¿Te sirvió?'),
         el('button', { type: 'button', class: 'sop-voto', onclick: () => valorar(data.id, true, votos) }, 'Sí'),
         el('button', { type: 'button', class: 'sop-voto', onclick: () => valorar(data.id, false, votos) }, 'No'));
-      espera.replaceChildren(...respuestaNodos(data.respuesta), votos);
+      espera.replaceChildren(...respuestaNodos(data.respuesta), ...(data.acciones ?? []).map((a) => tarjetaAccion(db, empresaId, a)).filter(Boolean), votos);
+      if (porVoz || vozActiva()) hablar(data.respuesta);
       pie.textContent = Number.isFinite(data.quedan) && data.quedan <= 5 ? `Te quedan ${data.quedan} preguntas por hoy.` : '';
     } catch (e) {
       espera.classList.add('sop-error');
@@ -147,6 +156,7 @@ export function botonSoporte({ db, empresaId, usuarioId, pantallas }) {
   panel.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); abrir(false); boton.focus(); } });
 
   function abrir(si) {
+    if (!si) callar();
     panel.hidden = !si;
     boton.classList.toggle('abierto', si);
     boton.setAttribute('aria-expanded', String(si));

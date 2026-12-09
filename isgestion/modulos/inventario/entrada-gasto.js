@@ -5,13 +5,13 @@
 // - seccionInventarioGasto(ctx, registro): en la ficha del gasto, la entrada ligada con Corregir (almacén, líneas) y
 //   Quitar del inventario, o "Pasar al inventario" si aún no entró. Todo por funciones de la base (inv_entrada_de_gasto,
 //   inv_corregir_entrada, inv_quitar_entrada), que corrigen sin permiso de anular en Inventario si el gasto es suyo.
-import { el } from '../../core/ui/dom.js?v=b43f5dc';
-import { icono } from '../../core/ui/iconos.js?v=b43f5dc';
-import { boton } from '../../core/ui/tabla.js?v=b43f5dc';
-import { abrirFormulario } from '../../core/ui/modal.js?v=b43f5dc';
-import { avisar } from '../../core/ui/aviso.js?v=b43f5dc';
-import { dinero, fechaLarga } from '../../core/ui/formato.js?v=b43f5dc';
-import { cargarBase, cargarProductos, cant } from './datos.js?v=b43f5dc';
+import { el } from '../../core/ui/dom.js?v=be19535';
+import { icono } from '../../core/ui/iconos.js?v=be19535';
+import { boton } from '../../core/ui/tabla.js?v=be19535';
+import { abrirFormulario } from '../../core/ui/modal.js?v=be19535';
+import { avisar } from '../../core/ui/aviso.js?v=be19535';
+import { dinero, fechaLarga } from '../../core/ui/formato.js?v=be19535';
+import { cargarBase, cargarProductos, cant } from './datos.js?v=be19535';
 
 const sinTildes = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 const claveAlmacen = (ctx) => `isg.inv.almacenCompra.${ctx.empresa.id}`;

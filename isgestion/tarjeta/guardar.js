@@ -2,8 +2,8 @@
 // Los dibujos son SVG propios (no capturas): pantalla del teléfono simplificada con el botón a tocar resaltado en el
 // color de la empresa. Abre la pestaña del teléfono que se detecta; en el computador muestra un QR para abrirla en el
 // celular. Si la página ya se abrió desde el ícono de inicio, no se muestra.
-import { el } from '../core/ui/dom.js?v=b43f5dc';
-import { icono } from '../core/ui/iconos.js?v=b43f5dc';
+import { el } from '../core/ui/dom.js?v=be19535';
+import { icono } from '../core/ui/iconos.js?v=be19535';
 
 const QR_JS = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
 
