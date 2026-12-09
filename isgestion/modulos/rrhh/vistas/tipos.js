@@ -1,10 +1,10 @@
 // Tipos de documento de la empresa activa (antes estaban fijos en el código de InnovaGestión).
-import { el } from '../../../core/ui/dom.js?v=3b44226';
-import { icono } from '../../../core/ui/iconos.js?v=3b44226';
-import { listado, boton } from '../../../core/ui/tabla.js?v=3b44226';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=3b44226';
-import { avisar } from '../../../core/ui/aviso.js?v=3b44226';
-import sugeridos from '../tipos-sugeridos.js?v=3b44226';
+import { el } from '../../../core/ui/dom.js?v=7b983f6';
+import { icono } from '../../../core/ui/iconos.js?v=7b983f6';
+import { listado, boton } from '../../../core/ui/tabla.js?v=7b983f6';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=7b983f6';
+import { avisar } from '../../../core/ui/aviso.js?v=7b983f6';
+import sugeridos from '../tipos-sugeridos.js?v=7b983f6';
 
 const SI_NO = [['true', 'Sí'], ['false', 'No']];
 const si = (b) => (b ? 'Sí' : 'No');

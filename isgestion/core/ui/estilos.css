@@ -1874,6 +1874,16 @@ video.media-previa:-webkit-full-screen { object-fit: contain; width: 100%; heigh
 .subida-barra { height: 6px; border-radius: 6px; background: var(--fondo-hundido); overflow: hidden; }
 .subida-barra i { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--empresa); transition: width 300ms ease-out; }
 .subida-panel.indeterminado .subida-barra i { opacity: .45; }
+.subida-icono { flex: none; display: grid; place-items: center; color: var(--empresa); }
+.subida-panel.subida-ok { border-color: var(--ok); }
+.subida-panel.subida-ok .subida-icono { color: var(--ok); }
+.subida-panel.subida-ok .subida-barra i { background: var(--ok); }
+.subida-panel.subida-aviso { border-color: var(--prox); }
+.subida-panel.subida-aviso .subida-icono { color: var(--prox); }
+.subida-panel.subida-aviso .subida-barra i { background: var(--prox); }
+.subida-panel.subida-error { border-color: var(--venc); }
+.subida-panel.subida-error .subida-icono { color: var(--venc); }
+.subida-panel.subida-error .subida-barra i { background: var(--venc); }
 body:has(.barra-movil) .subida-panel { bottom: calc(150px + env(safe-area-inset-bottom)); }
 .media-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-tarjeta[hidden] { display: none; }
@@ -2026,6 +2036,22 @@ li.tarea-ok { text-decoration: line-through; color: var(--texto-suave); }
 .rep-fila-texto strong { font-size: 15px; overflow-wrap: anywhere; }
 .rep-fila-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
 .rep-pendientes { max-width: none; display: block; padding: 12px 14px; }
+/* Parte: a dónde van las fotos, fijo arriba al bajar (2026-12-09) */
+.rep-destinos { position: sticky; top: var(--rep-fijo-arriba, 0px); z-index: 6; display: grid; gap: 8px; margin: 4px 0 10px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 14px; background: var(--superficie); box-shadow: var(--sombra-suave); }
+.rep-destinos-titulo { margin: 0; font-size: 13px; color: var(--texto-suave); }
+.rep-destinos-titulo strong { color: var(--texto); font-size: 15px; }
+.rep-destinos-fila { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.rep-destinos-fila::-webkit-scrollbar { display: none; }
+.rep-destino { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.rep-destino small { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--fondo-sutil); font-size: 11px; text-align: center; }
+.rep-destino[aria-checked="true"] { background: var(--empresa); border-color: var(--empresa); color: var(--sobre-empresa); }
+.rep-destino[aria-checked="true"] small { background: color-mix(in srgb, var(--sobre-empresa) 22%, transparent); }
+.rep-destinos .fotos-botones > * { flex: 1 1 0; justify-content: center; }
+.rep-seccion-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rep-seccion-cab h3 { margin: 0; }
+.galeria-etapa { scroll-margin-top: 180px; }
+.rep-por-subir img { opacity: .7; }
+.rep-por-subir .chip { justify-self: start; display: inline-flex; align-items: center; gap: 4px; }
 .rep-pendientes summary { min-height: 28px; font-weight: 700; cursor: pointer; }
 @media (max-width: 760px) {
   .rep-parte .rep-fotos { order: 1; }
@@ -2818,6 +2844,29 @@ html.cam-abierta, html.cam-abierta body { overflow: hidden; }
 .cam-disparador:active { transform: scale(.92); }
 .cam-listo { white-space: nowrap; }
 .cam-listo:disabled { opacity: .45; cursor: default; }
+.cam-capa { grid-template-columns: minmax(0, 1fr); }
+.cam-arriba { flex-wrap: wrap; min-width: 0; }
+.cam-destinos { flex: 1 1 100%; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.cam-destinos::-webkit-scrollbar { display: none; }
+.cam-destino { flex: none; min-height: 38px; padding: 0 14px; border: 1px solid var(--cam-linea); border-radius: 999px; background: var(--cam-velo); color: var(--cam-texto); font: inherit; font-size: .88rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.cam-destino[aria-checked="true"] { background: var(--empresa); border-color: var(--empresa); color: var(--sobre-empresa); }
+.cam-mini-destino { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 3px; background: var(--cam-velo); font-size: 9px; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+/* Teléfono horizontal: los controles en una columna al lado de abajo del teléfono (derecha; .cam-izq si se giró al otro
+   lado), con el disparador al centro, como la cámara del sistema. Antes quedaban abajo y el botón "se corría al costado". */
+@media (orientation: landscape) and (max-height: 600px) {
+  .cam-capa { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "arriba lado" "visor lado"; }
+  .cam-capa.cam-izq { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "lado arriba" "lado visor"; }
+  .cam-arriba { grid-area: arriba; padding: 6px 10px; gap: 6px 10px; }
+  .cam-visor { grid-area: visor; }
+  .cam-abajo { grid-area: lado; width: 112px; padding: 8px 10px; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); justify-items: center; align-items: center; gap: 8px; min-height: 0; }
+  .cam-controles { display: contents; }
+  .cam-controles > .cam-lado:first-child { display: none; }
+  .cam-controles > .cam-lado:last-child { grid-row: 1; align-self: start; justify-content: center; }
+  .cam-disparador { grid-row: 2; }
+  .cam-tira { grid-row: 3; align-self: stretch; flex-direction: column; overflow-x: hidden; overflow-y: auto; min-height: 0; max-height: 100%; }
+  .cam-mini { width: 64px; height: 52px; }
+  .cam-listo { padding: 8px 10px; font-size: .85rem; }
+}
 /* Botones Cámara / Galería en una pantalla */
 .fotos-botones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 /* Costos → Por cargar (bandeja de boletas y facturas) */

@@ -1,22 +1,34 @@
 // Parte de trabajo: datos del informe, fotos y videos por etapa, vista previa, confirmar y reabrir.
 // Ruta: #/reportes.parte?id=<parte_id>
-import { el } from '../../../core/ui/dom.js?v=3b44226';
-import { icono } from '../../../core/ui/iconos.js?v=3b44226';
-import { boton } from '../../../core/ui/tabla.js?v=3b44226';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=3b44226';
-import { avisar } from '../../../core/ui/aviso.js?v=3b44226';
-import { subirArchivo, urlFirmada, eliminarArchivo, limiteVideo, megas } from '../../../core/adjuntos.js?v=3b44226';
-import { prepararVideo } from '../../../core/video.js?v=3b44226';
-import { panelSubida } from '../../../core/ui/subida.js?v=3b44226';
-import { fechaLarga, nombreDia, fechaCorta } from '../../../core/ui/formato.js?v=3b44226';
-import { botonesFotos } from '../../../core/ui/camara.js?v=3b44226';
-import { marcarFoto } from '../../../core/ui/marcar.js?v=3b44226';
-import { cargarParte, ETAPAS, opcionesEtapa, valorEtapa, desdeValorEtapa, nombreTercero, comprimirFoto, urlsFirmadas, faenasDistintas } from '../datos.js?v=3b44226';
+import { el } from '../../../core/ui/dom.js?v=7b983f6';
+import { icono } from '../../../core/ui/iconos.js?v=7b983f6';
+import { boton } from '../../../core/ui/tabla.js?v=7b983f6';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=7b983f6';
+import { avisar } from '../../../core/ui/aviso.js?v=7b983f6';
+import { subirArchivo, urlFirmada, eliminarArchivo, limiteVideo, megas } from '../../../core/adjuntos.js?v=7b983f6';
+import { prepararVideo } from '../../../core/video.js?v=7b983f6';
+import { panelSubida } from '../../../core/ui/subida.js?v=7b983f6';
+import { fechaLarga, nombreDia, fechaCorta } from '../../../core/ui/formato.js?v=7b983f6';
+import { botonesFotos } from '../../../core/ui/camara.js?v=7b983f6';
+import { marcarFoto } from '../../../core/ui/marcar.js?v=7b983f6';
+import { guardarFoto, fotosPendientes, sincronizar, alCambiar, esSinSenal, avance, descartarFoto } from '../cola.js?v=7b983f6';
+import { cargarParte, ETAPAS, opcionesEtapa, valorEtapa, desdeValorEtapa, nombreTercero, comprimirFoto, urlsFirmadas, faenasDistintas } from '../datos.js?v=7b983f6';
 
 let etapaSubida = 'antes';
 
 export default async function vista(ctx) {
-  const datos = await cargarParte(ctx, ctx.params.id);
+  // Sin señal (2026-12-09): el parte se abre como estaba la última vez que se cargó en este teléfono y las fotos se
+  // pueden seguir sacando (quedan guardadas aquí); los datos del informe no se editan hasta volver la señal.
+  const guardado = `isg.rep.parte.${ctx.params.id}`;
+  let datos; let sinRed = false;
+  try {
+    datos = await cargarParte(ctx, ctx.params.id);
+    try { if (datos.parte) localStorage.setItem(guardado, JSON.stringify(datos)); } catch { /* sin espacio: no importa */ }
+  } catch (e) {
+    const copia = localStorage.getItem(guardado);
+    if (!copia || !esSinSenal(e)) throw e;
+    datos = JSON.parse(copia); sinRed = true;
+  }
   const volver = el('a', { class: 'volver', href: ctx.ruta('reportes.lista') }, icono('volver', { tam: 16 }), 'Partes de trabajo');
   if (!datos.parte) return el('section', { class: 'listado' }, volver, el('h1', {}, 'Parte no encontrado'));
   const { parte, faenas } = datos;
@@ -24,8 +36,11 @@ export default async function vista(ctx) {
   const fotosObs = datos.media.filter((m) => m.etapa === 'obs');
   const media = datos.media.filter((m) => m.etapa !== 'obs');
   const confirmado = parte.estado === 'confirmado';
-  const editable = !confirmado && ctx.puede('reportes', 'editar') && ctx.puede('reportes', 'crear');
-  const urls = await urlsFirmadas(ctx.api, datos.media.map((m) => m.ruta));
+  const puedeFotos = !confirmado && ctx.puede('reportes', 'editar') && ctx.puede('reportes', 'crear');
+  const editable = puedeFotos && !sinRed;
+  const urls = sinRed ? new Map() : await urlsFirmadas(ctx.api, datos.media.map((m) => m.ruta)).catch(() => new Map());
+  // Fotos guardadas en este teléfono que todavía no suben: se ven en su etapa con "Por subir"
+  const enCola = await fotosPendientes(parte.id);
   const distintas = faenasDistintas(faenas);
   const varias = distintas.length > 1;
   const procesos = parte.procesos ?? [];
@@ -44,41 +59,127 @@ export default async function vista(ctx) {
     return el('div', { class: 'form-fila' }, el('label', { for: `p-${id}` }, etiqueta), c);
   };
 
-  // ---- Subida de fotos y videos. Cámara: varias fotos seguidas sin salir de la página (core/ui/camara.js) y se suben
-  // todas al tocar Subir; Galería: varias ya tomadas (también videos).
-  const progreso = el('span', { class: 'texto-suave', 'aria-live': 'polite' });
+  // ---- Subida de fotos y videos. Cámara: varias fotos seguidas sin salir de la página (core/ui/camara.js), eligiendo ahí
+  // mismo a qué etapa o proceso va cada una; Galería: varias ya tomadas (también videos).
+  // Fotos (2026-12-09, Enzo: sin internet "se borran todas las fotos"): cada una se achica y se guarda primero en el
+  // teléfono y después se sube desde ahí (modulos/reportes/cola.js); si no hay señal quedan guardadas y se suben solas.
+  // El avance va en un panel fijo que al terminar deja el resultado a la vista.
+  const destinoFila = (k) => ({ ...desdeValorEtapa(k), faena_id: distintas.length === 1 ? distintas[0].faena_id : null });
   let subiendo = false;
   const subir = async (archivos) => {
     if (!archivos.length || subiendo) return;
     subiendo = true; fotosBtn.camara.disabled = true; fotosBtn.galeria.disabled = true;
-    let ok = 0; let orden = media.length;
-    const panel = archivos.some((a) => a.type.startsWith('video/')) ? panelSubida() : null;
-    for (const [i, a] of archivos.entries()) {
-      progreso.textContent = `Subiendo ${i + 1} de ${archivos.length}…`;
-      const cuenta = archivos.length > 1 ? ` · ${i + 1} de ${archivos.length}` : '';
+    const fotos = archivos.filter((a) => !a.type.startsWith('video/'));
+    const videos = archivos.filter((a) => a.type.startsWith('video/'));
+    const panel = panelSubida({ icono: fotos.length ? 'camara' : 'video' });
+    let orden = media.length + enCola.length;
+    let guardadas = 0; let directas = 0; const errores = [];
+    // 1) Fotos: achicar y guardar en el teléfono (si el navegador no deja guardar, se suben directo como antes)
+    for (const [i, a] of fotos.entries()) {
+      const destino = a.destino ?? etapaSubida;
+      panel.estado(`Guardando foto ${i + 1} de ${fotos.length} · ${nombreDe(destino)}`, (i + 1) / Math.max(fotos.length, 1) * 0.15);
+      let archivo = null;
       try {
-        const video = a.type.startsWith('video/');
-        const archivo = video ? await prepararVideo(a, { maximo: limiteVideo(), alProgreso: (f, t) => panel?.estado(`${t}${cuenta}`, f) }) : await comprimirFoto(a);
-        panel?.estado(`Subiendo ${archivo.name} (${megas(archivo.size)})${cuenta}`, 0);
-        const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'reportes', archivo, tabla: 'rep_partes', registroId: parte.id, maxBytes: limiteVideo(),
-          alProgreso: (n, total) => panel?.estado(`Subiendo ${archivo.name} · ${megas(n)} de ${megas(total)}${cuenta}`, n / total) });
-        const { error } = await ctx.api.from('rep_media').insert({
-          parte_id: parte.id, empresa_id: ctx.empresa.id, ruta, tipo: video ? 'video' : 'foto', ...desdeValorEtapa(etapaSubida),
-          faena_id: distintas.length === 1 ? distintas[0].faena_id : null, orden: orden++, nombre: a.name, tamano: archivo.size,
-        });
-        if (error) { await eliminarArchivo(ctx.api, ruta).catch(() => {}); throw new Error(error.message); }
-        ok += 1;
-      } catch (e) { avisar(e.message, 'error'); }
+        archivo = await comprimirFoto(a);
+        await guardarFoto({ empresaId: ctx.empresa.id, parteId: parte.id, archivo, fila: { tipo: 'foto', ...destinoFila(destino), orden: orden++, nombre: a.name } });
+        guardadas += 1;
+      } catch (e) {
+        if (!archivo) { errores.push(e.message); continue; }
+        try { await subirUna(archivo, 'foto', destino, orden++, a.name); directas += 1; } catch (e2) { errores.push(esSinSenal(e2) ? 'Sin señal y el teléfono no dejó guardar la foto.' : e2.message); }
+      }
     }
-    panel?.cerrar();
-    avisar(ok === archivos.length ? (ok === 1 ? 'Se subió 1 archivo.' : `Se subieron los ${ok}.`) : `Se subieron ${ok} de ${archivos.length}.`, ok === archivos.length ? 'ok' : 'error');
+    // 2) Subir lo guardado (también lo que quedó de antes), con su avance
+    let quedan = 0;
+    if (guardadas) {
+      const pintarAvance = () => { if (avance.activo && avance.total) panel.estado(`Subiendo fotos: ${Math.min(avance.hechas + 1, avance.total)} de ${avance.total}`, 0.15 + 0.85 * (avance.hechas / avance.total)); };
+      const quitar = alCambiar(pintarAvance);
+      const r = await sincronizar(ctx.api, ctx.empresa.id);
+      quitar();
+      if (r?.errores?.length) errores.push(...r.errores);
+      quedan = (await fotosPendientes(parte.id)).filter((x) => !x.rechazada).length;
+    }
+    // 3) Videos: directo (pesan demasiado para guardarlos en el teléfono)
+    let videosOk = 0;
+    for (const [i, a] of videos.entries()) {
+      const cuenta = videos.length > 1 ? ` · ${i + 1} de ${videos.length}` : '';
+      try {
+        const archivo = await prepararVideo(a, { maximo: limiteVideo(), alProgreso: (fr, t) => panel.estado(`${t}${cuenta}`, fr) });
+        await subirUna(archivo, 'video', a.destino ?? etapaSubida, orden++, a.name, (n, total) => panel.estado(`Subiendo ${archivo.name} · ${megas(n)} de ${megas(total)}${cuenta}`, n / total));
+        videosOk += 1;
+      } catch (e) { errores.push(esSinSenal(e) ? 'Sin señal: los videos se suben con conexión.' : e.message); }
+    }
+    const subidas = guardadas - quedan + directas;
+    const partes = [subidas ? `${subidas} ${subidas === 1 ? 'foto subida' : 'fotos subidas'}` : '', videosOk ? `${videosOk} ${videosOk === 1 ? 'video subido' : 'videos subidos'}` : ''].filter(Boolean);
+    if (quedan) panel.fin(`${partes.length ? `${partes.join(' y ')}. ` : ''}Sin señal: ${quedan === 1 ? 'queda 1 foto guardada' : `quedan ${quedan} fotos guardadas`} en este teléfono; se suben solas al volver la señal.`, 'aviso', 9000);
+    else if (errores.length) panel.fin(`${partes.length ? `${partes.join(' y ')}. ` : ''}No se pudo: ${errores[0]}`, 'error', 9000);
+    else panel.fin(`Listo: ${partes.join(' y ') || 'nada que subir'}.`, 'ok', 4000);
+    subiendo = false; fotosBtn.camara.disabled = false; fotosBtn.galeria.disabled = false;
     ctx.refrescar();
   };
-  const nombreEtapa = () => opciones.find(([k]) => k === etapaSubida)?.[1] ?? '';
-  const fotosBtn = botonesFotos({ alElegir: subir, titulo: () => `Fotos: ${nombreEtapa()}`, textoListo: 'Subir', accept: 'image/*,video/*' });
-  const selEtapa = el('select', { class: 'campo campo-filtro', 'aria-label': 'Etapa de las fotos que vas a subir' },
-    opciones.map(([k, t]) => el('option', { value: k, selected: k === etapaSubida }, `Subir como: ${t}`)));
-  selEtapa.addEventListener('change', () => { etapaSubida = selEtapa.value; });
+  async function subirUna(archivo, tipo, destino, orden, nombre, alProgreso) {
+    const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'reportes', archivo, tabla: 'rep_partes', registroId: parte.id, maxBytes: limiteVideo(), alProgreso });
+    const { error } = await ctx.api.from('rep_media').insert({ parte_id: parte.id, empresa_id: ctx.empresa.id, ruta, tipo, ...destinoFila(destino), orden, nombre, tamano: archivo.size });
+    if (error) { await eliminarArchivo(ctx.api, ruta).catch(() => {}); throw new Error(error.message); }
+  }
+  // Fotos guardadas sin señal que esperan subir (de este parte)
+  const pendientesFotos = el('div', { class: 'aviso-bandeja rep-cola-fotos', role: 'status', hidden: true });
+  const pintarPendientes = async () => {
+    if (pendientesFotos.isConnected) pendientesFotos.dataset.visto = '1';
+    else if (pendientesFotos.dataset.visto) { quitarOyente(); return; }   // se cambió de pantalla
+    const lista = await fotosPendientes(parte.id);
+    pendientesFotos.hidden = !lista.length;
+    if (!lista.length) { if (pendientesFotos.dataset.habia && !subiendo) { pendientesFotos.dataset.habia = ''; ctx.refrescar(); } return; }
+    pendientesFotos.dataset.habia = '1';
+    const rechazadas = lista.filter((x) => x.rechazada);
+    const n = lista.length - rechazadas.length;
+    pendientesFotos.replaceChildren(icono('reloj', { tam: 16 }),
+      el('span', {}, [
+        n ? (avance.activo ? `Subiendo ${n} foto${n === 1 ? '' : 's'} guardada${n === 1 ? '' : 's'} en este teléfono…` : `${n} foto${n === 1 ? '' : 's'} guardada${n === 1 ? '' : 's'} en este teléfono, por subir (sin señal). Se suben solas al volver la señal.`) : null,
+        rechazadas.length ? `${rechazadas.length} foto${rechazadas.length === 1 ? '' : 's'} no se pudo subir: ${rechazadas[0].error ?? 'la base la rechazó'}.` : null,
+      ].filter(Boolean).join(' ')),
+      rechazadas.length ? el('button', { type: 'button', class: 'boton', onclick: async () => {
+        if (!confirm(`¿Descartar ${rechazadas.length === 1 ? 'la foto que no se pudo subir' : `las ${rechazadas.length} fotos que no se pudieron subir`}? Se borran de este equipo.`)) return;
+        for (const x of rechazadas) await descartarFoto(x.id);
+      } }, 'Descartar') : null,
+      el('button', { type: 'button', class: 'boton', onclick: async () => {
+        const r = await sincronizar(ctx.api, ctx.empresa.id, { reintentar: true });
+        if (r?.errores?.length) avisar(r.errores[0], 'error'); else if (!r?.subidas) avisar('Todavía sin señal.', 'error');
+      } }, 'Subir ahora'));
+  };
+  const quitarOyente = alCambiar(pintarPendientes);
+  setTimeout(() => { pintarPendientes(); sincronizar(ctx.api, ctx.empresa.id); }, 0);
+  // A dónde van las fotos (2026-12-09, Enzo: con Cámara 1 y 2 "no sabía a qué estaba subiendo las fotos"): botones
+  // fijos arriba (se quedan a la vista al bajar), uno por etapa y proceso con su cantidad; tocar uno lo elige y lleva a
+  // sus fotos. En la cámara se puede cambiar sin cerrarla y cada foto lleva su destino.
+  const CORTO = { terreno: 'AST y permiso' };
+  const nombreDe = (k) => CORTO[k] ?? opciones.find(([x]) => x === k)?.[1] ?? '';
+  const destinos = opciones.filter(([k]) => k !== 'sin').map(([k]) => [k, nombreDe(k)]);
+  const cuantas = (k) => media.filter((m) => valorEtapa(m, procesos) === k).length;
+  const idSeccion = (k) => `rep-et-${k.replace(/[^a-z0-9-]/gi, '-')}`;
+  const fotosBtn = botonesFotos({ alElegir: subir, titulo: () => `Fotos: ${nombreDe(etapaSubida)}`, textoListo: 'Subir', accept: 'image/*,video/*',
+    destinos, destino: () => etapaSubida });
+  const filaDestinos = el('div', { class: 'rep-destinos-fila', role: 'radiogroup', 'aria-label': 'A dónde van las fotos' });
+  const textoDestino = el('strong', {});
+  const pintarDestinos = () => {
+    textoDestino.textContent = nombreDe(etapaSubida);
+    filaDestinos.replaceChildren(...destinos.map(([k, t]) => el('button', { type: 'button', role: 'radio', class: 'rep-destino', 'aria-checked': String(k === etapaSubida),
+      onclick: () => elegirDestino(k, true) }, el('span', {}, t), cuantas(k) ? el('small', {}, String(cuantas(k))) : null)));
+  };
+  const elegirDestino = (k, ir) => {
+    etapaSubida = k; pintarDestinos();
+    filaDestinos.querySelector('[aria-checked="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    const sec = document.getElementById(idSeccion(k));
+    if (ir && sec) {
+      const alto = barraDestinos.getBoundingClientRect().height + 12;
+      window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - alto - (parseFloat(getComputedStyle(barraDestinos).top) || 0), behavior: 'smooth' });
+    }
+  };
+  const camaraEn = (k) => { elegirDestino(k, false); fotosBtn.camara.click(); };
+  const barraDestinos = el('div', { class: 'rep-destinos' },
+    el('p', { class: 'rep-destinos-titulo' }, 'Las fotos van a: ', textoDestino),
+    filaDestinos,
+    el('div', { class: 'fotos-botones' }, fotosBtn.camara, fotosBtn.galeria));
+  pintarDestinos();
 
   // ---- Marcar una foto (rayar, flechas, círculos, texto: core/ui/marcar.js). La marcada reemplaza a la del informe y la
   // original queda en ruta_original (Reportes 009) para volver a ella; si se marca de nuevo se dibuja sobre la marcada.
@@ -216,6 +317,7 @@ export default async function vista(ctx) {
   };
   const tarjeta = (m, lista) => {
     const url = urls.get(m.ruta);
+    if (!url) return el('div', { class: 'media-tarjeta' }, el('div', { class: 'media-video' }, icono(m.tipo === 'video' ? 'video' : 'camara', { tam: 28 }), el('span', { class: 'texto-chico' }, 'Se ve con señal')));
     const selector = el('select', { class: 'campo', disabled: !editable, 'aria-label': 'Etapa' }, opciones.map(([k, t]) => el('option', { value: k, selected: valorEtapa(m, procesos) === k }, t)));
     selector.addEventListener('change', async () => { const { error } = await ctx.api.from('rep_media').update(desdeValorEtapa(selector.value)).eq('id', m.id); if (error) avisar(error.message, 'error'); ctx.refrescar(); });
     const selFaena = varias ? el('select', { class: 'campo', disabled: !editable, 'aria-label': 'Faena' },
@@ -250,11 +352,20 @@ export default async function vista(ctx) {
           },
         }, icono('basura', { tam: 15 }))) : null);
   };
+  // Antes, cada proceso y Después se ven aunque estén vacíos (con su botón de cámara); lo demás solo si tiene fotos
+  const siempre = (k) => puedeFotos && (k === 'antes' || k === 'despues' || k.startsWith('proceso:') || (k === 'proceso' && !procesos.length));
   const galeria = opciones.map(([k, t]) => {
     const lista = media.filter((m) => valorEtapa(m, procesos) === k);
-    if (!lista.length) return null;
+    const cola = enCola.filter((x) => valorEtapa(x.fila, procesos) === k);
+    if (!lista.length && !cola.length && !siempre(k)) return null;
     const nota = k.startsWith('proceso:') ? procesos.find((x) => `proceso:${x.id}` === k)?.nota : '';
-    return el('div', { class: 'galeria-etapa' }, el('h3', {}, `${t} (${lista.length})`), nota ? el('p', { class: 'texto-suave texto-chico' }, nota) : null, el('div', { class: 'galeria' }, lista.map((m) => tarjeta(m, lista))));
+    return el('div', { class: 'galeria-etapa', id: idSeccion(k) },
+      el('div', { class: 'rep-seccion-cab' }, el('h3', {}, `${k.startsWith('proceso:') ? 'Proceso: ' : ''}${t} (${lista.length + cola.length})`),
+        puedeFotos ? el('button', { type: 'button', class: 'boton boton-chico', title: `Sacar fotos para ${t}`, onclick: () => camaraEn(k) }, icono('camara', { tam: 16 }), 'Fotos aquí') : null),
+      nota ? el('p', { class: 'texto-suave texto-chico' }, nota) : null,
+      lista.length || cola.length ? el('div', { class: 'galeria' }, lista.map((m) => tarjeta(m, lista)), cola.map((x) => el('div', { class: 'media-tarjeta rep-por-subir' },
+        el('img', { src: URL.createObjectURL(x.blob), alt: 'Foto por subir' }), el('span', { class: 'chip chip-prox' }, icono('reloj', { tam: 13 }), 'Por subir'))))
+        : el('p', { class: 'texto-suave texto-chico' }, 'Sin fotos todavía.'));
   }).filter(Boolean);
   const sinOrdenar = media.filter((m) => m.etapa === 'sin').length;
 
@@ -272,6 +383,7 @@ export default async function vista(ctx) {
         el('h1', {}, nombreTercero(parte.terceros)),
         el('p', { class: 'texto-suave' }, [parte.ope_sitios?.nombre ?? parte.lugar, fechaLarga(parte.fecha)].filter(Boolean).join(' · '))),
       el('div', { class: 'listado-acciones' }, el('span', { class: `chip ${confirmado ? 'chip-ok' : 'chip-prox'}` }, confirmado ? `Confirmado ${new Date(parte.confirmado_at).toLocaleDateString('es-CL')}` : 'Borrador'), acciones)),
+    sinRed ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), 'Sin señal: ves el parte como estaba la última vez que lo abriste en este teléfono. Las fotos que saques quedan guardadas aquí y se suben solas al volver la señal; los datos del informe se editan con señal.') : null,
     confirmado ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), 'Informe confirmado: el parte está bloqueado. Para cambiarlo, reábrelo y vuelve a confirmar.') : null,
     el('div', { class: 'plan-editor' },
       el('div', { class: 'ficha doc-grupo' },
@@ -295,10 +407,12 @@ export default async function vista(ctx) {
     el('div', { class: 'ficha doc-grupo rep-fotos' },
       el('div', { class: 'listado-cabecera' },
         el('h2', {}, `Fotos y videos (${media.length})`),
-        editable ? el('div', { class: 'listado-acciones fotos-botones' }, selEtapa, fotosBtn.camara, fotosBtn.galeria, progreso) : null),
+        pendientesFotos),
+      puedeFotos ? barraDestinos : null,
       sinOrdenar ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), `${sinOrdenar} sin ordenar: asígnales una etapa (Antes, Proceso, Después o Registro documental); las sin ordenar no van al informe.`) : null,
       bloqueProcesos,
-      galeria.length ? galeria : el('p', { class: 'texto-suave' }, 'Aún no hay fotos. Elige la etapa y toca Cámara: sacas todas las fotos seguidas y se suben juntas al tocar Subir. Galería sube varias ya tomadas (también videos).'),
+      galeria.length ? galeria : el('p', { class: 'texto-suave' }, 'Aún no hay fotos.'),
+      puedeFotos ? el('p', { class: 'texto-suave texto-chico' }, 'Elige arriba a dónde van y toca Cámara: sacas todas las fotos seguidas (en la cámara también puedes cambiar a dónde van) y se suben juntas al tocar Subir. Cada foto se guarda primero en el teléfono: sin señal no se pierde y se sube sola al volver la señal.') : null,
       el('p', { class: 'texto-suave texto-chico' }, 'Las fotos se achican antes de subir (lado mayor 1.600 px). Los videos (hasta 200 MB; si pesan más se achican antes de subir) se guardan pero no van al PDF. La AST y el permiso de trabajo (etapa propia) quedan de respaldo en el parte y tampoco van al informe.')),
   );
 }
@@ -306,7 +420,7 @@ export default async function vista(ctx) {
 async function previa(ctx, datos, b) {
   b.disabled = true;
   try {
-    const { generarInforme } = await import('../informe.js?v=3b44226');
+    const { generarInforme } = await import('../informe.js?v=7b983f6');
     const doc = await generarInforme(ctx, datos);
     window.open(doc.output('bloburl'), '_blank', 'noopener');
   } catch (e) { avisar(`No se pudo generar: ${e.message}`, 'error'); } finally { b.disabled = false; }
@@ -320,7 +434,7 @@ function confirmar(ctx, datos) {
     campos: [],
     textoGuardar: 'Confirmar',
     alGuardar: async () => {
-      const { generarInforme } = await import('../informe.js?v=3b44226');
+      const { generarInforme } = await import('../informe.js?v=7b983f6');
       const doc = await generarInforme(ctx, datos);
       const archivo = new File([doc.output('blob')], `informe-${datos.parte.fecha}.pdf`, { type: 'application/pdf' });
       const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'reportes', archivo, tabla: 'rep_partes', registroId: datos.parte.id });

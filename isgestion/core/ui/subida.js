@@ -1,16 +1,21 @@
-// Panel fijo con el avance de una subida larga (videos): nombre, tamaño, barra y porcentaje.
+// Panel fijo con el avance de una subida larga (videos, fotos del parte): nombre, tamaño, barra y porcentaje.
 // const p = panelSubida(); p.estado('Subiendo video.mp4 (84 MB)', 0.4); … p.cerrar();
-import { el } from './dom.js?v=3b44226';
-import { icono } from './iconos.js?v=3b44226';
+// Al terminar se puede dejar un momento el resultado a la vista (2026-12-09: "la barra de cargando pasa
+// desapercibida, no sé si cargaron o no"): p.fin('5 fotos subidas', 'ok' | 'aviso' | 'error', ms).
+import { el } from './dom.js?v=7b983f6';
+import { icono } from './iconos.js?v=7b983f6';
 
-export function panelSubida() {
+export function panelSubida({ icono: ico = 'video' } = {}) {
   const texto = el('span', { class: 'subida-texto' });
   const pct = el('span', { class: 'subida-pct' });
   const barra = el('i');
+  const simbolo = el('span', { class: 'subida-icono' }, icono(ico, { tam: 18 }));
   const nodo = el('div', { class: 'subida-panel', role: 'status', 'aria-live': 'polite' },
-    el('div', { class: 'subida-fila' }, icono('video', { tam: 18 }), texto, pct),
+    el('div', { class: 'subida-fila' }, simbolo, texto, pct),
     el('div', { class: 'subida-barra' }, barra));
   document.body.append(nodo);
+  let cerrado = false;
+  const cerrar = () => { if (cerrado) return; cerrado = true; nodo.classList.add('saliendo'); setTimeout(() => nodo.remove(), 220); };
   return {
     estado(t, frac = null) {
       texto.textContent = t;
@@ -20,6 +25,15 @@ export function panelSubida() {
       pct.textContent = `${Math.round(v * 100)}%`;
       barra.style.width = `${v * 100}%`;
     },
-    cerrar() { nodo.classList.add('saliendo'); setTimeout(() => nodo.remove(), 220); },
+    fin(t, tipo = 'ok', ms = 4000) {
+      texto.textContent = t; pct.textContent = '';
+      nodo.classList.remove('indeterminado');
+      nodo.classList.add(`subida-${tipo}`);
+      barra.style.width = '100%';
+      simbolo.replaceChildren(icono(tipo === 'ok' ? 'check' : 'alerta', { tam: 18 }));
+      nodo.addEventListener('click', cerrar, { once: true });
+      setTimeout(cerrar, ms);
+    },
+    cerrar,
   };
 }
