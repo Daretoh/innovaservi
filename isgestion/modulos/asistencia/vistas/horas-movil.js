@@ -6,12 +6,12 @@
 // las horas se ponen después. "Agregar persona en esta faena" hace lo mismo con esa faena.
 // Mismos datos y reglas que la planilla de escritorio (horas.js): las del marcaje se corrigen en Marcajes y los fijos con
 // turno quedan presentes "según horario".
-import { el } from '../../../core/ui/dom.js?v=5824b44';
-import { icono } from '../../../core/ui/iconos.js?v=5824b44';
-import { boton } from '../../../core/ui/tabla.js?v=5824b44';
-import { avisar } from '../../../core/ui/aviso.js?v=5824b44';
-import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=5824b44';
-import { estado, minutosRegistro, ausente, eliminar, campoFiltroFaena, pasaFiltroFaena, resumenDia, vinculosAsistencia, horaTs, registrarSalida, anularEntrada, personasVueltas } from './horas.js?v=5824b44';
+import { el } from '../../../core/ui/dom.js?v=28ba291';
+import { icono } from '../../../core/ui/iconos.js?v=28ba291';
+import { boton } from '../../../core/ui/tabla.js?v=28ba291';
+import { avisar } from '../../../core/ui/aviso.js?v=28ba291';
+import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=28ba291';
+import { estado, minutosRegistro, ausente, eliminar, campoFiltroFaena, pasaFiltroFaena, resumenDia, vinculosAsistencia, horaTs, registrarSalida, anularEntrada, personasVueltas } from './horas.js?v=28ba291';
 
 const pantalla = { pestana: null, buscar: '', marcados: new Set(), abiertas: new Set(), diaAbierto: null, faenaDestino: null, nuevas: [], enfocar: null, verSinFaena: new Set() };   // verSinFaena: días con "Sin faena" (fijos) a la vista   // faenaDestino: faena a la que se agrega desde Sin horas; nuevas: filas vacías por llenar   // abiertas: faenas desplegadas a mano (día|faena); parten plegadas (Enzo, 2026-12-02: buscar primero y desplegar)
 const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
