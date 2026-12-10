@@ -219,7 +219,7 @@ a.via{text-decoration:none;color:inherit}
 .pie-sitio .marca{display:flex;align-items:center;gap:12px}
 .pie-sitio .marca img:first-child{height:54px;width:auto}.pie-sitio .marca img:last-child{height:38px;width:auto}
 .pie-sitio p{margin:14px 0 0;font-size:14.5px;max-width:40ch}
-.pie-sitio h4{margin:0 0 12px;color:var(--tinta);font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.pie-sitio h4,.pie-sitio .pie-h{margin:0 0 12px;font-weight:700;color:var(--tinta);font-size:14px;letter-spacing:.08em;text-transform:uppercase}
 .pie-sitio ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14.5px}
 .pie-sitio a{text-decoration:none}.pie-sitio a:hover{color:var(--naranja-txt)}
 .pie-sitio .abajo{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-top:26px;font-size:13.5px;color:var(--tenue)}

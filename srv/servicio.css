@@ -47,7 +47,7 @@ main{overflow:clip}
 .pie-e{grid-area:1/1;align-self:end;opacity:0;transform:translateY(26px);transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1);max-width:560px;background:rgba(12,15,46,.88);border-radius:20px;padding:24px 28px}
 .pie-e.on{opacity:1;transform:none}
 .pie-e small{font-weight:700;color:#ffb27a;font-size:13px;letter-spacing:.08em}
-.pie-e h3{margin:4px 0 6px;font-family:var(--f-tit);font-size:clamp(24px,2.6vw,36px);line-height:1.1;letter-spacing:-.025em;color:#fff}
+.pie-e h2,.pie-e h3{margin:4px 0 6px;font-family:var(--f-tit);font-size:clamp(24px,2.6vw,36px);line-height:1.1;letter-spacing:-.025em;color:#fff}
 .pie-e p{margin:0;color:#dfe3f7;font-size:16.5px}
 
 /* Hidrolavado con el mouse */
@@ -174,3 +174,6 @@ body .pie-sitio{position:relative}
 .drena{height:340vh}.obra{height:380vh}.hero.larga{height:220vh}.parada{min-height:70vh}
 @media (max-width:700px){.pie-sitio .arriba>div:nth-child(2){display:none}}
 .amb:not(:last-child){margin-bottom:30vh}
+
+/* Palabra clave dentro del h1 (2026-12-10) */
+.hero h1>small{font-family:Inter,system-ui,sans-serif;line-height:1.4;max-width:none;letter-spacing:.16em;text-shadow:0 1px 10px rgba(0,0,0,.7)}
