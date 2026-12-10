@@ -4,17 +4,17 @@
 // lista unida con la empresa de cada tarea. Las tarjetas y tablas filtran la lista. Desde aquí se trabaja igual que en
 // Tareas: crear (eligiendo la empresa), abrir el detalle (estado, datos, seguimiento, @menciones, recordar, archivos)
 // y los avisos de todas las empresas; cada acción usa los permisos del usuario en la empresa de la tarea.
-import { el } from '../../../core/ui/dom.js?v=ec46b53';
-import { icono } from '../../../core/ui/iconos.js?v=ec46b53';
-import { fechaCorta, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=ec46b53';
-import { boton } from '../../../core/ui/tabla.js?v=ec46b53';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=ec46b53';
-import { avisar } from '../../../core/ui/aviso.js?v=ec46b53';
-import { nombreEmpresa } from '../../../core/empresas.js?v=ec46b53';
-import { CATEGORIAS, nombreCategoria, nombrePrioridad, nombreEstado, CHIP_ESTADO, CHIP_PRIO, prioridad, ordenar, diasHasta, diasAbierta, diasQuieta } from '../../tareas/datos.js?v=ec46b53';
-import { abrirDetalle } from '../../tareas/vistas/detalle.js?v=ec46b53';
-import { nuevaTarea, SELECT_TAREA } from '../../tareas/vistas/nueva.js?v=ec46b53';
-import { empresasCon, ctxDe, marcaEmpresa, enlaceEmpresa } from '../empresas.js?v=ec46b53';
+import { el } from '../../../core/ui/dom.js?v=5824b44';
+import { icono } from '../../../core/ui/iconos.js?v=5824b44';
+import { fechaCorta, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=5824b44';
+import { boton } from '../../../core/ui/tabla.js?v=5824b44';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=5824b44';
+import { avisar } from '../../../core/ui/aviso.js?v=5824b44';
+import { nombreEmpresa } from '../../../core/empresas.js?v=5824b44';
+import { CATEGORIAS, nombreCategoria, nombrePrioridad, nombreEstado, CHIP_ESTADO, CHIP_PRIO, prioridad, ordenar, diasHasta, diasAbierta, diasQuieta } from '../../tareas/datos.js?v=5824b44';
+import { abrirDetalle } from '../../tareas/vistas/detalle.js?v=5824b44';
+import { nuevaTarea, SELECT_TAREA } from '../../tareas/vistas/nueva.js?v=5824b44';
+import { empresasCon, ctxDe, marcaEmpresa, enlaceEmpresa } from '../empresas.js?v=5824b44';
 
 const filtro = { ver: 'abiertas', empresa: '', persona: '', categoria: '', texto: '', orden: 'prioridad' };
 const VISTAS = [['abiertas', 'Abiertas'], ['vencidas', 'Vencidas'], ['semana', 'Vencen esta semana'], ['quietas', 'Sin movimiento'], ['hechas', 'Terminadas (30 días)']];

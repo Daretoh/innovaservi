@@ -1,10 +1,10 @@
 // Proyectos: conectar SketchUp a un proyecto. Crea el código de conexión (pro_sketchup_crear; se muestra una sola vez)
 // y ofrece descargar el script sketchup/enviar_a_isgestion.rb, que envía el modelo directo a ISgestión (Edge Function
 // proyectos-sketchup). Crear un código nuevo invalida el anterior.
-import { el } from '../../core/ui/dom.js?v=ec46b53';
-import { icono } from '../../core/ui/iconos.js?v=ec46b53';
-import { boton } from '../../core/ui/tabla.js?v=ec46b53';
-import { avisar } from '../../core/ui/aviso.js?v=ec46b53';
+import { el } from '../../core/ui/dom.js?v=5824b44';
+import { icono } from '../../core/ui/iconos.js?v=5824b44';
+import { boton } from '../../core/ui/tabla.js?v=5824b44';
+import { avisar } from '../../core/ui/aviso.js?v=5824b44';
 
 const SCRIPT = new URL('./sketchup/enviar_a_isgestion.rb', import.meta.url).href;
 

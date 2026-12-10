@@ -2,10 +2,10 @@
 // Pregunta a la Edge Function `soporte` (Claude, con la clave solo en el servidor), que responde con el manual de los
 // módulos que la cuenta puede ver y enlaces #/<modulo>.<vista>. La respuesta se arma con nodos de texto (sin innerHTML):
 // solo **negrita**, listas y enlaces a rutas de la app. La conversación vive en la pestaña hasta cambiar de empresa.
-import { el } from './ui/dom.js?v=ec46b53';
-import { icono } from './ui/iconos.js?v=ec46b53';
-import { formularioSugerencia, misSugerencias } from './sugerencias.js?v=ec46b53';
-import { microfono, controlesVoz, barraLectura, vozActiva, hablar, callar, tarjetaAccion } from './soporte-voz.js?v=ec46b53';
+import { el } from './ui/dom.js?v=5824b44';
+import { icono } from './ui/iconos.js?v=5824b44';
+import { formularioSugerencia, misSugerencias } from './sugerencias.js?v=5824b44';
+import { microfono, controlesVoz, barraLectura, vozActiva, hablar, callar, tarjetaAccion } from './soporte-voz.js?v=5824b44';
 
 const RUTA = /^#\/[a-z]+\.[a-z0-9_]+(\?[\w=&%.-]*)?$/;
 const SUGERENCIAS = ['¿Cómo agrego a un usuario nuevo?', '¿Dónde veo lo que tengo pendiente?', '¿Cómo descargo esta pantalla en Excel?'];
@@ -139,7 +139,8 @@ export function botonSoporte({ db, empresaId, usuarioId, pantallas, cambiarEmpre
       espera.replaceChildren(el('p', {}, e.message));
     } finally {
       enviando = false; enviar.disabled = false; bajar();
-      if (!panel.hidden) entrada.focus();
+      // En el teléfono no se abre el teclado solo (tapa la respuesta y el micrófono)
+      if (!panel.hidden && !matchMedia('(pointer: coarse)').matches) entrada.focus();
     }
   }
 

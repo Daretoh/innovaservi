@@ -6,8 +6,8 @@
 // de Google primero); la elección y si lee siempre quedan en el navegador.
 // Acciones: el asistente solo PROPONE (crear o terminar una tarea); aquí se muestra la tarjeta con Confirmar y Cancelar
 // y, al confirmar, la acción se hace con la sesión de la persona, igual que en la pantalla de Tareas (RLS de siempre).
-import { el } from './ui/dom.js?v=ec46b53';
-import { icono } from './ui/iconos.js?v=ec46b53';
+import { el } from './ui/dom.js?v=5824b44';
+import { icono } from './ui/iconos.js?v=5824b44';
 
 const Reconocer = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 const sintesis = globalThis.speechSynthesis;
@@ -25,32 +25,53 @@ const avisarHablando = (si) => oyentes.forEach((fn) => fn(si));
 const SILENCIO_MS = 2000;
 export function microfono(entrada, alTerminar) {
   if (!Reconocer) return null;
-  let rec = null, base = '', silencio = null;
+  let rec = null, base = '', silencio = null, vigia = null, enviar = true;
   const boton = el('button', { type: 'button', class: 'boton-icono sop-mic', title: 'Dictar: habla y se envía al terminar', 'aria-label': 'Dictar la pregunta' }, icono('microfono', { tam: 18 }));
-  const terminar = () => {
-    clearTimeout(silencio);
-    boton.classList.remove('escuchando'); boton.setAttribute('aria-label', 'Dictar la pregunta'); rec = null; entrada.placeholder = 'Escribe tu pregunta…';
+  // Deja el botón listo para otra vez; si "mandar", envía lo dictado. Cada sesión de escucha termina una sola vez.
+  const terminar = (r, mandar = true) => {
+    if (r !== rec) return;
+    clearTimeout(silencio); clearTimeout(vigia);
+    rec = null;
+    boton.classList.remove('escuchando'); boton.setAttribute('aria-label', 'Dictar la pregunta'); entrada.placeholder = 'Escribe tu pregunta…';
     const texto = entrada.value.trim();
-    if (texto) alTerminar(texto); else entrada.focus();
+    if (mandar && texto) alTerminar(texto);
   };
-  boton.addEventListener('click', () => {
-    if (rec) { rec.stop(); return; }
-    callar();
+  // Pide terminar y, si el navegador no avisa (pasa en iPhone), lo da por terminado igual
+  const parar = (r) => {
+    try { r.stop(); } catch { /* ya estaba detenido */ }
+    clearTimeout(vigia);
+    vigia = setTimeout(() => terminar(r, enviar), 1500);
+  };
+  const empezar = () => {
     base = entrada.value.trim() ? `${entrada.value.trim()} ` : '';
-    rec = new Reconocer();
-    rec.lang = 'es-CL'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
-    rec.onresult = (ev) => {
-      const dicho = [...ev.results].map((r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
+    enviar = true;
+    const r = new Reconocer();
+    rec = r;
+    r.lang = 'es-CL'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+    r.onresult = (ev) => {
+      const dicho = [...ev.results].map((x) => x[0].transcript).join(' ').replace(/s+/g, ' ').trim();
       entrada.value = base + dicho; entrada.dispatchEvent(new Event('input'));
       // Cada palabra reinicia la espera: al quedar en silencio, termina y envía
       clearTimeout(silencio);
-      silencio = setTimeout(() => rec?.stop(), SILENCIO_MS);
+      silencio = setTimeout(() => parar(r), SILENCIO_MS);
     };
-    rec.onerror = (ev) => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') entrada.placeholder = 'Activa el permiso del micrófono para dictar'; };
-    rec.onend = terminar;
+    r.onerror = (ev) => {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { enviar = false; terminar(r, false); entrada.placeholder = 'Activa el permiso del micrófono para dictar'; }
+    };
+    r.onend = () => terminar(r, enviar);
     boton.classList.add('escuchando'); boton.setAttribute('aria-label', 'Escuchando: toca para terminar');
     entrada.placeholder = 'Escuchando… toca el micrófono para terminar';
-    try { rec.start(); } catch { terminar(); }
+    try { r.start(); } catch { terminar(r, false); return; }
+    // Si en 8 s no oyó nada, se apaga sola (no queda pegada escuchando)
+    clearTimeout(silencio);
+    silencio = setTimeout(() => { if (!entrada.value.trim() || entrada.value.trim() === base.trim()) { enviar = false; parar(r); } }, 8000);
+  };
+  boton.addEventListener('click', () => {
+    if (rec) { parar(rec); return; }
+    // Si estaba leyendo, primero se calla: en iPhone el micrófono no parte mientras suena la voz
+    const leyendo = sintesis?.speaking || sintesis?.pending;
+    callar();
+    if (leyendo) setTimeout(empezar, 350); else empezar();
   });
   return boton;
 }
@@ -138,7 +159,7 @@ export function tarjetaAccion(db, empresaId, a) {
 
   async function hacer() {
     if (a.tipo === 'crear_tarea') {
-      const { categoriaAuto } = await import('../modulos/tareas/datos.js?v=ec46b53');
+      const { categoriaAuto } = await import('../modulos/tareas/datos.js?v=5824b44');
       const { error } = await db.from('tar_tareas').insert({
         empresa_id: empresaId(), titulo: a.titulo, detalle: a.detalle || null, fecha: a.fecha || null, prioridad: a.prioridad || 'media',
         responsable_id: a.responsable_id || null, repetir: 'no', categoria: categoriaAuto(a.titulo),
