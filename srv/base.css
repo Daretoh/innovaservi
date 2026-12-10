@@ -4,8 +4,8 @@
 :root{
   color-scheme:light;
   --marino:#1a1f6e; --marino-2:#12163f; --hondo:#0c0f2e;
-  --naranja:#ff6b00; --naranja-txt:#c24e00;
-  --tinta:#1b1f4d; --cuerpo:#4a5270; --tenue:#7c85a0;
+  --naranja:#ff6b00; --naranja-txt:#b34700;
+  --tinta:#1b1f4d; --cuerpo:#4a5270; --tenue:#646d88;
   --linea:#e6e8f2; --palido:#f5f6fb; --blanco:#ffffff;
   --f:'Inter',system-ui,-apple-system,sans-serif;
   --f-tit:'Plus Jakarta Sans','Inter',system-ui,sans-serif;
