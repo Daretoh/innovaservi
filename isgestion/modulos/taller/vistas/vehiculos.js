@@ -1,9 +1,9 @@
 // Vehículos de los clientes: búsqueda por patente, marca, modelo o cliente, con su última visita.
-import { el } from '../../../core/ui/dom.js?v=a71aa5f';
-import { listado, boton } from '../../../core/ui/tabla.js?v=a71aa5f';
-import { fechaLarga } from '../../../core/ui/formato.js?v=a71aa5f';
-import { verPatente, nombreVehiculo, nombreTercero } from '../datos.js?v=a71aa5f';
-import { recepcion } from '../recepcion.js?v=a71aa5f';
+import { el } from '../../../core/ui/dom.js?v=4c71614';
+import { listado, boton } from '../../../core/ui/tabla.js?v=4c71614';
+import { fechaLarga } from '../../../core/ui/formato.js?v=4c71614';
+import { verPatente, nombreVehiculo, nombreTercero } from '../datos.js?v=4c71614';
+import { recepcion } from '../recepcion.js?v=4c71614';
 
 let buscar = '';
 

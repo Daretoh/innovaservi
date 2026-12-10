@@ -2,13 +2,13 @@
 // después de 24 horas (hora confirmada, recordatorio, premio de la tarjeta, promociones). Se escriben con datos con
 // nombre ({nombre}, {fecha}…), se ven como quedarán y se mandan a aprobación de Meta (permiso aprobar). "Actualizar
 // estados" trae de Meta si quedaron aprobadas o rechazadas (con el motivo). Las aprobadas se usan desde la bandeja.
-import { el } from '../../../core/ui/dom.js?v=a71aa5f';
-import { icono } from '../../../core/ui/iconos.js?v=a71aa5f';
-import { boton } from '../../../core/ui/tabla.js?v=a71aa5f';
-import { avisar } from '../../../core/ui/aviso.js?v=a71aa5f';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=a71aa5f';
-import { cargarCss } from '../datos.js?v=a71aa5f';
-import { DATOS, USOS, nombreUso, CATEGORIAS, ESTADOS, SUGERIDAS, aMeta, deMeta, armar, nombreMeta } from '../plantillas-wa.js?v=a71aa5f';
+import { el } from '../../../core/ui/dom.js?v=4c71614';
+import { icono } from '../../../core/ui/iconos.js?v=4c71614';
+import { boton } from '../../../core/ui/tabla.js?v=4c71614';
+import { avisar } from '../../../core/ui/aviso.js?v=4c71614';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=4c71614';
+import { cargarCss } from '../datos.js?v=4c71614';
+import { DATOS, USOS, nombreUso, CATEGORIAS, ESTADOS, SUGERIDAS, aMeta, deMeta, armar, nombreMeta } from '../plantillas-wa.js?v=4c71614';
 
 export default async function vista(ctx) {
   cargarCss();
