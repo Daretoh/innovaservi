@@ -1,13 +1,13 @@
 // Calendario de contenido: publicaciones del mes por día, con su estado (idea → en diseño → por aprobar → aprobada →
 // programada → publicada). Quien tiene el permiso aprobar ve arriba las piezas por aprobar y las aprueba con un clic.
 // La programación en las redes se hace en Metricool o Meta Business Suite; aquí queda el plan y los resultados.
-import { el } from '../../../core/ui/dom.js?v=5da1c28';
-import { icono } from '../../../core/ui/iconos.js?v=5da1c28';
-import { boton } from '../../../core/ui/tabla.js?v=5da1c28';
-import { avisar } from '../../../core/ui/aviso.js?v=5da1c28';
-import { hoyISO, rangoMes, moverMes, nombreMes, lunesDe, sumarDias, fechaCorta, hhmm } from '../../../core/ui/formato.js?v=5da1c28';
-import { cargarBase, cargarCss, nombreRed, nombreFormato, nombreEstadoPub, ESTADOS_PUB } from '../datos.js?v=5da1c28';
-import { formPublicacion } from '../formularios.js?v=5da1c28';
+import { el } from '../../../core/ui/dom.js?v=281c8da';
+import { icono } from '../../../core/ui/iconos.js?v=281c8da';
+import { boton } from '../../../core/ui/tabla.js?v=281c8da';
+import { avisar } from '../../../core/ui/aviso.js?v=281c8da';
+import { hoyISO, rangoMes, moverMes, nombreMes, lunesDe, sumarDias, fechaCorta, hhmm } from '../../../core/ui/formato.js?v=281c8da';
+import { cargarBase, cargarCss, nombreRed, nombreFormato, nombreEstadoPub, ESTADOS_PUB } from '../datos.js?v=281c8da';
+import { formPublicacion } from '../formularios.js?v=281c8da';
 
 const estado = { mes: hoyISO().slice(0, 7), red: '' };
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];

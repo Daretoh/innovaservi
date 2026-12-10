@@ -1,13 +1,13 @@
 // Formularios para cargar en Costos (antes la pantalla "Subir documentos"; ahora todo entra por la Bandeja):
 // - Gasto sin ningún papel → registro sin documento, no declarable, pagado.
 // - Comprobante de pago (transferencia, depósito…) → fin_pagos "por validar"; se abre desde la ficha del proveedor.
-import { el } from '../../../core/ui/dom.js?v=5da1c28';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5da1c28';
-import { avisar } from '../../../core/ui/aviso.js?v=5da1c28';
-import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=5da1c28';
-import { dinero, hoyISO, fechaLarga, sumarDias } from '../../../core/ui/formato.js?v=5da1c28';
-import { cargarBase, nombreTercero, MEDIOS } from '../datos.js?v=5da1c28';
-import { leerConIA, iaDisponible, numIA, fechaIA, medioIA, textoModelo } from '../../../core/lector-ia.js?v=5da1c28';
+import { el } from '../../../core/ui/dom.js?v=281c8da';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=281c8da';
+import { avisar } from '../../../core/ui/aviso.js?v=281c8da';
+import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=281c8da';
+import { dinero, hoyISO, fechaLarga, sumarDias } from '../../../core/ui/formato.js?v=281c8da';
+import { cargarBase, nombreTercero, MEDIOS } from '../datos.js?v=281c8da';
+import { leerConIA, iaDisponible, numIA, fechaIA, medioIA, textoModelo } from '../../../core/lector-ia.js?v=281c8da';
 
 // Lee con IA al elegir la foto (como InnovaGestión) y llena el formulario con aplicar(datos, poner)
 export const leerAlElegir = (ctx, modo, aplicar) => async ({ archivos, estado, poner, opciones }) => {

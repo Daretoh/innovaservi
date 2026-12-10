@@ -4,18 +4,84 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ISgestión</title>
-  <link rel="icon" href="v/5da1c28/core/ui/marca/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="v/5da1c28/core/ui/marca/icono-180.png">
+  <link rel="icon" href="v/281c8da/core/ui/marca/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="v/281c8da/core/ui/marca/icono-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#ffffff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="v/5da1c28/core/ui/estilos.css">
+  <link rel="stylesheet" href="v/281c8da/core/ui/estilos.css">
+  <link rel="preload" href="v/281c8da/core/config/tenants.json" as="fetch" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.4.6/+esm" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/postgrest-js@1.21.4/+esm" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.15.5/+esm" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/storage-js@2.12.1/+esm" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/node-fetch@2.6.15/+esm" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/auth-js@2.71.1/+esm" crossorigin>
+  <link rel="modulepreload" href="v/281c8da/core/app.js">
+  <link rel="modulepreload" href="v/281c8da/core/api.js">
+  <link rel="modulepreload" href="v/281c8da/core/adjuntos.js">
+  <link rel="modulepreload" href="v/281c8da/core/auth.js">
+  <link rel="modulepreload" href="v/281c8da/core/permisos.js">
+  <link rel="modulepreload" href="v/281c8da/core/empresas.js">
+  <link rel="modulepreload" href="v/281c8da/core/modulos.js">
+  <link rel="modulepreload" href="v/281c8da/core/config/modulos.js">
+  <link rel="modulepreload" href="v/281c8da/core/ui/dom.js">
+  <link rel="modulepreload" href="v/281c8da/core/ui/combo.js">
+  <link rel="modulepreload" href="v/281c8da/core/ui/iconos.js">
+  <link rel="modulepreload" href="v/281c8da/core/ui/logo.js">
+  <link rel="modulepreload" href="v/281c8da/core/ui/ok.js">
+  <link rel="modulepreload" href="v/281c8da/core/ui/buscador.js">
+  <link rel="modulepreload" href="v/281c8da/core/ui/tabla.js">
+  <link rel="modulepreload" href="v/281c8da/core/vistas/inicio.js">
+  <link rel="modulepreload" href="v/281c8da/core/novedades.js">
+  <link rel="modulepreload" href="v/281c8da/core/movil.js">
+  <link rel="modulepreload" href="v/281c8da/core/ui/aviso.js">
+  <link rel="modulepreload" href="v/281c8da/core/push.js">
+  <link rel="modulepreload" href="v/281c8da/core/ui/modal.js">
+  <link rel="modulepreload" href="v/281c8da/core/imagenes.js">
+  <link rel="modulepreload" href="v/281c8da/core/ui/formato.js">
+  <link rel="modulepreload" href="v/281c8da/core/vistas/mas.js">
+  <link rel="modulepreload" href="v/281c8da/core/soporte.js">
+  <link rel="modulepreload" href="v/281c8da/core/sugerencias.js">
+  <link rel="modulepreload" href="v/281c8da/core/ui/marcar.js">
+  <link rel="modulepreload" href="v/281c8da/core/soporte-voz.js">
+  <link rel="modulepreload" href="v/281c8da/core/version.js">
+  <link rel="modulepreload" href="v/281c8da/core/navidad.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/grupo/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/rrhh/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/postulantes/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/documentos/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/capacitaciones/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/remu/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/ope/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/asistencia/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/reportes/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/sst/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/acreditacion/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/flota/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/marcaje/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/taller/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/cotizaciones/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/proyectos/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/catalogo/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/inventario/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/pos/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/cierres/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/mkt/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/costos/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/resultados/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/remates/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/tareas/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/nucleo/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/personas/manifest.js">
+  <link rel="modulepreload" href="v/281c8da/modulos/terceros/manifest.js">
 </head>
 <body>
   <div id="app"></div>
-  <script type="module" src="v/5da1c28/core/app.js"></script>
+  <script type="module" src="v/281c8da/core/app.js"></script>
 </body>
 </html>

@@ -3,8 +3,8 @@
 //   const archivo = await marcarFoto(url, { titulo: 'Marcar foto', colorEmpresa: ctx.empresa.color });
 // Cada trazo se guarda como figura y se vuelve a pintar entero (Deshacer y Borrar todo no pierden calidad). La capa usa
 // los estilos oscuros de la cámara (.cam-capa) más .mar-*.
-import { el } from './dom.js?v=5da1c28';
-import { icono } from './iconos.js?v=5da1c28';
+import { el } from './dom.js?v=281c8da';
+import { icono } from './iconos.js?v=281c8da';
 
 const LADO = 2000;   // lado mayor del lienzo
 const HERRAMIENTAS = [['lapiz', 'Lápiz', 'lapiz'], ['flecha', 'Flecha', 'flecha'], ['circulo', 'Círculo', 'circulo'], ['rect', 'Rectángulo', 'rectangulo'], ['texto', 'Texto', 'texto']];
