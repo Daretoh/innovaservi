@@ -683,11 +683,23 @@ a.via{text-decoration:none;color:inherit}
 @media (max-width:900px){.servs-grid{grid-template-columns:1fr 1fr;gap:10px}.sv-t{padding:14px}.sv-t span{display:none}}
 @media (max-width:700px){
   .sec{padding-block:56px}.servs{padding-block:56px 24px}.cabeza{margin-bottom:24px}.equipo{margin-top:36px}
-  .pasos{grid-template-columns:1fr 1fr;row-gap:22px;max-width:none}.pasos::before,.pasos::after{display:none}
-  .paso{grid-template-columns:1fr;justify-items:center;text-align:center;padding-bottom:0}.paso .ic{grid-row:auto}.paso h3{font-size:16px;margin-top:0}
+  .paso{padding-bottom:20px;align-items:center}.paso h3{grid-row:1/3;align-self:center;margin:0;font-size:18px}.pasos::before{bottom:56px}
   .cmp{padding:14px;gap:12px;margin-bottom:32px}
   .persona{grid-template-columns:56px minmax(0,1fr);align-items:center}.persona .av{grid-row:1/3}
 }
+
+/* Equipo como enlace y empresas del grupo (2026-12-10) */
+.eq-link{margin-top:44px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;background:var(--palido);border-radius:20px;padding:20px 24px}
+.eq-link .sub{margin:0 0 2px}.eq-link p{margin:0}.eq-link>div:nth-child(2){flex:1;min-width:180px}
+.eq-caras{display:flex}.eq-caras .av{width:54px;height:54px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#e9ebf8,#fbe3d3);color:var(--marino);font-weight:800;font-size:16px;border:3px solid #fff;margin-left:-12px}
+.eq-caras .av:first-child{margin-left:0}.eq-caras img{width:100%;height:100%;object-fit:cover}
+.grupo{margin-top:44px}.grupo .sub{margin:0 0 16px}
+.grupo-l{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.gr{display:flex;align-items:center;gap:20px;background:#fff;border:1px solid var(--linea);border-radius:18px;padding:20px 24px;text-decoration:none;color:var(--cuerpo);transition:box-shadow .3s,transform .3s}
+a.gr:hover{box-shadow:var(--sombra);transform:translateY(-2px)}
+.gr img{height:46px;width:auto;max-width:150px;flex:none}
+.gr span{font-size:15px;line-height:1.45}
+@media (max-width:700px){.eq-link{padding:18px;gap:14px}.eq-link .btn{width:100%;justify-content:center}.grupo-l{grid-template-columns:1fr}.gr{padding:16px 18px;gap:16px}.gr img{height:38px}}
 </style>
 
 <header class="barra" id="barra">
@@ -857,13 +869,16 @@ a.via{text-decoration:none;color:inherit}
         <div class="sello"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="m9.5 9 1.8 1.8L15 7.2"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg><div><b>Certificación Sernapesca DN-15</b><span>Registro N° 891 para desinfección</span></div></div>
       </div>
       </div>
-    <div class="equipo">
-      <h3 class="sub">Nuestro equipo</h3>
-      <div class="personas">
-        <div class="persona"><span class="av"><img src="img/cristopher.jpg" alt="Cristopher Ruiz Vidal"></span><div><b>Cristopher Ruiz Vidal</b><span class="cargo">Gerente</span></div><a class="li" href="https://www.linkedin.com/in/cristopher-ruiz-vidal-49070917b/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>LinkedIn</a></div>
-        <div class="persona"><span class="av">JC</span><div><b>Jorge Castro Vega</b><span class="cargo">Jefe de Operaciones</span></div><a class="li" href="https://www.linkedin.com/in/jorge-enrique-castro-vega-67aa93175" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>LinkedIn</a></div>
-        <div class="persona"><span class="av">AC</span><div><b>Ana Castro Vega</b><span class="cargo">Encargada Técnica y Administración</span></div></div>
-        <div class="persona"><span class="av">NM</span><div><b>Nicolás Muñoz Sánchez</b><span class="cargo">Prevención de Riesgos</span></div></div>
+    <div class="eq-link">
+      <div class="eq-caras"><span class="av"><img src="img/equipo/cristopher-av.jpg" alt=""></span><span class="av"><img src="img/equipo/jorge-av.jpg" alt=""></span><span class="av"><img src="img/equipo/cristian-av.jpg" alt=""></span><span class="av"><img src="img/equipo/nicolas-av.jpg" alt=""></span><span class="av"><img src="img/equipo/vargas-av.jpg" alt=""></span></div>
+      <div><h3 class="sub">Nuestro equipo</h3><p>Las personas a cargo de cada faena.</p></div>
+      <a class="btn borde" href="equipo/">Conocer al equipo</a>
+    </div>
+    <div class="grupo">
+      <h3 class="sub">Empresas del grupo</h3>
+      <div class="grupo-l">
+        <a class="gr" href="https://isperformance.cl/" target="_blank" rel="noopener"><img src="img/isperformance-logo.svg" alt="IS Performance"><span>Detailing, recubrimientos, mantención y equipamiento 4x4 en Puerto Montt.</span></a>
+        <div class="gr"><img src="img/isgestion-logo.svg" alt="ISgestión"><span>El sistema de gestión con que trabajamos: faenas, documentos y reportes al día.</span></div>
       </div>
     </div>
   </div>
@@ -916,7 +931,7 @@ a.via{text-decoration:none;color:inherit}
   <div class="cont">
     <div class="arriba">
       <div><div class="marca"><img src="img/is-color.png" alt=""><img src="img/palabra-color.png" alt="InnovaServi"></div><p>Higiene industrial, servicios generales y obras menores en Puerto Montt y la Región de Los Lagos. Parte de ISgroup.</p></div>
-      <div><h4>Sitio</h4><ul><li><a href="limpieza-y-sanitizacion/">Higiene y sanitización</a></li><li><a href="limpieza-de-estanques/">Estanques y riles</a></li><li><a href="obras-menores/">Obras menores</a></li><li><a href="servicios-generales/">Servicios generales</a></li><li><a href="#trabajos">Trabajos</a></li><li><a href="#empresa">Empresa</a></li><li><a href="#contacto">Contacto</a></li></ul></div>
+      <div><h4>Sitio</h4><ul><li><a href="limpieza-y-sanitizacion/">Higiene y sanitización</a></li><li><a href="limpieza-de-estanques/">Estanques y riles</a></li><li><a href="obras-menores/">Obras menores</a></li><li><a href="servicios-generales/">Servicios generales</a></li><li><a href="#trabajos">Trabajos</a></li><li><a href="#empresa">Empresa</a></li><li><a href="equipo/">Equipo</a></li><li><a href="#contacto">Contacto</a></li></ul></div>
       <div><h4>Contacto</h4><ul><li><a href="https://wa.me/56956635547" target="_blank" rel="noopener">+56 9 5663 5547</a></li><li><a href="mailto:cristopher.ruiz@innovaservi.com">cristopher.ruiz@innovaservi.com</a></li><li><a href="https://www.google.com/maps/dir//Los+Lirios+35+Mirasol+Puerto+Montt+Chile" target="_blank" rel="noopener">Los Lirios 35, Mirasol, Puerto Montt</a></li></ul></div>
     </div>
     <div class="abajo"><span>© 2026 Innovación y Servicios SpA · ISgroup</span><a class="isg-sello" href="#contacto"><span>Página impulsada por</span><img src="img/isgestion-isotipo.svg" alt=""><b>ISgestión</b></a></div>
@@ -1268,3 +1283,5 @@ setTimeout(()=>{if(!iniciado&&caja.childElementCount===0)msj('Hola, soy Nova. Le
 })();
 })();
 </script>
+
+<script src="srv/mudanza.js" defer></script>

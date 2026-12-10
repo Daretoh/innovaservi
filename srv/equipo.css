@@ -1,0 +1,18 @@
+/* Página del equipo */
+.eq-hero{height:120vh}
+.eq-hero .hero-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.eq-lista{background:var(--hondo);color:#fff;padding-block:40px 110px}
+.eq-lista .cont{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.eq{display:grid;align-content:start;gap:18px}
+.eq-f{position:relative;aspect-ratio:4/5;border-radius:22px;overflow:hidden;background:linear-gradient(150deg,#232a7a,#12163f);box-shadow:0 30px 60px -36px rgba(0,0,0,.9)}
+.eq-f img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1s cubic-bezier(.2,.7,.2,1)}
+.eq:hover .eq-f img{transform:scale(1.04)}
+.eq-ini{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-tit);font-weight:800;font-size:clamp(44px,5vw,72px);letter-spacing:.02em;color:rgba(255,255,255,.9)}
+.eq-t small{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ffb27a}
+.eq-t h2{margin:6px 0 8px;font-family:var(--f-tit);font-size:clamp(21px,1.8vw,26px);line-height:1.15;letter-spacing:-.02em;color:#fff}
+.eq-t p{margin:0;font-size:15.5px;color:#c9cdf0;max-width:34ch}
+.eq-t a{display:inline-flex;align-items:center;gap:7px;margin-top:12px;color:#fff;font-weight:700;font-size:14.5px;text-decoration:none}
+.eq-t a svg{width:16px;height:16px}
+.eq-t a:hover{color:#ffb27a}
+@media (max-width:1000px){.eq-lista .cont{grid-template-columns:1fr 1fr}}
+@media (max-width:700px){.eq-hero{height:105svh}.eq-lista{padding-block:24px 64px}.eq-lista .cont{gap:26px 14px}.eq{gap:12px}.eq-t h2{font-size:18px}.eq-t p{font-size:14px}.eq-t small{font-size:11px;letter-spacing:.08em}}
