@@ -6,8 +6,8 @@
 // de Google primero); la elección y si lee siempre quedan en el navegador.
 // Acciones: el asistente solo PROPONE (crear o terminar una tarea); aquí se muestra la tarjeta con Confirmar y Cancelar
 // y, al confirmar, la acción se hace con la sesión de la persona, igual que en la pantalla de Tareas (RLS de siempre).
-import { el } from './ui/dom.js?v=28ba291';
-import { icono } from './ui/iconos.js?v=28ba291';
+import { el } from './ui/dom.js?v=a71aa5f';
+import { icono } from './ui/iconos.js?v=a71aa5f';
 
 const Reconocer = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 const sintesis = globalThis.speechSynthesis;
@@ -27,53 +27,70 @@ const SILENCIO_MS = 2000;
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export function microfono(entrada, alTerminar) {
   if (!Reconocer) return null;
-  let rec = null, base = '', silencio = null, vigia = null, enviar = true;
+  // En iPhone se usa siempre el mismo reconocedor: crear uno nuevo en cada toque deja mudo al segundo
+  let unico = null, rec = null, sesion = 0, base = '', silencio = null, vigia = null, enviar = true, eventos = [];
   const boton = el('button', { type: 'button', class: 'boton-icono sop-mic', title: 'Dictar: habla y se envía al terminar', 'aria-label': 'Dictar la pregunta' }, icono('microfono', { tam: 18 }));
+  const ERRORES = { 'no-speech': 'no oyó voz', 'audio-capture': 'sin audio (otra app usa el micrófono)', 'not-allowed': 'sin permiso del micrófono', 'service-not-allowed': 'sin permiso del dictado', network: 'sin conexión para reconocer', aborted: 'se cortó' };
   // Deja el botón listo para otra vez; si "mandar", envía lo dictado. Cada sesión de escucha termina una sola vez.
-  const terminar = (r, mandar = true) => {
-    if (r !== rec) return;
+  const terminar = (n, mandar = true, aviso = null) => {
+    if (n !== sesion || !rec) return;
     clearTimeout(silencio); clearTimeout(vigia);
     rec = null;
-    boton.classList.remove('escuchando'); boton.setAttribute('aria-label', 'Dictar la pregunta'); entrada.placeholder = 'Escribe tu pregunta…';
+    boton.classList.remove('escuchando'); boton.setAttribute('aria-label', 'Dictar la pregunta');
     const texto = entrada.value.trim();
+    // Diagnóstico: si no quedó nada dictado, el cuadro dice qué respondió el navegador
+    const error = eventos.find((e) => e.startsWith('error:'))?.slice(6);
+    entrada.placeholder = aviso ?? (texto ? 'Escribe tu pregunta…' : `Micrófono: ${error ? (ERRORES[error] ?? error) : eventos.includes('voz') ? 'no entendió' : 'no oyó nada'} (${eventos.join(', ') || 'sin respuesta'}). Vuelve a tocarlo.`);
     if (mandar && texto) alTerminar(texto);
   };
   // Pide terminar y, si el navegador no avisa (pasa en iPhone), lo da por terminado igual
-  const parar = (r) => {
-    try { r.stop(); } catch { /* ya estaba detenido */ }
+  const parar = (n) => {
+    if (n !== sesion || !rec) return;
+    try { rec.stop(); } catch { /* ya estaba detenido */ }
     clearTimeout(vigia);
-    vigia = setTimeout(() => terminar(r, enviar), 1500);
+    vigia = setTimeout(() => terminar(n, enviar), 1500);
   };
   const empezar = () => {
+    const n = ++sesion;
     base = entrada.value.trim() ? `${entrada.value.trim()} ` : '';
-    enviar = true;
-    const r = new Reconocer();
+    enviar = true; eventos = [];
+    const r = IOS ? (unico ??= new Reconocer()) : new Reconocer();
     rec = r;
     r.lang = 'es-CL'; r.interimResults = true; r.continuous = !IOS; r.maxAlternatives = 1;
     let partio = false;
-    r.onstart = r.onaudiostart = () => { partio = true; };
+    const anota = (e) => { if (n === sesion && !eventos.includes(e)) eventos.push(e); };
+    r.onstart = () => { partio = true; anota('inicio'); };
+    r.onaudiostart = () => { partio = true; anota('audio'); };
+    r.onspeechstart = () => anota('voz');
     r.onresult = (ev) => {
-      const dicho = [...ev.results].map((x) => x[0].transcript).join(' ').replace(/s+/g, ' ').trim();
+      if (n !== sesion) return;
+      const dicho = [...ev.results].map((x) => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
       entrada.value = base + dicho; entrada.dispatchEvent(new Event('input'));
       // Cada palabra reinicia la espera: al quedar en silencio, termina y envía
       clearTimeout(silencio);
-      silencio = setTimeout(() => parar(r), SILENCIO_MS);
+      silencio = setTimeout(() => parar(n), SILENCIO_MS);
     };
     r.onerror = (ev) => {
-      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { enviar = false; terminar(r, false); entrada.placeholder = 'Activa el permiso del micrófono para dictar'; }
+      anota(`error:${ev.error}`);
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { enviar = false; terminar(n, false); }
     };
-    r.onend = () => terminar(r, enviar);
+    r.onend = () => { anota('fin'); terminar(n, enviar); };
     boton.classList.add('escuchando'); boton.setAttribute('aria-label', 'Escuchando: toca para terminar');
     entrada.placeholder = 'Escuchando… toca el micrófono para terminar';
-    try { r.start(); } catch { terminar(r, false); entrada.placeholder = 'El micrófono no partió: vuelve a tocarlo'; return; }
-    // Si el navegador no lo deja partir (pasa en iPhone), se avisa en vez de quedar mudo
-    setTimeout(() => { if (!partio && rec === r) { enviar = false; try { r.abort(); } catch { /* nada */ } terminar(r, false); entrada.placeholder = 'El micrófono no respondió: vuelve a tocarlo o usa el del teclado'; } }, 2500);
+    try { r.start(); } catch (e) {
+      // En iPhone, si el reconocedor quedó tomado, se descarta y el próximo toque usa uno nuevo
+      unico = null; anota(`error:${e?.name || 'start'}`); terminar(n, false); return;
+    }
+    // Si el navegador no lo deja partir, se avisa en vez de quedar mudo
+    setTimeout(() => {
+      if (!partio && n === sesion && rec) { enviar = false; try { r.abort(); } catch { /* nada */ } unico = null; anota('no partió'); terminar(n, false); }
+    }, 2500);
     // Si en 8 s no oyó nada, se apaga sola (no queda pegada escuchando)
     clearTimeout(silencio);
-    silencio = setTimeout(() => { if (!entrada.value.trim() || entrada.value.trim() === base.trim()) { enviar = false; parar(r); } }, 8000);
+    silencio = setTimeout(() => { if (!entrada.value.trim() || entrada.value.trim() === base.trim()) { enviar = false; parar(n); } }, 8000);
   };
   boton.addEventListener('click', () => {
-    if (rec) { parar(rec); return; }
+    if (rec) { parar(sesion); return; }
     // Se calla la lectura y parte en el mismo toque (Safari rechaza el micrófono si se espera)
     callar();
     empezar();
@@ -164,7 +181,7 @@ export function tarjetaAccion(db, empresaId, a) {
 
   async function hacer() {
     if (a.tipo === 'crear_tarea') {
-      const { categoriaAuto } = await import('../modulos/tareas/datos.js?v=28ba291');
+      const { categoriaAuto } = await import('../modulos/tareas/datos.js?v=a71aa5f');
       const { error } = await db.from('tar_tareas').insert({
         empresa_id: empresaId(), titulo: a.titulo, detalle: a.detalle || null, fecha: a.fecha || null, prioridad: a.prioridad || 'media',
         responsable_id: a.responsable_id || null, repetir: 'no', categoria: categoriaAuto(a.titulo),
