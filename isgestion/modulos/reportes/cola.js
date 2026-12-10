@@ -4,7 +4,7 @@
 // guardada y se sube sola al volver la señal (evento online, al abrir Reportes y cada 30 s).
 // Solo fotos: un video pesa demasiado para guardarlo en el teléfono. Mismo camino que la subida normal: subirArchivo +
 // rep_media, con la sesión y los permisos de quien la sacó (la RLS decide como siempre).
-import { subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=281c8da';
+import { subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=b8cb3f7';
 
 const DB = 'isg-reportes';
 let abierta = null;

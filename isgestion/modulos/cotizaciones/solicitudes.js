@@ -1,5 +1,5 @@
 // Solicitudes de cotización desde la web (Cotizaciones 015): datos comunes de la lista, la ficha y la burbuja del menú.
-import { el } from '../../core/ui/dom.js?v=281c8da';
+import { el } from '../../core/ui/dom.js?v=b8cb3f7';
 
 export const ESTADOS_SOL = [['nueva', 'Nueva'], ['revision', 'En revisión'], ['cotizada', 'Cotizada'], ['descartada', 'Descartada']];
 export const nombreEstadoSol = Object.fromEntries(ESTADOS_SOL);

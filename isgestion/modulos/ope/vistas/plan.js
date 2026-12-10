@@ -1,14 +1,14 @@
 // Planificar una faena en un día: horario, dotación del día, cuadrilla, vehículos, notas,
 // enviar / reabrir y generar las horas en Asistencia.
 // Ruta: #/ope.plan?f=<faena_id>&d=<fecha>
-import { el } from '../../../core/ui/dom.js?v=281c8da';
-import { icono } from '../../../core/ui/iconos.js?v=281c8da';
-import { boton } from '../../../core/ui/tabla.js?v=281c8da';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=281c8da';
-import { avisar } from '../../../core/ui/aviso.js?v=281c8da';
-import { hhmm, nombreDia, fechaLarga, hoyISO, sumarDias } from '../../../core/ui/formato.js?v=281c8da';
-import { seccionPreparacion } from './preparacion.js?v=281c8da';
-import { cargarBase, cargarSemana, etiquetaFaena, horarioDe, dotacionDe, dotTotal, dotTexto, ocupacion, ROLES, nombreRol, nombreCompleto, partesDeRango, estadoParte, pideInformeFaena, carpetaTerreno } from '../datos.js?v=281c8da';
+import { el } from '../../../core/ui/dom.js?v=b8cb3f7';
+import { icono } from '../../../core/ui/iconos.js?v=b8cb3f7';
+import { boton } from '../../../core/ui/tabla.js?v=b8cb3f7';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b8cb3f7';
+import { avisar } from '../../../core/ui/aviso.js?v=b8cb3f7';
+import { hhmm, nombreDia, fechaLarga, hoyISO, sumarDias } from '../../../core/ui/formato.js?v=b8cb3f7';
+import { seccionPreparacion } from './preparacion.js?v=b8cb3f7';
+import { cargarBase, cargarSemana, etiquetaFaena, horarioDe, dotacionDe, dotTotal, dotTexto, ocupacion, ROLES, nombreRol, nombreCompleto, partesDeRango, estadoParte, pideInformeFaena, carpetaTerreno } from '../datos.js?v=b8cb3f7';
 
 export default async function vista(ctx) {
   const { f: faenaId, d: fecha } = ctx.params;
@@ -25,6 +25,9 @@ export default async function vista(ctx) {
   const dot = dotacionDe(f, p);
   const asignados = p?.ope_plan_personas ?? [];
   const ocup = ocupacion(semana, fecha);
+  // Faenas juntas (Faenas 014): las otras del grupo ese día; la cuadrilla es la misma y las horas se generan una vez
+  const juntas = p?.junta_id ? semana.faenas.filter((x) => x.id !== f.id && semana.planDe(x, fecha)?.junta_id === p.junta_id) : [];
+  const generadasJunta = p?.horas_generadas_at ?? juntas.map((x) => semana.planDe(x, fecha)?.horas_generadas_at).find(Boolean);
 
   // Crea la planificación del día la primera vez que se cambia algo
   const asegurarPlan = async () => {
@@ -123,9 +126,9 @@ export default async function vista(ctx) {
     }, 'Planificación reabierta.') }));
   }
   if (enviada && ctx.puede('asistencia', 'crear')) {
-    acciones.push(p.horas_generadas_at
-      ? el('span', { class: 'chip chip-ok' }, icono('check', { tam: 14 }), `Horas generadas el ${new Date(p.horas_generadas_at).toLocaleDateString('es-CL')}`)
-      : boton('Generar horas en Asistencia', { icono: 'reloj', onclick: () => generarHoras(ctx, f, p, e, base) }));
+    acciones.push(generadasJunta
+      ? el('span', { class: 'chip chip-ok' }, icono('check', { tam: 14 }), `Horas generadas el ${new Date(generadasJunta).toLocaleDateString('es-CL')}`)
+      : boton('Generar horas en Asistencia', { icono: 'reloj', onclick: () => generarHoras(ctx, f, p, e, base, juntas.map((x) => ({ f: x, p: semana.planDe(x, fecha) }))) }));
   }
 
   // Días de la misma faena (si dura más de un día)
@@ -149,6 +152,8 @@ export default async function vista(ctx) {
         el('p', { class: 'texto-suave' }, el('span', { class: 'punto', style: `background:${e.color}` }), ` ${e.texto}`, h.ini ? ` · ${hhmm(h.ini)}${h.fin ? `–${hhmm(h.fin)}` : ''}` : ''), navDia),
       el('div', { class: 'listado-acciones' }, el('span', { class: `chip ${enviada ? 'chip-ok' : 'chip-pend'}` }, enviada ? 'Enviada' : 'Borrador'), acciones)),
     enviada ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), 'Planificación enviada: está bloqueada. Para cambiarla, reábrela.') : null,
+    juntas.length ? el('p', { class: 'aviso-bandeja' }, icono('enlace', { tam: 16 }),
+      `Junta con ${juntas.map((x) => `${etiquetaFaena(x, base).texto} · ${x.titulo}`).join(', ')}: la misma cuadrilla ese día (quien pongas o quites aquí queda igual allá, y se envían juntas). Se separa en la Planificación semanal.`) : null,
     el('div', { class: 'plan-editor' },
       el('div', { class: 'ficha doc-grupo' },
         el('div', { class: 'listado-cabecera' },
@@ -176,7 +181,7 @@ export default async function vista(ctx) {
 
 // Carpeta a terreno (Faenas 006): AST y permiso de trabajo que hay que imprimir y llevar. Por omisión, lo del cliente.
 async function seccionCarpeta(ctx, f, base, fecha) {
-  const { cargarDocsTerreno, bloqueDocsTerreno, formatosParaImprimir, bloqueFormatosImprimir } = await import('../terreno-docs.js?v=281c8da');
+  const { cargarDocsTerreno, bloqueDocsTerreno, formatosParaImprimir, bloqueFormatosImprimir } = await import('../terreno-docs.js?v=b8cb3f7');
   const nuestros = await formatosParaImprimir(ctx).catch(() => []);
   const docs = (await cargarDocsTerreno(ctx, fecha, fecha).catch(() => new Map())).get(`${f.id}|${fecha}`) ?? [];
   const cli = base.clientes.find((c) => c.id === f.tercero_id) ?? {};
@@ -299,7 +304,7 @@ function ajustarDotacion(ctx, f, p, asegurarPlan) {
 }
 
 // Crea los registros de horas de la cuadrilla en Asistencia (una vez por planificación).
-function generarHoras(ctx, f, p, e, base) {
+function generarHoras(ctx, f, p, e, base, juntas = []) {
   const h = horarioDe(f, p);
   if (!h.ini || !h.fin) { avisar('La faena no tiene horario: agrégalo en el Calendario antes de generar las horas.', 'error'); return; }
   const n = p.ope_plan_personas.length;
@@ -314,11 +319,12 @@ function generarHoras(ctx, f, p, e, base) {
       if (count) throw new Error('Las horas de esta planificación ya se generaron.');
       const filas = p.ope_plan_personas.map((x) => ({
         empresa_id: ctx.empresa.id, persona_id: x.persona_id, fecha: p.fecha, entrada: h.ini, salida: h.fin,
-        faena: `${e.texto} · ${f.titulo}`, vueltas: 0, notas: 'Desde la planificación', origen,
+        faena: [`${e.texto} · ${f.titulo}`, ...juntas.map((j) => j.f.titulo)].join(' + '), vueltas: 0, notas: 'Desde la planificación', origen,
       }));
       const { error } = await ctx.api.from('asis_horas').insert(filas);
       if (error) throw new Error(error.message);
-      const { error: e2 } = await ctx.api.from('ope_plan').update({ horas_generadas_at: new Date().toISOString() }).eq('id', p.id);
+      // En faenas juntas la gente trabaja una sola vez: se marcan todas como generadas
+      const { error: e2 } = await ctx.api.from('ope_plan').update({ horas_generadas_at: new Date().toISOString() }).in('id', [p.id, ...juntas.map((j) => j.p?.id).filter(Boolean)]);
       if (e2) throw new Error(`Se generaron las horas, pero no se marcó la planificación: ${e2.message}`);
       avisar(`Horas registradas para ${filas.length} ${filas.length === 1 ? 'persona' : 'personas'}.`);
       ctx.refrescar();

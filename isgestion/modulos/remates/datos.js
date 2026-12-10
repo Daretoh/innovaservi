@@ -1,10 +1,10 @@
 // Datos compartidos de Remates: listas de valores, carga de oportunidades, costo total, descuento y puntaje,
 // casillas de revisión por tipo y enlaces útiles (SII, Poder Judicial, CBR, mapa, portales).
-import { el } from '../../core/ui/dom.js?v=281c8da';
-import { icono } from '../../core/ui/iconos.js?v=281c8da';
-import { configModulo } from '../../core/modulos.js?v=281c8da';
-import { empresasCon, ctxDe } from '../grupo/empresas.js?v=281c8da';
-import manifiesto from './manifest.js?v=281c8da';
+import { el } from '../../core/ui/dom.js?v=b8cb3f7';
+import { icono } from '../../core/ui/iconos.js?v=b8cb3f7';
+import { configModulo } from '../../core/modulos.js?v=b8cb3f7';
+import { empresasCon, ctxDe } from '../grupo/empresas.js?v=b8cb3f7';
+import manifiesto from './manifest.js?v=b8cb3f7';
 
 export const TIPOS = [['inmueble', 'Inmueble'], ['vehiculo', 'Vehículo'], ['maquinaria', 'Maquinaria y activos'], ['otro', 'Otro']];
 export const ORIGENES = [
@@ -284,5 +284,5 @@ export async function geocodificar(texto) {
 
 export function cargarEstilos() {
   if (document.getElementById('remates-css')) return;
-  document.head.append(el('link', { id: 'remates-css', rel: 'stylesheet', href: new URL('./remates.css?v=281c8da', import.meta.url).href }));
+  document.head.append(el('link', { id: 'remates-css', rel: 'stylesheet', href: new URL('./remates.css?v=b8cb3f7', import.meta.url).href }));
 }
