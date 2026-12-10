@@ -1,9 +1,9 @@
 // Movimientos: documentos de inventario (entradas, salidas, ajustes y traslados) por mes.
-import { el } from '../../../core/ui/dom.js?v=4c71614';
-import { icono } from '../../../core/ui/iconos.js?v=4c71614';
-import { listado, boton } from '../../../core/ui/tabla.js?v=4c71614';
-import { dinero, fechaLarga, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=4c71614';
-import { TIPOS_DOC, nombreDoc, cargarBase, nombreTercero } from '../datos.js?v=4c71614';
+import { el } from '../../../core/ui/dom.js?v=dafc3f1';
+import { icono } from '../../../core/ui/iconos.js?v=dafc3f1';
+import { listado, boton } from '../../../core/ui/tabla.js?v=dafc3f1';
+import { dinero, fechaLarga, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=dafc3f1';
+import { TIPOS_DOC, nombreDoc, cargarBase, nombreTercero } from '../datos.js?v=dafc3f1';
 
 const estado = { tipo: 'todos', mes: new Date().toISOString().slice(0, 7) };
 

@@ -1,11 +1,11 @@
 // Procesos de selección: vacante o cargo, cupos, requisitos (lista que se marca en cada postulante), abrir o cerrar.
-import { el } from '../../../core/ui/dom.js?v=4c71614';
-import { icono } from '../../../core/ui/iconos.js?v=4c71614';
-import { listado, boton } from '../../../core/ui/tabla.js?v=4c71614';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=4c71614';
-import { avisar } from '../../../core/ui/aviso.js?v=4c71614';
-import { fechaLarga } from '../../../core/ui/formato.js?v=4c71614';
-import { cargarBase } from '../datos.js?v=4c71614';
+import { el } from '../../../core/ui/dom.js?v=dafc3f1';
+import { icono } from '../../../core/ui/iconos.js?v=dafc3f1';
+import { listado, boton } from '../../../core/ui/tabla.js?v=dafc3f1';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=dafc3f1';
+import { avisar } from '../../../core/ui/aviso.js?v=dafc3f1';
+import { fechaLarga } from '../../../core/ui/formato.js?v=dafc3f1';
+import { cargarBase } from '../datos.js?v=dafc3f1';
 
 export default async function vista(ctx) {
   const base = await cargarBase(ctx);

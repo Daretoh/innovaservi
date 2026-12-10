@@ -1,14 +1,14 @@
 // Ficha del postulante: seguimiento (etapa, proceso, próximo contacto, valoración), requisitos, historial de
 // entrevistas y notas, documentos iniciales, datos; contratar, descartar, reactivar o eliminar.
 // Ruta: #/postulantes.ficha?id=<postulante>
-import { el } from '../../../core/ui/dom.js?v=4c71614';
-import { icono } from '../../../core/ui/iconos.js?v=4c71614';
-import { boton } from '../../../core/ui/tabla.js?v=4c71614';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=4c71614';
-import { avisar } from '../../../core/ui/aviso.js?v=4c71614';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=4c71614';
-import { fechaLarga, hoyISO, diaLocal } from '../../../core/ui/formato.js?v=4c71614';
-import { cargarBase, formularioPostulante, nombreCompleto, iniciales, requisitosDe, nombreFuente } from '../datos.js?v=4c71614';
+import { el } from '../../../core/ui/dom.js?v=dafc3f1';
+import { icono } from '../../../core/ui/iconos.js?v=dafc3f1';
+import { boton } from '../../../core/ui/tabla.js?v=dafc3f1';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=dafc3f1';
+import { avisar } from '../../../core/ui/aviso.js?v=dafc3f1';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=dafc3f1';
+import { fechaLarga, hoyISO, diaLocal } from '../../../core/ui/formato.js?v=dafc3f1';
+import { cargarBase, formularioPostulante, nombreCompleto, iniciales, requisitosDe, nombreFuente } from '../datos.js?v=dafc3f1';
 
 const TIPOS_EVENTO = [['entrevista', 'Entrevista'], ['llamada', 'Llamada'], ['nota', 'Nota']];
 const NOMBRE_EVENTO = { entrevista: 'Entrevista', llamada: 'Llamada', nota: 'Nota', etapa: 'Cambio de etapa', estado: 'Estado' };
@@ -176,7 +176,7 @@ function contratar(ctx, p) {
       let aviso = null;
       if (p.ficha_id) {
         const { data: f } = await ctx.api.from('rrhh_fichas_ingreso').select('*').eq('id', p.ficha_id).maybeSingle();
-        if (f && (f.archivo_frente || f.archivo_reverso)) aviso = await (await import('../../rrhh/vistas/ingreso.js?v=4c71614')).moverCedula(ctx, f, personaId, null);
+        if (f && (f.archivo_frente || f.archivo_reverso)) aviso = await (await import('../../rrhh/vistas/ingreso.js?v=dafc3f1')).moverCedula(ctx, f, personaId, null);
       }
       avisar(aviso ?? 'Contratado. Ya está en RRHH → Trabajadores.', aviso ? 'error' : 'ok');
       ctx.refrescar();

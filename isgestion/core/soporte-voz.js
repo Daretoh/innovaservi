@@ -6,8 +6,8 @@
 // de Google primero); la elección y si lee siempre quedan en el navegador.
 // Acciones: el asistente solo PROPONE (crear o terminar una tarea); aquí se muestra la tarjeta con Confirmar y Cancelar
 // y, al confirmar, la acción se hace con la sesión de la persona, igual que en la pantalla de Tareas (RLS de siempre).
-import { el } from './ui/dom.js?v=4c71614';
-import { icono } from './ui/iconos.js?v=4c71614';
+import { el } from './ui/dom.js?v=dafc3f1';
+import { icono } from './ui/iconos.js?v=dafc3f1';
 
 const Reconocer = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 const sintesis = globalThis.speechSynthesis;
@@ -181,7 +181,7 @@ export function tarjetaAccion(db, empresaId, a) {
 
   async function hacer() {
     if (a.tipo === 'crear_tarea') {
-      const { categoriaAuto } = await import('../modulos/tareas/datos.js?v=4c71614');
+      const { categoriaAuto } = await import('../modulos/tareas/datos.js?v=dafc3f1');
       const { error } = await db.from('tar_tareas').insert({
         empresa_id: empresaId(), titulo: a.titulo, detalle: a.detalle || null, fecha: a.fecha || null, prioridad: a.prioridad || 'media',
         responsable_id: a.responsable_id || null, repetir: 'no', categoria: categoriaAuto(a.titulo),
