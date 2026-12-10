@@ -2,9 +2,9 @@
 // costos) y de dónde salen las oportunidades, con lo que se puede automatizar, lo pagado y lo que se revisa a mano.
 // Información general (no es asesoría legal ni financiera); revisada el 2026-11-23.
 // Ruta: #/remates.guia
-import { el } from '../../../core/ui/dom.js?v=3607a72';
-import { icono } from '../../../core/ui/iconos.js?v=3607a72';
-import { cargarEstilos } from '../datos.js?v=3607a72';
+import { el } from '../../../core/ui/dom.js?v=54e89a0';
+import { icono } from '../../../core/ui/iconos.js?v=54e89a0';
+import { cargarEstilos } from '../datos.js?v=54e89a0';
 
 const a = (href, t) => el('a', { href, target: '_blank', rel: 'noopener' }, t);
 
