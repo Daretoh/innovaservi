@@ -5,25 +5,28 @@
 // gasto suyo ligado a la orden, por pagar (y en su cuenta si la lleva: Costos → Proveedores y cuentas). Las compras hechas por cuenta de un tercero
 // (fin_registros.a_cuenta_de) se muestran aparte: no son costo de la empresa, se le descuentan a él.
 // Cada fila dice qué es (Mano de obra del contratista o Material) y cómo se paga; "A servicios" la cobra en la orden con nuestro margen.
-import { el } from '../../core/ui/dom.js?v=b8cb3f7';
-import { boton } from '../../core/ui/tabla.js?v=b8cb3f7';
-import { abrirFormulario } from '../../core/ui/modal.js?v=b8cb3f7';
-import { avisar } from '../../core/ui/aviso.js?v=b8cb3f7';
-import { dinero, fechaLarga, diaLocal, hoyISO } from '../../core/ui/formato.js?v=b8cb3f7';
-import { nombreVehiculo } from './datos.js?v=b8cb3f7';
-import { botonesCompra } from './abonos.js?v=b8cb3f7';
+import { el } from '../../core/ui/dom.js?v=3607a72';
+import { boton } from '../../core/ui/tabla.js?v=3607a72';
+import { abrirFormulario } from '../../core/ui/modal.js?v=3607a72';
+import { avisar } from '../../core/ui/aviso.js?v=3607a72';
+import { dinero, fechaLarga, diaLocal, hoyISO } from '../../core/ui/formato.js?v=3607a72';
+import { nombreVehiculo } from './datos.js?v=3607a72';
+import { botonesCompra } from './abonos.js?v=3607a72';
 
 const nombreT = (t) => t?.nombre_fantasia || t?.razon_social || '';
 
 export async function seccionCostosPatente(ctx, o, v) {
   if (!v?.patente || !ctx.puede('costos', 'ver')) return null;
-  const { data, error } = await ctx.api.from('fin_registros')
-    .select('id, fecha, concepto, total, neto, doc_tipo, estado_pago, orden_id, a_cuenta_de, tercero_id, categoria:fin_categorias(nombre), proveedor:terceros!fin_registros_tercero_id_fkey(razon_social, nombre_fantasia), cuenta:terceros!fin_registros_a_cuenta_de_fkey(razon_social, nombre_fantasia)')
-    .eq('empresa_id', ctx.empresa.id).or(`patente.eq."${v.patente}",orden_id.eq.${o.id}`).eq('tipo', 'gasto')   // también lo ligado a la orden con la patente mal escrita
-    .is('deleted_at', null).order('fecha', { ascending: false });
+  // Los gastos y los contratistas con cuenta corriente a la vez (2026-12-10, velocidad)
+  const [{ data, error }, { data: cuentas }] = await Promise.all([
+    ctx.api.from('fin_registros')
+      .select('id, fecha, concepto, total, neto, doc_tipo, estado_pago, orden_id, a_cuenta_de, tercero_id, categoria:fin_categorias(nombre), proveedor:terceros!fin_registros_tercero_id_fkey(razon_social, nombre_fantasia), cuenta:terceros!fin_registros_a_cuenta_de_fkey(razon_social, nombre_fantasia)')
+      .eq('empresa_id', ctx.empresa.id).or(`patente.eq."${v.patente}",orden_id.eq.${o.id}`).eq('tipo', 'gasto')   // también lo ligado a la orden con la patente mal escrita
+      .is('deleted_at', null).order('fecha', { ascending: false }),
+    // Contratistas con cuenta corriente: sus trabajos no se pagan uno a uno, van al saldo de su cuenta
+    ctx.api.from('fin_proveedores').select('tercero_id').eq('empresa_id', ctx.empresa.id).eq('modalidad', 'cuenta'),
+  ]);
   if (error) return null;
-  // Contratistas con cuenta corriente: sus trabajos no se pagan uno a uno, van al saldo de su cuenta
-  const { data: cuentas } = await ctx.api.from('fin_proveedores').select('tercero_id').eq('empresa_id', ctx.empresa.id).eq('modalidad', 'cuenta');
   const conCuenta = new Set((cuentas ?? []).map((c) => c.tercero_id));
   const porSaldo = (r) => r.estado_pago !== 'pagado' && conCuenta.has(r.tercero_id);
   const puedeCrear = ctx.puede('costos', 'crear');

@@ -1,12 +1,12 @@
 // Requisitos por mandante: resumen de cumplimiento de cada cliente que acredita a la empresa.
-import { el } from '../../../core/ui/dom.js?v=b8cb3f7';
-import { icono } from '../../../core/ui/iconos.js?v=b8cb3f7';
-import { nombreMes, moverMes } from '../../../core/ui/formato.js?v=b8cb3f7';
-import { cargarDocumentos, cumplimientoMandante, nombreTercero, mesActual } from '../datos.js?v=b8cb3f7';
-import { aQuienValidar } from '../trabajadores.js?v=b8cb3f7';
-import { avancePorMandante } from '../entregas.js?v=b8cb3f7';
-import { barraAvance, cargarDestinos } from '../../sst/acreditacion.js?v=b8cb3f7';
-import { fechaLarga } from '../../../core/ui/formato.js?v=b8cb3f7';
+import { el } from '../../../core/ui/dom.js?v=3607a72';
+import { icono } from '../../../core/ui/iconos.js?v=3607a72';
+import { nombreMes, moverMes } from '../../../core/ui/formato.js?v=3607a72';
+import { cargarDocumentos, cumplimientoMandante, nombreTercero, mesActual } from '../datos.js?v=3607a72';
+import { aQuienValidar } from '../trabajadores.js?v=3607a72';
+import { avancePorMandante } from '../entregas.js?v=3607a72';
+import { barraAvance, cargarDestinos } from '../../sst/acreditacion.js?v=3607a72';
+import { fechaLarga } from '../../../core/ui/formato.js?v=3607a72';
 
 export default async function vista(ctx) {
   const e = ctx.empresa.id;
