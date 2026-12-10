@@ -1,11 +1,11 @@
 // Cargos y tratos: cada cargo se define por su valor hora (2026-10-30, pedido de Enzo; los fijos ya tienen su turno).
 // Se guarda como trato (pago de un día completo) = valor hora × horas por trato, que es lo que usa el cálculo.
-import { el } from '../../../core/ui/dom.js?v=dafc3f1';
-import { icono } from '../../../core/ui/iconos.js?v=dafc3f1';
-import { listado, boton } from '../../../core/ui/tabla.js?v=dafc3f1';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=dafc3f1';
-import { avisar } from '../../../core/ui/aviso.js?v=dafc3f1';
-import { dinero } from '../../../core/ui/formato.js?v=dafc3f1';
+import { el } from '../../../core/ui/dom.js?v=5da1c28';
+import { icono } from '../../../core/ui/iconos.js?v=5da1c28';
+import { listado, boton } from '../../../core/ui/tabla.js?v=5da1c28';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=5da1c28';
+import { avisar } from '../../../core/ui/aviso.js?v=5da1c28';
+import { dinero } from '../../../core/ui/formato.js?v=5da1c28';
 
 export default async function vista(ctx) {
   const [cargos, config] = await Promise.all([

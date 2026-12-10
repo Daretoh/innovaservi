@@ -1,11 +1,11 @@
 // Ventanas para abrir plantillas del generador desde donde corresponde cada documento:
 //   elegirRegistro(ctx, { libre }) → Prevención SST → Registros de entrega → Nuevo registro (charla, checklist o libre)
 //   elegirPlantillaEmpresa(ctx)    → Prevención SST → Documentos preventivos (PTS, IPER, programa, Ley Karin…)
-import { el } from '../../core/ui/dom.js?v=dafc3f1';
-import { icono } from '../../core/ui/iconos.js?v=dafc3f1';
-import { boton } from '../../core/ui/tabla.js?v=dafc3f1';
-import { avisar } from '../../core/ui/aviso.js?v=dafc3f1';
-import { generador } from './servicios.js?v=dafc3f1';
+import { el } from '../../core/ui/dom.js?v=5da1c28';
+import { icono } from '../../core/ui/iconos.js?v=5da1c28';
+import { boton } from '../../core/ui/tabla.js?v=5da1c28';
+import { avisar } from '../../core/ui/aviso.js?v=5da1c28';
+import { generador } from './servicios.js?v=5da1c28';
 
 function ventana(titulo, contenido) {
   const cerrar = () => d.remove();
@@ -42,7 +42,7 @@ export function elegirRegistro(ctx, { libre }) {
       grupo('Documentos con firma individual',
         opcion('Entrega individual de documentos', 'Matriz IPER, Inventario de riesgos, cada PTS, PTS por cargo o la IRL: cada documento con la firma del trabajador abajo (nombre, RUT y cargo)', async () => {
           cerrar();
-          try { const { abrirEntregaIndividual } = await import('../sst/individual.js?v=dafc3f1'); await abrirEntregaIndividual(ctx, { alGuardado: (id) => { location.hash = ctx.ruta('sst.entrega', { id }); } }); }
+          try { const { abrirEntregaIndividual } = await import('../sst/individual.js?v=5da1c28'); await abrirEntregaIndividual(ctx, { alGuardado: (id) => { location.hash = ctx.ruta('sst.entrega', { id }); } }); }
           catch (e) { avisar(e.message, 'error'); }
         })),
       grupo('Del trabajador (una hoja por persona)',

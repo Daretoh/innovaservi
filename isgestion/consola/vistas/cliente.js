@@ -1,12 +1,12 @@
 // Ficha de un cliente: datos (se guardan al salir del campo), estado, plan, proyecto y dominios,
 // empresas del cliente (asociar o quitar) y cobro estimado. Ruta: #/cliente?id=
-import { el } from '../../core/ui/dom.js?v=dafc3f1';
-import { icono } from '../../core/ui/iconos.js?v=dafc3f1';
-import { boton } from '../../core/ui/tabla.js?v=dafc3f1';
-import { abrirFormulario } from '../../core/ui/modal.js?v=dafc3f1';
-import { avisar } from '../../core/ui/aviso.js?v=dafc3f1';
-import { dinero } from '../../core/ui/formato.js?v=dafc3f1';
-import { cargarTodo, ESTADOS, nombreEstado, cobroUF, leerUF, uf } from './datos.js?v=dafc3f1';
+import { el } from '../../core/ui/dom.js?v=5da1c28';
+import { icono } from '../../core/ui/iconos.js?v=5da1c28';
+import { boton } from '../../core/ui/tabla.js?v=5da1c28';
+import { abrirFormulario } from '../../core/ui/modal.js?v=5da1c28';
+import { avisar } from '../../core/ui/aviso.js?v=5da1c28';
+import { dinero } from '../../core/ui/formato.js?v=5da1c28';
+import { cargarTodo, ESTADOS, nombreEstado, cobroUF, leerUF, uf } from './datos.js?v=5da1c28';
 
 export default async function vista(ctx) {
   const d = await cargarTodo(ctx);
