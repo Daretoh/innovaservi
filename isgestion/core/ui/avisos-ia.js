@@ -5,12 +5,12 @@
 //   avisosIA(ctx, { origen: 'rrhh' | 'acreditacion' | 'sst', persona?, documentos?: [id], abierto? })
 // Devuelve null si la opción "Revisión de documentos con IA" del módulo está apagada o si no hay nada que mostrar.
 // Con persona o documento (una ficha) muestra también una línea discreta cuando todo está bien.
-import { el } from './dom.js?v=54e89a0';
-import { icono } from './iconos.js?v=54e89a0';
-import { avisar } from './aviso.js?v=54e89a0';
-import { abrirFormulario } from './modal.js?v=54e89a0';
-import { urlFirmada } from '../adjuntos.js?v=54e89a0';
-import { diaLocal, fechaLarga } from './formato.js?v=54e89a0';
+import { el } from './dom.js?v=6eca035';
+import { icono } from './iconos.js?v=6eca035';
+import { avisar } from './aviso.js?v=6eca035';
+import { abrirFormulario } from './modal.js?v=6eca035';
+import { urlFirmada } from '../adjuntos.js?v=6eca035';
+import { diaLocal, fechaLarga } from './formato.js?v=6eca035';
 
 const ESTADO = {
   error:    { txt: 'Con error',       chip: 'chip-venc', ic: 'alerta' },

@@ -1,11 +1,11 @@
 // Ficha de una ruta: sus contenidos (en orden), los trabajadores asignados y el avance de cada uno (visto / aprobado).
 // Ruta: #/capacitaciones.ruta?id=<id>
-import { el } from '../../../core/ui/dom.js?v=54e89a0';
-import { icono } from '../../../core/ui/iconos.js?v=54e89a0';
-import { boton } from '../../../core/ui/tabla.js?v=54e89a0';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=54e89a0';
-import { avisar } from '../../../core/ui/aviso.js?v=54e89a0';
-import { cargarBiblioteca, cargarPersonas, cargarEstilos, conCarga, TIPO_CORTO, ICONO_TIPO } from '../datos.js?v=54e89a0';
+import { el } from '../../../core/ui/dom.js?v=6eca035';
+import { icono } from '../../../core/ui/iconos.js?v=6eca035';
+import { boton } from '../../../core/ui/tabla.js?v=6eca035';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=6eca035';
+import { avisar } from '../../../core/ui/aviso.js?v=6eca035';
+import { cargarBiblioteca, cargarPersonas, cargarEstilos, conCarga, TIPO_CORTO, ICONO_TIPO } from '../datos.js?v=6eca035';
 
 // Rutas, sus contenidos y personas, y el avance visible para quien consulta (Map "contenido|persona" → fila)
 export async function cargarRutas(ctx) {

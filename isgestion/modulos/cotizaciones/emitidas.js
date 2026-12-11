@@ -5,15 +5,15 @@
 // una se puede ver (PDF y detalle) antes de registrarla, y al registrarla se sugiere la cotización que calza
 // (mismo cliente y monto, con sus patentes) para que quede tan completa como las ya registradas.
 // En el ambiente de pruebas se ven las de la empresa de pruebas de Haulmer y "Registrar" solo muestra el PDF.
-import { el } from '../../core/ui/dom.js?v=54e89a0';
-import { icono } from '../../core/ui/iconos.js?v=54e89a0';
-import { boton } from '../../core/ui/tabla.js?v=54e89a0';
-import { abrirFormulario } from '../../core/ui/modal.js?v=54e89a0';
-import { avisar } from '../../core/ui/aviso.js?v=54e89a0';
-import { dinero, fechaLarga, fechaCorta, sumarDias } from '../../core/ui/formato.js?v=54e89a0';
-import { llamarDte, estadoDte, NOMBRE_DTE, ofrecerPdf } from '../../core/dte.js?v=54e89a0';
-import { numeroTexto, nombreTercero, totales, verPatente } from './datos.js?v=54e89a0';
-import { PLAZO_PAGO } from './facturas.js?v=54e89a0';
+import { el } from '../../core/ui/dom.js?v=6eca035';
+import { icono } from '../../core/ui/iconos.js?v=6eca035';
+import { boton } from '../../core/ui/tabla.js?v=6eca035';
+import { abrirFormulario } from '../../core/ui/modal.js?v=6eca035';
+import { avisar } from '../../core/ui/aviso.js?v=6eca035';
+import { dinero, fechaLarga, fechaCorta, sumarDias } from '../../core/ui/formato.js?v=6eca035';
+import { llamarDte, estadoDte, NOMBRE_DTE, ofrecerPdf } from '../../core/dte.js?v=6eca035';
+import { numeroTexto, nombreTercero, totales, verPatente } from './datos.js?v=6eca035';
+import { PLAZO_PAGO } from './facturas.js?v=6eca035';
 
 const limpio = (r) => String(r ?? '').replace(/[^0-9kK]/g, '').toUpperCase();
 const REF = { 801: 'OC', 802: 'Nota de pedido', 803: 'Contrato', HES: 'HES', 33: 'Factura', 52: 'Guía' };
@@ -186,19 +186,48 @@ function tablaNotas(ctx, anuladas, otras) {
 
 function cargarEstilos() {
   if (document.getElementById('cot-emitidas-css')) return;
-  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('./emitidas.css?v=54e89a0', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('./emitidas.css?v=6eca035', import.meta.url).href }));
 }
 
 // La lista del SII queda en memoria entre visitas a Facturas (por empresa) y se vuelve a revisar sola si tiene más
 // de 3 minutos, sin tocar nada (pedido de Enzo, 2026-11-18)
 const memoria = new Map();
 const FRESCO = 3 * 60e3;
+// También en la pestaña (sessionStorage): al recargar la página la lista se ve al tiro mientras se revisa el SII
+// (OpenFactura tarda ~6 s en entregar sus páginas y no responde más rápido pidiéndolas a la vez; 2026-12-11)
+const CLAVE = (e) => `isg.sii.emitidas.${e}`;
+const recordada = (e) => {
+  if (!memoria.has(e)) { try { const m = JSON.parse(sessionStorage.getItem(CLAVE(e)) ?? 'null'); if (m?.r?.documentos) memoria.set(e, m); } catch { /* sin memoria */ } }
+  return memoria.get(e);
+};
+const enCurso = new Map();
+
+// Pide la lista al SII (con el estado de la conexión en paralelo). Devuelve null si la de memoria está fresca.
+// Facturas la llama al abrir, antes de cargar sus tablas, para que el SII corra al mismo tiempo.
+export function traerEmitidas(ctx, { forzar = false } = {}) {
+  const e = ctx.empresa.id;
+  const m = recordada(e);
+  if (!forzar && m && Date.now() - m.at < FRESCO) return null;
+  if (!forzar && enCurso.has(e)) return enCurso.get(e);
+  const lista = llamarDte(ctx, 'emitidas', { todas: true }).then((r) => ({ r }), (err) => ({ err }));
+  const p = Promise.all([estadoDte(ctx), lista]).then(([est, x]) => {
+    if (!est.conectado) throw new Error(`OpenFactura no está conectado: ${est.error ?? 'falta la clave'}`);
+    if (x.err) throw x.err;
+    const m2 = { r: x.r, at: Date.now() };
+    memoria.set(e, m2);
+    try { sessionStorage.setItem(CLAVE(e), JSON.stringify(m2)); } catch { /* sin espacio */ }
+    return x.r;
+  }).finally(() => { if (enCurso.get(e) === p) enCurso.delete(e); });
+  p.catch(() => {});   // el error lo muestra el panel
+  enCurso.set(e, p);
+  return p;
+}
 
 // Panel (2026-11-18, pedido de Enzo): al abrir Facturas se traen solas las facturas del SII (todas, desde la N° 1);
 // las que faltan se ven con a qué van (sugerido: cotización u orden del mismo cliente y monto) y si ya están cobradas
 // según ISgestión (orden cobrada en el taller o cobro en la cotización). Se marcan varias y se registran juntas.
 // Las anuladas con nota de crédito (mismo RUT y total) se muestran aparte y no se registran.
-export function panelEmitidas(ctx, { cotizaciones = [], clientes = [], ordenes = [], alGuardar, alSii } = {}) {
+export function panelEmitidas(ctx, { cotizaciones = [], clientes = [], ordenes = [], alGuardar, alSii, previa } = {}) {
   const e = ctx.empresa.id;
   const zona = el('div', {});
   const estado = el('p', { class: 'texto-suave texto-chico', 'aria-live': 'polite' }, 'Buscando las facturas emitidas en el SII…');
@@ -342,15 +371,15 @@ export function panelEmitidas(ctx, { cotizaciones = [], clientes = [], ordenes =
   };
 
   const cargar = async ({ forzar = false } = {}) => {
-    const m = memoria.get(e);
+    const m = recordada(e);
     if (m && !forzar) pintar(m.r);
-    if (m && !forzar && Date.now() - m.at < FRESCO) return;
+    // La primera vez usa lo que Facturas ya pidió al abrir (previa: promesa, o null si la memoria estaba fresca)
+    const p = !forzar && previa !== undefined ? previa : traerEmitidas(ctx, { forzar });
+    previa = undefined;
+    if (!p) return;
     if (!m) estado.textContent = 'Buscando las facturas emitidas en el SII… la primera vez puede tardar un poco.';
     try {
-      const est = await estadoDte(ctx);
-      if (!est.conectado) throw new Error(`OpenFactura no está conectado: ${est.error ?? 'falta la clave'}`);
-      const r = await llamarDte(ctx, 'emitidas', { todas: true });
-      memoria.set(e, { r, at: Date.now() });
+      const r = await p;
       // Si ya se estaba usando la lista en memoria (algo marcado), no se repinta encima
       if (forzar || !m || !zona.querySelector('.emi-tabla input:checked')) pintar(r);
     } catch (err) { estado.textContent = err.message; }

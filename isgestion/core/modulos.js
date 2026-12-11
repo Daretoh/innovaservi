@@ -1,12 +1,12 @@
 // Carga los manifiestos y arma el menú según la empresa activa.
-import ids from './config/modulos.js?v=54e89a0';
+import ids from './config/modulos.js?v=6eca035';
 
 let manifiestos = null;
 
 // Se guarda la promesa (no el resultado): core/app.js la empieza al abrir, en paralelo con la sesión y las empresas,
 // y quien la pida después recibe la misma carga en curso (2026-12-10, velocidad: antes se pedían recién al tener la empresa)
 export function cargarManifiestos() {
-  manifiestos ??= Promise.all(ids.map((id) => import(`../modulos/${id}/manifest.js?v=54e89a0`).then((m) => m.default)))
+  manifiestos ??= Promise.all(ids.map((id) => import(`../modulos/${id}/manifest.js?v=6eca035`).then((m) => m.default)))
     .catch((e) => { manifiestos = null; throw e; });
   return manifiestos;
 }
