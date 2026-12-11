@@ -1,13 +1,13 @@
 // Conteo físico: se cuenta un almacén y se registra un solo ajuste con las diferencias.
 // Solo cuentan los productos con cantidad escrita. La diferencia se calcula con el stock al momento de
 // registrar (por si hubo movimientos mientras se contaba). El borrador del conteo se guarda en este navegador.
-import { el } from '../../../core/ui/dom.js?v=6eca035';
-import { icono } from '../../../core/ui/iconos.js?v=6eca035';
-import { boton } from '../../../core/ui/tabla.js?v=6eca035';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=6eca035';
-import { avisar } from '../../../core/ui/aviso.js?v=6eca035';
-import { dinero, hoyISO, fechaLarga } from '../../../core/ui/formato.js?v=6eca035';
-import { cargarBase, cargarProductos, cargarStock, registrar, cant } from '../datos.js?v=6eca035';
+import { el } from '../../../core/ui/dom.js?v=3c972a8';
+import { icono } from '../../../core/ui/iconos.js?v=3c972a8';
+import { boton } from '../../../core/ui/tabla.js?v=3c972a8';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=3c972a8';
+import { avisar } from '../../../core/ui/aviso.js?v=3c972a8';
+import { dinero, hoyISO, fechaLarga } from '../../../core/ui/formato.js?v=3c972a8';
+import { cargarBase, cargarProductos, cargarStock, registrar, cant } from '../datos.js?v=3c972a8';
 
 const estado = { almacen: null, buscar: '' };
 const clave = (e, a) => `isg.conteo.${e}.${a}`;
