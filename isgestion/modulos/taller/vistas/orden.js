@@ -2,32 +2,32 @@
 // Cabecera con placa y línea de avance por estado (con la hora de cada paso); checklist táctil con avance;
 // fotos con zona para arrastrar y soltar.
 // Ruta: #/taller.orden?id=<id>
-import { el } from '../../../core/ui/dom.js?v=3c972a8';
-import { icono } from '../../../core/ui/iconos.js?v=3c972a8';
-import { boton } from '../../../core/ui/tabla.js?v=3c972a8';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=3c972a8';
-import { avisar } from '../../../core/ui/aviso.js?v=3c972a8';
-import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada, limiteVideo, megas } from '../../../core/adjuntos.js?v=3c972a8';
-import { prepararVideo } from '../../../core/video.js?v=3c972a8';
-import { panelSubida } from '../../../core/ui/subida.js?v=3c972a8';
-import { comprimirFoto } from '../../../core/imagenes.js?v=3c972a8';
-import { dinero, fechaLarga, fechaCorta, hhmm, diaLocal } from '../../../core/ui/formato.js?v=3c972a8';
+import { el } from '../../../core/ui/dom.js?v=36cb978';
+import { icono } from '../../../core/ui/iconos.js?v=36cb978';
+import { boton } from '../../../core/ui/tabla.js?v=36cb978';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=36cb978';
+import { avisar } from '../../../core/ui/aviso.js?v=36cb978';
+import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada, limiteVideo, megas } from '../../../core/adjuntos.js?v=36cb978';
+import { prepararVideo } from '../../../core/video.js?v=36cb978';
+import { panelSubida } from '../../../core/ui/subida.js?v=36cb978';
+import { comprimirFoto } from '../../../core/imagenes.js?v=36cb978';
+import { dinero, fechaLarga, fechaCorta, hhmm, diaLocal } from '../../../core/ui/formato.js?v=36cb978';
 import {
   ESTADOS, nombreEstado, PRIORIDADES, TIPOS_VENTA, MODOS_PAGO, CATEGORIAS_MEDIA, SELECT_ORDEN,
   verPatente, nombreVehiculo, nombreTercero, precioTalla, totales, minutosTrabajo, textoMinutos, cargarServicios, cargarTrabajadores, hora,
-} from '../datos.js?v=3c972a8';
-import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=3c972a8';
-import { formPedirFactura, quitarPedido } from '../factura.js?v=3c972a8';
-import { tarjetaTuu, traerDeTuu } from '../boleta-tuu.js?v=3c972a8';
-import { cargarAbonos, seccionAbonos } from '../abonos.js?v=3c972a8';
-import { seccionInsumos } from '../insumos.js?v=3c972a8';
-import { seccionPlanificacion, textoEstimado } from '../planificacion.js?v=3c972a8';
-import { seccionCostosPatente } from '../costos.js?v=3c972a8';
-import { pasosEtapa, tiempoOrden } from '../movil.js?v=3c972a8';
-import { avisoTarjeta } from '../pedidas.js?v=3c972a8';
-import { avance as avanceOrden, detalleVehiculo } from '../seguimiento.js?v=3c972a8';
-import { placa } from '../../../core/ui/placa.js?v=3c972a8';
-import { esTelefono } from '../../../core/movil.js?v=3c972a8';
+} from '../datos.js?v=36cb978';
+import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=36cb978';
+import { formPedirFactura, quitarPedido } from '../factura.js?v=36cb978';
+import { tarjetaTuu, traerDeTuu } from '../boleta-tuu.js?v=36cb978';
+import { cargarAbonos, seccionAbonos } from '../abonos.js?v=36cb978';
+import { seccionInsumos } from '../insumos.js?v=36cb978';
+import { seccionPlanificacion, textoEstimado } from '../planificacion.js?v=36cb978';
+import { seccionCostosPatente } from '../costos.js?v=36cb978';
+import { pasosEtapa, tiempoOrden } from '../movil.js?v=36cb978';
+import { avisoTarjeta } from '../pedidas.js?v=36cb978';
+import { avance as avanceOrden, detalleVehiculo } from '../seguimiento.js?v=36cb978';
+import { placa } from '../../../core/ui/placa.js?v=36cb978';
+import { esTelefono } from '../../../core/movil.js?v=36cb978';
 
 let categoriaSubida = 'exterior';
 // Panel abierto (Fotos, Insumos, Tiempos, Planificación) al refrescar la misma orden: subir una foto o registrar un
@@ -55,24 +55,20 @@ export default async function vista(ctx) {
   const volver = el('a', { class: 'volver', href: ctx.ruta('taller.tablero') }, icono('volver', { tam: 16 }), 'Tablero del taller');
   if (!o) return el('section', { class: 'listado' }, volver, el('h1', {}, 'Orden no encontrada'));
   const v = o.tal_vehiculos;
-  // Todo lo que solo depende de la orden va a la vez (2026-12-10, velocidad: antes eran 8 tandas, una tras otra, ~1,4 s)
-  let alPlan = () => {};   // pone al día el botón de Planificación (se define con los botones, más abajo)
-  const [lista, externo, { data: factura }, { data: datosCliente }, tarjetaCliente, abonos, urls, seccionCostos, seccionIns, seccionPlan] = await Promise.all([
+  const [lista, externo] = await Promise.all([
     // Lista de precios del cliente (Cotizaciones): manda sobre el precio del catálogo
     o.tercero_id && ctx.puede('cotizaciones', 'ver') ? ctx.api.from('cot_precios').select('*').eq('tercero_id', o.tercero_id) : Promise.resolve({ data: [] }),
     // ¿Se cobra en un cierre mensual o una cuenta corriente?
-    ctx.puede('cierres', 'ver') ? import('../../cierres/taller.js?v=3c972a8').then((m) => m.cobroExterno(ctx, o)) : Promise.resolve(null),
-    // Factura ligada a la orden, cliente y a quién se factura (Cotizaciones 008)
+    ctx.puede('cierres', 'ver') ? import('../../cierres/taller.js?v=36cb978').then((m) => m.cobroExterno(ctx, o)) : Promise.resolve(null),
+  ]);
+  // Factura ligada a la orden, cliente y a quién se factura (Cotizaciones 008)
+  const [{ data: factura }, { data: datosCliente }] = await Promise.all([
     ctx.puede('cotizaciones', 'ver') ? ctx.api.from('cot_facturas').select('id, numero, fecha_pago').eq('orden_id', o.id).is('deleted_at', null).maybeSingle() : Promise.resolve({ data: null }),
     [o.tercero_id, o.factura_tercero_id].some(Boolean) ? ctx.api.from('terceros').select('id, rut, razon_social, nombre_fantasia, giro, direccion, email').in('id', [o.tercero_id, o.factura_tercero_id].filter(Boolean)) : Promise.resolve({ data: [] }),
-    avisoTarjeta(ctx, o).catch(() => null),
-    // Abonos con su boleta (Taller 012)
-    cargarAbonos(ctx, o.id).catch(() => []),
-    urlsFirmadas(ctx.api, (media.data ?? []).map((m) => m.ruta)).catch(() => new Map()),
-    seccionCostosPatente(ctx, o, v),
-    seccionInsumos(ctx, o, o.estado === 'anulada'),
-    seccionPlanificacion(ctx, o, { durTrabajo: minutosTrabajo(o), anulada: o.estado === 'anulada', alCambiar: (x) => alPlan(x) }),
   ]);
+  const tarjetaCliente = await avisoTarjeta(ctx, o).catch(() => null);
+  // Abonos con su boleta (Taller 012)
+  const abonos = await cargarAbonos(ctx, o.id).catch(() => []);
   const clienteOrden = (datosCliente ?? []).find((x) => x.id === o.tercero_id) ?? null;
   const facturarA = (datosCliente ?? []).find((x) => x.id === o.factura_tercero_id) ?? null;
   const precioLista = new Map((lista.data ?? []).map((p) => [p.descripcion.trim().toLowerCase(), p]));
@@ -214,6 +210,8 @@ export default async function vista(ctx) {
     if (ok) { avisar(ok === 1 ? 'Se subió 1 archivo.' : `Se subieron ${ok}.`); ctx.refrescar(); }
   };
   entrada.addEventListener('change', () => subir([...entrada.files]));
+  const rutas = (media.data ?? []).map((m) => m.ruta);
+  const urls = await urlsFirmadas(ctx.api, rutas).catch(() => new Map());
   const tarjetaMedia = (m) => el('div', { class: 'media-tarjeta' },
     m.tipo === 'foto'
       ? el('a', { href: urls.get(m.ruta), target: '_blank', rel: 'noopener' }, el('img', { src: urls.get(m.ruta), alt: m.nombre ?? 'Foto', loading: 'lazy' }))
@@ -447,6 +445,10 @@ export default async function vista(ctx) {
     siguiente) : null;
   // Desde Cobros: ir directo a la sección de cobro
   if (ctx.params.ir === 'cobro') setTimeout(() => document.getElementById('orden-cobro')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+  const seccionCostos = await seccionCostosPatente(ctx, o, v);
+  const seccionIns = await seccionInsumos(ctx, o, anulada);
+  let alPlan = () => {};   // pone al día el botón de Planificación (se define con los botones, más abajo)
+  const seccionPlan = await seccionPlanificacion(ctx, o, { durTrabajo: dur, anulada, alCambiar: (x) => alPlan(x) });
   // Un color por sección (pedido de Enzo, 2026-11-13); las tareas van en la tarjeta ampliada, no en Servicios
   for (const [s, tipo] of [[seccionCostos, 'costos'], [seccionIns, 'insumos'], [seccionPlan, 'plan']]) s?.classList.add('orden-sec', `sec-${tipo}`);
   fotos.classList.add('orden-sec', 'sec-fotos');
@@ -603,18 +605,18 @@ export default async function vista(ctx) {
 async function cotizar(ctx, o, lineas, b) {
   b.disabled = true;
   try {
-    const { nueva } = await import('../../cotizaciones/vistas/lista.js?v=3c972a8');
+    const { nueva } = await import('../../cotizaciones/vistas/lista.js?v=36cb978');
     const { data: t } = o.tercero_id ? await ctx.api.from('terceros').select('*').eq('id', o.tercero_id).maybeSingle() : { data: null };
     const v = o.tal_vehiculos;
     // Sin servicios con precio ("Pendiente de cotización"): las tareas, con la lista de precios del cliente y la talla
-    const { trabajosOrden, listaCliente } = await import('../../cotizaciones/trabajos-orden.js?v=3c972a8');
+    const { trabajosOrden, listaCliente } = await import('../../cotizaciones/trabajos-orden.js?v=36cb978');
     const trabajos = trabajosOrden(o, lineas, await listaCliente(ctx, o.tercero_id), v.talla);
     await nueva(ctx, {
       tercero: t ?? null,
       grupo: { titulo: [v.marca, v.modelo].filter(Boolean).join(' ') || null, patente: v.patente, anio: v.anio, talla: v.talla, vehiculo_id: v.id },
       // Más los costos de la orden (trabajo de terceros, compras con la patente, insumos) como ítems con costo y precio 0
       lineas: [...trabajos.map((x) => ({ tipo: 'item', descripcion: x.descripcion, cantidad: 1, precio: x.precio })),
-        ...await import('../../cotizaciones/costos-orden.js?v=3c972a8').then(async (m) => m.lineasCosto((await m.costosDeOrdenes(ctx, [{ ...o, patente: v.patente }])).get(o.id) ?? []))],
+        ...await import('../../cotizaciones/costos-orden.js?v=36cb978').then(async (m) => m.lineasCosto((await m.costosDeOrdenes(ctx, [{ ...o, patente: v.patente }])).get(o.id) ?? []))],
       ordenId: o.id,
     });
   } catch (e) { avisar(e.message, 'error'); b.disabled = false; }

@@ -1,27 +1,24 @@
 // Requisitos por mandante: resumen de cumplimiento de cada cliente que acredita a la empresa.
-import { el } from '../../../core/ui/dom.js?v=3c972a8';
-import { icono } from '../../../core/ui/iconos.js?v=3c972a8';
-import { nombreMes, moverMes } from '../../../core/ui/formato.js?v=3c972a8';
-import { cargarDocumentos, cumplimientoMandante, nombreTercero, mesActual } from '../datos.js?v=3c972a8';
-import { aQuienValidar } from '../trabajadores.js?v=3c972a8';
-import { avancePorMandante } from '../entregas.js?v=3c972a8';
-import { barraAvance, cargarDestinos } from '../../sst/acreditacion.js?v=3c972a8';
-import { fechaLarga } from '../../../core/ui/formato.js?v=3c972a8';
+import { el } from '../../../core/ui/dom.js?v=36cb978';
+import { icono } from '../../../core/ui/iconos.js?v=36cb978';
+import { nombreMes, moverMes } from '../../../core/ui/formato.js?v=36cb978';
+import { cargarDocumentos, cumplimientoMandante, nombreTercero, mesActual } from '../datos.js?v=36cb978';
+import { aQuienValidar } from '../trabajadores.js?v=36cb978';
+import { avancePorMandante } from '../entregas.js?v=36cb978';
+import { barraAvance, cargarDestinos } from '../../sst/acreditacion.js?v=36cb978';
+import { fechaLarga } from '../../../core/ui/formato.js?v=36cb978';
 
 export default async function vista(ctx) {
   const e = ctx.empresa.id;
-  // Todo a la vez (2026-12-10, velocidad: antes 4 tandas una tras otra); los lugares se piden siempre y se usan solo si hacen falta
-  const [clientes, req, cum, docs, firmas, destinos, validar] = await Promise.all([
+  const [clientes, req, cum, docs] = await Promise.all([
     ctx.api.from('terceros').select('id, razon_social, nombre_fantasia').eq('empresa_id', e).is('deleted_at', null).contains('tipo', ['cliente']).order('razon_social'),
     ctx.api.from('acr_requisitos').select('*').eq('empresa_id', e).order('orden'),
     ctx.api.from('acr_cumplimientos').select('requisito_id, periodo, estado').eq('empresa_id', e),
     cargarDocumentos(ctx),
-    avancePorMandante(ctx),
-    cargarDestinos(ctx).catch(() => null),
-    ctx.puede('rrhh', 'ver') ? aQuienValidar(ctx).catch(() => null) : null,
   ]);
   for (const r of [clientes, req, cum]) if (r.error) throw r.error;
-  const dest = firmas?.size || req.data.some((r) => r.sitio_id) ? destinos : null;
+  const firmas = await avancePorMandante(ctx);
+  const dest = firmas?.size || req.data.some((r) => r.sitio_id) ? await cargarDestinos(ctx).catch(() => null) : null;
   // Documentos firmados en Prevención para este mandante, y por lugar (ej.: SAL LOBOS → Camanchaca, Ensenada)
   const barraFirmas = (c) => {
     const f = firmas?.get(c.id); if (!f) return null;
@@ -29,6 +26,7 @@ export default async function vista(ctx) {
     return el('div', {}, el('span', { class: 'texto-chico texto-suave' }, 'Documentos firmados'), barraAvance(f.firmados, f.total),
       lugares.map(([s, l]) => el('div', { class: 'texto-chico' }, `${dest?.sitios.find((x) => x.id === s)?.nombre ?? 'Lugar'}: ${l.firmados} de ${l.total}`)));
   };
+  const validar = ctx.puede('rrhh', 'ver') ? await aQuienValidar(ctx).catch(() => null) : null;
   const nomCli = (id) => nombreTercero(clientes.data.find((c) => c.id === id) ?? {});
   const anterior = moverMes(mesActual(), -1);
 

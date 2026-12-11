@@ -3,22 +3,22 @@
 // cliente, detalle, estado de pago, neto, IVA y total, y los respaldos (factura, OC, comprobante) con botón para subir
 // lo que falta. Filtros por estado, cliente, año y "sin respaldo"; totales y Excel. La fila abre la factura.
 // Busca también por patente y RUT. Arriba, los vehículos que pidieron factura y falta registrarla (008).
-import { el } from '../../../core/ui/dom.js?v=3c972a8';
-import { icono } from '../../../core/ui/iconos.js?v=3c972a8';
-import { boton } from '../../../core/ui/tabla.js?v=3c972a8';
-import { avisar } from '../../../core/ui/aviso.js?v=3c972a8';
-import { dinero, fechaLarga, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=3c972a8';
-import { normalizar } from '../../../core/ui/combo.js?v=3c972a8';
-import { urlFirmada } from '../../../core/adjuntos.js?v=3c972a8';
-import { numeroTexto, nombreTercero, verPatente, IVA } from '../datos.js?v=3c972a8';
-import { totales } from '../../taller/datos.js?v=3c972a8';
-import { enTrozos } from '../costos-orden.js?v=3c972a8';
-import { ordenesExternas } from '../../taller/vistas/cobros.js?v=3c972a8';
-import { estadoPago, ESTADOS_PAGO, RESPALDOS, formFactura, formPago, anularPago, eliminarFactura, subirRespaldo } from '../facturas.js?v=3c972a8';
-import { formEmitir, anularConNota } from '../emitir.js?v=3c972a8';
-import { panelEmitidas, verEmitida, traerEmitidas } from '../emitidas.js?v=3c972a8';
-import { NOMBRE_DTE } from '../../../core/dte.js?v=3c972a8';
-import { nombreFactura, conNombre } from '../descargar.js?v=3c972a8';
+import { el } from '../../../core/ui/dom.js?v=36cb978';
+import { icono } from '../../../core/ui/iconos.js?v=36cb978';
+import { boton } from '../../../core/ui/tabla.js?v=36cb978';
+import { avisar } from '../../../core/ui/aviso.js?v=36cb978';
+import { dinero, fechaLarga, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=36cb978';
+import { normalizar } from '../../../core/ui/combo.js?v=36cb978';
+import { urlFirmada } from '../../../core/adjuntos.js?v=36cb978';
+import { numeroTexto, nombreTercero, verPatente, IVA } from '../datos.js?v=36cb978';
+import { totales } from '../../taller/datos.js?v=36cb978';
+import { enTrozos } from '../costos-orden.js?v=36cb978';
+import { ordenesExternas } from '../../taller/vistas/cobros.js?v=36cb978';
+import { estadoPago, ESTADOS_PAGO, RESPALDOS, formFactura, formPago, anularPago, eliminarFactura, subirRespaldo } from '../facturas.js?v=36cb978';
+import { formEmitir, anularConNota } from '../emitir.js?v=36cb978';
+import { panelEmitidas, verEmitida } from '../emitidas.js?v=36cb978';
+import { NOMBRE_DTE } from '../../../core/dte.js?v=36cb978';
+import { nombreFactura, conNombre } from '../descargar.js?v=36cb978';
 
 const filtro = { estado: 'todas', cliente: '', anio: '', sinRespaldo: false, buscar: '' };
 const fecha = (d) => (d ? fechaLarga(d) : '');
@@ -35,10 +35,7 @@ export default async function vista(ctx) {
   const e = ctx.empresa.id;
   const hoy = hoyISO();
   const verTaller = ctx.puede('taller', 'ver');
-  const crear = ctx.puede('cotizaciones', 'crear');
-  // El SII (~6 s) se pide ya, mientras se cargan las tablas; el panel de abajo lo usa al armarse
-  const siiPrevio = crear ? traerEmitidas(ctx) : null;
-  const [rf, rc, rt, ro, rco, rd] = await Promise.all([
+  const [rf, rc, rt, ro, rco] = await Promise.all([
     ctx.api.from('cot_facturas').select('*').eq('empresa_id', e).is('deleted_at', null).order('fecha_emision', { ascending: false }).order('numero', { ascending: false }).limit(5000),
     // Cotizaciones enviadas o aceptadas (para ligar una factura nueva y mostrar su N°)
     ctx.api.from('cot_cotizaciones').select('*, cot_grupos(*), cot_lineas(*)').eq('empresa_id', e).is('deleted_at', null).is('madre_id', null).in('estado', ['enviada', 'aceptada'])
@@ -48,13 +45,12 @@ export default async function vista(ctx) {
     // Cobradas en el taller (último año): la factura de la TUU se trae del SII después del cobro (2026-11-18)
     verTaller ? ctx.api.from('tal_ordenes').select(SELECT_OT).eq('empresa_id', e).eq('cobrado', true).eq('tipo_venta', 'normal').neq('estado', 'anulada')
       .gte('cobrado_at', `${sumarDias(hoy, -365)}T00:00:00`).order('numero', { ascending: false }).limit(800) : Promise.resolve({ data: [] }),
-    // Documentos emitidos desde ISgestión con OpenFactura (Núcleo 021): facturas, notas de crédito y pruebas
-    ctx.api.from('dte_documentos').select('id, prueba, tipo, folio, estado, error, fecha, razon_social, total, pdf_ruta, xml_ruta, cot_factura_id, created_at')
-      .eq('empresa_id', e).eq('sentido', 'emitido').eq('origen', 'isgestion').order('created_at', { ascending: false }).limit(500),
   ]);
   if (rf.error) throw rf.error;
   if (rc.error) throw rc.error;
-  const dtes = rd.data;
+  // Documentos emitidos desde ISgestión con OpenFactura (Núcleo 021): facturas, notas de crédito y pruebas
+  const { data: dtes } = await ctx.api.from('dte_documentos').select('id, prueba, tipo, folio, estado, error, fecha, razon_social, total, pdf_ruta, xml_ruta, cot_factura_id, created_at')
+    .eq('empresa_id', e).eq('sentido', 'emitido').eq('origen', 'isgestion').order('created_at', { ascending: false }).limit(500);
   const dteDe = new Map((dtes ?? []).filter((d) => !d.prueba && [33, 34].includes(d.tipo) && d.cot_factura_id && d.estado !== 'anulado').map((d) => [d.cot_factura_id, d]));
   const sueltas = (dtes ?? []).filter((d) => !d.prueba && [33, 34].includes(d.tipo) && d.estado === 'emitido' && !d.cot_factura_id);
   // Las emisiones de prueba se muestran solo mientras la empresa no haya emitido facturas reales
@@ -67,6 +63,7 @@ export default async function vista(ctx) {
   const conFactura = new Set(facturas.map((f) => f.cotizacion_id).filter(Boolean));
   const porFacturar = cots.filter((c) => !conFactura.has(c.id));
   const editar = ctx.puede('cotizaciones', 'editar');
+  const crear = ctx.puede('cotizaciones', 'crear');
   const refrescar = () => ctx.refrescar();
   // Del SII (lo trae el panel de arriba): anuladas con nota de crédito y por registrar, para mostrarlas en la misma
   // lista, en su lugar del correlativo (pedido de Enzo, 2026-12-04)
@@ -74,11 +71,9 @@ export default async function vista(ctx) {
 
   // Órdenes ligadas a una factura (también las ya cobradas) y órdenes disponibles para facturar
   const idsLigadas = facturas.map((f) => f.orden_id).filter(Boolean);
-  const [ligadas, externas] = await Promise.all([
-    verTaller && idsLigadas.length ? enTrozos((t) => ctx.api.from('tal_ordenes').select(SELECT_OT).in('id', t), idsLigadas) : [],
-    ctx.puede('cierres', 'ver') ? ordenesExternas(ctx, ro.data ?? []) : new Map(),
-  ]);
+  const ligadas = verTaller && idsLigadas.length ? await enTrozos((t) => ctx.api.from('tal_ordenes').select(SELECT_OT).in('id', t), idsLigadas) : [];
   const ordenDe = new Map(ligadas.map((o) => [o.id, o]));
+  const externas = ctx.puede('cierres', 'ver') ? await ordenesExternas(ctx, ro.data ?? []) : new Map();
   const conCot = new Set(cots.flatMap((c) => c.cot_grupos.map((g) => g.orden_id)).filter(Boolean));
   const ligadasIds = new Set(idsLigadas);
   const armarOrden = (o) => {
@@ -264,7 +259,7 @@ export default async function vista(ctx) {
     const btn = ev.currentTarget; btn.disabled = true;
     const { filas } = calcular();
     try {
-      const { exportarExcel } = await import('../../../core/excel.js?v=3c972a8');
+      const { exportarExcel } = await import('../../../core/excel.js?v=36cb978');
       await exportarExcel(ctx, {
         titulo: 'Control de facturas', subtitulo: [filtro.anio || 'Todos los años', `${filas.length} facturas`].join(' · '), nombre: 'control-facturas',
         columnas: ['N° factura', 'Cotización', { t: 'Emisión', tipo: 'fecha' }, { t: 'Pago estimado', tipo: 'fecha' }, { t: 'Pago real', tipo: 'fecha' }, { t: 'Ejecución', tipo: 'fecha' },
@@ -285,7 +280,7 @@ export default async function vista(ctx) {
         crear ? boton('Registrar a mano', { icono: 'mas', onclick: () => formFactura(ctx, { cotizaciones: porFacturar, clientes, ordenes, alGuardar: refrescar }) }) : null,
         // Emitir desde ISgestión: para los cierres (las demás las hace la máquina y se traen del SII)
         crear ? boton('Emitir factura (cierres)', { icono: 'documento', onclick: () => formEmitir(ctx, { cotizaciones: porFacturar, clientes, ordenes, alGuardar: refrescar }) }) : null)),
-    crear ? panelEmitidas(ctx, { cotizaciones: porFacturar, clientes, ordenes: ligables, alGuardar: refrescar, alSii: (x) => { sii = x; pintar(); }, previa: siiPrevio }) : null,
+    crear ? panelEmitidas(ctx, { cotizaciones: porFacturar, clientes, ordenes: ligables, alGuardar: refrescar, alSii: (x) => { sii = x; pintar(); } }) : null,
     el('div', { class: 'listado-acciones fac-filtros' },
       el('label', { class: 'buscador' }, icono('buscar', { tam: 16 }), buscador),
       sel([['', 'Todos los clientes'], ...opcionesCliente], filtro.cliente, 'Cliente', (v) => { filtro.cliente = v; pintar(); }),
@@ -299,7 +294,7 @@ export default async function vista(ctx) {
 // Anular pago y eliminar quedan en un menú aparte (poco frecuentes): se elige la factura por número
 function accionesFila(ctx, facturas, refrescar, dteDe) {
   const pagadas = facturas.filter((f) => f.fecha_pago);
-  const elegir = (titulo, lista, accion) => import('../../../core/ui/modal.js?v=3c972a8').then(({ abrirFormulario }) => abrirFormulario({
+  const elegir = (titulo, lista, accion) => import('../../../core/ui/modal.js?v=36cb978').then(({ abrirFormulario }) => abrirFormulario({
     titulo, textoGuardar: 'Seguir', campos: [{ id: 'f', etiqueta: 'Factura', requerido: true, opciones: [['', 'Elegir…'], ...lista.map((f) => [f.id, `N° ${f.numero} · ${f.cliente_nombre ?? ''} · ${dinero(f.total)}`])] }],
     alGuardar: (v) => { const f = lista.find((x) => x.id === v.f); if (f) setTimeout(() => accion(ctx, f, { alGuardar: refrescar }), 50); },
   }));

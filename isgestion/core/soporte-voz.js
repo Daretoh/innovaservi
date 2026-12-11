@@ -6,8 +6,8 @@
 // de Google primero); la elección y si lee siempre quedan en el navegador.
 // Acciones: el asistente solo PROPONE (crear o terminar una tarea); aquí se muestra la tarjeta con Confirmar y Cancelar
 // y, al confirmar, la acción se hace con la sesión de la persona, igual que en la pantalla de Tareas (RLS de siempre).
-import { el } from './ui/dom.js?v=3c972a8';
-import { icono } from './ui/iconos.js?v=3c972a8';
+import { el } from './ui/dom.js?v=36cb978';
+import { icono } from './ui/iconos.js?v=36cb978';
 
 const Reconocer = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 const sintesis = globalThis.speechSynthesis;
@@ -25,10 +25,12 @@ const avisarHablando = (si) => oyentes.forEach((fn) => fn(si));
 const SILENCIO_MS = 2000;
 // iPhone y iPad: Safari exige partir el micrófono en el mismo toque y falla con el modo continuo
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Android: el modo continuo de Chrome repite frases y se corta solo; sin él, Chrome termina al dejar de hablar y se envía
+const ANDROID = /Android/i.test(navigator.userAgent);
 export function microfono(entrada, alTerminar) {
   if (!Reconocer) return null;
   // En iPhone se usa siempre el mismo reconocedor: crear uno nuevo en cada toque deja mudo al segundo
-  let unico = null, rec = null, sesion = 0, base = '', silencio = null, vigia = null, enviar = true, eventos = [];
+  let teclado = false, unico = null, rec = null, sesion = 0, base = '', silencio = null, vigia = null, enviar = true, eventos = [];
   const boton = el('button', { type: 'button', class: 'boton-icono sop-mic', title: 'Dictar: habla y se envía al terminar', 'aria-label': 'Dictar la pregunta' }, icono('microfono', { tam: 18 }));
   const ERRORES = { 'no-speech': 'no oyó voz', 'audio-capture': 'sin audio (otra app usa el micrófono)', 'not-allowed': 'sin permiso del micrófono', 'service-not-allowed': 'sin permiso del dictado', network: 'sin conexión para reconocer', aborted: 'se cortó' };
   // Deja el botón listo para otra vez; si "mandar", envía lo dictado. Cada sesión de escucha termina una sola vez.
@@ -40,7 +42,8 @@ export function microfono(entrada, alTerminar) {
     const texto = entrada.value.trim();
     // Diagnóstico: si no quedó nada dictado, el cuadro dice qué respondió el navegador
     const error = eventos.find((e) => e.startsWith('error:'))?.slice(6);
-    entrada.placeholder = aviso ?? (texto ? 'Escribe tu pregunta…' : `Micrófono: ${error ? (ERRORES[error] ?? error) : eventos.includes('voz') ? 'no entendió' : 'no oyó nada'} (${eventos.join(', ') || 'sin respuesta'}). Vuelve a tocarlo.`);
+    if (IOS && !texto) teclado = true;
+    entrada.placeholder = IOS && !texto ? 'Toca el micrófono para dictar con el teclado' : aviso ?? (texto ? 'Escribe tu pregunta…' : `Micrófono: ${error ? (ERRORES[error] ?? error) : eventos.includes('voz') ? 'no entendió' : 'no oyó nada'} (${eventos.join(', ') || 'sin respuesta'}). Vuelve a tocarlo.`);
     if (mandar && texto) alTerminar(texto);
   };
   // Pide terminar y, si el navegador no avisa (pasa en iPhone), lo da por terminado igual
@@ -56,7 +59,7 @@ export function microfono(entrada, alTerminar) {
     enviar = true; eventos = [];
     const r = IOS ? (unico ??= new Reconocer()) : new Reconocer();
     rec = r;
-    r.lang = 'es-CL'; r.interimResults = true; r.continuous = !IOS; r.maxAlternatives = 1;
+    r.lang = 'es-CL'; r.interimResults = true; r.continuous = !IOS && !ANDROID; r.maxAlternatives = 1;
     let partio = false;
     const anota = (e) => { if (n === sesion && !eventos.includes(e)) eventos.push(e); };
     r.onstart = () => { partio = true; anota('inicio'); };
@@ -91,6 +94,8 @@ export function microfono(entrada, alTerminar) {
   };
   boton.addEventListener('click', () => {
     if (rec) { parar(sesion); return; }
+    // iPhone tras una falla: el dictado del teclado de Safari no falla; se abre el teclado en el mismo toque
+    if (teclado) { callar(); entrada.placeholder = 'Toca el micrófono del teclado (abajo) y habla; después Enviar'; entrada.focus(); return; }
     // Se calla la lectura y parte en el mismo toque (Safari rechaza el micrófono si se espera)
     callar();
     empezar();
@@ -181,7 +186,7 @@ export function tarjetaAccion(db, empresaId, a) {
 
   async function hacer() {
     if (a.tipo === 'crear_tarea') {
-      const { categoriaAuto } = await import('../modulos/tareas/datos.js?v=3c972a8');
+      const { categoriaAuto } = await import('../modulos/tareas/datos.js?v=36cb978');
       const { error } = await db.from('tar_tareas').insert({
         empresa_id: empresaId(), titulo: a.titulo, detalle: a.detalle || null, fecha: a.fecha || null, prioridad: a.prioridad || 'media',
         responsable_id: a.responsable_id || null, repetir: 'no', categoria: categoriaAuto(a.titulo),

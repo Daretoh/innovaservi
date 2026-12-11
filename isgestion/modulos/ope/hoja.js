@@ -14,19 +14,15 @@
 //   y fila por fila hacia abajo), Supr quita a las marcadas y el cuadrito de la celda activa copia a la persona hacia
 //   el lado (otros días) o hacia abajo. Quien ya está en una faena no se repite (se salta).
 // - Se guarda solo al elegir o salir de la celda (la faena-día se crea una sola vez); las enviadas quedan de solo lectura.
-// - Faenas juntas (Faenas 014, 2026-12-10): varias faenas del mismo día con la misma cuadrilla son UNA columna, con sus
-//   faenas una bajo otra; la gente se escribe en la primera y la base la deja igual en todas. El botón del encabezado
-//   junta con otras faenas del día o separa una.
-import { el } from '../../core/ui/dom.js?v=3c972a8';
-import { abrirFormulario } from '../../core/ui/modal.js?v=3c972a8';
-import { icono } from '../../core/ui/iconos.js?v=3c972a8';
-import { avisar } from '../../core/ui/aviso.js?v=3c972a8';
-import { normalizar } from '../../core/ui/combo.js?v=3c972a8';
-import { nombreDia, hhmm, sumarDias, hoyISO, esFinde } from '../../core/ui/formato.js?v=3c972a8';
-import { ROLES, nombreRol, nombreCompleto, faenasDelDia, etiquetaFaena, horarioDe, dotacionDe, dotTotal, turno3, TURNOS } from './datos.js?v=3c972a8';
+import { el } from '../../core/ui/dom.js?v=36cb978';
+import { icono } from '../../core/ui/iconos.js?v=36cb978';
+import { avisar } from '../../core/ui/aviso.js?v=36cb978';
+import { normalizar } from '../../core/ui/combo.js?v=36cb978';
+import { nombreDia, hhmm, sumarDias, hoyISO, esFinde } from '../../core/ui/formato.js?v=36cb978';
+import { ROLES, nombreRol, nombreCompleto, faenasDelDia, etiquetaFaena, horarioDe, dotacionDe, dotTotal, turno } from './datos.js?v=36cb978';
 
 if (!document.getElementById('ope-hoja-css')) {
-  document.head.append(el('link', { id: 'ope-hoja-css', rel: 'stylesheet', href: new URL('./hoja.css?v=3c972a8', import.meta.url).href }));
+  document.head.append(el('link', { id: 'ope-hoja-css', rel: 'stylesheet', href: new URL('./hoja.css?v=36cb978', import.meta.url).href }));
 }
 
 const CORTO = { op: 'Op', cap: 'Cap', sup: 'Sup', prev: 'Prev' };
@@ -45,7 +41,6 @@ let secuencia = 0;
 
 export function hojaSemana(ctx, { lunes, base, semana, editable }) {
   const e = ctx.empresa.id;
-  const puedeJuntar = editable && ctx.puede('ope', 'crear');
   const puedeQuitar = ctx.puede('ope', 'eliminar');
   const uid = `hs${++secuencia}`;
 
@@ -92,18 +87,9 @@ export function hojaSemana(ctx, { lunes, base, semana, editable }) {
     const fs = faenasDelDia(semana.faenas, fecha)
       .sort((a, b) => String(horarioDe(a, semana.planDe(a, fecha)).ini ?? '99').localeCompare(String(horarioDe(b, semana.planDe(b, fecha)).ini ?? '99')));
     delDia.set(fecha, []);
-    // Juntas: las faenas del día con el mismo junta_id (si quedan dos o más a la vista) van en una sola columna
-    const grupos = new Map();
-    for (const f of fs) { const k = semana.planDe(f, fecha)?.junta_id; if (k) grupos.set(k, [...(grupos.get(k) ?? []), f]); }
-    const vistos = new Set();
     for (const f of fs) {
-      if (vistos.has(f.id)) continue;
       const p = semana.planDe(f, fecha);
-      const juntas = p?.junta_id && grupos.get(p.junta_id).length > 1 ? grupos.get(p.junta_id) : [f];
-      juntas.forEach((x) => vistos.add(x.id));
-      const planes = juntas.map((x) => semana.planDe(x, fecha));
-      const b = { f, juntas, fecha, plan: p ? { id: p.id } : null, bloqueada: planes.some((x) => x?.estado === 'enviada'), h: horarioDe(f, p),
-        nec: Math.max(...juntas.map((x, k) => dotTotal(dotacionDe(x, planes[k])))),
+      const b = { f, fecha, plan: p ? { id: p.id } : null, bloqueada: p?.estado === 'enviada', h: horarioDe(f, p), nec: dotTotal(dotacionDe(f, p)),
         iniciales: (p?.ope_plan_personas ?? []).map((x) => [x.persona_id, x.rol]), filas: [], planPromesa: null };
       b.j = cols.length; cols.push(b); delDia.get(fecha).push(b);
     }
@@ -165,19 +151,12 @@ export function hojaSemana(ctx, { lunes, base, semana, editable }) {
       b.ini = k === 0;
       const et = etiquetaFaena(b.f, base);
       const ini = b.ini ? ' hs-ini' : '';
-      const abrirFaena = (x) => { const ex = etiquetaFaena(x, base); return el('button', { type: 'button', class: 'hs-faena-abrir', onclick: () => { location.href = ctx.ruta('ope.plan', { f: x.id, d: b.fecha }); }, title: `${ex.texto} · ${x.titulo}\nAbrir la faena (vehículos, preparación, enviar)` },
-        el('span', { class: 'hs-faena-cli' }, `${sigla(ex.cliente)}${ex.sitio ? ` - ${ex.sitio}` : ''}`), el('span', { class: 'hs-faena-tit' }, x.titulo)); };
-      const junta = b.juntas.length > 1;
-      const otrasDelDia = bs.filter((o) => o !== b && !o.bloqueada);
-      const menu = puedeJuntar && !b.bloqueada && (otrasDelDia.length || junta)
-        ? el('button', { type: 'button', class: 'hs-juntar', title: junta ? 'Juntar con otra faena del día o separar una' : 'Juntar con otra faena del día (misma cuadrilla y horario)', 'aria-label': 'Juntar o separar faenas', onclick: (ev) => { ev.stopPropagation(); menuJuntar(b, otrasDelDia); } }, icono('enlace', { tam: 13 }))
-        : null;
-      trFaenas.append(el('th', { class: `hs-faena${ini}${junta ? ' hs-junta' : ''}`, style: `--c:${et.color}`, 'data-dia': fecha },
-        junta ? el('span', { class: 'hs-junta-chip', title: 'Faenas juntas: la misma cuadrilla para todas' }, icono('enlace', { tam: 11 }), `${b.juntas.length} juntas`) : null,
-        ...b.juntas.map(abrirFaena), menu,
+      const cab = `${sigla(et.cliente)}${et.sitio ? ` - ${et.sitio}` : ''}`;
+      trFaenas.append(el('th', { class: `hs-faena${ini}`, style: `--c:${et.color}`, 'data-dia': fecha },
+        el('button', { type: 'button', class: 'hs-faena-abrir', onclick: () => { location.href = ctx.ruta('ope.plan', { f: b.f.id, d: b.fecha }); }, title: `${et.texto} · ${b.f.titulo}\nAbrir la faena (vehículos, preparación, enviar)` },
+          el('span', { class: 'hs-faena-cli' }, cab), el('span', { class: 'hs-faena-tit' }, b.f.titulo)),
         b.bloqueada ? el('span', { class: 'chip chip-ok hs-env' }, 'Enviada') : null));
-      const t3 = turno3(b.h.ini, b.h.fin);
-      trHoras.append(el('th', { class: `hs-hora${ini}`, style: `--c:${et.color}`, 'data-dia': fecha, title: t3 ? `Turno ${TURNOS[t3].nombre.toLowerCase()}` : '' }, t3 ? icono(TURNOS[t3].icono, { tam: 12 }) : null,
+      trHoras.append(el('th', { class: `hs-hora${ini}`, style: `--c:${et.color}`, 'data-dia': fecha }, turno(b.h.ini, b.h.fin) === 'noche' ? icono('luna', { tam: 12 }) : null,
         b.h.ini ? ` ${hhmm(b.h.ini)}${b.h.fin ? ` a ${hhmm(b.h.fin)}` : ''}` : 'Sin hora'));
       b.pie = el('span', { class: 'chip' });
       trPie.append(el('td', { class: `hs-total${ini}`, 'data-dia': fecha }, b.pie));
@@ -244,38 +223,6 @@ export function hojaSemana(ctx, { lunes, base, semana, editable }) {
     const libres = []; const ocupados = [];
     for (const v of base.activos) (en.has(v.persona_id) ? ocupados : libres).push(v);
     datalists.get(fecha).replaceChildren(...[...libres, ...ocupados].map((v) => el('option', { value: etiqueta.get(v.persona_id), label: `${nombreRol[v.rol]} · ${ocupadoEn(en.get(v.persona_id))}` })));
-  }
-
-  // Juntar o separar faenas del día (Faenas 014). Se guarda en la base y se vuelve a cargar la semana.
-  function menuJuntar(b, otras) {
-    const nombre = (x) => { const ex = etiquetaFaena(x, base); return `${sigla(ex.cliente)}${ex.sitio ? ` - ${ex.sitio}` : ''} · ${x.titulo}`; };
-    const campos = [];
-    if (otras.length) campos.push({ id: 'con', etiqueta: `Juntar con (${nombreDia(b.fecha)} ${Number(b.fecha.slice(8))})`, tipo: 'checks',
-      opciones: otras.map((o) => [o.juntas.map((x) => x.id).join(','), o.juntas.map(nombre).join(' + ')]) });
-    if (b.juntas.length > 1) campos.push({ id: 'separar', etiqueta: 'Separar del grupo', tipo: 'checks', opciones: b.juntas.map((x) => [x.id, nombre(x)]) });
-    abrirFormulario({
-      titulo: b.juntas.length > 1 ? 'Faenas juntas' : 'Juntar faenas',
-      mensaje: 'Las faenas juntas llevan la misma cuadrilla ese día: quien pongas o quites en una queda igual en todas, y al enviar una se envían todas. Cada faena conserva su cliente, partes y preparación. Al separar, cada una queda con la gente que tenía.',
-      campos, textoGuardar: 'Guardar',
-      alGuardar: async (v) => {
-        const con = (v.con ?? []).flatMap((x) => x.split(','));
-        const separar = v.separar ?? [];
-        if (!con.length && !separar.length) throw new Error('Marca con qué faena juntarla o cuál separar.');
-        if (con.length) {
-          const ids = [...new Set([...b.juntas.map((x) => x.id).filter((id) => !separar.includes(id)), ...con])];
-          const { error } = await ctx.api.rpc('ope_juntar', { p_empresa: e, p_fecha: b.fecha, p_faenas: ids });
-          if (error) throw new Error(error.message);
-        }
-        for (const id of separar) {
-          const plan = semana.planDe({ id }, b.fecha);
-          if (!plan) continue;
-          const { error } = await ctx.api.rpc('ope_separar', { p_plan: plan.id });
-          if (error) throw new Error(error.message);
-        }
-        avisar(con.length ? 'Faenas juntas: la cuadrilla queda igual en todas.' : 'Faena separada.');
-        ctx.refrescar();
-      },
-    });
   }
 
   // Guardado

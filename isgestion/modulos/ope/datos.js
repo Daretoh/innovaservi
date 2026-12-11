@@ -1,5 +1,5 @@
 // Datos y reglas compartidas de Faenas y planificación.
-import { aMin, hhmm, sumarDias, numSemana, fechaCorta } from '../../core/ui/formato.js?v=3c972a8';
+import { aMin, hhmm, sumarDias, numSemana, fechaCorta } from '../../core/ui/formato.js?v=36cb978';
 
 // Roles operativos (Faenas 008, 2026-11-27: Capataz es rol propio; antes contaba como supervisor)
 export const ROLES = [['op', 'Operario', 'Operarios'], ['cap', 'Capataz', 'Capataces'], ['sup', 'Supervisor', 'Supervisores'], ['prev', 'Prevencionista', 'Prevencionistas']];
@@ -21,27 +21,6 @@ export function turno(ini, fin) {
   if (!ini) return '';
   const a = aMin(ini);
   return a >= 1080 || a < 360 || (fin && aMin(fin) < a) ? 'noche' : 'dia';
-}
-
-// Tres turnos para el calendario y la hoja (2026-12-10, Enzo: "identificar turnos día, tarde, noche con algún icono"):
-// noche como arriba; si no, mañana si entra antes de las 12:00 y tarde si entra desde las 12:00 (Enzo: "falta diferencia
-// entre mañana y tarde").
-export const TURNOS = {
-  manana: { nombre: 'Mañana', icono: 'amanecer', texto: 'Turno de mañana' },
-  tarde: { nombre: 'Tarde', icono: 'atardecer', texto: 'Turno de tarde' },
-  noche: { nombre: 'Noche', icono: 'luna', texto: 'Turno de noche' },
-};
-export function turno3(ini, fin) {
-  const t = turno(ini, fin);
-  if (t !== 'dia') return t;
-  return aMin(ini) >= 720 ? 'tarde' : 'manana';
-}
-// Mensaje para la ficha: "Turno de noche: entra a las 22:00 y sale a las 06:00 del día siguiente."
-export function textoTurno(ini, fin) {
-  const t = turno3(ini, fin); if (!t) return '';
-  const h = (x) => String(x).slice(0, 5);
-  const sale = fin ? ` y sale a las ${h(fin)}${aMin(fin) < aMin(ini) ? ' del día siguiente' : ''}` : '';
-  return `${TURNOS[t].texto}: entra a las ${h(ini)}${sale}.`;
 }
 
 export const dotTotal = (d) => ROLES.reduce((n, [k]) => n + (Number(d?.[k]) || 0), 0);
@@ -159,15 +138,15 @@ export function ocupacion(semana, fecha) {
 // Resumen para WhatsApp: mismo formato que InnovaGestión (día → turno → faena con personas numeradas)
 export function resumenWhatsApp(lunes, semana, base) {
   const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-  const GRUPOS = [['manana', 'Mañana'], ['tarde', 'Tarde'], ['noche', 'Noche'], ['', 'Sin hora']];
+  const TURNOS = [['dia', 'Día'], ['noche', 'Noche'], ['', 'Sin hora']];
   const out = [`*Planificación semana ${numSemana(lunes)}* (${fechaCorta(lunes)} – ${fechaCorta(sumarDias(lunes, 6))})`];
   for (let i = 0; i < 7; i++) {
     const fecha = sumarDias(lunes, i);
     const fs = faenasDelDia(semana.faenas, fecha);
     if (!fs.length) continue;
     out.push('', `*${DIAS[i]} ${Number(fecha.slice(8))}*`);
-    for (const [t, nombre] of GRUPOS) {
-      const arr = fs.filter((f) => { const h = horarioDe(f, semana.planDe(f, fecha)); return turno3(h.ini, h.fin) === t; });
+    for (const [t, nombre] of TURNOS) {
+      const arr = fs.filter((f) => { const h = horarioDe(f, semana.planDe(f, fecha)); return turno(h.ini, h.fin) === t; });
       if (!arr.length) continue;
       out.push(`_${nombre}_`);
       for (const f of arr) {

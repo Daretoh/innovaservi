@@ -219,12 +219,3 @@
 .igcal-bcli { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
 .igcal-bcli i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .igcal-bdesc { max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* Turno mañana, tarde o noche (2026-12-10): icono antes del trabajo y fila con el mensaje al abrirlo */
-.igcal-turno { display: inline-flex; vertical-align: -2px; margin-right: 3px; color: var(--texto-suave); }
-.igcal-turno .icono { stroke-width: 2.2; }
-.igcal-turno.t-manana { color: color-mix(in srgb, #d97706 85%, var(--texto)); }
-.igcal-turno.t-tarde { color: color-mix(in srgb, #ea580c 80%, var(--texto)); }
-.igcal-turno.t-noche { color: color-mix(in srgb, #4f46e5 75%, var(--texto)); }
-.igcal-turno-fila { padding: 8px 10px; border-radius: var(--radio-control, 8px); background: var(--fondo-sutil); color: var(--texto); }
-.igcal-turno-fila .igcal-turno { margin: 0; }

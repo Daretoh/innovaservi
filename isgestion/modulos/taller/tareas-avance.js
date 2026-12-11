@@ -1,7 +1,7 @@
 // Avance por trabajo de una orden del taller (2026-12-09, pedido de Enzo): qué está listo y qué falta, según las tareas
 // marcadas en la orden (tal_ordenes.tareas = [{ t, ok }]). Lo usan la cotización (líneas en verde y "x de y listos") y la
 // cuenta corriente (Resumen con abonos, saldo y avance de cada vehículo).
-import { normalizar } from '../../core/ui/combo.js?v=3c972a8';
+import { normalizar } from '../../core/ui/combo.js?v=36cb978';
 
 // "Focos delanteros × 2" y "Focos delanteros" son el mismo trabajo
 const clave = (t) => normalizar(t).replace(/\s*[×x]\s*\d+\s*$/, '').replace(/\s+/g, ' ').trim();

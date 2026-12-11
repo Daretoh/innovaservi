@@ -24,18 +24,6 @@
 .hs-faena-cli { font-size: 15px; font-weight: 700; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; margin: 0 auto; }
 .hs-faena-tit { font-size: 12px; font-weight: 400; color: var(--texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; margin: 0 auto; }
 .hs-env { font-size: 11px; padding: 0 4px; }
-/* Juntar faenas (Faenas 014): botón al pasar el mouse y faenas juntas en una columna, una línea cada una */
-.hs-juntar { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--texto-suave); cursor: pointer; opacity: 0; }
-.hs-faena:hover .hs-juntar, .hs-juntar:focus-visible, .hs-junta .hs-juntar { opacity: 1; }
-.hs-juntar:hover { background: var(--hover); color: var(--texto); }
-.hs-cab-faena th.hs-junta { padding: 2px 26px 2px 6px; }
-.hs-junta-chip { position: absolute; top: 2px; left: 4px; display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border-radius: 999px; background: var(--c); color: var(--sobre-empresa); font-size: 10px; font-weight: 700; line-height: 15px; }
-.hs-junta { overflow: hidden; }
-.hs-junta .hs-faena-abrir { flex-direction: row; justify-content: center; gap: 4px; margin-top: 0; }
-.hs-junta .hs-faena-abrir:first-of-type { margin-top: 15px; }
-.hs-junta .hs-faena-cli { font-size: 12px; max-width: 90px; margin: 0; }
-.hs-junta .hs-faena-tit { font-size: 11px; max-width: 110px; margin: 0; }
-.hs-junta .hs-env { position: absolute; bottom: 1px; right: 2px; }
 .hs-cab-hora th { top: 80px; height: 28px; padding: 0 8px; background: color-mix(in srgb, var(--c) 14%, var(--superficie)); font-size: 15px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Día plegado: una columna angosta */

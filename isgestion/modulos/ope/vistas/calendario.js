@@ -3,12 +3,11 @@
 // varios días (⟶), ventana del día, detalle, formulario de trabajo (cliente, sitio sugerido, descripción, tareas,
 // fechas, horario con atajos, personas necesarias por rol, repetir) y borrar uno o toda la serie.
 // Los datos son las faenas (ope_faenas): lo que se pone aquí aparece en Planificación al armar la faena.
-import { el } from '../../../core/ui/dom.js?v=3c972a8';
-import { avisar } from '../../../core/ui/aviso.js?v=3c972a8';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=3c972a8';
-import { hhmm, aISO as iso, hoyISO as hoy } from '../../../core/ui/formato.js?v=3c972a8';
-import { cargarBase, turno3, textoTurno, TURNOS } from '../datos.js?v=3c972a8';
-import { icono } from '../../../core/ui/iconos.js?v=3c972a8';
+import { el } from '../../../core/ui/dom.js?v=36cb978';
+import { avisar } from '../../../core/ui/aviso.js?v=36cb978';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=36cb978';
+import { hhmm, aISO as iso, hoyISO as hoy } from '../../../core/ui/formato.js?v=36cb978';
+import { cargarBase } from '../datos.js?v=36cb978';
 
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -41,8 +40,6 @@ function leerHora(t) {
   const n = (x) => { const [h, mi] = x.split(/[:.]/).map(Number); return h < 24 && mi < 60 ? `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}` : null; };
   return { ini: m[0] ? n(m[0]) : null, fin: m[1] ? n(m[1]) : null };
 }
-// Turno día, tarde o noche con su icono (2026-12-10, Enzo): en el mes, la agenda y al abrir la faena
-const icoTurno = (e, tam = 12) => (e.turno ? `<span class="igcal-turno t-${e.turno}" title="${TURNOS[e.turno].texto}">${icono(TURNOS[e.turno].icono, { tam, clase: 'icono' }).outerHTML}</span>` : '');
 const textoHora = (f) => (f.hora_inicio ? `${hhmm(f.hora_inicio)}${f.hora_fin ? ` - ${hhmm(f.hora_fin)}` : ''}` : '');
 const SVG = {
   cal: '<svg class="igcal-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
@@ -53,7 +50,7 @@ const SVG = {
 function cargarEstilos() {
   if (document.getElementById('igcal-css')) return;
   const l = document.createElement('link');
-  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=3c972a8', import.meta.url).href;
+  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=36cb978', import.meta.url).href;
   document.head.append(l);
 }
 
@@ -85,7 +82,7 @@ export default async function vista(ctx) {
     EVENTS = lista.map((f) => {
       const c = cliente.get(f.tercero_id);
       return {
-        id: f.id, fecha: f.fecha_inicio, fin: f.fecha_fin > f.fecha_inicio ? f.fecha_fin : '', serie: f.serie_id, hora: textoHora(f), turno: turno3(f.hora_inicio, f.hora_fin),
+        id: f.id, fecha: f.fecha_inicio, fin: f.fecha_fin > f.fecha_inicio ? f.fecha_fin : '', serie: f.serie_id, hora: textoHora(f),
         titulo: f.titulo, ubic: c?.nombre ?? '', terceroId: f.tercero_id, sitio: sitio.get(f.sitio_id)?.nombre ?? '', sitioId: f.sitio_id,
         color: c?.color ?? '#8b93a7', desc: f.descripcion ?? '', dot: { op: +f.dotacion?.op || 0, cap: +f.dotacion?.cap || 0, sup: +f.dotacion?.sup || 0, prev: +f.dotacion?.prev || 0 },
         tareas: f.tareas ?? [], tchk: f.tareas_check ?? [], dias: f.dias?.length ? f.dias : null, raw: f,
@@ -165,8 +162,8 @@ export default async function vista(ctx) {
       let ev = grupos.slice(0, max).map((g) => {
         const e0 = g[0]; const col = esc(e0.color);
         const sit = e0.sitio ? ` <span class="igcal-sit">· ${esc(e0.sitio)}</span>` : '';
-        const head = e0.ubic ? `${esc(e0.ubic)}${sit}${g.length > 1 ? ` <span class="igcal-sit">· ${g.length}</span>` : ''}` : `${icoTurno(e0)}${esc(e0.titulo)}${md(e0, f)}`;
-        const items = e0.ubic ? g.map((e) => `<span class="igcal-gitem" data-id="${e.id}" title="${esc(e.titulo)}${e.turno ? ` · ${TURNOS[e.turno].texto}` : ''}">${icoTurno(e)}${esc(e.titulo)}${md(e, f)}</span>`).join('') : '';
+        const head = e0.ubic ? `${esc(e0.ubic)}${sit}${g.length > 1 ? ` <span class="igcal-sit">· ${g.length}</span>` : ''}` : `${esc(e0.titulo)}${md(e0, f)}`;
+        const items = e0.ubic ? g.map((e) => `<span class="igcal-gitem" data-id="${e.id}" title="${esc(e.titulo)}">${esc(e.titulo)}${md(e, f)}</span>`).join('') : '';
         const datos = e0.ubic ? `data-ubic="${esc(e0.ubic)}" data-sitio="${esc(e0.sitio)}" data-f="${f}"` : `data-id="${e0.id}"`;
         return `<div class="igcal-grupo" style="border-left-color:${col}"><span class="igcal-ghead${e0.ubic ? '' : ' plain'}" style="color:${col}" ${datos}>${head}</span>${items}</div>`;
       }).join('');
@@ -216,7 +213,7 @@ export default async function vista(ctx) {
         const e0 = g[0]; const col = esc(e0.color);
         const sit = e0.sitio ? ` <span class="igcal-sit">· ${esc(e0.sitio)}</span>` : '';
         const head = e0.ubic ? `${esc(e0.ubic)}${sit}${g.length > 1 ? ` <span class="igcal-cnt">${g.length}</span>` : ''}` : esc(e0.titulo);
-        const items = g.map((e) => `<div class="igcal-aitem" data-id="${e.id}"><div class="igcal-att">${icoTurno(e, 14)}${esc(e.titulo)}${e.fin && e.fin > e.fecha ? ' <span class="igcal-md">⟶</span>' : ''}${e.hora ? ` <span class="igcal-hora">${esc(e.hora)}</span>` : ''}</div>${e.desc ? `<div class="igcal-adesc">${esc(e.desc)}</div>` : ''}</div>`).join('');
+        const items = g.map((e) => `<div class="igcal-aitem" data-id="${e.id}"><div class="igcal-att">${esc(e.titulo)}${e.fin && e.fin > e.fecha ? ' <span class="igcal-md">⟶</span>' : ''}${e.hora ? ` <span class="igcal-hora">${esc(e.hora)}</span>` : ''}</div>${e.desc ? `<div class="igcal-adesc">${esc(e.desc)}</div>` : ''}</div>`).join('');
         return `<div class="igcal-ucard" style="border-left-color:${col};background:linear-gradient(100deg, color-mix(in srgb, ${col} 15%, var(--superficie)), var(--superficie) 60%)"><div class="igcal-uhead" style="color:${col}"><span class="igcal-udot" style="background:${col}"></span>${head}</div>${items}</div>`;
       }).join('');
       return `<div class="igcal-agd${esHoy ? ' hoy' : ''}"><div class="igcal-agh">${esHoy ? '<span class="igcal-badge">HOY</span> ' : ''}<b>${DIAS[d.getDay()]} ${d.getDate()}</b> de ${MES[d.getMonth()]} ${d.getFullYear()}</div>${tarjetas}</div>`;
@@ -275,7 +272,7 @@ export default async function vista(ctx) {
     grid.querySelectorAll('[data-anio]').forEach((b) => b.addEventListener('click', () => { estado.anio = b.dataset.anio; render(); }));
     grid.querySelector('.igcal-bexcel').addEventListener('click', async () => {
       try {
-        const { nuevoExcel } = await import('../../../core/excel.js?v=3c972a8');
+        const { nuevoExcel } = await import('../../../core/excel.js?v=36cb978');
         const x = await nuevoExcel(ctx, { titulo: 'Trabajos', subtitulo: `Búsqueda: "${buscador.value.trim()}"${estado.anio ? ` · ${estado.anio}` : ''} · ${res.length} trabajos` });
         x.tabla({ columnas: [{ t: 'Fecha', tipo: 'fecha' }, { t: 'Hasta', tipo: 'fecha' }, { t: 'Días', tipo: 'numero' }, 'Cliente', 'Sitio', 'Trabajo', 'Descripción'],
           filas: [...res].reverse().map((e) => [e.fecha, evFin(e), dias(e), e.ubic, e.sitio, e.titulo, e.desc]) });
@@ -311,7 +308,6 @@ export default async function vista(ctx) {
     const v = ventana({
       cabeza: `linear-gradient(135deg,${esc(e.color)},#0c0f2e)`, titulo: e.titulo,
       cuerpo: `<div class="igcal-row">${SVG.cal}<b>${rangoTexto(e)}</b>${e.hora ? ` · ${esc(e.hora)}` : ''}</div>`
-        + (e.turno ? `<div class="igcal-row igcal-turno-fila t-${e.turno}">${icoTurno(e, 18)}<span><b>${TURNOS[e.turno].nombre}</b> · ${esc(textoTurno(e.raw.hora_inicio, e.raw.hora_fin).replace(/^[^:]+: /, ''))}</span></div>` : '')
         + (e.ubic ? `<div class="igcal-row">${SVG.pin}Cliente:<span class="igcal-chip" style="background:${esc(e.color)}">${esc(e.ubic)}</span>${e.sitio ? ` <span style="font-weight:600">· ${esc(e.sitio)}</span>` : ''}</div>` : '')
         + (dotTotal(e.dot) ? `<div class="igcal-row">${SVG.pers}<span><b>${dotTotal(e.dot)}</b> necesarias · ${esc(dotTexto(e.dot))}</span></div>` : '')
         + '<div class="igcal-lbl">Tareas</div><div class="igcal-tchk"></div>'
@@ -404,7 +400,7 @@ export default async function vista(ctx) {
     const d = fecha(f); const lbl = `${ubic}${sit ? ` · ${sit}` : ''}`;
     const v = ventana({
       cabeza: `linear-gradient(135deg,${esc(evs[0].color)},#0c0f2e)`, titulo: `${lbl} · ${d.getDate()} ${MES[d.getMonth()].slice(0, 3)}`,
-      cuerpo: evs.map((e) => `<div class="igcal-row click" data-id="${e.id}"><span class="igcal-chip" style="background:${esc(e.color)}">&nbsp;</span> ${icoTurno(e)}${esc(e.titulo)}${e.hora ? ` · ${esc(e.hora)}` : ''}</div>`).join('')
+      cuerpo: evs.map((e) => `<div class="igcal-row click" data-id="${e.id}"><span class="igcal-chip" style="background:${esc(e.color)}">&nbsp;</span> ${esc(e.titulo)}${e.hora ? ` · ${esc(e.hora)}` : ''}</div>`).join('')
         + (puedeCrear ? `<div class="igcal-btns"><button type="button" class="igcal-add" data-a="add">＋ Agregar a ${esc(lbl)}</button></div>` : ''),
     });
     v.box.querySelectorAll('[data-id]').forEach((r) => r.addEventListener('click', () => { v.cerrar(); abrir(r.dataset.id, f); }));

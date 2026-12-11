@@ -2,15 +2,15 @@
 // cada trabajador (general o por lugar), estado de cada uno (Validado, Por vencer, Listo para enviar, Enviado, Faltan
 // documentos), marca de validación con vigencia, "a quién validar" (faenas de los próximos 14 días y validaciones por
 // vencer) y ZIP con lo que pide el cliente (LEEME con faltantes y lo que va desde Buk; fotos achicadas; partes de 20 MB).
-import { el } from '../../core/ui/dom.js?v=3c972a8';
-import { icono } from '../../core/ui/iconos.js?v=3c972a8';
-import { boton } from '../../core/ui/tabla.js?v=3c972a8';
-import { abrirFormulario } from '../../core/ui/modal.js?v=3c972a8';
-import { avisar } from '../../core/ui/aviso.js?v=3c972a8';
-import { urlsFirmadas } from '../../core/adjuntos.js?v=3c972a8';
-import { comprimirFoto } from '../../core/imagenes.js?v=3c972a8';
-import { cargarScript } from '../../core/cargar-script.js?v=3c972a8';
-import { fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../core/ui/formato.js?v=3c972a8';
+import { el } from '../../core/ui/dom.js?v=36cb978';
+import { icono } from '../../core/ui/iconos.js?v=36cb978';
+import { boton } from '../../core/ui/tabla.js?v=36cb978';
+import { abrirFormulario } from '../../core/ui/modal.js?v=36cb978';
+import { avisar } from '../../core/ui/aviso.js?v=36cb978';
+import { urlsFirmadas } from '../../core/adjuntos.js?v=36cb978';
+import { comprimirFoto } from '../../core/imagenes.js?v=36cb978';
+import { cargarScript } from '../../core/cargar-script.js?v=36cb978';
+import { fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../core/ui/formato.js?v=36cb978';
 
 const CHIP_DOC = { ok: 'chip-ok', prox: 'chip-prox', venc: 'chip-venc', pend: 'chip-venc', na: 'chip-na' };
 export const ESTADOS = { validado: ['Validado', 'chip-ok'], por_vencer: ['Por vencer', 'chip-prox'], listo: ['Listo para enviar', 'chip-pend'], enviado: ['Enviado', 'chip-pend'], rechazado: ['Rechazado', 'chip-venc'], faltan: ['Faltan documentos', 'chip-venc'] };
@@ -21,7 +21,7 @@ const MAX_PARTE = 20 * 1024 * 1024;
 // Datos de acreditación de trabajadores de la empresa (todos los clientes)
 export async function cargarAcreditacion(ctx) {
   const e = ctx.empresa.id;
-  const m = await import('../rrhh/datos.js?v=3c972a8');
+  const m = await import('../rrhh/datos.js?v=36cb978');
   const [rrhh, req, val, sit] = await Promise.all([
     m.cargarRrhh(ctx),
     ctx.api.from('acr_req_trabajador').select('*').eq('empresa_id', e).order('orden'),
@@ -144,14 +144,11 @@ export async function seccionTrabajadores(ctx, cliente) {
 // A quién validar: asignados a faenas de los próximos 14 días sin validación vigente y validaciones por vencer
 export async function aQuienValidar(ctx) {
   if (!ctx.puede('ope', 'ver')) return null;
-  const hoy = hoyISO();
-  // Los datos y las faenas de los próximos 14 días a la vez (2026-12-10, velocidad)
-  const [d, { data: planes }] = await Promise.all([
-    cargarAcreditacion(ctx),
-    ctx.api.from('ope_plan').select('fecha, ope_faenas(tercero_id, sitio_id, titulo), ope_plan_personas(persona_id)')
-      .eq('empresa_id', ctx.empresa.id).gte('fecha', hoy).lte('fecha', sumarDias(hoy, 14)),
-  ]);
+  const d = await cargarAcreditacion(ctx);
   if (!d.req.length) return null;
+  const hoy = hoyISO();
+  const { data: planes } = await ctx.api.from('ope_plan').select('fecha, ope_faenas(tercero_id, sitio_id, titulo), ope_plan_personas(persona_id)')
+    .eq('empresa_id', ctx.empresa.id).gte('fecha', hoy).lte('fecha', sumarDias(hoy, 14));
   const pendientes = new Map();
   for (const p of planes ?? []) {
     const f = p.ope_faenas; if (!f?.tercero_id || !d.req.some((r) => r.tercero_id === f.tercero_id)) continue;

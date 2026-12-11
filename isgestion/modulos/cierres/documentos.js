@@ -2,12 +2,11 @@
 // información de pago, totales, firma, contactos y sello de ISgestión):
 // - Resumen del período (cierre mensual)
 // - Estado de cuenta (cuenta corriente)
-import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=3c972a8';
-import { nombreEmpresa } from '../../core/empresas.js?v=3c972a8';
-import { hoyISO } from '../../core/ui/formato.js?v=3c972a8';
-import { cargarConfig } from '../cotizaciones/datos.js?v=3c972a8';
-import { numeroTexto, verPatente, nombreMesLargo, nombreMedio, totalCotizacion, totalesCierre } from './datos.js?v=3c972a8';
-import { resumenTareas } from '../taller/tareas-avance.js?v=3c972a8';
+import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=36cb978';
+import { nombreEmpresa } from '../../core/empresas.js?v=36cb978';
+import { hoyISO } from '../../core/ui/formato.js?v=36cb978';
+import { cargarConfig } from '../cotizaciones/datos.js?v=36cb978';
+import { numeroTexto, verPatente, nombreMesLargo, nombreMedio, totalCotizacion, totalesCierre } from './datos.js?v=36cb978';
 
 const M = 15;
 const TEXTO = [28, 35, 48];
@@ -115,14 +114,7 @@ export async function pdfCierre(ctx, c, lineas, cliente, nota) {
 }
 
 // ---- Estado de cuenta (cuenta corriente)
-export async function pdfCuenta(ctx, k, items, abonos, t, cliente, ordenes = new Map(), ESTADO_ORDEN = {}) {
-  // Avance de las órdenes de cada cotización (2026-12-09): columna en la tabla y detalle por vehículo al final
-  const filasAvance = items.map((i) => {
-    const c = i.cot_cotizaciones; const grupos = c?.cot_grupos ?? [];
-    return { c, vehiculo: grupos.map((g) => [g.titulo, verPatente(g.patente)].filter(Boolean).join(' ')).join(', ') || 'sin detalle',
-      ords: grupos.map((g) => g.orden_id && ordenes.get(g.orden_id)).filter(Boolean).map((o) => ({ o, r: resumenTareas(o) })) };
-  });
-  const textoAv = (f) => (f.ords.length ? f.ords.map(({ o, r }) => `OT N° ${o.numero} · ${ESTADO_ORDEN[o.estado] ?? o.estado}${r.total ? `\n${r.listas.length} de ${r.total} listos (${Math.round((r.listas.length / r.total) * 100)}%)` : ''}`).join('\n') : 'Sin orden');
+export async function pdfCuenta(ctx, k, items, abonos, t, cliente) {
   const p = await base(ctx, {
     etiqueta: 'ESTADO DE CUENTA', numero: fecha(hoyISO()), lineas: [k.nombre.slice(0, 34)], cliente,
     filasCaja: [['Empresa', cliente?.razon_social], ['RUT', cliente?.rut], ['Cuenta', k.nombre], ['Cotizaciones', String(items.length)],
@@ -130,15 +122,14 @@ export async function pdfCuenta(ctx, k, items, abonos, t, cliente, ordenes = new
   });
   p.doc.autoTable({
     startY: p.y,
-    head: [['Cotización', 'Fecha', 'Vehículos o trabajo', 'Avance', 'Total', 'Abonado', 'Saldo']],
-    body: items.map((i, n) => {
+    head: [['Cotización', 'Fecha', 'Vehículos o trabajo', 'Total', 'Abonado', 'Saldo']],
+    body: items.map((i) => {
       const c = i.cot_cotizaciones, x = t.porCot.get(i.cotizacion_id);
       const det = (c.cot_grupos ?? []).map((g) => [g.titulo, verPatente(g.patente)].filter(Boolean).join(' ')).join(', ');
-      return [`N° ${numeroTexto(c.numero)}`, fecha(c.fecha), det || '—', textoAv(filasAvance[n]), pesos(x.total), pesos(x.abonado), pesos(x.saldo)];
+      return [`N° ${numeroTexto(c.numero)}`, fecha(c.fecha), det || '—', pesos(x.total), pesos(x.abonado), pesos(x.saldo)];
     }),
     ...estilosTabla(p.color),
-    columnStyles: { 0: { cellWidth: 22 }, 1: { cellWidth: 19 }, 3: { cellWidth: 36 }, 4: { cellWidth: 23, halign: 'right' }, 5: { cellWidth: 23, halign: 'right' }, 6: { cellWidth: 23, halign: 'right' } },
-    didParseCell: (d) => { if (d.section === 'head' && d.column.index >= 4) d.cell.styles.halign = 'right'; },
+    columnStyles: { 0: { cellWidth: 24 }, 1: { cellWidth: 20 }, 3: { cellWidth: 25, halign: 'right' }, 4: { cellWidth: 25, halign: 'right' }, 5: { cellWidth: 25, halign: 'right' } },
   });
   // Abonos: una fila por abono (fecha, glosa y monto) y su suma
   const vivos = abonos.filter((a) => !a.deleted_at).sort((a, b) => (a.fecha ?? '9999').localeCompare(b.fecha ?? '9999') || (a.created_at ?? '').localeCompare(b.created_at ?? ''));
@@ -158,44 +149,9 @@ export async function pdfCuenta(ctx, k, items, abonos, t, cliente, ordenes = new
     columnStyles: { 0: { cellWidth: 22 }, 2: { cellWidth: 30, halign: 'right' } },
     didParseCell: (d) => { if (d.section !== 'body' && d.column.index === 2) d.cell.styles.halign = 'right'; },
   });
-  tablasAvance(p, filasAvance, ESTADO_ORDEN);
   cierrePdf(p, [['Total aprobado', pesos(t.total)], ['Abonado', `- ${pesos(t.abonado)}`]], t.saldo < 0 ? ['SALDO A FAVOR', pesos(-t.saldo)] : ['SALDO A PAGAR', pesos(t.saldo)],
     'Estado de cuenta de los trabajos aprobados. Los montos incluyen IVA cuando la cotización lo indica.');
   return sellar(p.doc, { autor: p.e.razon_social, titulo: `Estado de cuenta ${k.nombre}` });
-}
-
-// Título en el color de la empresa sobre una tabla (salta de página si queda poco espacio); devuelve el startY
-function tituloTabla(p, t) {
-  let y = p.doc.lastAutoTable.finalY + 8;
-  if (y > p.H - 45) { p.doc.addPage(); y = 20; }
-  p.doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor(...p.color).text(t, M, y);
-  return y + 2;
-}
-// Avance de cada vehículo con orden: una tabla por orden con sus trabajos por sección (Listo en verde, Pendiente en naranjo).
-// filas: [{ c (cotización), vehiculo, ords: [{ o, r = resumenTareas(o) }] }]
-function tablasAvance(p, filas, ESTADO_ORDEN) {
-  const { doc, color } = p;
-  const titulo = (t) => tituloTabla(p, t);
-  for (const f of filas) for (const { o, r } of f.ords) {
-    if (!r.total) continue;
-    doc.autoTable({
-      startY: titulo(`AVANCE · N° ${numeroTexto(f.c?.numero)} · ${f.vehiculo} · OT N° ${o.numero} (${ESTADO_ORDEN[o.estado] ?? o.estado}) · ${r.listas.length} de ${r.total} listos`.toUpperCase().slice(0, 110)),
-      head: [['#', 'Trabajo', 'Estado']],
-      body: r.secciones.flatMap((sec) => [
-        ...(sec.titulo ? [[{ content: `${sec.titulo}   (${sec.items.filter((x) => x.ok).length} de ${sec.items.length} listos)`, colSpan: 3, styles: { fillColor: SUAVE, textColor: color, fontStyle: 'bold' } }]] : []),
-        ...sec.items.map((x, n) => [String(n + 1), x.t, x.ok ? 'Listo' : 'Pendiente'])]),
-      ...estilosTabla(color),
-      columnStyles: { 0: { cellWidth: 9, halign: 'center' }, 2: { cellWidth: 24, halign: 'center' } },
-      didParseCell: (d) => {
-        if (d.section === 'body' && d.column.index === 2) {
-          const ok = d.cell.raw === 'Listo';
-          d.cell.styles.textColor = ok ? [22, 128, 61] : [180, 83, 9];
-          d.cell.styles.fillColor = ok ? [236, 253, 243] : [255, 247, 237];
-          d.cell.styles.fontStyle = 'bold';
-        }
-      },
-    });
-  }
 }
 
 // ---- Resumen de la cuenta (2026-12-09): cotizaciones elegidas con total, abonado, saldo y avance; abonos; y por cada
@@ -218,8 +174,14 @@ export async function pdfResumen(ctx, k, filas, abonos, s, ESTADO_ORDEN) {
     columnStyles: { 0: { cellWidth: 22 }, 2: { cellWidth: 42 }, 3: { cellWidth: 24, halign: 'right' }, 4: { cellWidth: 24, halign: 'right' }, 5: { cellWidth: 24, halign: 'right' } },
     didParseCell: (d) => { if (d.section !== 'body' && d.column.index >= 3) d.cell.styles.halign = 'right'; },
   });
+  const titulo = (t) => {
+    let y = doc.lastAutoTable.finalY + 8;
+    if (y > p.H - 45) { doc.addPage(); y = 20; }
+    doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor(...color).text(t, M, y);
+    return y + 2;
+  };
   doc.autoTable({
-    startY: tituloTabla(p, 'ABONOS'),
+    startY: titulo('ABONOS'),
     head: [['Fecha', 'Cotización', 'Detalle', 'Monto']],
     body: abonos.length ? abonos.map((a) => [a.fecha ? fecha(a.fecha) : 'Sin fecha', a.cotizacion_id ? `N° ${numeroTexto(filas.find((f) => f.i.cotizacion_id === a.cotizacion_id)?.c?.numero)}` : 'General',
       [nombreMedio[a.medio] ?? a.medio, a.referencia, a.nota].filter(Boolean).join(' · '), pesos(a.monto)])
@@ -231,7 +193,26 @@ export async function pdfResumen(ctx, k, filas, abonos, s, ESTADO_ORDEN) {
     columnStyles: { 0: { cellWidth: 22 }, 1: { cellWidth: 24 }, 3: { cellWidth: 30, halign: 'right' } },
     didParseCell: (d) => { if (d.section !== 'body' && d.column.index === 3) d.cell.styles.halign = 'right'; },
   });
-  tablasAvance(p, filas, ESTADO_ORDEN);
+  for (const f of filas) for (const { o, r } of f.ords) {
+    if (!r.total) continue;
+    doc.autoTable({
+      startY: titulo(`AVANCE · N° ${numeroTexto(f.c?.numero)} · ${f.vehiculo} · OT N° ${o.numero} (${ESTADO_ORDEN[o.estado] ?? o.estado}) · ${r.listas.length} de ${r.total} listos`.toUpperCase().slice(0, 110)),
+      head: [['#', 'Trabajo', 'Estado']],
+      body: r.secciones.flatMap((sec) => [
+        ...(sec.titulo ? [[{ content: `${sec.titulo}   (${sec.items.filter((x) => x.ok).length} de ${sec.items.length} listos)`, colSpan: 3, styles: { fillColor: SUAVE, textColor: color, fontStyle: 'bold' } }]] : []),
+        ...sec.items.map((x, n) => [String(n + 1), x.t, x.ok ? 'Listo' : 'Pendiente'])]),
+      ...estilosTabla(color),
+      columnStyles: { 0: { cellWidth: 9, halign: 'center' }, 2: { cellWidth: 24, halign: 'center' } },
+      didParseCell: (d) => {
+        if (d.section === 'body' && d.column.index === 2) {
+          const ok = d.cell.raw === 'Listo';
+          d.cell.styles.textColor = ok ? [22, 128, 61] : [180, 83, 9];
+          d.cell.styles.fillColor = ok ? [236, 253, 243] : [255, 247, 237];
+          d.cell.styles.fontStyle = 'bold';
+        }
+      },
+    });
+  }
   cierrePdf(p, [['Total aprobado', pesos(s.total)], ['Abonado', `- ${pesos(s.abonado)}`]], s.saldo < 0 ? ['SALDO A FAVOR', pesos(-s.saldo)] : ['SALDO A PAGAR', pesos(s.saldo)],
     'Resumen de abonos, saldo y avance de los trabajos según lo marcado en cada orden de trabajo.');
   return sellar(doc, { autor: p.e.razon_social, titulo: `Resumen ${k.nombre}` });
