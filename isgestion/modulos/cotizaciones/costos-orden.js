@@ -5,7 +5,7 @@
 // el PDF. Cada costo guarda `registro_id` (o `insumos:<orden>`) para no traerlo dos veces.
 // No entran las compras hechas por cuenta de un tercero (a_cuenta_de): se le descuentan a él, no son costo de la empresa.
 // La lista y el editor de cotizaciones muestran estos mismos costos aunque nadie los haya traído (costosDeGrupos).
-import { diaLocal, hoyISO } from '../../core/ui/formato.js?v=36cb978';
+import { diaLocal, hoyISO } from '../../core/ui/formato.js?v=0c0aae2';
 
 const nombreT = (t) => t?.nombre_fantasia || t?.razon_social || '';
 
@@ -22,17 +22,17 @@ export async function enTrozos(consulta, ids, n = 80) {
 async function fuentes(ctx, idsOrden, patentes, idsGrupo = []) {
   const regs = new Map(); const ins = [];
   const leer = (res) => res.flatMap((r) => { if (r.error) throw new Error(r.error.message); return r.data ?? []; });
-  if (ctx.puede('costos', 'ver')) {
-    const base = () => ctx.api.from('fin_registros')
-      .select('id, fecha, concepto, total, neto, doc_tipo, orden_id, patente, cot_grupo_id, tercero_id, a_cuenta_de, terceros!fin_registros_tercero_id_fkey(razon_social, nombre_fantasia)')
-      .eq('empresa_id', ctx.empresa.id).eq('tipo', 'gasto').is('deleted_at', null).is('a_cuenta_de', null);
-    const res = await Promise.all([...trozos(idsOrden).map((t) => base().in('orden_id', t)), ...trozos(patentes).map((t) => base().in('patente', t)), ...trozos(idsGrupo).map((t) => base().in('cot_grupo_id', t))]);
-    for (const r of leer(res)) regs.set(r.id, r);
-  }
-  if (ctx.puede('inventario', 'ver')) {
-    ins.push(...leer(await Promise.all(trozos(idsOrden).map((t) => ctx.api.from('inv_documentos').select('orden_id, estado, inv_movimientos(cantidad, costo_unitario)')
-      .in('orden_id', t).eq('tipo', 'salida').eq('estado', 'vigente')))));
-  }
+  const base = () => ctx.api.from('fin_registros')
+    .select('id, fecha, concepto, total, neto, doc_tipo, orden_id, patente, cot_grupo_id, tercero_id, a_cuenta_de, terceros!fin_registros_tercero_id_fkey(razon_social, nombre_fantasia)')
+    .eq('empresa_id', ctx.empresa.id).eq('tipo', 'gasto').is('deleted_at', null).is('a_cuenta_de', null);
+  // Gastos e insumos a la vez (2026-12-10, velocidad: antes los insumos esperaban a que llegaran los gastos)
+  const [res, resIns] = await Promise.all([
+    ctx.puede('costos', 'ver') ? Promise.all([...trozos(idsOrden).map((t) => base().in('orden_id', t)), ...trozos(patentes).map((t) => base().in('patente', t)), ...trozos(idsGrupo).map((t) => base().in('cot_grupo_id', t))]) : [],
+    ctx.puede('inventario', 'ver') ? Promise.all(trozos(idsOrden).map((t) => ctx.api.from('inv_documentos').select('orden_id, estado, inv_movimientos(cantidad, costo_unitario)')
+      .in('orden_id', t).eq('tipo', 'salida').eq('estado', 'vigente'))) : [],
+  ]);
+  for (const r of leer(res)) regs.set(r.id, r);
+  ins.push(...leer(resIns));
   return { regs: [...regs.values()], ins };
 }
 
@@ -64,10 +64,14 @@ export async function costosDeOrdenes(ctx, ordenes) {
 // Costos de cada vehículo de las cotizaciones (2026-11-06): los mismos de la orden ligada; sin orden, los gastos con su
 // patente que no son de otra visita. No todo gasto lleva patente: aquí solo entran los que sí.
 // ordenDe: Map(ordenId → orden) → Map(grupoId → [{ descripcion, fecha, costos }])
+// ordenDe puede llegar como promesa (lista de Cotizaciones): así los gastos se piden a la vez que las órdenes, con todas
+// las órdenes de los vehículos (las que el usuario no ve no se usan: solo cuenta la orden que está en ordenDe)
 export async function costosDeGrupos(ctx, grupos, ordenDe) {
   if (!grupos.length) return new Map();
-  const idsOrden = [...new Set(grupos.map((g) => g.orden_id).filter((id) => ordenDe.has(id)))];
-  const { regs, ins } = await fuentes(ctx, idsOrden, [...new Set(grupos.map((g) => g.patente).filter(Boolean))], grupos.map((g) => g.id));
+  const enCamino = ordenDe instanceof Promise;
+  const idsOrden = [...new Set(grupos.map((g) => g.orden_id).filter((id) => id && (enCamino || ordenDe.has(id))))];
+  const [{ regs, ins }, ordenes] = await Promise.all([fuentes(ctx, idsOrden, [...new Set(grupos.map((g) => g.patente).filter(Boolean))], grupos.map((g) => g.id)), ordenDe]);
+  ordenDe = ordenes;
   // (Costos 016) Las compras ligadas a este vehículo de la cotización (cot_grupo_id) entran siempre; las ligadas a otro, nunca
   return new Map(grupos.map((g) => {
     const o = ordenDe.get(g.orden_id);

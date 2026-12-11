@@ -2,21 +2,21 @@
 // a pantalla completa (como en InnovaGestión): los campos subrayados se escriben ahí mismo, los bloques opcionales se
 // quitan con la ×, se elige el formato (variante) y los trabajadores que firman; luego se imprime, se descarga en PDF
 // o se guarda donde corresponde (RRHH o Prevención SST), según lo que pase quien abre el documento.
-import { el } from '../../core/ui/dom.js?v=36cb978';
-import { icono } from '../../core/ui/iconos.js?v=36cb978';
-import { boton } from '../../core/ui/tabla.js?v=36cb978';
-import { avisar } from '../../core/ui/aviso.js?v=36cb978';
-import { cargarJsPdf, cargarLogo, sellar } from '../../core/pdf.js?v=36cb978';
-import { crearPlantillas } from './plantillas.js?v=36cb978';
-import { pdfDesde } from './pdf.js?v=36cb978';
-import { fmtRut } from '../../core/lector-dte.js?v=36cb978';
-import { activarCampos } from './campos.js?v=36cb978';
+import { el } from '../../core/ui/dom.js?v=0c0aae2';
+import { icono } from '../../core/ui/iconos.js?v=0c0aae2';
+import { boton } from '../../core/ui/tabla.js?v=0c0aae2';
+import { avisar } from '../../core/ui/aviso.js?v=0c0aae2';
+import { cargarJsPdf, cargarLogo, sellar } from '../../core/pdf.js?v=0c0aae2';
+import { crearPlantillas } from './plantillas.js?v=0c0aae2';
+import { pdfDesde } from './pdf.js?v=0c0aae2';
+import { fmtRut } from '../../core/lector-dte.js?v=0c0aae2';
+import { activarCampos } from './campos.js?v=0c0aae2';
 
 let estilos = null;
 function cargarEstilos() {
   estilos ??= new Promise((ok) => {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('./documentos.css?v=36cb978', import.meta.url).href;
+    l.rel = 'stylesheet'; l.href = new URL('./documentos.css?v=0c0aae2', import.meta.url).href;
     l.onload = ok; l.onerror = ok;
     document.head.append(l);
   });
@@ -57,21 +57,23 @@ function temarioDe(contenido) {
 }
 
 // Datos de la empresa y plantillas listas (una vez por vista)
-export async function cargarPlantillas(ctx) {
+// ligero: solo para listar plantillas (códigos y títulos), sin imágenes ni el contenido de los documentos preventivos
+// (Documentos por cargo tardaba ~5 s en traer lo que no usa; 2026-12-11)
+export async function cargarPlantillas(ctx, { ligero = false } = {}) {
   const e = ctx.empresa;
   const [cfgR, ptsR, sstR, docsR] = await Promise.all([
     ctx.api.from('gen_config').select('*').eq('empresa_id', e.id).maybeSingle(),
     ctx.api.from('gen_pts').select('slug, version, datos, cambio, created_at').eq('empresa_id', e.id).order('created_at'),
     ctx.puede('sst', 'ver') ? ctx.api.from('sst_config').select('representante, cargo_rep, firma_ruta, timbre_ruta').eq('empresa_id', e.id).maybeSingle() : Promise.resolve({ data: null }),
     // Documentos preventivos vigentes (PTS, capacitaciones…) para el Registro de capacitación
-    ctx.puede('sst', 'ver') ? ctx.api.from('sst_documentos').select('id, codigo, titulo, tipo, sst_doc_categorias(nombre, orden), sst_documento_versiones(fecha, created_at, contenido)').eq('empresa_id', e.id).eq('activo', true).is('deleted_at', null).order('codigo').order('titulo')
+    !ligero && ctx.puede('sst', 'ver') ? ctx.api.from('sst_documentos').select('id, codigo, titulo, tipo, sst_doc_categorias(nombre, orden), sst_documento_versiones(fecha, created_at, contenido)').eq('empresa_id', e.id).eq('activo', true).is('deleted_at', null).order('codigo').order('titulo')
       .order('fecha', { foreignTable: 'sst_documento_versiones', ascending: false }).order('created_at', { foreignTable: 'sst_documento_versiones', ascending: false }).limit(1, { foreignTable: 'sst_documento_versiones' }) : Promise.resolve({ data: [] }),
   ]);
   if (cfgR.error) throw cfgR.error;
   const c = cfgR.data ?? {};
   const sst = sstR.data ?? {};
   // Firmas: las del generador; si no hay, las de Prevención SST
-  const [logo, firma, timbre, firmaPrev] = await Promise.all([
+  const [logo, firma, timbre, firmaPrev] = ligero ? [] : await Promise.all([
     cargarLogo(ctx.api, e.logo_url), cargarLogo(ctx.api, c.firma_ruta || sst.firma_ruta), cargarLogo(ctx.api, c.timbre_ruta || sst.timbre_ruta), cargarLogo(ctx.api, c.firma_prev_ruta),
   ]);
   // Ediciones de PTS: la última versión de cada uno, con el historial de cambios

@@ -3,15 +3,15 @@
 // (Costos 008) con su archivo en R2 (<empresa>/costos/…). "Cargar" abre el lector con la foto ya puesta; al registrar
 // el gasto la foto pasa a ser su archivo y el lector sigue con la siguiente de la bandeja.
 // Ruta: #/costos.bandeja
-import { el } from '../../../core/ui/dom.js?v=36cb978';
-import { icono } from '../../../core/ui/iconos.js?v=36cb978';
-import { boton } from '../../../core/ui/tabla.js?v=36cb978';
-import { avisar } from '../../../core/ui/aviso.js?v=36cb978';
-import { subirArchivo, urlsFirmadas, eliminarArchivo } from '../../../core/adjuntos.js?v=36cb978';
-import { botonesFotos, tomarFotos } from '../../../core/ui/camara.js?v=36cb978';
-import { comprimirFoto, esImagen, esPdf } from '../../../core/imagenes.js?v=36cb978';
-import { fechaLarga, diaLocal, dinero, hoyISO } from '../../../core/ui/formato.js?v=36cb978';
-import { llamarDte, estadoDte, NOMBRE_DTE } from '../../../core/dte.js?v=36cb978';
+import { el } from '../../../core/ui/dom.js?v=0c0aae2';
+import { icono } from '../../../core/ui/iconos.js?v=0c0aae2';
+import { boton } from '../../../core/ui/tabla.js?v=0c0aae2';
+import { avisar } from '../../../core/ui/aviso.js?v=0c0aae2';
+import { subirArchivo, urlsFirmadas, eliminarArchivo } from '../../../core/adjuntos.js?v=0c0aae2';
+import { botonesFotos, tomarFotos } from '../../../core/ui/camara.js?v=0c0aae2';
+import { comprimirFoto, esImagen, esPdf } from '../../../core/imagenes.js?v=0c0aae2';
+import { fechaLarga, diaLocal, dinero, hoyISO } from '../../../core/ui/formato.js?v=0c0aae2';
+import { llamarDte, estadoDte, NOMBRE_DTE } from '../../../core/dte.js?v=0c0aae2';
 
 // Pendientes de la empresa en orden de llegada (RLS: quien solo carga ve las suyas)
 // Las compras del SII (origen 'sii', Núcleo 021) traen además su XML y sus datos (dte)
@@ -92,14 +92,12 @@ export default async function vista(ctx) {
   if (['entradas', 'ventas'].includes(ctx.params.pestana)) { location.replace(ctx.ruta('costos.ventas')); return el('p', {}, ''); }
   const puedeCrear = ctx.puede('costos', 'crear');
   const puedeSii = ctx.puede('costos', 'editar');
-  const [{ data, error }, us, hechos, par, sueldos, esperan] = await Promise.all([
+  const [{ data, error }, us, hechos, par, esperan] = await Promise.all([
     pendientesBandeja(ctx),
     ctx.api.rpc('nombres_usuarios', { p_empresa: e }),
     ctx.api.from('fin_bandeja').select('id', { count: 'exact', head: true }).eq('empresa_id', e).eq('estado', 'registrado')
       .gte('updated_at', new Date(Date.now() - 7 * 864e5).toISOString()),
     puedeSii ? ctx.api.rpc('fin_bandeja_parecido', { p_empresa: e }) : Promise.resolve({ data: [] }),
-    // Pagos de sueldos que llegaron de Remuneraciones (Remuneraciones 012) y todavía no tienen la transferencia
-    puedeSii ? ctx.api.from('fin_registros').select('id, fecha, concepto, total, notas').eq('empresa_id', e).not('remu_ref', 'is', null).is('archivo', null).is('deleted_at', null).order('fecha') : Promise.resolve({ data: [] }),
     // Pagos con comprobante que esperan la factura del proveedor (Costos 015)
     ctx.api.from('fin_registros').select('id, fecha, concepto, total, tercero_id, terceros!fin_registros_tercero_id_fkey(razon_social, nombre_fantasia)').eq('empresa_id', e).eq('espera_factura', true).is('deleted_at', null).order('fecha'),
   ]);
@@ -225,27 +223,7 @@ export default async function vista(ctx) {
     sii: 'Facturas que otros emitieron a nuestro RUT: son declaradas (sirven para el IVA) y llegan solas, no hace falta subirlas.',
     fotos: 'Boletas, tickets y papeles subidos. La boleta no es declarable; si una foto es una factura, revisa que no esté también en "Del SII".',
   };
-  // Sueldos pagados sin la transferencia: se sube aquí y queda como respaldo del gasto
-  const subirTransferencia = (g) => {
-    const entrada = el('input', { type: 'file', accept: 'image/*,application/pdf', hidden: true, onchange: async () => {
-      const a = entrada.files?.[0]; if (!a) return;
-      try {
-        const archivo = esPdf(a) ? a : await comprimirFoto(a, 2000);
-        const { ruta } = await subirArchivo(ctx.api, { empresaId: e, modulo: 'costos', archivo, tabla: 'fin_registros' });
-        const { error: er } = await ctx.api.from('fin_registros').update({ archivo: ruta }).eq('id', g.id);
-        if (er) { await eliminarArchivo(ctx.api, ruta).catch(() => {}); throw new Error(er.message); }
-        avisar('Transferencia guardada.'); ctx.refrescar();
-      } catch (err) { avisar(err.message, 'error'); }
-    } });
-    entrada.click();
-  };
-  const sueldosSinRespaldo = () => ((sueldos.data ?? []).length ? el('div', { class: 'ficha doc-grupo ban-sueldos' },
-    el('strong', {}, `Sueldos pagados sin la transferencia (${sueldos.data.length})`),
-    el('p', { class: 'texto-suave texto-chico' }, 'Llegan solos de Remuneraciones al confirmar un pago (ya están en Gastos, categoría Mano de obra). Sube la transferencia del banco para respaldarlos.'),
-    sueldos.data.map((g) => el('div', { class: 'ban-sueldo' },
-      el('span', {}, el('a', { href: ctx.ruta('costos.registro', { id: g.id }) }, g.concepto), el('span', { class: 'texto-suave texto-chico' }, ` · ${fechaLarga(g.fecha)}${g.notas ? ` · ${g.notas}` : ''}`)),
-      el('strong', {}, dinero(g.total)),
-      boton('Subir transferencia', { icono: 'mas', class: 'boton boton-secundario boton-chico', onclick: () => subirTransferencia(g) })))) : null);
+  // Los sueldos (Remuneraciones 012) ya no se respaldan aquí: el comprobante vive solo en Remuneraciones (Remuneraciones 023)
   // Pagos que esperan su factura: cuántos días llevan; al llegar del SII aparece arriba "Es la factura de un pago"
   const quitarEspera = async (ev, g) => {
     const b = ev.currentTarget; b.disabled = true;
@@ -268,12 +246,11 @@ export default async function vista(ctx) {
     })) : null);
   const compras = () => [
     esperandoFactura(),
-    sueldosSinRespaldo(),
     puedeCrear ? el('div', { class: 'ficha doc-grupo ban-subir' },
       el('div', {}, el('strong', {}, 'Subir'),
         el('p', { class: 'texto-suave texto-chico' }, 'Saca o elige todas las fotos o PDF de una vez (ej.: las boletas al volver de terreno); quedan aquí y después se cargan una por una.')),
       el('div', { class: 'listado-acciones' }, fotos.camara, fotos.galeria,
-        boton('Gasto sin papel', { icono: 'dinero', title: 'Solo si no hay boleta, factura ni ticket (ej.: propina, feria). No es declarable.', onclick: () => import('./subir.js?v=36cb978').then((m) => m.sinDocumento(ctx)) }),
+        boton('Gasto sin papel', { icono: 'dinero', title: 'Solo si no hay boleta, factura ni ticket (ej.: propina, feria). No es declarable.', onclick: () => import('./subir.js?v=0c0aae2').then((m) => m.sinDocumento(ctx)) }),
         el('a', { class: 'boton boton-secundario', href: ctx.ruta('costos.registro', { tipo: 'gasto' }), title: 'Escribir todos los datos, sin foto' }, icono('editar', { tam: 16 }), 'A mano'),
         progreso)) : null,
     el('div', { class: 'listado-acciones ban-barra' },

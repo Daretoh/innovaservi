@@ -2,22 +2,24 @@
 // lugar (ej.: SAL LOBOS → Camanchaca, Ensenada). Un cuadro: documentos en filas, cargos en columnas; marcar o desmarcar
 // guarda al tiro. La entrega individual los propone solos según el cargo de cada trabajador.
 // Ruta: #/sst.cargos[?a=<tercero>|<sitio>]
-import { el } from '../../../core/ui/dom.js?v=36cb978';
-import { icono } from '../../../core/ui/iconos.js?v=36cb978';
-import { avisar } from '../../../core/ui/aviso.js?v=36cb978';
-import { cargarDestinos, leerDestino } from '../acreditacion.js?v=36cb978';
+import { el } from '../../../core/ui/dom.js?v=0c0aae2';
+import { icono } from '../../../core/ui/iconos.js?v=0c0aae2';
+import { avisar } from '../../../core/ui/aviso.js?v=0c0aae2';
+import { cargarDestinos, leerDestino } from '../acreditacion.js?v=0c0aae2';
 
 export const claveCargo = (t) => String(t ?? '').trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ');
 const estado = { a: null };
 
 // Documentos que se pueden asignar: los preventivos (PDF), las plantillas del generador y la IRL propia de cada persona
 export async function documentosAsignables(ctx) {
+  // Los preventivos y las plantillas se piden a la vez
+  const plantillas = ctx.puede('documentos', 'ver')
+    ? import('../../documentos/editor.js?v=0c0aae2').then(({ cargarPlantillas }) => cargarPlantillas(ctx, { ligero: true })).catch(() => null) : null;
   const { data } = await ctx.api.from('sst_documentos').select('id, codigo, titulo, activo').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).eq('activo', true).order('codigo');
   const lista = (data ?? []).map((d) => ({ id: d.id, texto: [d.codigo, d.titulo].filter(Boolean).join(' · '), grupo: 'Documentos preventivos' }));
   if (ctx.puede('documentos', 'ver')) {
     try {
-      const { cargarPlantillas } = await import('../../documentos/editor.js?v=36cb978');
-      const { P } = await cargarPlantillas(ctx);
+      const { P } = await plantillas;
       if (P.EMP_GEN?.iper) lista.push({ id: 'tpl:iper', texto: 'Matriz IPER · plantilla general', grupo: 'Plantillas' });
       for (const slug of Object.keys(P.PTS_DOC ?? {})) {
         let dd = null; try { dd = P.ptsDatos(slug); } catch { /* sin datos */ }

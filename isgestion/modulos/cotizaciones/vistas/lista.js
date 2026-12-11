@@ -1,13 +1,13 @@
 // Cotizaciones: listado con filtro por estado y búsqueda; nueva cotización. Cada fila dice quién la creó y quién la
 // editó por última vez (como el OS; updated_by lo pone la base).
-import { el } from '../../../core/ui/dom.js?v=36cb978';
-import { listado, boton } from '../../../core/ui/tabla.js?v=36cb978';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=36cb978';
-import { dinero, fechaLarga, fechaCorta, hoyISO, diaLocal, nombrePropio } from '../../../core/ui/formato.js?v=36cb978';
-import { avance, colorAvance } from '../../taller/seguimiento.js?v=36cb978';
-import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=36cb978';
-import { costosDeGrupos, costoFuera, sinRepetir, yaTraidos, enTrozos } from '../costos-orden.js?v=36cb978';
-import { ESTADOS, nombreEstado, CHIP_ESTADO, SELECT_COT, totales, costoLinea, numeroTexto, nombreTercero, verPatente, siguienteNumero, cargarConfig, datosCliente } from '../datos.js?v=36cb978';
+import { el } from '../../../core/ui/dom.js?v=0c0aae2';
+import { listado, boton } from '../../../core/ui/tabla.js?v=0c0aae2';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=0c0aae2';
+import { dinero, fechaLarga, fechaCorta, hoyISO, diaLocal, nombrePropio } from '../../../core/ui/formato.js?v=0c0aae2';
+import { avance, colorAvance } from '../../taller/seguimiento.js?v=0c0aae2';
+import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=0c0aae2';
+import { costosDeGrupos, costoFuera, sinRepetir, yaTraidos, enTrozos } from '../costos-orden.js?v=0c0aae2';
+import { ESTADOS, nombreEstado, CHIP_ESTADO, SELECT_COT, totales, costoLinea, numeroTexto, nombreTercero, verPatente, siguienteNumero, cargarConfig, datosCliente } from '../datos.js?v=0c0aae2';
 
 const filtro = { estado: 'todas', buscar: '' };
 
@@ -142,10 +142,11 @@ function textoTaller(os) {
 async function avanceYGastos(ctx, cots) {
   const grupos = cots.flatMap((c) => c.cot_grupos);
   const idsOrden = [...new Set(grupos.map((g) => g.orden_id).filter(Boolean))];
-  const ords = ctx.puede('taller', 'ver') && idsOrden.length
-    ? await enTrozos((t) => ctx.api.from('tal_ordenes').select('id, numero, estado, tareas, ingreso_at, fecha_cita, created_at, termino_at, entregado_at').in('id', t), idsOrden) : [];
-  const orden = new Map(ords.map((o) => [o.id, o]));
-  const costos = await costosDeGrupos(ctx, grupos, orden);
+  // Las órdenes y los gastos a la vez (2026-12-10, velocidad): costosDeGrupos recibe la promesa de las órdenes
+  const ordenPromesa = (ctx.puede('taller', 'ver') && idsOrden.length
+    ? enTrozos((t) => ctx.api.from('tal_ordenes').select('id, numero, estado, tareas, ingreso_at, fecha_cita, created_at, termino_at, entregado_at').in('id', t), idsOrden) : Promise.resolve([]))
+    .then((ords) => new Map(ords.map((o) => [o.id, o])));
+  const [orden, costos] = await Promise.all([ordenPromesa, costosDeGrupos(ctx, grupos, ordenPromesa)]);
   return {
     taller: (c) => {
       const gs = c.cot_grupos.filter((g) => orden.get(g.orden_id) && orden.get(g.orden_id).estado !== 'anulada');
@@ -178,7 +179,8 @@ async function cargar(ctx) {
   // Cotización del mes (009): cuántas hijas junta; las hijas no suman (su monto está en la madre)
   const nHijas = new Map();
   for (const c of data) if (c.madre_id) nHijas.set(c.madre_id, (nHijas.get(c.madre_id) ?? 0) + 1);
-  if (faltan.length) for (const o of (await ctx.api.from('cot_cotizaciones').select('id, numero').in('id', faltan)).data ?? []) numeroDe.set(o.id, numeroTexto(o.numero));
-  const extra = await avanceYGastos(ctx, data);
+  // A la vez (2026-12-10, velocidad): los N° que faltan, las órdenes y los gastos
+  const [previas, extra] = await Promise.all([faltan.length ? ctx.api.from('cot_cotizaciones').select('id, numero').in('id', faltan) : { data: [] }, avanceYGastos(ctx, data)]);
+  for (const o of previas.data ?? []) numeroDe.set(o.id, numeroTexto(o.numero));
   return { data, quien, numeroDe, nHijas, extra };
 }
