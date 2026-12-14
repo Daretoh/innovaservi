@@ -1,7 +1,7 @@
 export default {
   id: 'catalogo',
   nombre: 'Catálogo de equipamiento',
-  version: '1.6.0',
+  version: '1.7.0',
   icono: 'etiqueta',
   apartados: { catalogo: { label: 'Catálogo', icono: 'etiqueta' } },
   categoria: 'Comercial',
@@ -9,12 +9,13 @@ export default {
   rubros: ['automotriz'],
   acciones: ['ver', 'crear', 'editar', 'eliminar', 'aprobar', 'exportar'],   // aprobar: ver y cambiar costos y márgenes
   menu: [
-    { id: 'catalogo.productos', label: 'Catálogo de equipamiento', pestana: 'Productos', icono: 'etiqueta', vista: () => import('./vistas/productos.js?v=68447c7') },
-    { id: 'catalogo.producto', label: 'Producto', oculto: true, padre: 'catalogo.productos', vista: () => import('./vistas/producto.js?v=68447c7') },
-    { id: 'catalogo.guia', label: 'Guía para vender', pestana: 'Guía para vender', icono: 'documento', vista: () => import('./vistas/guia.js?v=68447c7') },
-    { id: 'catalogo.precios', movil: false, label: 'Precios y proveedores', pestana: 'Precios y proveedores', icono: 'dinero', requiere: 'aprobar', vista: () => import('./vistas/precios.js?v=68447c7') },
-    { id: 'catalogo.revision', movil: false, label: 'Revisión de cotizaciones', pestana: 'Revisión de cotizaciones', icono: 'grafico', requiere: 'aprobar', vista: () => import('./vistas/revision.js?v=68447c7') },
-    { id: 'catalogo.ajustes', label: 'Categorías y marcas', pestana: 'Categorías y marcas', icono: 'ajustes', ajustes: true, vista: () => import('./vistas/ajustes.js?v=68447c7') },
+    { id: 'catalogo.productos', label: 'Catálogo de equipamiento', pestana: 'Productos', icono: 'etiqueta', vista: () => import('./vistas/productos.js?v=cf66e79') },
+    { id: 'catalogo.producto', label: 'Producto', oculto: true, padre: 'catalogo.productos', vista: () => import('./vistas/producto.js?v=cf66e79') },
+    { id: 'catalogo.packs', label: 'Packs', pestana: 'Packs', icono: 'caja', vista: () => import('./vistas/packs.js?v=cf66e79') },
+    { id: 'catalogo.guia', label: 'Guía para vender', pestana: 'Guía para vender', icono: 'documento', vista: () => import('./vistas/guia.js?v=cf66e79') },
+    { id: 'catalogo.precios', movil: false, label: 'Precios y proveedores', pestana: 'Precios y proveedores', icono: 'dinero', requiere: 'aprobar', vista: () => import('./vistas/precios.js?v=cf66e79') },
+    { id: 'catalogo.revision', movil: false, label: 'Revisión de cotizaciones', pestana: 'Revisión de cotizaciones', icono: 'grafico', requiere: 'aprobar', vista: () => import('./vistas/revision.js?v=cf66e79') },
+    { id: 'catalogo.ajustes', label: 'Categorías y marcas', pestana: 'Categorías y marcas', icono: 'ajustes', ajustes: true, vista: () => import('./vistas/ajustes.js?v=cf66e79') },
   ],
   config: {
     frase: { tipo: 'text', etiqueta: 'Frase bajo el título del PDF', default: 'Protección, diseño y funcionalidad para tu camioneta' },
@@ -23,5 +24,5 @@ export default {
     instagram: { tipo: 'text', etiqueta: 'Instagram para el PDF', default: '' },
     cierre: { tipo: 'text', etiqueta: 'Texto de la última página del PDF', default: 'Gracias por confiar en nosotros.' },
   },
-  migraciones: ['db/001_catalogo.sql', 'db/002_versiones_galeria.sql', 'db/003_sku_producto.sql', 'db/004_web.sql', 'db/005_precios_proveedores.sql', 'db/006_tipos.sql', 'db/007_variante.sql'],
+  migraciones: ['db/001_catalogo.sql', 'db/002_versiones_galeria.sql', 'db/003_sku_producto.sql', 'db/004_web.sql', 'db/005_precios_proveedores.sql', 'db/006_tipos.sql', 'db/007_variante.sql', 'db/008_packs.sql'],
 };

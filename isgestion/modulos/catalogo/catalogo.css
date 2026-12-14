@@ -291,3 +291,16 @@ td.num { text-align: right; white-space: nowrap; }
 .cat-guia-tipo .cat-tipo-cuerpo { grid-template-columns: 1fr; }
 .cat-guia-ver { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-top: auto; font-weight: 600; color: var(--empresa-legible, var(--empresa)); text-decoration: none; }
 .cat-guia-ver:hover { text-decoration: underline; }
+
+/* Packs (Catálogo 008) */
+.cat-packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 14px; }
+.cat-pack { display: flex; flex-direction: column; gap: 12px; }
+.cat-pack.inactivo { opacity: .65; }
+.cat-pack h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cat-pack-dcto { color: var(--empresa); background: var(--fondo-sutil); font-weight: 600; }
+.cat-pack-grupos { display: flex; flex-direction: column; gap: 10px; }
+.cat-pack-grupo ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.cat-pack-grupo li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; background: var(--fondo-sutil); }
+.cat-pack-grupo li > span.texto-suave { margin-left: auto; }
+.cat-pack-pie { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--borde); }
+.cat-pack-pie > span:first-child { flex: 1 1 220px; }

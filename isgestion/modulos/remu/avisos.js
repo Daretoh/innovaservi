@@ -5,9 +5,9 @@
 // - días con horas que se pisan (el tiempo repetido cuenta una vez),
 // - horas sin cargo ni valor hora (no suman pago).
 // Cada aviso dice los días al pasar el mouse y lleva al detalle de la persona.
-import { el } from '../../core/ui/dom.js?v=68447c7';
-import { icono } from '../../core/ui/iconos.js?v=68447c7';
-import { nombreDia } from '../../core/ui/formato.js?v=68447c7';
+import { el } from '../../core/ui/dom.js?v=cf66e79';
+import { icono } from '../../core/ui/iconos.js?v=cf66e79';
+import { nombreDia } from '../../core/ui/formato.js?v=cf66e79';
 
 const dia = (f) => `${nombreDia(f)} ${Number(f.slice(8))}/${Number(f.slice(5, 7))}`;
 
