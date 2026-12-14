@@ -5,8 +5,8 @@
 //   ok(boton)          → el botón muestra el check ~650 ms y vuelve a su texto (devuelve una promesa)
 //   okGrande(texto)    → check grande al centro (firmar/ y marcaje)
 //   sonidoEncendido(), alternarSonido(), botonSonido()
-import { el } from './dom.js?v=6b45d29';
-import { icono } from './iconos.js?v=6b45d29';
+import { el } from './dom.js?v=0a0fbf4';
+import { icono } from './iconos.js?v=0a0fbf4';
 
 const CLAVE = 'isg.sonido';   // 'encendido' | 'apagado' (por omisión apagado)
 export const sonidoEncendido = () => { try { return localStorage.getItem(CLAVE) === 'encendido'; } catch { return false; } };

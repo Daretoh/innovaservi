@@ -1,25 +1,25 @@
 // Arranque de ISgestión: sesión → empresas y permisos → barra con selector → menú → vista.
-import { iniciarApi, db, urlApp } from './api.js?v=6b45d29';
-import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=6b45d29';
-import { cargarPermisos, crearPuede } from './permisos.js?v=6b45d29';
-import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, empresaGuardada, recordarEmpresa, nombreEmpresa } from './empresas.js?v=6b45d29';
-import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo } from './modulos.js?v=6b45d29';
-import { el } from './ui/dom.js?v=6b45d29';
-import { activarCombos } from './ui/combo.js?v=6b45d29';
-import { icono } from './ui/iconos.js?v=6b45d29';
-import { logo } from './ui/logo.js?v=6b45d29';
-import { urlFirmada } from './adjuntos.js?v=6b45d29';
-import { botonSonido } from './ui/ok.js?v=6b45d29';
-import { buscadorPantallas } from './ui/buscador.js?v=6b45d29';
-import { boton } from './ui/tabla.js?v=6b45d29';
-import inicio from './vistas/inicio.js?v=6b45d29';
-import mas from './vistas/mas.js?v=6b45d29';
-import { franja, botonNotificaciones, desactivar } from './push.js?v=6b45d29';
-import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, logoChico, CORTE_TELEFONO } from './movil.js?v=6b45d29';
-import { botonSoporte } from './soporte.js?v=6b45d29';
-import { contarNoLeidas, alCambiarContador } from './novedades.js?v=6b45d29';
-import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=6b45d29';
-import { iniciarNavidad } from './navidad.js?v=6b45d29';
+import { iniciarApi, db, urlApp } from './api.js?v=0a0fbf4';
+import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=0a0fbf4';
+import { cargarPermisos, crearPuede } from './permisos.js?v=0a0fbf4';
+import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, empresaGuardada, recordarEmpresa, nombreEmpresa } from './empresas.js?v=0a0fbf4';
+import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo } from './modulos.js?v=0a0fbf4';
+import { el } from './ui/dom.js?v=0a0fbf4';
+import { activarCombos } from './ui/combo.js?v=0a0fbf4';
+import { icono } from './ui/iconos.js?v=0a0fbf4';
+import { logo } from './ui/logo.js?v=0a0fbf4';
+import { urlFirmada } from './adjuntos.js?v=0a0fbf4';
+import { botonSonido } from './ui/ok.js?v=0a0fbf4';
+import { buscadorPantallas } from './ui/buscador.js?v=0a0fbf4';
+import { boton } from './ui/tabla.js?v=0a0fbf4';
+import inicio from './vistas/inicio.js?v=0a0fbf4';
+import mas from './vistas/mas.js?v=0a0fbf4';
+import { franja, botonNotificaciones, desactivar } from './push.js?v=0a0fbf4';
+import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, logoChico, CORTE_TELEFONO } from './movil.js?v=0a0fbf4';
+import { botonSoporte } from './soporte.js?v=0a0fbf4';
+import { contarNoLeidas, alCambiarContador } from './novedades.js?v=0a0fbf4';
+import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=0a0fbf4';
+import { iniciarNavidad } from './navidad.js?v=0a0fbf4';
 
 const COLOR_BASE = '#1f4e8c';
 const COLOR_MARCA = '#ff6b00';   // naranja de ISgestión: ingreso y pantallas sin empresa (manual de marca)
@@ -335,7 +335,7 @@ function pintarApp() {
         el('div', { class: 'barra-espacio' }),
         el('div', { class: 'usuario' },
           (estado.consola = el('a', { class: 'boton boton-secundario boton-chico solo-escritorio', href: 'consola/', hidden: true, title: 'Consola de la plataforma (equipo ISgestión)' }, icono('ajustes', { tam: 14 }), 'Consola')),
-          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=6b45d29').then((m) => m.miPin(db())) }, estado.usuario.email),
+          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=0a0fbf4').then((m) => m.miPin(db())) }, estado.usuario.email),
           (estado.botonNotif = botonNotificaciones(estado.usuario.id, () => (estado.empresa?.grupo ? estado.empresas[0]?.id : estado.empresa?.id))),
           botonModo(),
           botonSonido(),
@@ -660,11 +660,12 @@ async function navegar() {
   viajarPestana(antes);
   marcarBarraMovil(estado.barraMovil, id, actual?.item.padre);
   anotarHistorial(id);
+  anotarUso(id);
   const turno = ++estado.render;
   const ctx = contexto(query);
 
   if (id === 'novedades') {
-    const nodo = await import('./novedades.js?v=6b45d29').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
+    const nodo = await import('./novedades.js?v=0a0fbf4').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
     if (turno !== estado.render) return;
     if (estado.vistaActual !== location.hash) nodo.classList.add('vista-entra');
     estado.contenido.replaceChildren(nodo); estado.vistaActual = location.hash; contadoresAlNavegar(); return;
@@ -726,6 +727,16 @@ async function navegar() {
       estado.contenido.replaceChildren(estadoVacio('alerta', 'No se pudo cargar', esVersionVencida(e) ? 'Esta pantalla es de una versión nueva de ISgestión: toca Actualizar arriba.' : e.message, true));
     }
   }
+}
+// Uso de pantallas (Núcleo 040, pedido de Enzo 2026-12-14): al entrar a una pantalla distinta de la anterior se anota
+// (cuenta, empresa, pantalla, día, PC o teléfono) para el agente semanal "Uso de ISgestión". No se espera ni se avisa si falla.
+function anotarUso(id) {
+  const vista = (id || 'inicio').toLowerCase();
+  const empresa = estado.empresa?.grupo ? null : (estado.empresa?.id ?? null);
+  const clave = `${empresa}|${vista}`;
+  if (estado.usoUltimo === clave) return;
+  estado.usoUltimo = clave;
+  try { db().rpc('anotar_uso', { p_empresa: empresa, p_vista: vista, p_telefono: matchMedia(CORTE_TELEFONO).matches }).then(() => null, () => null); } catch { /* sin conexión */ }
 }
 // "Volver" vuelve a la pantalla de donde se llegó (pedido de Enzo, 2026-11-03): de Facturas a una cotización y
 // "Volver" debe dejar en Facturas, no en la lista de cotizaciones. Se anota cada pantalla visitada; ir a la
