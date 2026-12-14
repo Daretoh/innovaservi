@@ -1,10 +1,10 @@
 // Clientes (organizaciones): estado, plan, empresas, trabajadores activos, renovación y cobro estimado.
-import { el } from '../../core/ui/dom.js?v=cf66e79';
-import { listado, boton } from '../../core/ui/tabla.js?v=cf66e79';
-import { abrirFormulario } from '../../core/ui/modal.js?v=cf66e79';
-import { avisar } from '../../core/ui/aviso.js?v=cf66e79';
-import { fechaLarga, dinero } from '../../core/ui/formato.js?v=cf66e79';
-import { cargarTodo, ESTADOS, nombreEstado, cobroUF, leerUF, uf, diasHasta } from './datos.js?v=cf66e79';
+import { el } from '../../core/ui/dom.js?v=8a73f03';
+import { listado, boton } from '../../core/ui/tabla.js?v=8a73f03';
+import { abrirFormulario } from '../../core/ui/modal.js?v=8a73f03';
+import { avisar } from '../../core/ui/aviso.js?v=8a73f03';
+import { fechaLarga, dinero } from '../../core/ui/formato.js?v=8a73f03';
+import { cargarTodo, ESTADOS, nombreEstado, cobroUF, leerUF, uf, diasHasta } from './datos.js?v=8a73f03';
 
 export default async function vista(ctx) {
   const d = await cargarTodo(ctx);

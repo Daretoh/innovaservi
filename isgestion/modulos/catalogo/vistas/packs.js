@@ -3,13 +3,13 @@
 // versión para la camioneta (el pack no guarda precios): aquí se muestra "desde" la suma de lo más barato de cada grupo.
 // Con crear se arman packs; con editar se cambian y se agregan o quitan productos; eliminar pide eliminar.
 // Ruta: #/catalogo.packs
-import { el } from '../../../core/ui/dom.js?v=cf66e79';
-import { icono } from '../../../core/ui/iconos.js?v=cf66e79';
-import { boton } from '../../../core/ui/tabla.js?v=cf66e79';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=cf66e79';
-import { avisar } from '../../../core/ui/aviso.js?v=cf66e79';
-import { dinero } from '../../../core/ui/formato.js?v=cf66e79';
-import { cargarCatalogo, cargarEstilos, chipTipo } from '../datos.js?v=cf66e79';
+import { el } from '../../../core/ui/dom.js?v=8a73f03';
+import { icono } from '../../../core/ui/iconos.js?v=8a73f03';
+import { boton } from '../../../core/ui/tabla.js?v=8a73f03';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=8a73f03';
+import { avisar } from '../../../core/ui/aviso.js?v=8a73f03';
+import { dinero } from '../../../core/ui/formato.js?v=8a73f03';
+import { cargarCatalogo, cargarEstilos, chipTipo } from '../datos.js?v=8a73f03';
 
 export default async function vista(ctx) {
   cargarEstilos();

@@ -1,13 +1,13 @@
 // Vehículo de un cliente: datos (se guardan al salir del campo) e historial de órdenes.
 // Ruta: #/taller.vehiculo?id=<id>
-import { el } from '../../../core/ui/dom.js?v=cf66e79';
-import { icono } from '../../../core/ui/iconos.js?v=cf66e79';
-import { boton } from '../../../core/ui/tabla.js?v=cf66e79';
-import { avisar } from '../../../core/ui/aviso.js?v=cf66e79';
-import { dinero, fechaLarga } from '../../../core/ui/formato.js?v=cf66e79';
-import { TALLAS, verPatente, normalizarPatente, nombreVehiculo, nombreTercero, nombreEstado, totales } from '../datos.js?v=cf66e79';
-import { recepcion } from '../recepcion.js?v=cf66e79';
-import { cierresDeOrdenes, chipCierre } from '../../cierres/en-cierre.js?v=cf66e79';
+import { el } from '../../../core/ui/dom.js?v=8a73f03';
+import { icono } from '../../../core/ui/iconos.js?v=8a73f03';
+import { boton } from '../../../core/ui/tabla.js?v=8a73f03';
+import { avisar } from '../../../core/ui/aviso.js?v=8a73f03';
+import { dinero, fechaLarga } from '../../../core/ui/formato.js?v=8a73f03';
+import { TALLAS, verPatente, normalizarPatente, nombreVehiculo, nombreTercero, nombreEstado, totales } from '../datos.js?v=8a73f03';
+import { recepcion } from '../recepcion.js?v=8a73f03';
+import { cierresDeOrdenes, chipCierre } from '../../cierres/en-cierre.js?v=8a73f03';
 
 export default async function vista(ctx) {
   const [{ data: v, error }, ords, clientes] = await Promise.all([

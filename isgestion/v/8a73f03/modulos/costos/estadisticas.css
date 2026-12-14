@@ -1,0 +1,66 @@
+/* Costos → Estadísticas y Costo por faena (2026-12-14). Clases propias (cst-, fae-): las est-barras y est-fila de
+   core/ui/estilos.css son también del gráfico de Ventas de Resultados y desarmaban estas tarjetas. */
+.cst-ranking { display: flex; flex-direction: column; gap: 2px; }
+.cst-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; width: 100%; padding: 7px 8px;
+  border: 0; border-radius: 8px; background: none; color: var(--texto); text-align: left; cursor: pointer; font: inherit; }
+.cst-item:hover { background: var(--hover); }
+.cst-item.activa { background: var(--fondo-hundido); box-shadow: inset 3px 0 0 var(--empresa); }
+.cst-item-nombre { min-width: 0; display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; line-height: 1.25; }
+.cst-item-valor { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.cst-item-valor small { font-weight: 400; color: var(--texto-suave); margin-left: 4px; }
+.cst-item-barra { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--fondo-hundido); overflow: hidden; }
+.cst-item-barra i { display: block; height: 100%; border-radius: 3px; background: var(--empresa); }
+.cst-ranking > .boton-enlace { align-self: flex-start; margin-top: 4px; }
+.est-tarjeta .est-apilada { margin-bottom: 6px; }
+.est-tarjeta h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.est-tarjeta h3 a { font-size: .8rem; font-weight: 500; }
+
+/* Costo por faena */
+.fae-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.fae-kpi { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); }
+.fae-kpi.principal { background: var(--fondo-sutil); }
+.fae-kpi-t { font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--texto-suave); }
+.fae-kpi strong { font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+.fae-kpi-s { font-size: .8rem; color: var(--texto-suave); }
+.fae-ley { display: inline-flex; align-items: center; gap: 6px; }
+.fae-ley i, .fae-pilar i { display: block; }
+.fae-ley i { width: 10px; height: 10px; border-radius: 3px; }
+.fae-mo { background: var(--empresa); }
+.fae-co { background: var(--prox); }
+.fae-leyenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: .8rem; color: var(--texto-suave); }
+.fae-grafico { display: grid; gap: 4px; }
+.fae-area { position: relative; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--borde); padding-left: 48px; }
+.fae-guia { position: absolute; left: 48px; right: 0; border-top: 1px dashed var(--borde); }
+.fae-guia span { position: absolute; left: -48px; top: -.6em; width: 44px; text-align: right; font-size: .7rem; color: var(--texto-suave); }
+.fae-col { flex: 1 1 0; min-width: 4px; height: 100%; display: flex; align-items: flex-end; justify-content: center; position: relative; }
+.fae-col:hover { background: var(--hover); }
+.fae-pilar { width: 70%; max-width: 26px; display: flex; flex-direction: column-reverse; }
+.fae-pilar i:last-child { border-radius: 3px 3px 0 0; }
+.fae-ejex { display: flex; gap: 3px; padding-left: 48px; font-size: .7rem; color: var(--texto-suave); }
+.fae-ejex span { flex: 1 1 0; min-width: 4px; text-align: center; white-space: nowrap; }
+.fae-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: start; }
+.fae-tabla tbody tr { cursor: pointer; }
+.fae-tabla tbody tr:hover { background: var(--hover); }
+.fae-tabla td small { display: block; }
+.fae-cuota { display: inline-flex; align-items: center; gap: 6px; }
+.fae-cuota i { display: inline-block; height: 6px; border-radius: 3px; background: var(--empresa); }
+.fae-barra-per { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 600px) { .fae-dos { grid-template-columns: 1fr; } .fae-area, .fae-ejex { padding-left: 36px; } .fae-guia { left: 36px; } .fae-guia span { left: -36px; width: 32px; } }
+
+/* Por mes: columnas con alto fijo, el monto encima de su barra */
+.cst-meses { display: flex; align-items: flex-end; gap: 4px; overflow-x: auto; padding-bottom: 2px; }
+.cst-mes { flex: 1 0 38px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px 2px; border: 0; border-radius: 8px; background: none; color: var(--texto); cursor: pointer; font: inherit; }
+.cst-mes:hover { background: var(--hover); }
+.cst-mes.activa { background: var(--fondo-hundido); }
+.cst-mes-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
+.cst-mes-col i { display: block; width: 70%; max-width: 30px; border-radius: 4px 4px 0 0; background: var(--empresa); }
+.cst-mes-valor { font-size: .68rem; color: var(--texto-suave); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cst-mes-nombre { font-size: .75rem; text-align: center; text-transform: capitalize; }
+.est-tablero > .cst-ancho { grid-column: 1 / -1; }
+.cst-ancho .cst-mes { flex: 1 1 0; min-width: 38px; }
+.cst-item-titulo { font-weight: 600; text-transform: none; }
+.fae-ficha { max-width: none; display: grid; gap: 10px; align-content: start; }
+.fae-ficha h2 { margin: 0; font-size: 1.05rem; }
+.fae-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.fae-cab .buscador { max-width: 320px; }
+.fae-cuerpo { display: grid; gap: 16px; }

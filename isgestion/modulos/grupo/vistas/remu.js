@@ -1,6 +1,6 @@
 // Grupo → Cierre de remuneraciones: el cierre del mes de todas las empresas con Remuneraciones (modulos/remu/cierre.js).
-import { vistaCierre } from '../../remu/cierre.js?v=cf66e79';
-import { empresasCon } from '../empresas.js?v=cf66e79';
+import { vistaCierre } from '../../remu/cierre.js?v=8a73f03';
+import { empresasCon } from '../empresas.js?v=8a73f03';
 
 export default function vista(ctx) {
   return vistaCierre(ctx, { empresas: empresasCon(ctx, 'remu'), titulo: 'Cierre de remuneraciones', grupo: true });

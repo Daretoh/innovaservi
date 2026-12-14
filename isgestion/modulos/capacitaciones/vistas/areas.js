@@ -1,12 +1,12 @@
 // Capacitaciones → Áreas: las agrupaciones de la biblioteca (ej.: Pulido, Cerámicos, Lavados; Seguridad, Operación).
 // Cada empresa crea las suyas. Eliminar un área deja sus contenidos "Sin área".
 // Ruta: #/capacitaciones.areas
-import { el } from '../../../core/ui/dom.js?v=cf66e79';
-import { icono } from '../../../core/ui/iconos.js?v=cf66e79';
-import { boton } from '../../../core/ui/tabla.js?v=cf66e79';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=cf66e79';
-import { avisar } from '../../../core/ui/aviso.js?v=cf66e79';
-import { cargarBiblioteca, cargarEstilos } from '../datos.js?v=cf66e79';
+import { el } from '../../../core/ui/dom.js?v=8a73f03';
+import { icono } from '../../../core/ui/iconos.js?v=8a73f03';
+import { boton } from '../../../core/ui/tabla.js?v=8a73f03';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=8a73f03';
+import { avisar } from '../../../core/ui/aviso.js?v=8a73f03';
+import { cargarBiblioteca, cargarEstilos } from '../datos.js?v=8a73f03';
 
 export default async function vista(ctx) {
   cargarEstilos();

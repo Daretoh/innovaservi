@@ -8,8 +8,8 @@
 //   tomarFotos({ destinos: [['antes', 'Antes'], ...], destino: 'antes' })
 // Con el teléfono horizontal el disparador queda al lado de abajo del teléfono, como en la vertical (cámara del sistema).
 // Se usa en Reportes (parte y link de la cuadrilla) y en Costos (bandeja por cargar). Estilos .cam-* en estilos.css.
-import { el } from './dom.js?v=cf66e79';
-import { icono } from './iconos.js?v=cf66e79';
+import { el } from './dom.js?v=8a73f03';
+import { icono } from './iconos.js?v=8a73f03';
 
 const LADO = 2000;   // lado mayor de cada foto (después cada módulo la achica a lo suyo)
 
