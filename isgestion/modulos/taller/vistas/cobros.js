@@ -1,14 +1,14 @@
 // Cobros del taller: órdenes por cobrar (en proceso, terminadas o entregadas) y cobradas del mes.
 // Arriba, tarjetas de resumen; las pendientes muestran su antigüedad (desde el término) y un acceso a cobrar.
-import { el } from '../../../core/ui/dom.js?v=7c59919';
-import { icono } from '../../../core/ui/iconos.js?v=7c59919';
-import { listado } from '../../../core/ui/tabla.js?v=7c59919';
-import { avisar } from '../../../core/ui/aviso.js?v=7c59919';
-import { urlFirmada } from '../../../core/adjuntos.js?v=7c59919';
-import { dinero, fechaLarga, nombreMes, moverMes, rangoMes, diaLocal } from '../../../core/ui/formato.js?v=7c59919';
+import { el } from '../../../core/ui/dom.js?v=aaa3304';
+import { icono } from '../../../core/ui/iconos.js?v=aaa3304';
+import { listado } from '../../../core/ui/tabla.js?v=aaa3304';
+import { avisar } from '../../../core/ui/aviso.js?v=aaa3304';
+import { urlFirmada } from '../../../core/adjuntos.js?v=aaa3304';
+import { dinero, fechaLarga, nombreMes, moverMes, rangoMes, diaLocal } from '../../../core/ui/formato.js?v=aaa3304';
 
 const DIAS_ATRASO = 7;   // desde el término: más que esto se marca en rojo
-import { SELECT_ORDEN, verPatente, nombreVehiculo, nombreTercero, totales, TIPOS_VENTA } from '../datos.js?v=7c59919';
+import { SELECT_ORDEN, verPatente, nombreVehiculo, nombreTercero, totales, TIPOS_VENTA } from '../datos.js?v=aaa3304';
 
 const estado = { tab: 'pendientes', mes: new Date().toISOString().slice(0, 7), soloAbonos: false, verExternas: false };
 

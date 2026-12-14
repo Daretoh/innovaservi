@@ -2,10 +2,11 @@
 // lado (compactas, sugerencia #193, 2026-11-25), Indicadores del día (UF, UTM y dólar), cifras, Alertas como tablero (vencidos / esta semana / este mes, con tarjetas
 // Personas, Vehículos, Empresa y Operación) y la lista de próximos vencimientos.
 // Cada bloque aparece solo si la empresa tiene el módulo y el rol lo puede ver; si una consulta falla, se omite.
-import { el } from '../ui/dom.js?v=7c59919';
-import { icono } from '../ui/iconos.js?v=7c59919';
-import { hoyISO, fechaCorta, fechaLarga, sumarDias } from '../ui/formato.js?v=7c59919';
-import { ctxTareas } from '../tareas-unidas.js?v=7c59919';
+import { el } from '../ui/dom.js?v=aaa3304';
+import { icono } from '../ui/iconos.js?v=aaa3304';
+import { hoyISO, fechaCorta, fechaLarga, sumarDias } from '../ui/formato.js?v=aaa3304';
+import { ctxTareas } from '../tareas-unidas.js?v=aaa3304';
+import { avisar } from '../ui/aviso.js?v=aaa3304';
 
 const dias = (iso) => Math.round((new Date(`${iso}T12:00`) - new Date(`${hoyISO()}T12:00`)) / 864e5);
 const textoDias = (n) => (n < 0 ? `Venció hace ${-n}d` : n === 0 ? 'Vence hoy' : `En ${n}d`);
@@ -17,7 +18,7 @@ const memoria = new Map();
 export async function cargarIndicadores(ctx) {
   const puede = (m) => ctx.puede(m, 'ver');
   const hoy = hoyISO();
-  const tareas = puede('tareas') ? intentar(ctx.api.from('tar_tareas').select('id, titulo, fecha, prioridad, responsable_id, responsable2_id').in('empresa_id', ctxTareas(ctx).map((c) => c.empresa.id)).is('deleted_at', null).neq('estado', 'hecha').order('fecha', { nullsFirst: false }).limit(200)) : null;
+  const tareas = puede('tareas') ? intentar(ctx.api.from('tar_tareas').select('id, titulo, fecha, prioridad, estado, responsable_id, responsable2_id').in('empresa_id', ctxTareas(ctx).map((c) => c.empresa.id)).is('deleted_at', null).neq('estado', 'hecha').order('fecha', { nullsFirst: false }).limit(200)) : null;
   const m = memoria.get(ctx.empresa.id);
   let pesado = m && m.hoy === hoy && Date.now() - m.hora < 120000 ? m.promesa : null;
   if (!pesado) { pesado = cargarPesado(ctx, hoy).catch((e) => { memoria.delete(ctx.empresa.id); throw e; }); memoria.set(ctx.empresa.id, { hora: Date.now(), hoy, promesa: pesado }); }
@@ -29,13 +30,13 @@ async function cargarPesado(ctx, hoy) {
   const puede = (m) => ctx.puede(m, 'ver');
   const mes = hoy.slice(0, 7);
   const [rrhh, ope, flota, acr, salidas] = await Promise.all([
-    puede('rrhh') ? intentar(import('../../modulos/rrhh/datos.js?v=7c59919').then(async (m) => ({ m, d: await m.cargarRrhh(ctx) }))) : null,
-    puede('ope') ? intentar(import('../../modulos/ope/datos.js?v=7c59919').then(async (m) => {
+    puede('rrhh') ? intentar(import('../../modulos/rrhh/datos.js?v=aaa3304').then(async (m) => ({ m, d: await m.cargarRrhh(ctx) }))) : null,
+    puede('ope') ? intentar(import('../../modulos/ope/datos.js?v=aaa3304').then(async (m) => {
       const [base, semana] = await Promise.all([m.cargarBase(ctx), m.cargarSemana(ctx, hoy, sumarDias(hoy, 13))]);   // hoy y las 2 semanas siguientes (Próximas actividades)
       return { m, base, semana };
     })) : null,
-    puede('flota') ? intentar(import('../../modulos/flota/datos.js?v=7c59919').then(async (m) => ({ m, vehiculos: await m.cargarFlota(ctx) }))) : null,
-    puede('acreditacion') ? intentar(import('../../modulos/acreditacion/datos.js?v=7c59919').then(async (m) => ({ m, d: await m.cargarDocumentos(ctx) }))) : null,
+    puede('flota') ? intentar(import('../../modulos/flota/datos.js?v=aaa3304').then(async (m) => ({ m, vehiculos: await m.cargarFlota(ctx) }))) : null,
+    puede('acreditacion') ? intentar(import('../../modulos/acreditacion/datos.js?v=aaa3304').then(async (m) => ({ m, d: await m.cargarDocumentos(ctx) }))) : null,
     puede('sst') ? intentar(ctx.api.from('sst_salidas').select('id', { count: 'exact', head: true }).eq('empresa_id', ctx.empresa.id).is('deleted_at', null).gte('fecha', `${mes}-01`)) : null,
   ]);
   return { rrhh, ope, flota, acr, salidas };
@@ -53,20 +54,50 @@ export function panelIndicadores(ctx, x) {
   let panelTareas = null;
   let panelProximas = null;
   if (x.tareas && (mias.length || ctx.puede('tareas', 'crear'))) {
-    // Compacta (sugerencia #193 de Yocelyn, 2026-11-25): un círculo, el título y cuándo vence, sin más
+    // Compacta (sugerencia #193 de Yocelyn, 2026-11-25): un círculo, el título y cuándo vence, sin más.
+    // El círculo marca la tarea como hecha (2026-12-14, Enzo: parecía casilla y no hacía nada): tar_estado, la misma de
+    // Tareas (permisos de participante y la siguiente si se repite); "Deshacer" unos segundos y después la fila se va.
+    const contador = mias.length ? el('span', { class: 'ind-contador' }, String(mias.length)) : null;
+    const marcar = (t, fila, circulo, chip) => async (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      if (circulo.disabled) return;
+      circulo.disabled = true;
+      const antes = t.estado ?? 'pendiente';
+      const { data: sig, error } = await ctx.api.rpc('tar_estado', { p_tarea: t.id, p_estado: 'hecha' });
+      if (error) { circulo.disabled = false; avisar(error.message, 'error'); return; }
+      fila.classList.add('hecha'); circulo.setAttribute('aria-checked', 'true');
+      if (contador) contador.textContent = String(Math.max(0, Number(contador.textContent) - 1));
+      window.dispatchEvent(new Event('isg:contadores'));
+      let tiempo = null;
+      const deshacer = el('button', { type: 'button', class: 'ind-deshacer', onclick: async (e) => {
+        e.preventDefault(); e.stopPropagation();
+        clearTimeout(tiempo);
+        const { error: err } = await ctx.api.rpc('tar_estado', { p_tarea: t.id, p_estado: antes });
+        if (err) { avisar(err.message, 'error'); return; }
+        fila.classList.remove('hecha'); circulo.setAttribute('aria-checked', 'false'); circulo.disabled = false;
+        deshacer.replaceWith(chip);
+        if (contador) contador.textContent = String(Number(contador.textContent) + 1);
+        window.dispatchEvent(new Event('isg:contadores'));
+      } }, 'Deshacer');
+      chip.replaceWith(deshacer);
+      if (sig) avisar('Terminada. La siguiente ya quedó creada.');
+      tiempo = setTimeout(() => { fila.classList.add('saliendo'); setTimeout(() => fila.remove(), 250); }, 5000);
+    };
     const orden = [...mias].sort((a, b) => (a.fecha ?? '9999').localeCompare(b.fecha ?? '9999') || PRIO[a.prioridad] - PRIO[b.prioridad]);
     const vence = (n, fecha) => (n == null ? ['chip-na', 'Sin fecha'] : n < 0 ? ['chip-venc', `Venció hace ${-n} ${-n === 1 ? 'día' : 'días'}`]
       : n === 0 ? ['chip-venc', 'Vence hoy'] : n === 1 ? ['chip-prox', 'Vence mañana'] : n <= 14 ? ['chip-prox', `Vence en ${n} días`] : ['chip-ok', fechaCorta(fecha)]);
     panelTareas = el('div', { class: 'ficha doc-grupo ind-compacto' },
-      el('div', { class: 'ind-cab' }, el('h2', {}, icono('check', { tam: 18 }), 'Tareas pendientes', mias.length ? el('span', { class: 'ind-contador' }, String(mias.length)) : null),
+      el('div', { class: 'ind-cab' }, el('h2', {}, icono('check', { tam: 18 }), 'Tareas pendientes', contador),
         el('div', { class: 'ind-cab-acciones' }, el('a', { href: '#/tareas.lista' }, 'Ver todas'),
           ctx.puede('tareas', 'crear') ? el('a', { class: 'boton boton-primario boton-chico', href: '#/tareas.lista?nueva=1' }, icono('mas', { tam: 14 }), 'Nueva') : null)),
       orden.length ? orden.slice(0, 5).map((t) => {
         const [clase, texto] = vence(t.fecha ? dias(t.fecha) : null, t.fecha);
-        return el('a', { class: 'ind-tarea-fila', href: `#/tareas.lista?id=${t.id}` },
-          el('span', { class: `ind-circulo${t.prioridad === 'alta' ? ' alta' : ''}`, title: t.prioridad === 'alta' ? 'Prioridad alta' : null, 'aria-hidden': 'true' }),
-          el('strong', { class: 'ind-tarea-titulo' }, t.titulo),
-          el('span', { class: `chip ${clase}` }, texto), icono('derecha', { tam: 16 }));
+        const chip = el('span', { class: `chip ${clase}` }, texto);
+        const circulo = el('button', { type: 'button', class: `ind-circulo${t.prioridad === 'alta' ? ' alta' : ''}`, role: 'checkbox', 'aria-checked': 'false',
+          'aria-label': `Marcar hecha: ${t.titulo}${t.prioridad === 'alta' ? ' (prioridad alta)' : ''}`, title: 'Marcar como hecha' }, icono('check', { tam: 12 }));
+        const fila = el('a', { class: 'ind-tarea-fila', href: `#/tareas.lista?id=${t.id}` }, circulo, el('strong', { class: 'ind-tarea-titulo' }, t.titulo), chip, icono('derecha', { tam: 16 }));
+        circulo.addEventListener('click', marcar(t, fila, circulo, chip));
+        return fila;
       }) : el('div', { class: 'inicio-al-dia' }, icono('check', { tam: 20 }), el('span', {}, 'No tienes tareas pendientes.')),
       orden.length > 5 ? el('a', { class: 'texto-chico ind-mas', href: '#/tareas.lista' }, `y ${orden.length - 5} más`) : null);
   }
@@ -167,7 +198,7 @@ export function panelIndicadores(ctx, x) {
 
   // ---- Indicadores del día (UF, UTM, dólar)
   const valor = el('div', { class: 'eco-valores' }, el('span', { class: 'texto-suave texto-chico' }, 'Cargando…'));
-  import('../economia.js?v=7c59919').then(({ indicadoresDelDia }) => indicadoresDelDia()).then((v) => {
+  import('../economia.js?v=aaa3304').then(({ indicadoresDelDia }) => indicadoresDelDia()).then((v) => {
     if (!v) { valor.replaceChildren(el('span', { class: 'texto-suave texto-chico' }, 'No se pudieron obtener los indicadores')); return; }
     const pesos = (n, dec = 0) => (n == null ? '—' : `$${Number(n).toLocaleString('es-CL', { minimumFractionDigits: dec, maximumFractionDigits: dec })}`);
     valor.replaceChildren(...[['UF', pesos(v.uf, 2)], ['UTM', pesos(v.utm)], ['Dólar', pesos(v.dolar, 2)]].map(([t, n]) => el('div', {}, el('span', { class: 'texto-suave texto-chico' }, t), el('strong', {}, n))));

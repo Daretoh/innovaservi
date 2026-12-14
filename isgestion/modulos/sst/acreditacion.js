@@ -1,8 +1,8 @@
 // Para qué acreditación es una entrega (SST 006): mandante (cliente) y, si aplica, su lugar (ej.: SAL LOBOS → Camanchaca,
 // Ensenada). Se elige al crear la entrega individual o después en la entrega; Acreditación las muestra en el mandante.
-import { el } from '../../core/ui/dom.js?v=7c59919';
-import { abrirFormulario } from '../../core/ui/modal.js?v=7c59919';
-import { avisar } from '../../core/ui/aviso.js?v=7c59919';
+import { el } from '../../core/ui/dom.js?v=aaa3304';
+import { abrirFormulario } from '../../core/ui/modal.js?v=aaa3304';
+import { avisar } from '../../core/ui/aviso.js?v=aaa3304';
 
 const nombreT = (t) => t?.nombre_fantasia || t?.razon_social || 'Cliente';
 

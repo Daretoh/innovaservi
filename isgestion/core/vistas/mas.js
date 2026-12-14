@@ -1,12 +1,34 @@
-// "Más" en el teléfono (pestaña de la barra de abajo): la cuenta y la empresa, todos los módulos que el rol ve,
-// la apariencia (claro, oscuro o como el sistema), notificaciones y cerrar sesión. En pantallas grandes también se
-// puede abrir (#/mas), pero ahí el menú lateral ya lo tiene todo.
-import { el } from '../ui/dom.js?v=7c59919';
-import { icono } from '../ui/iconos.js?v=7c59919';
-import { nombreEmpresa } from '../empresas.js?v=7c59919';
+// "Más" en el teléfono (pestaña de la barra de abajo): la cuenta y la empresa, los módulos que el rol ve, la apariencia
+// (claro, oscuro o como el sistema), notificaciones y cerrar sesión. En pantallas grandes también se puede abrir
+// (#/mas), pero ahí el menú lateral ya lo tiene todo.
+// Más compacto (2026-12-14, aprobado por Enzo): sin las pantallas de computador (`movil: false` o `ajustes: true` en el
+// manifiesto, ver core/modulos.js), sin repetir lo que ya está en la barra de abajo, "Lo que más usas" arriba (aprende de
+// lo que se abre en ese teléfono) y el resto por área en grupos plegables. Al final, "Ver también lo de computador".
+import { el } from '../ui/dom.js?v=aaa3304';
+import { icono } from '../ui/iconos.js?v=aaa3304';
+import { nombreEmpresa } from '../empresas.js?v=aaa3304';
+import { itemsTelefono, verTodoEnTelefono } from '../modulos.js?v=aaa3304';
+import { CORTE_TELEFONO } from '../movil.js?v=aaa3304';
 
 const TEMAS = [['claro', 'Claro', 'sol'], ['oscuro', 'Oscuro', 'luna'], ['sistema', 'Sistema', 'pantalla']];
 const AYUDA = { claro: 'Fondo claro: mejor a pleno sol.', oscuro: 'Fondo oscuro: descansa la vista y ahorra batería.', sistema: 'Sigue el modo del teléfono o del computador.' };
+const FRECUENTES = 6;
+const USO = 'isg.mas.uso';             // { idDePantalla: veces } de lo abierto en este teléfono
+const ABIERTAS = 'isg.mas.abiertas';   // áreas desplegadas en Más
+
+const leer = (clave, vacio) => { try { return JSON.parse(localStorage.getItem(clave) ?? 'null') ?? vacio; } catch { return vacio; } };
+const guardar = (clave, valor) => { try { localStorage.setItem(clave, JSON.stringify(valor)); } catch { /* sin almacenamiento */ } };
+
+// Cada pantalla abierta en el teléfono suma una vez; cuando el total crece, todo se divide a la mitad (lo reciente pesa más)
+window.addEventListener('hashchange', () => {
+  if (!matchMedia(CORTE_TELEFONO).matches) return;
+  const id = location.hash.replace(/^#\/?/, '').split('?')[0];
+  if (!id || id === 'mas') return;
+  const uso = leer(USO, {});
+  uso[id] = (uso[id] ?? 0) + 1;
+  if (Object.values(uso).reduce((s, n) => s + n, 0) > 400) for (const k of Object.keys(uso)) { uso[k] = Math.floor(uso[k] / 2); if (!uso[k]) delete uso[k]; }
+  guardar(USO, uso);
+});
 
 export default function mas(ctx, { empresas, cambiarEmpresa, apartados, modo, cambiarModo, abrirNotificaciones, salir, iconoDe }) {
   const nombre = el('strong', {}, ctx.usuario.email.split('@')[0]);
@@ -21,13 +43,14 @@ export default function mas(ctx, { empresas, cambiarEmpresa, apartados, modo, ca
     }
   }).catch(() => {});
 
-  const cuenta = el('div', { class: 'ficha mas-cuenta' }, iniciales,
-    el('div', { class: 'mas-cuenta-texto' }, nombre, el('span', { class: 'texto-suave texto-chico' }, `${ctx.usuario.email} · ${nombreEmpresa(ctx.empresa)}`)));
+  // La cuenta y, en la misma tarjeta, las otras empresas para cambiarse
   const otras = empresas.filter((e) => e.id !== ctx.empresa.id);
-  const empresasNodo = otras.length ? el('section', { class: 'mas-seccion' },
-    el('h2', {}, 'Cambiar empresa'),
-    el('div', { class: 'mas-lista ficha' }, otras.map((e) => el('button', { type: 'button', class: 'mas-fila', onclick: () => cambiarEmpresa(e) },
-      el('span', { class: 'punto', style: `background:${e.color || 'var(--empresa)'}` }), el('span', { class: 'mas-fila-texto' }, nombreEmpresa(e)), icono('derecha', { tam: 16 }))))) : null;
+  const cuenta = el('div', { class: 'ficha mas-lista mas-cuenta-lista' },
+    el('div', { class: 'mas-cuenta' }, iniciales,
+      el('div', { class: 'mas-cuenta-texto' }, nombre, el('span', { class: 'texto-suave texto-chico' }, `${ctx.usuario.email} · ${nombreEmpresa(ctx.empresa)}`))),
+    otras.map((e) => el('button', { type: 'button', class: 'mas-fila', onclick: () => cambiarEmpresa(e) },
+      el('span', { class: 'punto', style: `background:${e.color || 'var(--empresa)'}` }),
+      el('span', { class: 'mas-fila-texto' }, el('span', { class: 'texto-suave texto-chico' }, 'Cambiar a '), nombreEmpresa(e)), icono('derecha', { tam: 16 }))));
 
   // Atajos de terreno (2026-11-10, pedido de Enzo para los prevencionistas): escanear boletas y facturas a la bandeja
   // "Por cargar" de Costos (cámara con varias fotos seguidas). Sale a quien puede subir en Costos y tiene la pantalla.
@@ -35,37 +58,85 @@ export default function mas(ctx, { empresas, cambiarEmpresa, apartados, modo, ca
     ctx.hayVista?.('costos.bandeja') && ctx.puede('costos', 'crear')
       ? ['costos.bandeja', 'camara', 'Escanear documentos', 'Boletas y facturas: varias fotos seguidas, se cargan después'] : null,
   ].filter(Boolean);
-  const atajosNodo = atajos.length ? el('section', { class: 'mas-seccion' },
-    el('h2', {}, 'Accesos rápidos'),
-    el('div', { class: 'mas-lista ficha' }, atajos.map(([rid, ic, t, sub]) => el('a', { class: 'mas-fila mas-atajo', href: `#/${rid}` },
-      el('span', { class: 'mas-modulo-icono' }, icono(ic, { tam: 20 })),
-      el('span', { class: 'mas-fila-texto' }, el('strong', {}, t), el('span', { class: 'texto-suave texto-chico' }, sub)), icono('derecha', { tam: 16 }))))) : null;
+  const atajosNodo = atajos.length ? el('div', { class: 'mas-lista ficha' }, atajos.map(([rid, ic, t, sub]) => el('a', { class: 'mas-fila mas-atajo', href: `#/${rid}` },
+    el('span', { class: 'mas-modulo-icono' }, icono(ic, { tam: 20 })),
+    el('span', { class: 'mas-fila-texto' }, el('strong', {}, t), el('span', { class: 'texto-suave texto-chico' }, sub)), icono('derecha', { tam: 16 })))) : null;
 
-  const modulos = el('section', { class: 'mas-seccion' },
-    el('h2', {}, 'Módulos'),
-    el('div', { class: 'mas-modulos' }, [...apartados.grupos.values()].flat().map((ap) => {
-      const it = ap.items[0];
-      return el('a', { class: 'mas-modulo', href: `#/${it.id}` },
-        el('span', { class: 'mas-modulo-icono' }, icono(ap.items.length > 1 ? ap.icono : iconoDe(it), { tam: 20 })),
-        el('span', {}, ap.items.length > 1 ? ap.label : it.label));
-    })));
+  // Módulos: se rearman al tocar "Ver también lo de computador"
+  const modulos = el('div', { class: 'mas-bloque' });
+  const pintarModulos = () => modulos.replaceChildren(...seccionesModulos(apartados, iconoDe));
+  pintarModulos();
 
   // Apariencia: tres opciones; se aplica al instante
-  const ayuda = el('span', { class: 'texto-suave texto-chico' }, AYUDA[modo()] ?? '');
   const grupo = el('div', { class: 'mas-temas', role: 'radiogroup', 'aria-label': 'Apariencia' });
-  const pintarTemas = () => grupo.replaceChildren(...TEMAS.map(([k, t, ic]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(modo() === k),
-    onclick: () => { cambiarModo(k); ayuda.textContent = AYUDA[k]; pintarTemas(); } }, icono(ic, { tam: 18 }), t)));
+  const pintarTemas = () => grupo.replaceChildren(...TEMAS.map(([k, t, ic]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(modo() === k), title: AYUDA[k],
+    onclick: () => { cambiarModo(k); pintarTemas(); } }, icono(ic, { tam: 18 }), t)));
   pintarTemas();
+
+  const todo = el('input', { type: 'checkbox', class: 'interruptor', checked: verTodoEnTelefono(),
+    onchange: () => { verTodoEnTelefono(todo.checked); pintarModulos(); } });
 
   return el('section', { class: 'listado mas' },
     el('header', { class: 'listado-cabecera' }, el('h1', {}, 'Más')),
     cuenta,
-    empresasNodo,
     atajosNodo,
     modulos,
-    el('section', { class: 'mas-seccion' }, el('h2', {}, 'Apariencia'), grupo, ayuda),
+    grupo,
     el('div', { class: 'mas-lista ficha' },
       el('a', { class: 'mas-fila', href: '#/novedades' }, icono('brillo', { tam: 18 }), el('span', { class: 'mas-fila-texto' }, 'Novedades'), icono('derecha', { tam: 16 })),
       el('button', { type: 'button', class: 'mas-fila', onclick: abrirNotificaciones }, icono('campana', { tam: 18 }), el('span', { class: 'mas-fila-texto' }, 'Notificaciones'), icono('derecha', { tam: 16 })),
+      el('label', { class: 'mas-fila mas-todo' }, icono('pantalla', { tam: 18 }),
+        el('span', { class: 'mas-fila-texto' }, 'Ver también lo de computador',
+          el('span', { class: 'texto-suave texto-chico' }, 'Configuración, estadísticas y planillas en este teléfono')), todo),
       el('button', { type: 'button', class: 'mas-fila mas-salir', onclick: salir }, icono('salir', { tam: 18 }), el('span', { class: 'mas-fila-texto' }, 'Cerrar sesión'))));
+}
+
+// "Lo que más usas" y las áreas plegables. Cada apartado lleva a su primera pantalla de teléfono; los que no tienen
+// ninguna (todo de computador) no salen, y tampoco los que ya están en la barra de abajo.
+function seccionesModulos(apartados, iconoDe) {
+  const enBarra = new Set([...document.querySelectorAll('.barra-movil .bm-item[data-vista]')].map((a) => a.dataset.vista));
+  // Mismo orden del menú lateral: lo sin categoría (Tareas) primero y RRHH al final
+  const peso = (c) => (c ? 0 : -1) + (c === 'RRHH' ? 1 : 0);
+  const areas = [...apartados.grupos].sort(([a], [b]) => peso(a) - peso(b))
+    .map(([categoria, aps]) => [categoria, aps.map((ap) => ({ ap, items: itemsTelefono(ap.items) }))
+      .filter(({ ap, items }) => items.length && !ap.items.some((it) => enBarra.has(it.id)))])
+    .filter(([, lista]) => lista.length);
+  const todos = areas.flatMap(([, lista]) => lista);
+  if (!todos.length) return [];
+
+  const tarjeta = ({ ap, items }) => el('a', { class: 'mas-modulo', href: `#/${items[0].id}` },
+    el('span', { class: 'mas-modulo-icono' }, icono(ap.items.length > 1 ? ap.icono : iconoDe(items[0]), { tam: 20 })),
+    el('span', {}, ap.items.length > 1 ? ap.label : items[0].label));
+  const grilla = (lista) => el('div', { class: 'mas-modulos' }, lista.map(tarjeta));
+  // Pocos módulos: una sola grilla, sin frecuentes ni áreas
+  if (todos.length <= FRECUENTES) return [el('section', { class: 'mas-seccion' }, el('h2', {}, 'Módulos'), grilla(todos))];
+
+  // Puntaje de un apartado: veces que se abrieron sus pantallas y sus fichas (vistas ocultas con padre en el apartado)
+  const uso = leer(USO, {});
+  const puntaje = ({ ap }) => {
+    const ids = new Set(ap.items.map((it) => it.id));
+    for (const it of ap.items) for (const v of it.modulo?.menu ?? []) if (v.padre && ids.has(v.padre)) ids.add(v.id);
+    return [...ids].reduce((s, id) => s + (uso[id] ?? 0), 0);
+  };
+  const conUso = todos.map((x, i) => ({ x, i, p: puntaje(x) }));
+  // Sin historial (teléfono nuevo) se completa con el orden del menú
+  const frecuentes = conUso.sort((a, b) => b.p - a.p || a.i - b.i).slice(0, FRECUENTES).map(({ x }) => x);
+
+  const abiertas = new Set(leer(ABIERTAS, []));
+  const plegables = areas.map(([categoria, lista]) => {
+    const nombre = categoria || 'General';
+    const d = el('details', { class: 'mas-area ficha', open: abiertas.has(nombre) },
+      el('summary', {}, el('span', { class: 'mas-area-nombre' }, nombre), el('span', { class: 'texto-suave texto-chico' }, String(lista.length)), icono('abajo', { tam: 16 })),
+      grilla(lista));
+    d.addEventListener('toggle', () => {
+      const s = new Set(leer(ABIERTAS, []));
+      if (d.open) s.add(nombre); else s.delete(nombre);
+      guardar(ABIERTAS, [...s]);
+    });
+    return d;
+  });
+  return [
+    el('section', { class: 'mas-seccion' }, el('h2', {}, 'Lo que más usas'), grilla(frecuentes)),
+    el('section', { class: 'mas-seccion' }, el('h2', {}, 'Todos los módulos'), el('div', { class: 'mas-areas' }, plegables)),
+  ];
 }

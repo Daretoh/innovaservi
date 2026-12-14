@@ -1,12 +1,12 @@
 // Carga los manifiestos y arma el menú según la empresa activa.
-import ids from './config/modulos.js?v=7c59919';
+import ids from './config/modulos.js?v=aaa3304';
 
 let manifiestos = null;
 
 // Se guarda la promesa (no el resultado): core/app.js la empieza al abrir, en paralelo con la sesión y las empresas,
 // y quien la pida después recibe la misma carga en curso (2026-12-10, velocidad: antes se pedían recién al tener la empresa)
 export function cargarManifiestos() {
-  manifiestos ??= Promise.all(ids.map((id) => import(`../modulos/${id}/manifest.js?v=7c59919`).then((m) => m.default)))
+  manifiestos ??= Promise.all(ids.map((id) => import(`../modulos/${id}/manifest.js?v=aaa3304`).then((m) => m.default)))
     .catch((e) => { manifiestos = null; throw e; });
   return manifiestos;
 }
@@ -53,6 +53,24 @@ export function apartadosPorCategoria(visibles) {
     ap.items = ap.items.map((it, i) => [it, it.orden ?? 100 + i]).sort((a, b) => a[1] - b[1]).map(([it]) => it);
   }
   return { grupos, porId };
+}
+
+// Pantallas de computador (2026-12-14, Enzo: "Más" más compacto en el teléfono): `movil: false` en un ítem del menú
+// la saca del teléfono (Más y pestañas); las de configuración (`ajustes: true`) salen solas, salvo con `movil: true`.
+// No se borra nada ni cambian permisos: en el computador y la tablet sigue igual y
+// con un enlace directo abre igual (la pestaña de la pantalla abierta siempre se ve). El interruptor "Ver también lo
+// de computador" de Más (isg.mas.todo, en ese navegador) las vuelve a mostrar.
+const VER_TODO = 'isg.mas.todo';
+export function verTodoEnTelefono(valor) {
+  try {
+    if (valor === undefined) return localStorage.getItem(VER_TODO) === '1';
+    if (valor) localStorage.setItem(VER_TODO, '1'); else localStorage.removeItem(VER_TODO);
+  } catch { /* sin almacenamiento */ }
+  return !!valor;
+}
+export const enTelefono = (it) => it.movil ?? !it.ajustes;
+export function itemsTelefono(items, actual = null) {
+  return verTodoEnTelefono() ? items : items.filter((it) => enTelefono(it) || it.id === actual);
 }
 
 // Config del módulo para la empresa: valores por defecto del manifiesto + lo guardado.

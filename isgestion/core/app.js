@@ -1,25 +1,25 @@
 // Arranque de ISgestión: sesión → empresas y permisos → barra con selector → menú → vista.
-import { iniciarApi, db, urlApp } from './api.js?v=7c59919';
-import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=7c59919';
-import { cargarPermisos, crearPuede } from './permisos.js?v=7c59919';
-import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, empresaGuardada, recordarEmpresa, nombreEmpresa } from './empresas.js?v=7c59919';
-import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo } from './modulos.js?v=7c59919';
-import { el } from './ui/dom.js?v=7c59919';
-import { activarCombos } from './ui/combo.js?v=7c59919';
-import { icono } from './ui/iconos.js?v=7c59919';
-import { logo } from './ui/logo.js?v=7c59919';
-import { urlFirmada } from './adjuntos.js?v=7c59919';
-import { botonSonido } from './ui/ok.js?v=7c59919';
-import { buscadorPantallas } from './ui/buscador.js?v=7c59919';
-import { boton } from './ui/tabla.js?v=7c59919';
-import inicio from './vistas/inicio.js?v=7c59919';
-import mas from './vistas/mas.js?v=7c59919';
-import { franja, botonNotificaciones, desactivar } from './push.js?v=7c59919';
-import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, logoChico, CORTE_TELEFONO } from './movil.js?v=7c59919';
-import { botonSoporte } from './soporte.js?v=7c59919';
-import { contarNoLeidas, alCambiarContador } from './novedades.js?v=7c59919';
-import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=7c59919';
-import { iniciarNavidad } from './navidad.js?v=7c59919';
+import { iniciarApi, db, urlApp } from './api.js?v=aaa3304';
+import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=aaa3304';
+import { cargarPermisos, crearPuede } from './permisos.js?v=aaa3304';
+import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, empresaGuardada, recordarEmpresa, nombreEmpresa } from './empresas.js?v=aaa3304';
+import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo, itemsTelefono } from './modulos.js?v=aaa3304';
+import { el } from './ui/dom.js?v=aaa3304';
+import { activarCombos } from './ui/combo.js?v=aaa3304';
+import { icono } from './ui/iconos.js?v=aaa3304';
+import { logo } from './ui/logo.js?v=aaa3304';
+import { urlFirmada } from './adjuntos.js?v=aaa3304';
+import { botonSonido } from './ui/ok.js?v=aaa3304';
+import { buscadorPantallas } from './ui/buscador.js?v=aaa3304';
+import { boton } from './ui/tabla.js?v=aaa3304';
+import inicio from './vistas/inicio.js?v=aaa3304';
+import mas from './vistas/mas.js?v=aaa3304';
+import { franja, botonNotificaciones, desactivar } from './push.js?v=aaa3304';
+import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, logoChico, CORTE_TELEFONO } from './movil.js?v=aaa3304';
+import { botonSoporte } from './soporte.js?v=aaa3304';
+import { contarNoLeidas, alCambiarContador } from './novedades.js?v=aaa3304';
+import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=aaa3304';
+import { iniciarNavidad } from './navidad.js?v=aaa3304';
 
 const COLOR_BASE = '#1f4e8c';
 const COLOR_MARCA = '#ff6b00';   // naranja de ISgestión: ingreso y pantallas sin empresa (manual de marca)
@@ -335,7 +335,7 @@ function pintarApp() {
         el('div', { class: 'barra-espacio' }),
         el('div', { class: 'usuario' },
           (estado.consola = el('a', { class: 'boton boton-secundario boton-chico solo-escritorio', href: 'consola/', hidden: true, title: 'Consola de la plataforma (equipo ISgestión)' }, icono('ajustes', { tam: 14 }), 'Consola')),
-          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=7c59919').then((m) => m.miPin(db())) }, estado.usuario.email),
+          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=aaa3304').then((m) => m.miPin(db())) }, estado.usuario.email),
           (estado.botonNotif = botonNotificaciones(estado.usuario.id, () => (estado.empresa?.grupo ? estado.empresas[0]?.id : estado.empresa?.id))),
           botonModo(),
           botonSonido(),
@@ -665,7 +665,7 @@ async function navegar() {
   const ctx = contexto(query);
 
   if (id === 'novedades') {
-    const nodo = await import('./novedades.js?v=7c59919').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
+    const nodo = await import('./novedades.js?v=aaa3304').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
     if (turno !== estado.render) return;
     if (estado.vistaActual !== location.hash) nodo.classList.add('vista-entra');
     estado.contenido.replaceChildren(nodo); estado.vistaActual = location.hash; contadoresAlNavegar(); return;
@@ -712,10 +712,11 @@ async function navegar() {
     if (h1 && !h1.querySelector('.titulo-icono')) h1.prepend(el('span', { class: 'titulo-icono' }, icono(iconoVista({ ...(actual.item.padre ? estado.rutas.get(actual.item.padre)?.item ?? actual.item : actual.item), modulo: actual.modulo }), { tam: 20 })));
     // Pestañas del apartado (si tiene más de una pantalla), sobre la vista; no en las vistas ocultas (fichas)
     const ap = !actual.item.oculto && !estado.menuExpandido ? estado.apartadoDe.get(id) : null;   // con el menú expandido las pestañas ya están en él
-    const contenido = ap && ap.items.length > 1
+    const pestanasAp = !ap ? [] : matchMedia(CORTE_TELEFONO).matches ? itemsTelefono(ap.items, id) : ap.items;   // en el teléfono, sin las de computador (movil: false)
+    const contenido = pestanasAp.length > 1
       ? el('div', { class: `apartado${nueva ? ' vista-entra' : ''}` },
         el('nav', { class: 'pestanas pestanas-apartado', 'aria-label': ap.label },
-          ap.items.map((it) => el('a', { class: 'pestana', href: `#/${it.id}`, 'aria-current': it.id === id ? 'page' : null, title: it.pestana ? it.label : null }, it.pestana ?? it.label))),
+          pestanasAp.map((it) => el('a', { class: 'pestana', href: `#/${it.id}`, 'aria-current': it.id === id ? 'page' : null, title: it.pestana ? it.label : null }, it.pestana ?? it.label))),
         nodo)
       : nodo;
     if (contenido !== nodo) nodo.classList.remove('vista-entra');
