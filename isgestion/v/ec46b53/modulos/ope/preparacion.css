@@ -1,7 +1,0 @@
-/* Preparación de una faena (Faenas 009): ítems editables en la misma fila */
-.prep-fila { cursor: default; }
-.prep-fila .prep-item { flex: 1; min-width: 140px; padding: 4px 8px; }
-.prep-fila .prep-cant { width: 76px; flex: none; padding: 4px 6px; text-align: right; }
-.prep-fila.listo .prep-item { text-decoration: line-through; color: var(--texto-suave); }
-.prep-x { flex: none; }
-.check-seccion h3 .prep-agregar { margin-left: 8px; font-weight: 400; display: inline-flex; align-items: center; gap: 3px; }
