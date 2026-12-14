@@ -1,15 +1,15 @@
 // Agenda del taller: citas de la semana por día, con su estado. Hoy destacado; en tablet las columnas se
 // deslizan y parte mostrando el día de hoy; "+" para agendar en un día (aparece al pasar el mouse).
-import { el } from '../../../core/ui/dom.js?v=ebac3ba';
-import { navSemana } from '../../../core/ui/semana.js?v=ebac3ba';
-import { icono } from '../../../core/ui/iconos.js?v=ebac3ba';
-import { boton } from '../../../core/ui/tabla.js?v=ebac3ba';
-import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, hhmm, esFinde, nombreMes } from '../../../core/ui/formato.js?v=ebac3ba';
-import { placa } from '../../../core/ui/placa.js?v=ebac3ba';
-import { esTelefono } from '../../../core/movil.js?v=ebac3ba';
-import { SELECT_ORDEN, CHIP_PRIORIDAD, nombreEstado, verPatente, nombreVehiculo, nombreTercero } from '../datos.js?v=ebac3ba';
-import { recepcion } from '../recepcion.js?v=ebac3ba';
-import { franjaPedidas } from '../pedidas.js?v=ebac3ba';
+import { el } from '../../../core/ui/dom.js?v=8f93b22';
+import { navSemana } from '../../../core/ui/semana.js?v=8f93b22';
+import { icono } from '../../../core/ui/iconos.js?v=8f93b22';
+import { boton } from '../../../core/ui/tabla.js?v=8f93b22';
+import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, hhmm, esFinde, nombreMes } from '../../../core/ui/formato.js?v=8f93b22';
+import { placa } from '../../../core/ui/placa.js?v=8f93b22';
+import { esTelefono } from '../../../core/movil.js?v=8f93b22';
+import { SELECT_ORDEN, CHIP_PRIORIDAD, nombreEstado, verPatente, nombreVehiculo, nombreTercero } from '../datos.js?v=8f93b22';
+import { recepcion } from '../recepcion.js?v=8f93b22';
+import { franjaPedidas } from '../pedidas.js?v=8f93b22';
 
 const estado = { lunes: lunesDe(hoyISO()), dia: null };
 

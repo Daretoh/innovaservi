@@ -1,16 +1,16 @@
 // Documentos preventivos con control de versiones: lista por tipo con la versión vigente y la próxima
 // revisión; detalle con el historial de versiones, subir nueva versión y ver cualquiera.
 // Rutas: #/sst.documentos · #/sst.documentos?id=<documento>
-import { el } from '../../../core/ui/dom.js?v=ebac3ba';
-import { icono } from '../../../core/ui/iconos.js?v=ebac3ba';
-import { boton } from '../../../core/ui/tabla.js?v=ebac3ba';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=ebac3ba';
-import { avisar } from '../../../core/ui/aviso.js?v=ebac3ba';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=ebac3ba';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=ebac3ba';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=ebac3ba';
-import { ubicacion } from '../../../core/ui/ubicacion.js?v=ebac3ba';
-import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=ebac3ba';
+import { el } from '../../../core/ui/dom.js?v=8f93b22';
+import { icono } from '../../../core/ui/iconos.js?v=8f93b22';
+import { boton } from '../../../core/ui/tabla.js?v=8f93b22';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=8f93b22';
+import { avisar } from '../../../core/ui/aviso.js?v=8f93b22';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=8f93b22';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=8f93b22';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=8f93b22';
+import { ubicacion } from '../../../core/ui/ubicacion.js?v=8f93b22';
+import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=8f93b22';
 
 export const TIPOS_DOC = [['pts', 'Procedimiento de trabajo seguro (PTS)'], ['iper', 'Matriz IPER y procedimiento'], ['programa', 'Programa preventivo'],
   ['ley_karin', 'Protocolo Ley Karin'], ['matriz_epp', 'Matriz de EPP'], ['capacitacion', 'Material de capacitación'], ['evaluacion', 'Evaluación de aprendizaje'],
@@ -263,7 +263,7 @@ async function lista(ctx) {
 }
 
 function css() {
-  if (!document.getElementById('sst-documentos-css')) document.head.append(el('link', { id: 'sst-documentos-css', rel: 'stylesheet', href: new URL('../documentos.css?v=ebac3ba', import.meta.url).href }));
+  if (!document.getElementById('sst-documentos-css')) document.head.append(el('link', { id: 'sst-documentos-css', rel: 'stylesheet', href: new URL('../documentos.css?v=8f93b22', import.meta.url).href }));
 }
 
 function eliminar(ctx, d) {

@@ -1,11 +1,11 @@
 // Servicios y precios por talla (S/M/L/XL), con los pasos que incluye cada uno (la ficha tiene pasos y químicos).
-import { el } from '../../../core/ui/dom.js?v=ebac3ba';
-import { listado, boton } from '../../../core/ui/tabla.js?v=ebac3ba';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=ebac3ba';
-import { avisar } from '../../../core/ui/aviso.js?v=ebac3ba';
-import { dinero } from '../../../core/ui/formato.js?v=ebac3ba';
-import { cargarServicios, TALLAS } from '../datos.js?v=ebac3ba';
-import { SERVICIOS } from '../sugeridos.js?v=ebac3ba';
+import { el } from '../../../core/ui/dom.js?v=8f93b22';
+import { listado, boton } from '../../../core/ui/tabla.js?v=8f93b22';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=8f93b22';
+import { avisar } from '../../../core/ui/aviso.js?v=8f93b22';
+import { dinero } from '../../../core/ui/formato.js?v=8f93b22';
+import { cargarServicios, TALLAS } from '../datos.js?v=8f93b22';
+import { SERVICIOS } from '../sugeridos.js?v=8f93b22';
 
 export default async function vista(ctx) {
   const [servicios, pq] = await Promise.all([

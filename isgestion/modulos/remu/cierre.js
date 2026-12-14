@@ -14,16 +14,16 @@
 //   mensual de la persona.
 // - Personas ocultas del cierre (remu_cierres.ocultos) y mes enviado (remu_cierres.cerrado_at): no cambian pagos.
 // Columnas, su orden y las secciones que van se recuerdan en este navegador (isg.remu.cierre).
-import { el } from '../../core/ui/dom.js?v=ebac3ba';
-import { icono } from '../../core/ui/iconos.js?v=ebac3ba';
-import { boton } from '../../core/ui/tabla.js?v=ebac3ba';
-import { avisar } from '../../core/ui/aviso.js?v=ebac3ba';
-import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=ebac3ba';
-import { abrirFormulario } from '../../core/ui/modal.js?v=ebac3ba';
-import { nombreEmpresa } from '../../core/empresas.js?v=ebac3ba';
-import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=ebac3ba';
-import { diasDelMes, diasLicenciaMes } from './calculo.js?v=ebac3ba';
-import { chipsAvisos } from './avisos.js?v=ebac3ba';
+import { el } from '../../core/ui/dom.js?v=8f93b22';
+import { icono } from '../../core/ui/iconos.js?v=8f93b22';
+import { boton } from '../../core/ui/tabla.js?v=8f93b22';
+import { avisar } from '../../core/ui/aviso.js?v=8f93b22';
+import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=8f93b22';
+import { abrirFormulario } from '../../core/ui/modal.js?v=8f93b22';
+import { nombreEmpresa } from '../../core/empresas.js?v=8f93b22';
+import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=8f93b22';
+import { diasDelMes, diasLicenciaMes } from './calculo.js?v=8f93b22';
+import { chipsAvisos } from './avisos.js?v=8f93b22';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
@@ -34,8 +34,11 @@ const CLAVE = 'isg.remu.cierre';
 const esFijo = (r) => r.f.modo === 'fijo';
 const esHX = (r) => esFijo(r) && r.mensual;                       // fijos de pago mensual: horas extras
 const semanal = (r) => esFijo(r) && !r.mensual;                    // fijos de pago semanal: lo variable va en el pago semanal
-const pagadoSemanal = (r) => (semanal(r) ? r.f.total : 0);
-const aPagar = (r) => r.f.aPagar - pagadoSemanal(r);
+// Lo que el fijo de pago semanal ya recibió en sus semanas: el pago (f.total, ya sin adelantos) más los adelantos.
+// Sus adelantos son de esas semanas: no van en Anticipos del cierre ni se vuelven a restar de A pagar.
+const pagadoSemanal = (r) => (semanal(r) ? r.f.total + (r.f.adelantos || 0) : 0);
+const anticiposCierre = (r) => (r.f.movPag || 0) - (semanal(r) ? r.f.adelantos || 0 : 0);
+const aPagar = (r) => r.f.aPagar + (semanal(r) ? r.f.adelantos || 0 : 0) - pagadoSemanal(r);
 const sinSemanal = (r, v) => (semanal(r) ? null : v);
 // Licencia médica de un fijo en el mes (núcleo 017): días descontados del sueldo, con fechas y tipo, para que el
 // descuento quede a la vista en pantalla, PDF y Excel. null si no tiene.
@@ -79,7 +82,7 @@ export const COLUMNAS = [
   { k: 'bonos', t: 'Bonos / aguinaldo', tipo: 'dinero', suma: true, v: (r) => r.f.movHab || 0 },
   { k: 'desc', t: 'Descuentos', tipo: 'dinero', suma: true, neg: true, v: (r) => (semanal(r) ? r.f.movDes || 0 : r.f.descuento + (r.f.movDes || 0)) },   // fijos de pago semanal: sus descuentos semanales ya van en el pago semanal (no en el Total)
   { k: 'total', t: 'Total', tipo: 'dinero', suma: true, fuerte: true, v: (r) => r.f.totalMes - pagadoSemanal(r), nota: 'Total del cierre. Fijos de pago semanal: sueldo y lo del mes; sus tratos, vueltas y extras se pagan cada semana y se ven en su detalle.' },
-  { k: 'antic', t: 'Anticipos', tipo: 'dinero', suma: true, neg: true, v: (r) => r.f.movPag || 0, nota: 'Anticipos y quincenas ya pagados: se restan de A pagar, no del total.' },
+  { k: 'antic', t: 'Anticipos', tipo: 'dinero', suma: true, neg: true, v: anticiposCierre, nota: 'Anticipos, quincenas y adelantos ya pagados: se restan de A pagar, no del total.' },
   { k: 'pagar', t: 'A pagar', tipo: 'dinero', suma: true, fuerte: true, v: aPagar },
 ];
 const PORDEFECTO = ['rut', 'dias', 'dliq', 'horas', 'htrato', 'hextra', 'sueldo', 'lic', 'desclic', 'tratos', 'mextra', 'vueltas', 'autos', 'bonoautos', 'extras', 'bonos', 'desc', 'total', 'antic', 'pagar'];
@@ -350,7 +353,7 @@ function pagosDelMes(ctx, datos, mes, secs) {
             if (!(monto > 0)) throw new Error('El total debe ser mayor a cero.');
             let ruta = null;
             if (x.archivo?.size) {
-              const { subirArchivo } = await import('../../core/adjuntos.js?v=ebac3ba');
+              const { subirArchivo } = await import('../../core/adjuntos.js?v=8f93b22');
               ruta = (await subirArchivo(ctx.api, { empresaId: d.empresa.id, modulo: 'costos', archivo: x.archivo, tabla: 'fin_registros' })).ruta;
             }
             const { error } = await ctx.api.rpc('remu_pago_mes', { p_empresa: d.empresa.id, p_mes: mes, p_monto: monto, p_fecha: x.fecha, p_medio: x.medio, p_archivo: ruta, p_nota: x.nota?.trim() || null });
@@ -521,7 +524,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
     const cab = ['Trabajador', ...cols.map((c) => c.t)];
     const sumar = (filas) => cols.map((c) => (c.suma ? filas.reduce((x, r) => x + (Number(c.v(r)) || 0), 0) : null));
     if (formato === 'excel') {
-      const { nuevoExcel } = await import('../../core/excel.js?v=ebac3ba');
+      const { nuevoExcel } = await import('../../core/excel.js?v=8f93b22');
       const x = await nuevoExcel(ctx, { titulo: tituloDoc, subtitulo });
       const valor = (c, v) => (c.tipo === 'horas' ? (v == null ? null : Math.round(v / 6) / 10) : c.neg && v ? -v : v);
       const tipo = (c) => (c.tipo === 'horas' ? 'numero' : c.tipo);
@@ -535,7 +538,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
       await x.guardar(nombreArchivo);
       return;
     }
-    const { nuevoPdf } = await import('../../core/pdf.js?v=ebac3ba');
+    const { nuevoPdf } = await import('../../core/pdf.js?v=8f93b22');
     const pdf = await nuevoPdf(ctx, { titulo: tituloDoc, subtitulo, horizontal: true });
     const doc = pdf.doc;
     const tam = cols.length > 16 ? 6.3 : cols.length > 12 ? 7 : 8;
