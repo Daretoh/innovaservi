@@ -1,18 +1,18 @@
 // Un documento de empresa: versiones (la vigente arriba), subir una nueva y ajustes del documento.
 // Ruta: #/acreditacion.tipo?id=<tipo>
-import { el } from '../../../core/ui/dom.js?v=5cfea29';
-import { icono } from '../../../core/ui/iconos.js?v=5cfea29';
-import { boton } from '../../../core/ui/tabla.js?v=5cfea29';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5cfea29';
-import { leerVence } from '../../../core/ui/leer-vence.js?v=5cfea29';
-import { avisar } from '../../../core/ui/aviso.js?v=5cfea29';
-import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=5cfea29';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=5cfea29';
-import { cargarDocumentos, estadoVersion, vigentes, CHIP, textoEstado } from '../datos.js?v=5cfea29';
-import { abrir } from './documentos.js?v=5cfea29';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=5cfea29';
-import { ubicacion } from '../../../core/ui/ubicacion.js?v=5cfea29';
-import { puedeVerPrevencion, sugerirPreventivo, nombrePreventivo, firmasDePreventivo } from '../preventivo.js?v=5cfea29';
+import { el } from '../../../core/ui/dom.js?v=f4cd5de';
+import { icono } from '../../../core/ui/iconos.js?v=f4cd5de';
+import { boton } from '../../../core/ui/tabla.js?v=f4cd5de';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=f4cd5de';
+import { leerVence } from '../../../core/ui/leer-vence.js?v=f4cd5de';
+import { avisar } from '../../../core/ui/aviso.js?v=f4cd5de';
+import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=f4cd5de';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=f4cd5de';
+import { cargarDocumentos, estadoVersion, vigentes, CHIP, textoEstado } from '../datos.js?v=f4cd5de';
+import { abrir } from './documentos.js?v=f4cd5de';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=f4cd5de';
+import { ubicacion } from '../../../core/ui/ubicacion.js?v=f4cd5de';
+import { puedeVerPrevencion, sugerirPreventivo, nombrePreventivo, firmasDePreventivo } from '../preventivo.js?v=f4cd5de';
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png',
   'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

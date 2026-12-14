@@ -1,12 +1,12 @@
 // Grupo → Cierre de mes (2026-12-14, pedido de Enzo: él carga los gastos de las dos empresas): para el mes elegido,
-// cada empresa con Costos en una fila con sus pasos (Bandeja, Cuadre SII, Recurrentes, Pagos del mes, Respaldo),
+// cada empresa con Costos en una fila con sus pasos (Bandeja, Cuadre SII, Recurrentes, Pagos del mes, Respaldo, Banco),
 // si está cerrado y el año de un vistazo. Cada empresa se calcula con los permisos del usuario en ella
 // (modulos/costos/vistas/cierre.js: revisarMes, revisarSii); "Abrir" lleva al Cierre de mes de esa empresa.
-import { el } from '../../../core/ui/dom.js?v=5cfea29';
-import { icono } from '../../../core/ui/iconos.js?v=5cfea29';
-import { hoyISO, nombreMes, moverMes, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=5cfea29';
-import { revisarMes, revisarSii, resumenPasos, mesPorDefecto, cargarCss } from '../../costos/vistas/cierre.js?v=5cfea29';
-import { empresasCon, ctxDe, marcaEmpresa, enlaceEmpresa } from '../empresas.js?v=5cfea29';
+import { el } from '../../../core/ui/dom.js?v=f4cd5de';
+import { icono } from '../../../core/ui/iconos.js?v=f4cd5de';
+import { hoyISO, nombreMes, moverMes, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=f4cd5de';
+import { revisarMes, revisarSii, resumenPasos, mesPorDefecto, cargarCss } from '../../costos/vistas/cierre.js?v=f4cd5de';
+import { empresasCon, ctxDe, marcaEmpresa, enlaceEmpresa } from '../empresas.js?v=f4cd5de';
 
 const estado = { mes: mesPorDefecto() };
 const MES_CORTO = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
@@ -21,7 +21,7 @@ export default async function vista(ctx) {
   const anio = mes.slice(0, 4);
 
   const filas = datos.map(({ g, d, error }) => {
-    if (error) return el('tr', {}, el('td', {}, marcaEmpresa(g.empresa)), el('td', { colspan: 7, class: 'texto-suave' }, error));
+    if (error) return el('tr', {}, el('td', {}, marcaEmpresa(g.empresa)), el('td', { colspan: 9, class: 'texto-suave' }, error));
     const pasos = resumenPasos(d);
     const celdaSii = el('td', {}, chip(false, 'Revisando…', true));
     revisarSii(ctxDe(ctx, g), mes).then((s) => celdaSii.replaceChildren(chip(s.estado === 'ok', s.estado === 'ok' ? 'Cuadra' : s.estado === 'espera' ? 'Sin conexión' : `${(s.compras ?? 0) + (s.ventas ?? 0)} por revisar`, s.estado === 'espera')));
@@ -31,7 +31,8 @@ export default async function vista(ctx) {
     return el('tr', {},
       el('td', {}, marcaEmpresa(g.empresa)),
       el('td', {}, chip(pasos[0].ok, pasos[0].texto)), celdaSii,
-      ...pasos.slice(1).map((p) => el('td', {}, chip(p.ok, p.texto))),
+      ...pasos.slice(1, 4).map((p) => el('td', {}, chip(p.ok, p.texto))),
+      el('td', {}, pasos[4] ? chip(pasos[4].ok, pasos[4].texto) : el('span', { class: 'texto-suave texto-chico', title: 'Lo ve quien aprueba en Costos' }, '—')),
       el('td', {}, cierre ? el('span', { class: 'chip chip-ok', title: `Cerrado el ${fechaLarga(diaLocal(cierre.cerrado_at))}` }, icono('candado', { tam: 12 }), ' Cerrado')
         : mes >= hoyMes ? el('span', { class: 'texto-suave texto-chico' }, 'En curso') : chip(!faltan, faltan ? 'Abierto' : 'Listo para cerrar')),
       el('td', {}, el('div', { class: 'cie-anio-mini', 'aria-label': `Año ${anio}` }, MES_CORTO.map((n, i) => {
@@ -51,7 +52,7 @@ export default async function vista(ctx) {
         el('strong', {}, nombreMes(mes)),
         el('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Mes siguiente', onclick: () => mover(1) }, icono('derecha'))))),
     empresas.length ? el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla cie-grupo' },
-      el('thead', {}, el('tr', {}, ['Empresa', 'Bandeja', 'SII', 'Recurrentes', 'Pagos del mes', 'Respaldo', 'Cierre', `Año ${anio}`, ''].map((t) => el('th', {}, t)))),
+      el('thead', {}, el('tr', {}, ['Empresa', 'Bandeja', 'SII', 'Recurrentes', 'Pagos del mes', 'Respaldo', 'Banco', 'Cierre', `Año ${anio}`, ''].map((t) => el('th', {}, t)))),
       el('tbody', {}, filas)))
       : el('p', { class: 'texto-suave' }, 'No tienes Costos en ninguna empresa.'));
 }
