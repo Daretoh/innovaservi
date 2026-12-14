@@ -23,3 +23,19 @@
 /* Cámara (varias seguidas) y Galería para el informe, a mano en el celular */
 .cl-botones { position: sticky; bottom: 12px; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cl-foto { width: 100%; justify-content: center; padding: 12px; white-space: nowrap; box-shadow: var(--sombra-suave); }
+/* Sin conexión (2026-12-01): banda de estado y fotos por enviar */
+.cl-banda { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: 10px; background: var(--prox-fondo); color: var(--texto); border-left: 4px solid var(--prox); }
+.cl-banda.sin-senal { background: var(--fondo-hundido); border-left-color: var(--texto-suave); }
+.cl-banda .icono { flex: none; margin-top: 2px; color: var(--prox); }
+.cl-banda.sin-senal .icono { color: var(--texto-suave); }
+.cl-banda-texto { flex: 1; font-size: .92rem; line-height: 1.35; }
+.cl-banda-texto p { margin: 6px 0 0; }
+.cl-banda-n { display: block; margin-top: 4px; font-weight: 600; }
+.cl-banda-boton { flex: none; align-self: center; padding: 8px 12px; }
+.cl-por-enviar { color: var(--prox); font-weight: 600; }
+.cl-pend-foto { position: relative; display: block; }
+.cl-pend-foto img { opacity: .75; }
+.cl-pend-foto > span { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 999px; background: var(--prox); color: var(--superficie); font-size: .7rem; font-weight: 600; }
+.cl-enviada { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 1; border: 1px dashed var(--borde); border-radius: 10px; color: var(--texto-suave); }
+.cl-enviada > span { position: static; background: none; color: inherit; font-weight: 500; }
+.cl-quieta .fp-seccion { animation: none; }   /* sin parpadeo al volver a pintar */

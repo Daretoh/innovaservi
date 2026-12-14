@@ -1,13 +1,13 @@
 // Clientes (del maestro de Clientes y proveedores) con su color en el calendario y sus sitios de faena. Arriba, como
 // InnovaGestión, un gráfico circular con el % de faenas por cliente en los últimos 12 meses (6 mayores + Otros).
-import { el } from '../../../core/ui/dom.js?v=fdd3271';
-import { icono } from '../../../core/ui/iconos.js?v=fdd3271';
-import { boton } from '../../../core/ui/tabla.js?v=fdd3271';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=fdd3271';
-import { avisar } from '../../../core/ui/aviso.js?v=fdd3271';
-import { cargarBase, olvidarBase } from '../datos.js?v=fdd3271';
-import { hoyISO, sumarDias } from '../../../core/ui/formato.js?v=fdd3271';
-import { fichaTercero } from '../../terceros/formulario.js?v=fdd3271';
+import { el } from '../../../core/ui/dom.js?v=2ec01fc';
+import { icono } from '../../../core/ui/iconos.js?v=2ec01fc';
+import { boton } from '../../../core/ui/tabla.js?v=2ec01fc';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=2ec01fc';
+import { avisar } from '../../../core/ui/aviso.js?v=2ec01fc';
+import { cargarBase, olvidarBase } from '../datos.js?v=2ec01fc';
+import { hoyISO, sumarDias } from '../../../core/ui/formato.js?v=2ec01fc';
+import { fichaTercero } from '../../terceros/formulario.js?v=2ec01fc';
 
 export default async function vista(ctx) {
   const [base, fae] = await Promise.all([cargarBase(ctx),
@@ -47,6 +47,7 @@ export default async function vista(ctx) {
       sitios.length
         ? sitios.map((s) => el('div', { class: 'doc-fila' },
             el('div', { class: 'doc-nombre' }, el('strong', {}, s.nombre), s.direccion ? el('span', { class: 'texto-suave' }, s.direccion) : null,
+              s.lat != null ? el('a', { class: 'texto-chico', href: `https://www.google.com/maps?q=${s.lat},${s.lng}`, target: '_blank', rel: 'noopener' }, `Ubicado · radio ${s.radio_m} m`) : el('span', { class: 'texto-suave texto-chico' }, 'Sin ubicación (sin geocerca)'),
               !s.activo ? el('span', { class: 'chip chip-na' }, 'Inactivo') : null),
             editable ? el('div', { class: 'doc-acciones' }, el('button', { type: 'button', class: 'boton-icono', title: 'Editar', 'aria-label': `Editar ${s.nombre}`, onclick: () => sitio(ctx, c, s) }, icono('editar', { tam: 16 }))) : null))
         : el('p', { class: 'texto-suave' }, 'Sin sitios. Agrega los lugares donde se hacen faenas para este cliente.'));
@@ -114,10 +115,26 @@ function sitio(ctx, c, s) {
     campos: [
       { id: 'nombre', etiqueta: 'Nombre del sitio', requerido: true, valor: s?.nombre },
       { id: 'direccion', etiqueta: 'Dirección o referencia', valor: s?.direccion ?? '' },
+      // Geocerca (Faenas 011): la marca en terreno guarda a qué distancia del sitio se hizo
+      { id: 'ubicacion', etiqueta: 'Ubicación (latitud, longitud)', valor: s?.lat != null ? `${s.lat}, ${s.lng}` : '',
+        ayuda: 'Pega las coordenadas o el enlace de Google Maps, o toca "Usar mi ubicación" estando en el sitio. Sirve para saber si la asistencia en terreno se marcó en el lugar.',
+        accion: { texto: 'Usar mi ubicación', icono: 'flecha', alClic: ({ poner, estado }) => {
+          if (!navigator.geolocation) { estado('Este equipo no da su ubicación.', 'error'); return; }
+          estado('Buscando ubicación…');
+          navigator.geolocation.getCurrentPosition(
+            (p) => { poner('ubicacion', `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`); estado(`Listo (precisión ${Math.round(p.coords.accuracy)} m).`, 'ok'); },
+            () => estado('No se pudo obtener la ubicación (revisa el permiso del navegador).', 'error'),
+            { enableHighAccuracy: true, timeout: 15000 });
+        } } },
+      { id: 'radio_m', etiqueta: 'Radio de la geocerca (metros)', tipo: 'number', valor: String(s?.radio_m ?? 300), ayuda: 'Qué tan lejos del punto se considera "en el sitio" (20 a 20.000 m).' },
       ...(s ? [{ id: 'activo', etiqueta: 'Estado', opciones: [['true', 'Activo'], ['false', 'Inactivo']], valor: String(s.activo) }] : []),
     ],
     alGuardar: async (v) => {
-      const datos = { nombre: v.nombre.trim(), direccion: v.direccion.trim() || null, ...(s ? { activo: v.activo === 'true' } : {}) };
+      const ub = leerUbicacion(v.ubicacion);
+      if (ub === false) throw new Error('No entendí la ubicación: escribe "latitud, longitud" (ej. -41.4693, -72.9424) o pega el enlace de Google Maps.');
+      const radio = Math.round(Number(v.radio_m) || 300);
+      if (radio < 20 || radio > 20000) throw new Error('El radio va de 20 a 20.000 metros.');
+      const datos = { nombre: v.nombre.trim(), direccion: v.direccion.trim() || null, lat: ub?.lat ?? null, lng: ub?.lng ?? null, radio_m: radio, ...(s ? { activo: v.activo === 'true' } : {}) };
       const r = s
         ? await ctx.api.from('ope_sitios').update(datos).eq('id', s.id).select('id')
         : await ctx.api.from('ope_sitios').insert({ ...datos, empresa_id: ctx.empresa.id, tercero_id: c.id }).select('id');
@@ -128,4 +145,14 @@ function sitio(ctx, c, s) {
       ctx.refrescar();
     },
   });
+}
+
+// "lat, lng" o un enlace de Google Maps (…@lat,lng… o ?q=lat,lng). Vacío = null; ilegible = false
+function leerUbicacion(texto) {
+  const t = String(texto ?? '').trim();
+  if (!t) return null;
+  const m = t.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/) ?? t.match(/(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)/);
+  if (!m) return false;
+  const lat = Number(m[1]); const lng = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : false;
 }
