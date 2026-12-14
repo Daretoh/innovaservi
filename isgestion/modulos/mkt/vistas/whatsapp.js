@@ -7,16 +7,16 @@
 // - Derecha (se oculta): el contacto del Embudo (etapa, cliente, vehículos del taller y accesos).
 // Se actualiza sola cada 10 segundos sin perder lo que se está escribiendo ni mover el chat si se está leyendo arriba.
 // Ruta: #/mkt.whatsapp[?c=<conversación>]
-import { el } from '../../../core/ui/dom.js?v=5afb70c';
-import { icono } from '../../../core/ui/iconos.js?v=5afb70c';
-import { boton } from '../../../core/ui/tabla.js?v=5afb70c';
-import { avisar } from '../../../core/ui/aviso.js?v=5afb70c';
-import { diaLocal, hoyISO, fechaLarga, fechaCorta, nombreDia } from '../../../core/ui/formato.js?v=5afb70c';
-import { cargarCss } from '../datos.js?v=5afb70c';
-import { tarjetaHora } from '../hora-bot.js?v=5afb70c';
-import { marcarMala } from '../correcciones.js?v=5afb70c';
-import { DATOS, nombreUso, armar } from '../plantillas-wa.js?v=5afb70c';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5afb70c';
+import { el } from '../../../core/ui/dom.js?v=f1fd6ab';
+import { icono } from '../../../core/ui/iconos.js?v=f1fd6ab';
+import { boton } from '../../../core/ui/tabla.js?v=f1fd6ab';
+import { avisar } from '../../../core/ui/aviso.js?v=f1fd6ab';
+import { diaLocal, hoyISO, fechaLarga, fechaCorta, nombreDia } from '../../../core/ui/formato.js?v=f1fd6ab';
+import { cargarCss } from '../datos.js?v=f1fd6ab';
+import { tarjetaHora } from '../hora-bot.js?v=f1fd6ab';
+import { marcarMala } from '../correcciones.js?v=f1fd6ab';
+import { DATOS, nombreUso, armar } from '../plantillas-wa.js?v=f1fd6ab';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=f1fd6ab';
 
 const ESTADO = { pendiente: 'Enviando', enviado: 'Enviado', entregado: 'Entregado', leido: 'Leído', fallido: 'No se envió' };
 const hora = (ts) => new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
