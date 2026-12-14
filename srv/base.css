@@ -746,6 +746,32 @@ a.via{text-decoration:none;color:inherit}
 .wa-flota.ver{transform:none;opacity:1}
 @media (max-width:700px){.wa-flota{display:none}}
 
+
+/* ---------- Dónde trabajamos: franja de cobertura (2026-12-14) ---------- */
+.zona{background:var(--marino);color:#fff;padding:72px 0;position:relative;overflow:hidden}
+.zona::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 50% 80% at 90% 50%,rgba(255,107,0,.18),transparent 70%);pointer-events:none}
+.zona-in{display:grid;grid-template-columns:.9fr 1.5fr;gap:48px;align-items:center;position:relative}
+.zona .etiqueta{background:rgba(255,255,255,.1);color:#ffb37a}
+.zona .titulo{color:#fff;text-align:left;margin:12px 0 0}
+.zona-tx p{margin:16px 0 0;color:#c9cdf0;font-size:16.5px;max-width:44ch}
+.ruta{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);position:relative}
+.ruta::before{content:"";position:absolute;left:10%;right:10%;top:9px;border-top:2px dashed rgba(255,255,255,.3)}
+.ruta li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;position:relative}
+.ruta i{width:20px;height:20px;border-radius:50%;background:var(--marino);border:3px solid #fff;margin-bottom:8px;transition:transform .3s,background .3s}
+.ruta li:first-child i{background:var(--naranja);border-color:var(--naranja);box-shadow:0 0 0 6px rgba(255,107,0,.25)}
+.ruta li:hover i{transform:scale(1.25);background:var(--naranja)}
+.ruta b{font-family:var(--f-tit);font-size:16px;line-height:1.2}
+.ruta li{padding:0 4px}
+.ruta span{font-size:12.5px;color:#ffb37a;font-weight:600}
+@media (max-width:900px){
+  .zona{padding:56px 0}
+  .zona-in{grid-template-columns:1fr;gap:34px}
+  .ruta{grid-template-columns:1fr;gap:0;max-width:340px}
+  .ruta::before{left:9px;right:auto;top:12px;bottom:12px;border-top:0;border-left:2px dashed rgba(255,255,255,.3)}
+  .ruta li{flex-direction:row;align-items:center;text-align:left;gap:14px;padding:9px 0}
+  .ruta i{margin:0;flex:none}
+}
+
 /* Equipo como enlace y empresas del grupo (2026-12-10) */
 .eq-link{margin-top:44px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;background:var(--palido);border-radius:20px;padding:20px 24px}
 .eq-link .sub{margin:0 0 2px}.eq-link p{margin:0}.eq-link>div:nth-child(2){flex:1;min-width:180px}
