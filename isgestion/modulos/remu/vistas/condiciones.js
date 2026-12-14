@@ -1,11 +1,11 @@
 // Condiciones de pago de cada trabajador en la empresa: modo, cargo/trato, jornada o turno, sueldo y vuelta.
-import { el } from '../../../core/ui/dom.js?v=aaa3304';
-import { icono } from '../../../core/ui/iconos.js?v=aaa3304';
-import { listado } from '../../../core/ui/tabla.js?v=aaa3304';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=aaa3304';
-import { avisar } from '../../../core/ui/aviso.js?v=aaa3304';
-import { dinero, hhmm, fechaLarga } from '../../../core/ui/formato.js?v=aaa3304';
-import { cargarBase, nombreCompleto, modoPorDefecto } from '../datos.js?v=aaa3304';
+import { el } from '../../../core/ui/dom.js?v=5afb70c';
+import { icono } from '../../../core/ui/iconos.js?v=5afb70c';
+import { listado } from '../../../core/ui/tabla.js?v=5afb70c';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=5afb70c';
+import { avisar } from '../../../core/ui/aviso.js?v=5afb70c';
+import { dinero, hhmm, fechaLarga } from '../../../core/ui/formato.js?v=5afb70c';
+import { cargarBase, nombreCompleto, modoPorDefecto } from '../datos.js?v=5afb70c';
 
 const MODOS = [['hora', 'Por hora (spot): se pagan todas las horas'], ['fijo', 'Fijo: solo extras, findes y feriados'],
   ['externo', 'Factura sus servicios (externo): no se paga por planilla']];

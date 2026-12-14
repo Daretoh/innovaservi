@@ -2,11 +2,11 @@
 // lado (compactas, sugerencia #193, 2026-11-25), Indicadores del día (UF, UTM y dólar), cifras, Alertas como tablero (vencidos / esta semana / este mes, con tarjetas
 // Personas, Vehículos, Empresa y Operación) y la lista de próximos vencimientos.
 // Cada bloque aparece solo si la empresa tiene el módulo y el rol lo puede ver; si una consulta falla, se omite.
-import { el } from '../ui/dom.js?v=aaa3304';
-import { icono } from '../ui/iconos.js?v=aaa3304';
-import { hoyISO, fechaCorta, fechaLarga, sumarDias } from '../ui/formato.js?v=aaa3304';
-import { ctxTareas } from '../tareas-unidas.js?v=aaa3304';
-import { avisar } from '../ui/aviso.js?v=aaa3304';
+import { el } from '../ui/dom.js?v=5afb70c';
+import { icono } from '../ui/iconos.js?v=5afb70c';
+import { hoyISO, fechaCorta, fechaLarga, sumarDias } from '../ui/formato.js?v=5afb70c';
+import { ctxTareas } from '../tareas-unidas.js?v=5afb70c';
+import { avisar } from '../ui/aviso.js?v=5afb70c';
 
 const dias = (iso) => Math.round((new Date(`${iso}T12:00`) - new Date(`${hoyISO()}T12:00`)) / 864e5);
 const textoDias = (n) => (n < 0 ? `Venció hace ${-n}d` : n === 0 ? 'Vence hoy' : `En ${n}d`);
@@ -30,13 +30,13 @@ async function cargarPesado(ctx, hoy) {
   const puede = (m) => ctx.puede(m, 'ver');
   const mes = hoy.slice(0, 7);
   const [rrhh, ope, flota, acr, salidas] = await Promise.all([
-    puede('rrhh') ? intentar(import('../../modulos/rrhh/datos.js?v=aaa3304').then(async (m) => ({ m, d: await m.cargarRrhh(ctx) }))) : null,
-    puede('ope') ? intentar(import('../../modulos/ope/datos.js?v=aaa3304').then(async (m) => {
+    puede('rrhh') ? intentar(import('../../modulos/rrhh/datos.js?v=5afb70c').then(async (m) => ({ m, d: await m.cargarRrhh(ctx) }))) : null,
+    puede('ope') ? intentar(import('../../modulos/ope/datos.js?v=5afb70c').then(async (m) => {
       const [base, semana] = await Promise.all([m.cargarBase(ctx), m.cargarSemana(ctx, hoy, sumarDias(hoy, 13))]);   // hoy y las 2 semanas siguientes (Próximas actividades)
       return { m, base, semana };
     })) : null,
-    puede('flota') ? intentar(import('../../modulos/flota/datos.js?v=aaa3304').then(async (m) => ({ m, vehiculos: await m.cargarFlota(ctx) }))) : null,
-    puede('acreditacion') ? intentar(import('../../modulos/acreditacion/datos.js?v=aaa3304').then(async (m) => ({ m, d: await m.cargarDocumentos(ctx) }))) : null,
+    puede('flota') ? intentar(import('../../modulos/flota/datos.js?v=5afb70c').then(async (m) => ({ m, vehiculos: await m.cargarFlota(ctx) }))) : null,
+    puede('acreditacion') ? intentar(import('../../modulos/acreditacion/datos.js?v=5afb70c').then(async (m) => ({ m, d: await m.cargarDocumentos(ctx) }))) : null,
     puede('sst') ? intentar(ctx.api.from('sst_salidas').select('id', { count: 'exact', head: true }).eq('empresa_id', ctx.empresa.id).is('deleted_at', null).gte('fecha', `${mes}-01`)) : null,
   ]);
   return { rrhh, ope, flota, acr, salidas };
@@ -81,25 +81,38 @@ export function panelIndicadores(ctx, x) {
       } }, 'Deshacer');
       chip.replaceWith(deshacer);
       if (sig) avisar('Terminada. La siguiente ya quedó creada.');
-      tiempo = setTimeout(() => { fila.classList.add('saliendo'); setTimeout(() => fila.remove(), 250); }, 5000);
+      tiempo = setTimeout(() => { fila.classList.add('saliendo'); setTimeout(() => { fila.remove(); rellenar(); }, 250); }, 5000);
     };
     const orden = [...mias].sort((a, b) => (a.fecha ?? '9999').localeCompare(b.fecha ?? '9999') || PRIO[a.prioridad] - PRIO[b.prioridad]);
     const vence = (n, fecha) => (n == null ? ['chip-na', 'Sin fecha'] : n < 0 ? ['chip-venc', `Venció hace ${-n} ${-n === 1 ? 'día' : 'días'}`]
       : n === 0 ? ['chip-venc', 'Vence hoy'] : n === 1 ? ['chip-prox', 'Vence mañana'] : n <= 14 ? ['chip-prox', `Vence en ${n} días`] : ['chip-ok', fechaCorta(fecha)]);
+    // Se muestran 5; al irse una marcada, sube la siguiente de "y N más" (Enzo, 2026-12-14: quedaba "y 4 más" con huecos)
+    const VISIBLES = 5;
+    const restantes = orden.slice(VISIBLES);
+    const masNodo = el('a', { class: 'texto-chico ind-mas', href: '#/tareas.lista', hidden: restantes.length === 0 }, `y ${restantes.length} más`);
+    const filaTarea = (t) => {
+      const [clase, texto] = vence(t.fecha ? dias(t.fecha) : null, t.fecha);
+      const chip = el('span', { class: `chip ${clase}` }, texto);
+      const circulo = el('button', { type: 'button', class: `ind-circulo${t.prioridad === 'alta' ? ' alta' : ''}`, role: 'checkbox', 'aria-checked': 'false',
+        'aria-label': `Marcar hecha: ${t.titulo}${t.prioridad === 'alta' ? ' (prioridad alta)' : ''}`, title: 'Marcar como hecha' }, icono('check', { tam: 12 }));
+      const fila = el('a', { class: 'ind-tarea-fila', href: `#/tareas.lista?id=${t.id}` }, circulo, el('strong', { class: 'ind-tarea-titulo' }, t.titulo), chip, icono('derecha', { tam: 16 }));
+      circulo.addEventListener('click', marcar(t, fila, circulo, chip));
+      return fila;
+    };
+    const vacio = () => el('div', { class: 'inicio-al-dia' }, icono('check', { tam: 20 }), el('span', {}, 'No tienes tareas pendientes.'));
+    const rellenar = () => {
+      const filas = panelTareas.querySelectorAll('.ind-tarea-fila').length;
+      if (filas < VISIBLES && restantes.length) masNodo.before(filaTarea(restantes.shift()));
+      masNodo.textContent = `y ${restantes.length} más`;
+      masNodo.hidden = restantes.length === 0;
+      if (!panelTareas.querySelector('.ind-tarea-fila, .inicio-al-dia')) masNodo.before(vacio());
+    };
     panelTareas = el('div', { class: 'ficha doc-grupo ind-compacto' },
       el('div', { class: 'ind-cab' }, el('h2', {}, icono('check', { tam: 18 }), 'Tareas pendientes', contador),
         el('div', { class: 'ind-cab-acciones' }, el('a', { href: '#/tareas.lista' }, 'Ver todas'),
           ctx.puede('tareas', 'crear') ? el('a', { class: 'boton boton-primario boton-chico', href: '#/tareas.lista?nueva=1' }, icono('mas', { tam: 14 }), 'Nueva') : null)),
-      orden.length ? orden.slice(0, 5).map((t) => {
-        const [clase, texto] = vence(t.fecha ? dias(t.fecha) : null, t.fecha);
-        const chip = el('span', { class: `chip ${clase}` }, texto);
-        const circulo = el('button', { type: 'button', class: `ind-circulo${t.prioridad === 'alta' ? ' alta' : ''}`, role: 'checkbox', 'aria-checked': 'false',
-          'aria-label': `Marcar hecha: ${t.titulo}${t.prioridad === 'alta' ? ' (prioridad alta)' : ''}`, title: 'Marcar como hecha' }, icono('check', { tam: 12 }));
-        const fila = el('a', { class: 'ind-tarea-fila', href: `#/tareas.lista?id=${t.id}` }, circulo, el('strong', { class: 'ind-tarea-titulo' }, t.titulo), chip, icono('derecha', { tam: 16 }));
-        circulo.addEventListener('click', marcar(t, fila, circulo, chip));
-        return fila;
-      }) : el('div', { class: 'inicio-al-dia' }, icono('check', { tam: 20 }), el('span', {}, 'No tienes tareas pendientes.')),
-      orden.length > 5 ? el('a', { class: 'texto-chico ind-mas', href: '#/tareas.lista' }, `y ${orden.length - 5} más`) : null);
+      orden.length ? orden.slice(0, VISIBLES).map(filaTarea) : vacio(),
+      masNodo);
   }
   // Tareas del equipo con fecha → Operación en el tablero de alertas
   for (const t of pend) if (t.fecha && dias(t.fecha) <= 30) vencimientos.push({ area: 'Operación', titulo: t.titulo, sub: `Tarea · ${fechaLarga(t.fecha)}`, n: dias(t.fecha), ruta: `#/tareas.lista?id=${t.id}` });
@@ -198,7 +211,7 @@ export function panelIndicadores(ctx, x) {
 
   // ---- Indicadores del día (UF, UTM, dólar)
   const valor = el('div', { class: 'eco-valores' }, el('span', { class: 'texto-suave texto-chico' }, 'Cargando…'));
-  import('../economia.js?v=aaa3304').then(({ indicadoresDelDia }) => indicadoresDelDia()).then((v) => {
+  import('../economia.js?v=5afb70c').then(({ indicadoresDelDia }) => indicadoresDelDia()).then((v) => {
     if (!v) { valor.replaceChildren(el('span', { class: 'texto-suave texto-chico' }, 'No se pudieron obtener los indicadores')); return; }
     const pesos = (n, dec = 0) => (n == null ? '—' : `$${Number(n).toLocaleString('es-CL', { minimumFractionDigits: dec, maximumFractionDigits: dec })}`);
     valor.replaceChildren(...[['UF', pesos(v.uf, 2)], ['UTM', pesos(v.utm)], ['Dólar', pesos(v.dolar, 2)]].map(([t, n]) => el('div', {}, el('span', { class: 'texto-suave texto-chico' }, t), el('strong', {}, n))));
