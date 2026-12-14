@@ -1,17 +1,19 @@
 // Ficha de un producto del catálogo: datos y ficha técnica, galería (fotos con origen y "publicar en la web", videos,
-// carrusel de vista previa, traer fotos desde un enlace), versiones por camioneta con precio, costo y margen.
+// carrusel de vista previa, traer fotos desde un enlace), versiones por camioneta con precio, costo y margen, y
+// (Catálogo 005) Proveedores y precio: precios de varios proveedores, el vigente, envío, instalación, margen y precio sugerido.
 // Los costos y márgenes solo se ven con el permiso aprobar. Los datos se guardan al salir del campo.
 // Ruta: #/catalogo.producto?id=<id>&p=<pestaña>
-import { el } from '../../../core/ui/dom.js?v=8f93b22';
-import { icono } from '../../../core/ui/iconos.js?v=8f93b22';
-import { boton } from '../../../core/ui/tabla.js?v=8f93b22';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=8f93b22';
-import { avisar } from '../../../core/ui/aviso.js?v=8f93b22';
-import { dinero } from '../../../core/ui/formato.js?v=8f93b22';
+import { el } from '../../../core/ui/dom.js?v=553c4aa';
+import { icono } from '../../../core/ui/iconos.js?v=553c4aa';
+import { boton } from '../../../core/ui/tabla.js?v=553c4aa';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=553c4aa';
+import { avisar } from '../../../core/ui/aviso.js?v=553c4aa';
+import { dinero } from '../../../core/ui/formato.js?v=553c4aa';
 import {
-  cargarCatalogo, cargarProducto, urlsFotos, subirFoto, cargarEstilos, guardarCosto, margen, nombreVersion, anios,
+  cargarCatalogo, cargarProducto, cargarCosteo, urlsFotos, subirFoto, cargarEstilos, margen, nombreVersion, anios,
   traerDesdeEnlace, abrirCarrusel, MARCAS_VEHICULO, CABINAS,
-} from '../datos.js?v=8f93b22';
+} from '../datos.js?v=553c4aa';
+import { seccionProveedores } from '../precios-ui.js?v=553c4aa';
 
 let pestana = 'datos';   // se mantiene al refrescar
 
@@ -22,6 +24,8 @@ export default async function vista(ctx) {
   if (!datos) return el('section', { class: 'listado' }, volver, el('h1', {}, 'Producto no encontrado'));
   if (ctx.params.p) pestana = ctx.params.p;
   const { producto: p, fotos, versiones, costoDe, conCostos } = datos;
+  if (pestana === 'proveedores' && !conCostos) pestana = 'datos';
+  const costeo = conCostos ? await cargarCosteo(ctx, { productoId: p.id }) : null;
   const editable = ctx.puede('catalogo', 'editar');
   const urls = await urlsFotos(ctx, fotos.map((f) => f.ruta));
 
@@ -60,23 +64,26 @@ export default async function vista(ctx) {
         }) }) : null)));
 
   // ---- Pestañas
-  const PESTANAS = [['datos', 'Datos'], ['fotos', `Fotos y videos (${fotos.length})`], ['versiones', `Versiones por camioneta (${versiones.length})`]];
+  const PESTANAS = [['datos', 'Datos'], ['fotos', `Fotos y videos (${fotos.length})`], ['versiones', `Versiones por camioneta (${versiones.length})`],
+    ...(conCostos ? [['proveedores', `Proveedores y precio (${costeo.precios.length})`]] : [])];
   const cuerpo = el('div', { class: 'cat-ficha-cuerpo' });
   const barra = el('div', { class: 'segmento', role: 'tablist' }, PESTANAS.map(([id, t]) => el('button', {
     type: 'button', role: 'tab', 'aria-pressed': String(pestana === id),
     onclick: (ev) => { pestana = id; for (const b of barra.children) b.setAttribute('aria-pressed', String(b === ev.currentTarget)); pintar(); },
+    'data-p': id,
   }, t)));
   const pintar = () => cuerpo.replaceChildren(
-    pestana === 'fotos' ? tabFotos(ctx, p, fotos, versiones, urls, guardar, editable)
+    pestana === 'proveedores' ? seccionProveedores(ctx, { producto: p, versiones, costeo, alCambiar: () => ctx.refrescar() })
+    : pestana === 'fotos' ? tabFotos(ctx, p, fotos, versiones, urls, guardar, editable)
       : pestana === 'versiones' ? tabVersiones(ctx, p, versiones, costoDe, conCostos, editable)
-        : tabDatos(ctx, cat, p, costoDe, conCostos, guardar, editable));
+        : tabDatos(ctx, cat, p, costoDe, conCostos, guardar, editable, () => barra.querySelector('[data-p="proveedores"]')?.click()));
   pintar();
 
   return el('section', { class: 'listado' }, volver, cabecera, barra, cuerpo);
 }
 
 // =========================================================== Datos y ficha técnica
-function tabDatos(ctx, cat, p, costoDe, conCostos, guardar, editable) {
+function tabDatos(ctx, cat, p, costoDe, conCostos, guardar, editable, irAProveedores) {
   const unicos = (k) => [...new Set(cat.productos.map((x) => x[k]).filter(Boolean))].sort();
   const lista = (id, opciones) => el('datalist', { id: `cat-l-${id}` }, opciones.map((o) => el('option', { value: o })));
   const campo = (id, etiqueta, { tipo = 'text', opciones = null, sugerencias = null, ayuda = null, numero = false, bool = false } = {}) => {
@@ -100,27 +107,15 @@ function tabDatos(ctx, cat, p, costoDe, conCostos, guardar, editable) {
       ayuda ? el('span', { class: 'texto-suave texto-chico' }, ayuda) : null);
   };
 
-  // Costo base y margen (solo con aprobar)
+  // Costo vigente y margen (solo con aprobar): se cambia en Proveedores y precio (Catálogo 005)
   let costoBase = null;
   if (conCostos) {
     const c = costoDe.get('base');
-    const info = el('span', { class: 'texto-suave texto-chico' });
-    const pintarMargen = () => {
-      const m = margen(p.precio, c?.costo ?? null);
-      info.textContent = m ? `Margen ${dinero(m.monto)}${m.pct != null ? ` (${m.pct} %)` : ''} sobre el precio neto.` : 'Con precio y costo se calcula el margen.';
-    };
-    const costo = el('input', { class: 'campo', id: 'c-costo', type: 'number', min: 0, value: c?.costo ?? '', disabled: !editable });
-    const prov = el('input', { class: 'campo', id: 'c-proveedor', value: c?.proveedor ?? '', disabled: !editable, placeholder: 'Ej.: Bulder' });
-    const guardarC = async () => {
-      try { await guardarCosto(ctx, p.id, null, costo.value, prov.value.trim()); avisar('Costo guardado.'); ctx.refrescar(); } catch (e) { avisar(e.message, 'error'); }
-    };
-    costo.addEventListener('change', guardarC); prov.addEventListener('change', guardarC);
-    pintarMargen();
+    const m = margen(p.precio, c?.costo ?? null);
     costoBase = el('fieldset', { class: 'tarjeta cat-costo' }, el('legend', {}, icono('candado', { tam: 14 }), ' Costo (solo con permiso de costos)'),
-      el('div', { class: 'cat-dos' },
-        el('div', { class: 'form-fila' }, el('label', { for: 'c-costo' }, 'Costo neto'), costo),
-        el('div', { class: 'form-fila' }, el('label', { for: 'c-proveedor' }, 'Proveedor'), prov)),
-      info);
+      el('p', {}, c ? [el('strong', {}, dinero(c.costo)), ` neto · ${c.proveedor ?? 'sin proveedor'}`] : el('span', { class: 'texto-suave' }, 'Sin precio de proveedor.')),
+      el('span', { class: 'texto-suave texto-chico' }, m ? `Margen ${dinero(m.monto)}${m.pct != null ? ` (${m.pct} %)` : ''} sobre el precio neto, sin envío ni instalación.` : 'Con precio y costo se calcula el margen.'),
+      boton('Proveedores y precio', { icono: 'dinero', class: 'boton boton-secundario boton-chico', onclick: irAProveedores }));
   }
 
   return el('div', { class: 'cat-datos' },
@@ -316,7 +311,7 @@ function tabVersiones(ctx, p, versiones, costoDe, conCostos, editable) {
   });
   return el('div', {},
     el('div', { class: 'listado-acciones' },
-      el('p', { class: 'texto-suave' }, 'Cada versión es este producto para una camioneta: su precio, costo y código. Así se busca por camioneta en la web y se cotiza la versión exacta.'),
+      el('p', { class: 'texto-suave' }, `Cada versión es este producto para una camioneta: su precio, costo y código. Así se busca por camioneta en la web y se cotiza la versión exacta.${conCostos ? ' El costo de cada camioneta se anota en Proveedores y precio.' : ''}`),
       ctx.puede('catalogo', 'crear') ? boton('Agregar camioneta', { icono: 'mas', tipo: 'primario', onclick: () => editarVersion(ctx, p, null, null, conCostos) }) : null),
     versiones.length ? el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla' },
       el('thead', {}, el('tr', {}, ['Camioneta', 'Cabina', 'Años', 'Precio neto', ...(conCostos ? ['Costo', 'Margen'] : []), 'Código', 'Web'].map((t) => el('th', {}, t)))),
@@ -336,8 +331,6 @@ async function editarVersion(ctx, p, v, c, conCostos) {
     { id: 'anio_desde', etiqueta: 'Año desde', tipo: 'number', valor: v?.anio_desde ?? '' },
     { id: 'anio_hasta', etiqueta: 'Año hasta (vacío: en adelante)', tipo: 'number', valor: v?.anio_hasta ?? '' },
     { id: 'precio', etiqueta: 'Precio neto (vacío: el del producto)', tipo: 'number', valor: v?.precio ?? '' },
-    ...(conCostos ? [{ id: 'costo', etiqueta: 'Costo neto (solo con permiso de costos)', tipo: 'number', valor: c?.costo ?? '' },
-      { id: 'proveedor', etiqueta: 'Proveedor', valor: c?.proveedor ?? '' }] : []),
     { id: 'sku', etiqueta: 'Código (SKU del proveedor o propio)', valor: v?.sku ?? '' },
     ...(inv.length ? [{ id: 'inv_producto_id', etiqueta: 'Producto de Inventario (stock)', opciones: [['', 'Sin ligar'], ...inv.map((x) => [x.id, `${x.sku ? `${x.sku} · ` : ''}${x.nombre}`])], valor: v?.inv_producto_id ?? '' }] : []),
     { id: 'publicar_web', etiqueta: 'Publicar en la web', opciones: [['si', 'Sí'], ['no', 'No']], valor: v && !v.publicar_web ? 'no' : 'si' },
@@ -364,7 +357,6 @@ async function editarVersion(ctx, p, v, c, conCostos) {
         if (error) throw new Error(error.message);
         id = data.id;
       }
-      if (conCostos) await guardarCosto(ctx, p.id, id, f.costo, f.proveedor?.trim());
       avisar('Versión guardada.');
       ctx.refrescar();
     },

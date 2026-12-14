@@ -2,14 +2,14 @@
 // con el margen y el precio de venta que sale de ellos. Es solo interno: nunca sale en el PDF ni lo ve el cliente.
 // Cada costo se guarda en cot_lineas.costos (jsonb): { tipo, desc, proveedor, monto, archivo_ruta?, archivo_nombre?, registro_id? }.
 // Los antiguos ({ desc, monto }) se leen igual y reciben un tipo al guardarlos.
-import { el } from '../../core/ui/dom.js?v=8f93b22';
-import { icono } from '../../core/ui/iconos.js?v=8f93b22';
-import { boton } from '../../core/ui/tabla.js?v=8f93b22';
-import { avisar } from '../../core/ui/aviso.js?v=8f93b22';
-import { dinero } from '../../core/ui/formato.js?v=8f93b22';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=8f93b22';
-import { totalLinea } from './datos.js?v=8f93b22';
-import { leerArchivosConIA, numIA } from '../../core/lector-ia.js?v=8f93b22';
+import { el } from '../../core/ui/dom.js?v=553c4aa';
+import { icono } from '../../core/ui/iconos.js?v=553c4aa';
+import { boton } from '../../core/ui/tabla.js?v=553c4aa';
+import { avisar } from '../../core/ui/aviso.js?v=553c4aa';
+import { dinero } from '../../core/ui/formato.js?v=553c4aa';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=553c4aa';
+import { totalLinea } from './datos.js?v=553c4aa';
+import { leerArchivosConIA, numIA } from '../../core/lector-ia.js?v=553c4aa';
 
 export const TIPOS_COSTO = [
   ['producto', 'Producto'],
@@ -40,7 +40,7 @@ const redondear = (n, paso) => (paso > 1 ? Math.ceil(n / paso) * paso : Math.rou
 // Carga la hoja de estilos del módulo una vez
 function estilos() {
   if (document.getElementById('cot-costos-css')) return;
-  document.head.append(el('link', { id: 'cot-costos-css', rel: 'stylesheet', href: new URL('./costos.css?v=8f93b22', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-costos-css', rel: 'stylesheet', href: new URL('./costos.css?v=553c4aa', import.meta.url).href }));
 }
 
 const claveMargen = (ctx) => `isg.cot.margen.${ctx.empresa.id}`;
@@ -170,6 +170,31 @@ export function abrirCostos({ ctx, linea, items, costoItems = 0, proveedores = [
   };
   const conCompra = !!grupoId && ctx.puede('costos', 'crear');
 
+  // Desde el Catálogo (Catálogo 005): si la línea es un producto o una camioneta del catálogo, sus proveedores con un
+  // clic llenan producto, envío e instalación (por la cantidad de la línea) y el margen objetivo de su categoría
+  const zonaCatalogo = el('div', {});
+  if (!esSeccion && editable && ctx.puede('catalogo', 'aprobar') && linea.descripcion) {
+    import('../catalogo/datos.js?v=553c4aa').then((m) => m.costeoParaLinea(ctx, linea.descripcion)).then((cat) => {
+      if (!cat?.precios.length) return;
+      const cant = Math.max(1, Number(linea.cantidad) || 1);
+      const usar = (x) => {
+        for (const k of filas.filter(vacia)) filas.splice(filas.indexOf(k), 1);
+        lista.replaceChildren(...filas.map(filaCosto));
+        const envio = Number(x.envio ?? cat.reglas.envio ?? 0);
+        agregar('producto', { desc: cat.producto.nombre, proveedor: x.proveedor, monto: Math.round(Number(x.costo_neto) * cant) }, false);
+        if (envio) agregar('flete', { desc: 'Envío', proveedor: x.proveedor, monto: Math.round(envio * cant) }, false);
+        if (cat.instalacion.monto) agregar('instalacion', { desc: `Instalación (${cat.instalacion.detalle})`, monto: Math.round(cat.instalacion.monto * cant) }, false);
+        if (cat.reglas.margen != null) margen.value = cat.reglas.margen;
+        pintar();
+      };
+      zonaCatalogo.replaceChildren(el('div', { class: 'cc-catalogo' },
+        el('span', { class: 'texto-chico texto-suave' }, `Precios de proveedores en el Catálogo${cat.delProducto ? ' (del producto)' : ''}${cant > 1 ? ` · por ${cant} unidades` : ''}${cat.reglas.margen != null ? ` · margen objetivo ${cat.reglas.margen} %` : ''}:`),
+        el('div', { class: 'cc-agregar' }, cat.precios.map((x) => boton(`${x.proveedor} · ${dinero(x.costo_neto)} neto${x.vigente ? ' (vigente)' : ''}`, {
+          icono: x.vigente ? 'check' : 'etiqueta', title: `Agrega el costo de ${x.proveedor} con envío e instalación del Catálogo`, onclick: () => usar(x),
+        })))));
+    }).catch(() => { /* sin catálogo: nada que proponer */ });
+  }
+
   // Precio con margen
   const margen = el('input', { class: 'campo campo-num', type: 'number', min: 0, max: 95, step: 'any', value: localStorage.getItem(claveMargen(ctx)) ?? 30, disabled: !editable, 'aria-label': 'Margen deseado %' });
   const paso = el('select', { class: 'campo', disabled: !editable, 'data-nativo': '', 'aria-label': 'Redondeo' },
@@ -255,7 +280,7 @@ export function abrirCostos({ ctx, linea, items, costoItems = 0, proveedores = [
   const cuerpo = el('div', { class: 'modal-cuerpo' },
     el('p', { class: 'modal-mensaje' }, 'Lo que nos cotizaron a nosotros, en neto. Es interno: no sale en el PDF ni lo ve el cliente.'),
     el('div', { class: 'cc-fila cc-cab' }, el('span', {}, 'Tipo'), el('span', {}, 'Detalle'), el('span', {}, 'Proveedor'), el('span', {}, 'Monto neto'), el('span')),
-    lista, datalist,
+    lista, datalist, zonaCatalogo,
     editable ? el('div', { class: 'cc-agregar' },
       btnLeer, entradaLeer,
       boton('+ Producto', { onclick: () => agregar('producto') }),

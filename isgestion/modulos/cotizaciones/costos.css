@@ -22,3 +22,4 @@
   .cc-precio { grid-template-columns: 1fr; }
 }
 .cc-compra { display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed var(--borde); border-radius: 8px; }
+.cc-catalogo { display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed var(--borde); border-radius: 8px; }

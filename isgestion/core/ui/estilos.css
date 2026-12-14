@@ -617,6 +617,10 @@ html[data-modo="oscuro"] .chip-fijo { color: #10131a; }
 .cot-seccion-suma { font-weight: 700; color: var(--texto); }
 .tabla td .cot-lista-detalle, .tabla td .cot-lista-cliente { display: inline-block; white-space: normal; min-width: 140px; max-width: 360px; overflow-wrap: anywhere; }
 .tabla td .cot-lista-cliente { max-width: 220px; }
+/* Seguimiento de enviadas (Cotizaciones 016) */
+.cot-lista-estado-col { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.cot-seguir-fila { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 260px; }
+.cot-seguir-fila .boton { display: inline-flex; align-items: center; gap: 4px; }
 /* Boletas de la TUU (Cotizaciones 013): filtros en una fila */
 .bol-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 6px 0 4px; }
 .bol-filtros label { display: grid; gap: 3px; }
@@ -663,6 +667,13 @@ html[data-modo="oscuro"] .chip-fijo { color: #10131a; }
 .cot-fila .campo-num { width: 100%; min-width: 0; }
 .cot-seccion { font-weight: 700; text-transform: uppercase; color: var(--empresa); }
 .cot-total { text-align: right; font-weight: 600; }
+/* Semáforo de ganancia de la línea (Catálogo 1.4): verde, amarillo o rojo; punteado si el costo es el del catálogo */
+.cot-total .cot-sem { display: block; width: max-content; margin: 2px 0 0 auto; padding: 0 6px; border-radius: 999px; font-size: .72rem; font-weight: 600; line-height: 1.5; cursor: help; border: 1px solid transparent; }
+.cot-sem-bien { color: var(--ok); background: var(--ok-fondo); }
+.cot-sem-bajo { color: var(--prox); background: var(--prox-fondo); }
+.cot-sem-mal { color: var(--venc); background: var(--venc-fondo); }
+.cot-sem-estimado { background: transparent; border-style: dashed; border-color: currentColor; }
+.cot-margen-nota { margin: 4px 0 0; padding: 6px 8px; border-radius: var(--radio-control); color: var(--prox); background: var(--prox-fondo); line-height: 1.35; }
 .cot-acc { display: flex; gap: 0; justify-content: flex-end; }
 .cot-con-costo { color: var(--ok); border-color: var(--ok); }
 /* Ítem solo costo (precio 0 con costos internos, ej. traído de la orden): no sale en el PDF */

@@ -1,13 +1,15 @@
 // Cotizaciones: listado con filtro por estado y búsqueda; nueva cotización. Cada fila dice quién la creó y quién la
 // editó por última vez (como el OS; updated_by lo pone la base).
-import { el } from '../../../core/ui/dom.js?v=8f93b22';
-import { listado, boton } from '../../../core/ui/tabla.js?v=8f93b22';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=8f93b22';
-import { dinero, fechaLarga, fechaCorta, hoyISO, diaLocal, nombrePropio } from '../../../core/ui/formato.js?v=8f93b22';
-import { avance, colorAvance } from '../../taller/seguimiento.js?v=8f93b22';
-import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=8f93b22';
-import { costosDeGrupos, costoFuera, sinRepetir, yaTraidos, enTrozos } from '../costos-orden.js?v=8f93b22';
-import { ESTADOS, nombreEstado, CHIP_ESTADO, SELECT_COT, totales, costoLinea, numeroTexto, nombreTercero, verPatente, siguienteNumero, cargarConfig, datosCliente } from '../datos.js?v=8f93b22';
+import { el } from '../../../core/ui/dom.js?v=553c4aa';
+import { listado, boton } from '../../../core/ui/tabla.js?v=553c4aa';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=553c4aa';
+import { dinero, fechaLarga, fechaCorta, hoyISO, diaLocal, nombrePropio } from '../../../core/ui/formato.js?v=553c4aa';
+import { avance, colorAvance } from '../../taller/seguimiento.js?v=553c4aa';
+import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=553c4aa';
+import { costosDeGrupos, costoFuera, sinRepetir, yaTraidos, enTrozos } from '../costos-orden.js?v=553c4aa';
+import { cargarPorSeguir, chipSeguir, tocaSeguir, anotarContacto, waSeguimiento } from '../seguir.js?v=553c4aa';
+import { icono } from '../../../core/ui/iconos.js?v=553c4aa';
+import { ESTADOS, nombreEstado, CHIP_ESTADO, SELECT_COT, totales, costoLinea, numeroTexto, nombreTercero, verPatente, siguienteNumero, cargarConfig, datosCliente } from '../datos.js?v=553c4aa';
 
 const filtro = { estado: 'todas', buscar: '' };
 
@@ -19,13 +21,15 @@ export default async function vista(ctx) {
   const clave = `${ctx.empresa.id}|${filtro.estado}`;
   if (!(soloBuscar && cache?.clave === clave)) cache = { clave, ...(await cargar(ctx)) };
   soloBuscar = false;
-  const { data, quien, numeroDe, nHijas, extra } = cache;
+  const { data, quien, numeroDe, nHijas, extra, seguir } = cache;
   const b = filtro.buscar.trim().toLowerCase();
+  const nSeguir = [...seguir.values()].filter(tocaSeguir).length;
   const filas = data.map((c) => ({ ...c, t: totales(c, c.cot_grupos, c.cot_lineas) }))
+    .filter((c) => filtro.estado !== 'seguir' || tocaSeguir(seguir.get(c.id)))
     .filter((c) => !b || [String(c.numero), c.cliente_nombre, ...c.cot_grupos.map((g) => `${g.titulo ?? ''} ${g.patente ?? ''}`)].join(' ').toLowerCase().includes(b));
 
   const segmento = el('div', { class: 'segmento', role: 'group', 'aria-label': 'Estado' },
-    [['todas', 'Todas'], ...ESTADOS].map(([k, n]) => el('button', { type: 'button', 'aria-pressed': String(filtro.estado === k), onclick: () => { filtro.estado = k; ctx.refrescar(); } }, n)));
+    [['todas', 'Todas'], ['seguir', `Por seguir${nSeguir ? ` (${nSeguir})` : ''}`], ...ESTADOS].map(([k, n]) => el('button', { type: 'button', 'aria-pressed': String(filtro.estado === k), onclick: () => { filtro.estado = k; ctx.refrescar(); } }, n)));
   const buscador = el('input', { class: 'campo campo-filtro', type: 'search', placeholder: 'N°, cliente o patente…', value: filtro.buscar, 'aria-label': 'Buscar cotización' });
   buscador.addEventListener('input', () => { filtro.buscar = buscador.value; clearTimeout(buscador.t); buscador.t = setTimeout(() => { soloBuscar = true; ctx.refrescar(); }, 300); });
   const acciones = [segmento, buscador];
@@ -46,7 +50,8 @@ export default async function vista(ctx) {
         nHijas.get(c.id) ? el('span', { class: 'texto-chico texto-suave' }, el('br'), `${c.notas?.startsWith('Cierre ') ? `${c.notas} · ` : ''}junta ${nHijas.get(c.id)} cotizaciones`) : null,
         barraTaller(extra.taller(c)),
         extra.costo(c) ? el('span', { class: 'texto-chico cot-lista-gastos', title: 'Costo interno, el mismo que se ve dentro de la cotización con su detalle.' }, `Costos ${dinero(extra.costo(c))}`) : null) },
-      { titulo: 'Estado', valor: (c) => el('span', { class: `chip ${CHIP_ESTADO[c.estado]}` }, nombreEstado[c.estado]) },
+      { titulo: 'Estado', valor: (c) => el('span', { class: 'cot-lista-estado-col' }, el('span', { class: `chip ${CHIP_ESTADO[c.estado]}` }, nombreEstado[c.estado]),
+        c.estado === 'enviada' && !c.madre_id ? seguimiento(ctx, c, seguir.get(c.id)) : null) },
       { titulo: 'Total', valor: (c) => el('strong', {}, dinero(c.t.total)) },
       { titulo: 'Registro', valor: (c) => el('span', { class: 'texto-chico texto-suave' },
         c.created_by ? `Creó ${quien.get(c.created_by) ?? '—'}` : '',
@@ -105,6 +110,14 @@ export async function nueva(ctx, { tercero = undefined, grupo = null, lineas = [
       await crear(t);
     },
   });
+}
+
+// Seguimiento de una enviada (Cotizaciones 016): cuándo toca, WhatsApp al cliente y anotar el contacto
+function seguimiento(ctx, c, f) {
+  const wa = waSeguimiento(ctx, c);
+  return el('span', { class: 'cot-seguir-fila' }, chipSeguir(f),
+    wa ? el('a', { class: 'boton boton-chico', href: wa, target: '_blank', rel: 'noopener', title: 'Escribirle por WhatsApp con un texto listo' }, icono('chat', { tam: 14 }), 'WhatsApp') : null,
+    ctx.puede('cotizaciones', 'editar') ? boton('Anotar contacto', { class: 'boton boton-secundario boton-chico', onclick: () => anotarContacto(ctx, c, () => ctx.refrescar()) }) : null);
 }
 
 // Barra de avance con el estado y la fecha: la fecha de entrega dice a qué mes corresponde el trabajo
@@ -169,8 +182,9 @@ async function avanceYGastos(ctx, cots) {
 
 async function cargar(ctx) {
   let q = ctx.api.from('cot_cotizaciones').select(SELECT_COT).eq('empresa_id', ctx.empresa.id).is('deleted_at', null).order('numero', { ascending: false }).limit(500);
-  if (filtro.estado !== 'todas') q = q.eq('estado', filtro.estado);
-  const [{ data, error }, us] = await Promise.all([q, ctx.api.rpc('cot_usuarios', { p_empresa: ctx.empresa.id })]);
+  if (filtro.estado === 'seguir') q = q.eq('estado', 'enviada');
+  else if (filtro.estado !== 'todas') q = q.eq('estado', filtro.estado);
+  const [{ data, error }, us, seguir] = await Promise.all([q, ctx.api.rpc('cot_usuarios', { p_empresa: ctx.empresa.id }), cargarPorSeguir(ctx).catch(() => new Map())]);
   if (error) throw error;
   const quien = new Map((us.data ?? []).map((u) => [u.user_id, u.nombre]));
   // N° de la cotización de la que nace (copiada o dividida); si no está en la página, se busca
@@ -182,5 +196,5 @@ async function cargar(ctx) {
   // A la vez (2026-12-10, velocidad): los N° que faltan, las órdenes y los gastos
   const [previas, extra] = await Promise.all([faltan.length ? ctx.api.from('cot_cotizaciones').select('id, numero').in('id', faltan) : { data: [] }, avanceYGastos(ctx, data)]);
   for (const o of previas.data ?? []) numeroDe.set(o.id, numeroTexto(o.numero));
-  return { data, quien, numeroDe, nHijas, extra };
+  return { data, quien, numeroDe, nHijas, extra, seguir };
 }

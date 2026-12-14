@@ -2,28 +2,28 @@
 // totales y acciones (PDF, enviar, aceptar, rechazar, reabrir, duplicar, dividir, pasar a orden de trabajo).
 // Las líneas se editan como planilla: Enter y flechas, pegar desde Excel y arrastrar filas o secciones.
 // Ruta: #/cotizaciones.editor?id=<id>
-import { el } from '../../../core/ui/dom.js?v=8f93b22';
-import { icono } from '../../../core/ui/iconos.js?v=8f93b22';
-import { boton } from '../../../core/ui/tabla.js?v=8f93b22';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=8f93b22';
-import { avisar } from '../../../core/ui/aviso.js?v=8f93b22';
-import { dinero, fechaLarga } from '../../../core/ui/formato.js?v=8f93b22';
+import { el } from '../../../core/ui/dom.js?v=553c4aa';
+import { icono } from '../../../core/ui/iconos.js?v=553c4aa';
+import { boton } from '../../../core/ui/tabla.js?v=553c4aa';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=553c4aa';
+import { avisar } from '../../../core/ui/aviso.js?v=553c4aa';
+import { dinero, fechaLarga } from '../../../core/ui/formato.js?v=553c4aa';
 import {
   nombreEstado, CHIP_ESTADO, TALLAS, totales, totalLinea, costoLinea, numeroTexto, nombreTercero, verPatente, normalizarPatente,
   cargarCotizacion, cargarCatalogo, cargarConfig, datosCliente,
-} from '../datos.js?v=8f93b22';
-import { duplicar, dividir, pasarAOrden } from '../acciones.js?v=8f93b22';
+} from '../datos.js?v=553c4aa';
+import { duplicar, dividir, pasarAOrden } from '../acciones.js?v=553c4aa';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const mesTexto = (mes) => `${MESES[Number(mes.slice(5, 7)) - 1]} ${mes.slice(0, 4)}`;
-import { pasosSeguimiento, chipEtapa, etapa } from '../seguimiento.js?v=8f93b22';
-import { formEmitir } from '../emitir.js?v=8f93b22';
-import { cargarPagos, seccionCobro } from '../pagos.js?v=8f93b22';
-import { avance } from '../../taller/seguimiento.js?v=8f93b22';
-import { tareaDe, resumenTareas } from '../../taller/tareas-avance.js?v=8f93b22';
-import { soloCosto, costosDeGrupos, costoFuera, sinRepetir, sumaCostos, yaTraidos } from '../costos-orden.js?v=8f93b22';
-import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=8f93b22';
-import { margenPct } from '../costos-linea.js?v=8f93b22';
-import { verPdf, descargarPdf, descargarConHijas } from '../descargar.js?v=8f93b22';
+import { pasosSeguimiento, chipEtapa, etapa } from '../seguimiento.js?v=553c4aa';
+import { formEmitir } from '../emitir.js?v=553c4aa';
+import { cargarPagos, seccionCobro } from '../pagos.js?v=553c4aa';
+import { avance } from '../../taller/seguimiento.js?v=553c4aa';
+import { tareaDe, resumenTareas } from '../../taller/tareas-avance.js?v=553c4aa';
+import { soloCosto, costosDeGrupos, costoFuera, sinRepetir, sumaCostos, yaTraidos } from '../costos-orden.js?v=553c4aa';
+import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=553c4aa';
+import { margenPct } from '../costos-linea.js?v=553c4aa';
+import { verPdf, descargarPdf, descargarConHijas } from '../descargar.js?v=553c4aa';
 const margenTexto = (venta, costo) => { const m = margenPct(venta, costo); return `${dinero(venta - costo)}${m == null ? '' : ` (${m.toLocaleString('es-CL', { maximumFractionDigits: 1 })} %)`}`; };
 
 // Celda a enfocar después de recargar (ej.: la línea recién creada)
@@ -42,10 +42,12 @@ export default async function vista(ctx) {
   const c = await cargarCotizacion(ctx, ctx.params.id);
   const volver = el('a', { class: 'volver', href: ctx.ruta('cotizaciones.lista') }, icono('volver', { tam: 16 }), 'Cotizaciones');
   if (!c || c.deleted_at) return el('section', { class: 'listado' }, volver, el('h1', {}, 'Cotización no encontrada'));
-  const [catalogo, clientes, cfg] = await Promise.all([
+  const [catalogo, clientes, cfg, revision] = await Promise.all([
     cargarCatalogo(ctx, c.tercero_id),
     ctx.api.from('terceros').select('*').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).contains('tipo', ['cliente']).order('razon_social'),
     cargarConfig(ctx),
+    // Semáforo de ganancia por línea (Catálogo 1.4): solo con permiso de costos del catálogo
+    ctx.puede('catalogo', 'aprobar') ? import('../../catalogo/revision.js?v=553c4aa').then(async (m) => ({ m, indice: await m.cargarIndice(ctx) })).catch(() => null) : null,
   ]);
   // Hija de una cotización del mes (Cotizaciones 009): congelada; se cambia, factura y cobra en la madre
   const editable = c.estado === 'borrador' && !c.madre_id && ctx.puede('cotizaciones', 'editar');
@@ -116,10 +118,39 @@ export default async function vista(ctx) {
 
   // ---- Totales (se actualizan en pantalla sin recargar)
   const caja = {};
+  // Semáforo: cuánto deja la línea contra la ganancia que se quiere (costo anotado o, si no hay, el del catálogo)
+  const costoEstimado = (g, l) => {
+    if (!revision?.indice) return null;
+    const m = revision.m.reconocer(revision.indice, l.descripcion, g.titulo ?? '');
+    return m?.calc ? Math.round(m.calc.costo * (Number(l.cantidad) || 1)) : null;
+  };
+  const pintarSemaforo = (g, l) => {
+    const sem = caja[`sem-${l.id}`];
+    if (!sem || !revision?.indice) return;
+    const match = revision.m.reconocer(revision.indice, l.descripcion, g.titulo ?? '');
+    const r = Number(l.precio) > 0 && (match || costoLinea(l)) ? revision.m.revisarLinea(l, match, revision.indice.objetivo) : null;
+    sem.hidden = !r || r.margen == null;
+    if (sem.hidden) return;
+    const estado = r.margen < 0 ? 'mal' : r.objetivo != null && r.margen < r.objetivo - 0.05 ? 'bajo' : 'bien';
+    sem.className = `cot-sem cot-sem-${estado}${r.fuente === 'catalogo' ? ' cot-sem-estimado' : ''}`;
+    sem.textContent = `${Math.round(r.margen)} %`;
+    const partes = [
+      `Ganas ${dinero(r.venta - r.costo)} (${Math.round(r.margen)} %)${r.objetivo != null ? `; quieres ${r.objetivo} %` : ''}.`,
+      r.fuente === 'catalogo' ? `Costo del catálogo (${match.p.nombre}): ${dinero(r.costo)} con envío e instalación. Anótalo con el botón Costo.` : null,
+      r.faltas.includes('descuento') ? `El descuento de ${Number(l.desc_pct)} % la deja bajo lo que quieres.` : null,
+      r.faltas.includes('sin_envio') ? 'Falta el envío en el costo.' : null,
+      r.faltas.includes('sin_inst') ? 'Falta la instalación en el costo.' : null,
+      r.faltas.includes('compartido') ? 'El costo es más que la venta: si es un material de todo el vehículo, anótalo repartido.' : null,
+      estado !== 'bien' && r.debio != null ? `Para ganar ${r.objetivo} %: ${dinero(r.debio)}.` : null,
+    ].filter(Boolean);
+    sem.title = partes.join(' ');
+    sem.setAttribute('aria-label', partes.join(' '));
+  };
   const pintarTotales = () => {
     const t = totales(c, grupos, lineas);
     const traidos = yaTraidos(lineas);
     let fueraTotal = 0;
+    let ventaCon = 0; let costoEst = 0; let sinCosto = 0; let ventaSin = 0;
     for (const g of grupos) {
       if (caja[`g-${g.id}`]) caja[`g-${g.id}`].textContent = dinero(t.porGrupo.get(g.id) ?? 0);
       // Costo y margen del vehículo (subtotal menos sus costos internos y los gastos que no están en las líneas)
@@ -127,6 +158,17 @@ export default async function vista(ctx) {
       const { extra } = costoFuera(delG, gastosDe.get(g.id) ?? [], traidos);
       fueraTotal += extra;
       const cg = delG.reduce((s2, l) => s2 + costoLinea(l), 0) + extra;
+      // Para el margen total solo cuenta lo que tiene costo: la línea con costo, las líneas de una sección con costo,
+      // todo el vehículo si tiene gastos en Costos, o el costo del catálogo (estimado). Lo demás se avisa aparte.
+      let secConCosto = false;
+      for (const l of [...delG].sort((a, b) => a.orden - b.orden)) {
+        if (l.tipo === 'seccion') { secConCosto = costoLinea(l) > 0; continue; }
+        const venta = totalLinea(l);
+        if (!venta) continue;
+        if (costoLinea(l) > 0 || secConCosto || extra > 0) { ventaCon += venta; continue; }
+        const est = costoEstimado(g, l);
+        if (est != null) { ventaCon += venta; costoEst += est; } else { sinCosto++; ventaSin += venta; }
+      }
       if (caja[`m-${g.id}`]) caja[`m-${g.id}`].textContent = cg ? ` · costo ${dinero(cg)} · margen ${dinero((t.porGrupo.get(g.id) ?? 0) - cg)}` : '';
     }
     // Subtotal de cada sección (como el OS: "Precio $…" en el título), de la sección hasta la siguiente
@@ -136,6 +178,7 @@ export default async function vista(ctx) {
         if (l.tipo === 'seccion') { s = caja[`s-${l.id}`]; if (s) { s.total = 0; s.costo = costoLinea(l); s.textContent = dinero(0); } continue; }
         if (s) { s.total += totalLinea(l); s.costo += costoLinea(l); s.textContent = dinero(s.total); }
         // margen de la línea en el título del botón de costo
+        pintarSemaforo(g, l);
         const bl = caja[`lm-${l.id}`];
         if (bl) bl.title = costoLinea(l) ? `Costo ${dinero(costoLinea(l))} · margen ${margenTexto(totalLinea(l), costoLinea(l))}. Interno: no sale en el PDF.` : 'Costos internos (lo que nos cotizaron; no salen en el PDF)';
       }
@@ -151,11 +194,19 @@ export default async function vista(ctx) {
     caja.iva.textContent = dinero(t.iva);
     caja.filaIva.hidden = !c.con_iva;
     caja.total.textContent = dinero(t.total);
-    const margen = t.margen - fueraTotal;
+    // Descuento adicional repartido en proporción; margen sobre lo que tiene costo (no sobre todo el neto)
+    const factor = t.sub ? t.neto / t.sub : 1;
+    const base = Math.round(ventaCon * factor);
+    const margen = base - (t.costo + fueraTotal + costoEst);
     caja.costo.textContent = dinero(t.costo + fueraTotal);
     caja.costoFuera.textContent = dinero(fueraTotal);
     caja.filaFuera.hidden = !fueraTotal;
-    caja.margen.textContent = `${dinero(margen)}${t.neto ? ` (${Math.round((margen / t.neto) * 100)} %)` : ''}`;
+    caja.margen.textContent = base ? `${dinero(margen)} (${Math.round((margen / base) * 100)} %)` : 'Sin costos';
+    caja.margenNota.hidden = !sinCosto && !costoEst;
+    caja.margenNota.textContent = [
+      costoEst ? `Incluye ${dinero(costoEst)} de costo estimado del catálogo.` : null,
+      sinCosto ? `${sinCosto} línea${sinCosto === 1 ? '' : 's'} sin costo (${dinero(Math.round(ventaSin * factor))}) no ${sinCosto === 1 ? 'cuenta' : 'cuentan'}: anota su costo para saber si ${sinCosto === 1 ? 'gana' : 'ganan'}.` : null,
+    ].filter(Boolean).join(' ');
     caja.margen.classList.toggle('texto-error', margen < 0);
   };
 
@@ -254,7 +305,7 @@ export default async function vista(ctx) {
   // Los costos traídos de la orden conservan su registro_id (para no volver a traerlos).
   let proveedores = null;
   const costos = async (g, l) => {
-    const { abrirCostos } = await import('../costos-linea.js?v=8f93b22');
+    const { abrirCostos } = await import('../costos-linea.js?v=553c4aa');
     if (!proveedores) {
       const { data } = await ctx.api.from('terceros').select('*').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).contains('tipo', ['proveedor']).order('razon_social');
       const usados = lineas.flatMap((x) => (x.costos ?? []).map((k) => k.proveedor)).filter(Boolean);
@@ -280,7 +331,7 @@ export default async function vista(ctx) {
     btn.disabled = true;
     try {
       await Promise.all(pendientes);
-      const { costosDeOrdenes, lineasCosto, yaTraidos } = await import('../costos-orden.js?v=8f93b22');
+      const { costosDeOrdenes, lineasCosto, yaTraidos } = await import('../costos-orden.js?v=553c4aa');
       const o = ordenDe.get(g.orden_id);
       const nuevas = lineasCosto((await costosDeOrdenes(ctx, [{ ...o, patente: g.patente }])).get(o.id) ?? [], yaTraidos(delGrupo(g)));
       if (!nuevas.length) { avisar('No hay costos nuevos en la orden.'); return; }
@@ -334,11 +385,12 @@ export default async function vista(ctx) {
     const cant = el('input', { class: 'campo campo-num', type: 'number', min: 0, step: 'any', value: l.cantidad, disabled: !editable, 'aria-label': 'Cantidad', 'data-col': 1 });
     const precio = el('input', { class: 'campo campo-num', type: 'number', min: 0, value: l.precio, disabled: !editable, 'aria-label': 'Precio', 'data-col': 2 });
     const dpct = el('input', { class: 'campo campo-num', type: 'number', min: 0, max: 100, step: 'any', value: l.desc_pct, disabled: !editable, 'aria-label': 'Descuento %', 'data-col': 3 });
-    const tot = el('span', { class: 'cot-total' }, dinero(totalLinea(l)));
+    const totTxt = el('span', {}, dinero(totalLinea(l)));
+    const tot = el('span', { class: 'cot-total' }, totTxt, (caja[`sem-${l.id}`] = el('span', { class: 'cot-sem', hidden: true, role: 'img' })));
     const btnCosto = el('button', { type: 'button', class: `boton boton-secundario boton-chico ${costoLinea(l) ? 'cot-con-costo' : ''}`, disabled: !editable && !costoLinea(l), title: 'Costos internos (lo que nos cotizaron; no salen en el PDF)' }, costoLinea(l) ? dinero(costoLinea(l)) : 'Costo');
     caja[`lm-${l.id}`] = btnCosto;
     btnCosto.addEventListener('click', () => costos(g, l));
-    const recalcular = () => { tot.textContent = dinero(totalLinea(l)); };
+    const recalcular = () => { totTxt.textContent = dinero(totalLinea(l)); };
     desc.addEventListener('change', async () => {
       const cambios = { descripcion: desc.value.trim() };
       const sugerido = catalogo.precio(cambios.descripcion, g.talla);
@@ -534,7 +586,7 @@ export default async function vista(ctx) {
   const acciones = [boton('Ver PDF', { icono: 'ojo', onclick: (ev) => verPdf(ctx, c, ev.currentTarget) }),
     boton('Descargar PDF', { icono: 'descargar', onclick: (ev) => descargarPdf(ctx, c, ev.currentTarget) })];
   // Como el OS (2026-10-22): siempre queda claro que se está editando esta cotización, y se puede empezar una nueva
-  if (ctx.puede('cotizaciones', 'crear')) acciones.push(boton('Nueva cotización', { icono: 'mas', onclick: async () => { const { nueva } = await import('./lista.js?v=8f93b22'); nueva(ctx); } }));
+  if (ctx.puede('cotizaciones', 'crear')) acciones.push(boton('Nueva cotización', { icono: 'mas', onclick: async () => { const { nueva } = await import('./lista.js?v=553c4aa'); nueva(ctx); } }));
   const puedeEditar = ctx.puede('cotizaciones', 'editar') && !c.madre_id;
   if (puedeEditar && c.estado === 'borrador') acciones.push(boton('Marcar enviada', { icono: 'check', tipo: 'primario', onclick: () => abrirFormulario({
     titulo: `Enviar cotización N° ${numeroTexto(c.numero)}`, mensaje: 'Queda bloqueada para cambios. Si hay que corregirla, se reabre.', campos: [], textoGuardar: 'Marcar enviada',
@@ -563,7 +615,8 @@ export default async function vista(ctx) {
     (caja.filaIva = filaTot('iva', 'IVA 19 %')), el('div', { class: 'cobro-saldo' }, el('strong', {}, 'Total'), (caja.total = el('strong'))),
     el('div', { class: 'texto-suave texto-chico' }, el('span', {}, 'Costo interno'), (caja.costo = el('span'))),
     (caja.filaFuera = el('div', { class: 'texto-suave texto-chico', hidden: true }, el('span', {}, 'Incluye Costos y gastos'), (caja.costoFuera = el('span')))),
-    el('div', { class: 'texto-suave texto-chico' }, el('span', {}, 'Margen'), (caja.margen = el('span'))));
+    el('div', { class: 'texto-suave texto-chico' }, el('span', {}, 'Margen'), (caja.margen = el('span'))),
+    (caja.margenNota = el('p', { class: 'texto-chico cot-margen-nota', hidden: true })));
 
   // De qué cotización nace (copiada o dividida), con enlace
   const origen = c.origen_id ? (await ctx.api.from('cot_cotizaciones').select('id, numero').eq('id', c.origen_id).maybeSingle()).data : null;
@@ -626,8 +679,8 @@ export default async function vista(ctx) {
       if (error) avisar(error.message, 'error'); else ctx.refrescar();
     } }) : null,
     // Traer los autos que el cliente tuvo en el taller en un mes (como "Traer de Cierre GM" del OS)
-    editable && conTaller && c.tercero_id ? boton('Autos por cotizar', { icono: 'llave', title: 'Autos del cliente con servicio "Pendiente de cotización" que aún no están en una cotización', onclick: async () => { const { traerPorCotizar } = await import('../traer-mes.js?v=8f93b22'); traerPorCotizar(ctx, c, grupos); } }) : null,
-    editable && conTaller && c.tercero_id ? boton('Traer autos del mes', { icono: 'llave', onclick: async () => { const { traerMes } = await import('../traer-mes.js?v=8f93b22'); traerMes(ctx, c, grupos); } }) : null,
+    editable && conTaller && c.tercero_id ? boton('Autos por cotizar', { icono: 'llave', title: 'Autos del cliente con servicio "Pendiente de cotización" que aún no están en una cotización', onclick: async () => { const { traerPorCotizar } = await import('../traer-mes.js?v=553c4aa'); traerPorCotizar(ctx, c, grupos); } }) : null,
+    editable && conTaller && c.tercero_id ? boton('Traer autos del mes', { icono: 'llave', onclick: async () => { const { traerMes } = await import('../traer-mes.js?v=553c4aa'); traerMes(ctx, c, grupos); } }) : null,
     catalogo.tieneLista ? el('p', { class: 'texto-suave texto-chico' }, 'Este cliente tiene lista de precios: al escribir un servicio se usa su precio especial.') : null,
     editable ? el('p', { class: 'texto-suave texto-chico' }, 'Planilla: Enter baja de fila (en la última crea una línea), Mayús+Enter sube, flechas para moverse; se puede pegar un rango copiado de Excel (Descripción, Cant., Precio, Desc. %) y arrastrar filas o secciones desde el asa (también a otro vehículo).') : null,
   );
