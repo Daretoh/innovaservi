@@ -1,17 +1,17 @@
 // Ficha de un trabajador: documentación (con archivos privados) y datos personales.
 // Ruta: #/rrhh.ficha?p=<persona_id>
-import { el } from '../../../core/ui/dom.js?v=0c0aae2';
-import { icono } from '../../../core/ui/iconos.js?v=0c0aae2';
-import { boton } from '../../../core/ui/tabla.js?v=0c0aae2';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=0c0aae2';
-import { leerVence } from '../../../core/ui/leer-vence.js?v=0c0aae2';
-import { avisar } from '../../../core/ui/aviso.js?v=0c0aae2';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=0c0aae2';
-import { cargarActividad, resumen, panelActividad } from '../actividad.js?v=0c0aae2';
-import { panelPractica } from '../practica.js?v=0c0aae2';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=0c0aae2';
-import { cargarLicencias, filaLicencia, formularioLicencia, diasLicencia, puedeLicencias } from '../../../core/licencias.js?v=0c0aae2';
-import { cargarRrhh, cumplimiento, estadoDoc, chipEstado, avatar, nombreCompleto, nivel, VINCULOS, nombreVinculo } from '../datos.js?v=0c0aae2';
+import { el } from '../../../core/ui/dom.js?v=fdd3271';
+import { icono } from '../../../core/ui/iconos.js?v=fdd3271';
+import { boton } from '../../../core/ui/tabla.js?v=fdd3271';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=fdd3271';
+import { leerVence } from '../../../core/ui/leer-vence.js?v=fdd3271';
+import { avisar } from '../../../core/ui/aviso.js?v=fdd3271';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=fdd3271';
+import { cargarActividad, resumen, panelActividad } from '../actividad.js?v=fdd3271';
+import { panelPractica } from '../practica.js?v=fdd3271';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=fdd3271';
+import { cargarLicencias, filaLicencia, formularioLicencia, diasLicencia, puedeLicencias } from '../../../core/licencias.js?v=fdd3271';
+import { cargarRrhh, cumplimiento, estadoDoc, chipEstado, avatar, nombreCompleto, nivel, VINCULOS, nombreVinculo } from '../datos.js?v=fdd3271';
 
 const TIPOS_ARCHIVO = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const MAX_ARCHIVO = 10 * 1024 * 1024;
@@ -154,7 +154,7 @@ function filaDoc(ctx, tipo, doc, v, puede) {
         type: 'button', class: 'boton-icono', title: 'Generar con el formato de la empresa', 'aria-label': `Generar ${tipo.nombre}`,
         onclick: async () => {
           try {
-            const { generarParaTrabajador, sePuedeGenerar } = await import('../../documentos/integracion.js?v=0c0aae2');
+            const { generarParaTrabajador, sePuedeGenerar } = await import('../../documentos/integracion.js?v=fdd3271');
             if (!sePuedeGenerar(ctx, tipo.slug)) { avisar('No hay formato para este documento.', 'error'); return; }
             await generarParaTrabajador(ctx, tipo.slug, v.persona_id);
           } catch (err) { avisar(err.message, 'error'); }

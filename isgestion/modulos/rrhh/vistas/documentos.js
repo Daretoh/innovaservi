@@ -1,19 +1,24 @@
 // Estado documental: por documento (desplegables con quién lo tiene y a quién le falta, como en InnovaGestión) o
 // matriz persona × tipo de documento, con resumen y filtros.
-import { el } from '../../../core/ui/dom.js?v=0c0aae2';
-import { icono } from '../../../core/ui/iconos.js?v=0c0aae2';
-import { asignadosConPendientes, DIAS_PROXIMAS } from '../proximas.js?v=0c0aae2';
-import { cargarRrhh, cumplimiento, estadoDoc, iconoEstado, nombreCompleto, nivel } from '../datos.js?v=0c0aae2';
-import { plegable } from '../../../core/ui/plegable.js?v=0c0aae2';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=0c0aae2';
+import { el } from '../../../core/ui/dom.js?v=fdd3271';
+import { icono } from '../../../core/ui/iconos.js?v=fdd3271';
+import { asignadosConPendientes, DIAS_PROXIMAS } from '../proximas.js?v=fdd3271';
+import { cargarRrhh, cumplimiento, estadoDoc, iconoEstado, nombreCompleto, nivel } from '../datos.js?v=fdd3271';
+import { plegable } from '../../../core/ui/plegable.js?v=fdd3271';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=fdd3271';
 
 const filtro = { categoria: '', problemas: false, modo: 'documento' };
 const ORDEN = { venc: 0, pend: 1, prox: 2, ok: 3, na: 4 };
 const CHIP_K = { ok: 'chip-ok', prox: 'chip-prox', venc: 'chip-venc', pend: 'chip-pend', na: '' };
 
 export default async function vista(ctx) {
-  const datos = await cargarRrhh(ctx);
-  const proximas = await asignadosConPendientes(ctx, datos).catch(() => null);
+  // Todo a la vez: datos, faenas próximas y avisos de la IA
+  const pDatos = cargarRrhh(ctx);
+  const [datos, proximas, avisos] = await Promise.all([
+    pDatos,
+    asignadosConPendientes(ctx, pDatos).catch(() => null),
+    avisosIA(ctx, { origen: 'rrhh' }),
+  ]);
   const activos = datos.vinculos.filter((v) => v.estado === 'activo');
   // Cédulas entregadas sin vencimiento (se pueden leer en lote)
   const sinFecha = activos.filter((v) => { const d = datos.doc(v.persona_id, 'cedula'); return d?.estado === 'entregado' && !d.vence && (d.archivo || d.archivo2); }).length;
@@ -93,7 +98,7 @@ export default async function vista(ctx) {
     el('header', { class: 'listado-cabecera' },
       el('h1', {}, 'Estado documental'),
       el('div', { class: 'listado-acciones' }, selector, soloProblemas)),
-    await avisosIA(ctx, { origen: 'rrhh' }),
+    avisos,
     el('div', { class: 'resumen-chips' },
       el('span', { class: 'chip chip-venc' }, icono('alerta', { tam: 14 }), `${total.venc} vencidos`),
       el('span', { class: 'chip chip-prox' }, icono('reloj', { tam: 14 }), `${total.prox} por vencer`),

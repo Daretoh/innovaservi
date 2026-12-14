@@ -6,16 +6,16 @@
 // Al confirmar, la base crea un movimiento "Quincena" del mes por persona, que el Cierre de remuneraciones resta de
 // A pagar (ya se pagó; no cambia el costo). Anular con motivo quita esos movimientos.
 // La usan Remuneraciones → Quincenas (una empresa) y Grupo → Quincenas (todas las empresas con Remuneraciones).
-import { el } from '../../core/ui/dom.js?v=0c0aae2';
-import { icono } from '../../core/ui/iconos.js?v=0c0aae2';
-import { boton } from '../../core/ui/tabla.js?v=0c0aae2';
-import { avisar } from '../../core/ui/aviso.js?v=0c0aae2';
-import { dinero, hoyISO, nombreMes, fechaLarga } from '../../core/ui/formato.js?v=0c0aae2';
-import { abrirFormulario } from '../../core/ui/modal.js?v=0c0aae2';
-import { nombreEmpresa } from '../../core/empresas.js?v=0c0aae2';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=0c0aae2';
-import { comprimirFoto, prepararArchivos } from '../../core/imagenes.js?v=0c0aae2';
-import { cargarBase, nombreCompleto } from './datos.js?v=0c0aae2';
+import { el } from '../../core/ui/dom.js?v=fdd3271';
+import { icono } from '../../core/ui/iconos.js?v=fdd3271';
+import { boton } from '../../core/ui/tabla.js?v=fdd3271';
+import { avisar } from '../../core/ui/aviso.js?v=fdd3271';
+import { dinero, hoyISO, nombreMes, fechaLarga } from '../../core/ui/formato.js?v=fdd3271';
+import { abrirFormulario } from '../../core/ui/modal.js?v=fdd3271';
+import { nombreEmpresa } from '../../core/empresas.js?v=fdd3271';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=fdd3271';
+import { comprimirFoto, prepararArchivos } from '../../core/imagenes.js?v=fdd3271';
+import { cargarBase, nombreCompleto } from './datos.js?v=fdd3271';
 
 const estado = { mes: hoyISO().slice(0, 7), abierta: null, f: { mes: '', estado: '', empresa: '', buscar: '' } };
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];

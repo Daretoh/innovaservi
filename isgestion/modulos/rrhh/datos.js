@@ -1,6 +1,6 @@
 // Datos y reglas compartidas por las vistas de RRHH.
-import { el } from '../../core/ui/dom.js?v=0c0aae2';
-import { icono } from '../../core/ui/iconos.js?v=0c0aae2';
+import { el } from '../../core/ui/dom.js?v=fdd3271';
+import { icono } from '../../core/ui/iconos.js?v=fdd3271';
 
 export const VINCULOS = [['contrato', 'Contrato'], ['spot', 'Spot'], ['honorarios', 'Honorarios'], ['practica', 'Práctica'], ['externo', 'Servicio externo (factura)']];
 export const nombreVinculo = Object.fromEntries(VINCULOS);
@@ -17,27 +17,27 @@ export async function cargarRrhh(ctx, { personaId = null } = {}) {
     .eq('empresa_id', ctx.empresa.id).is('deleted_at', null)
     .order('estado', { ascending: true });   // 'activo' antes que 'inactivo'
   if (personaId) q = q.eq('persona_id', personaId);
-  const [vinculos, tipos] = await Promise.all([
+  // Los documentos se piden a la vez que los vínculos (antes esperaban la lista de personas):
+  // llegan los de esta empresa y los personales que se pueden ver, y se quedan los de sus personas.
+  let qDocs = ctx.api.from('rrhh_documentos').select('*')
+    .is('deleted_at', null)
+    .or(`empresa_id.eq.${ctx.empresa.id},empresa_id.is.null`);
+  if (personaId) qDocs = qDocs.eq('persona_id', personaId);
+  const [vinculos, tipos, rDocs] = await Promise.all([
     q,
     ctx.api.from('rrhh_tipos_doc').select('*').eq('empresa_id', ctx.empresa.id).order('orden').order('nombre'),
+    qDocs,
   ]);
   if (vinculos.error) throw vinculos.error;
   if (tipos.error) throw tipos.error;
+  if (rDocs.error) throw rDocs.error;
 
   // Un vínculo por persona (el activo si hay más de uno).
   const porPersona = new Map();
   for (const v of vinculos.data) if (!porPersona.has(v.persona_id)) porPersona.set(v.persona_id, v);
   const lista = [...porPersona.values()].sort((a, b) => nombreCompleto(a.personas).localeCompare(nombreCompleto(b.personas)));
 
-  let docs = [];
-  if (lista.length) {
-    const r = await ctx.api.from('rrhh_documentos').select('*')
-      .is('deleted_at', null)
-      .in('persona_id', lista.map((v) => v.persona_id))
-      .or(`empresa_id.eq.${ctx.empresa.id},empresa_id.is.null`);
-    if (r.error) throw r.error;
-    docs = r.data;
-  }
+  const docs = rDocs.data.filter((d) => porPersona.has(d.persona_id));
   const ambito = new Map(tipos.data.map((t) => [t.slug, t.ambito]));
   const mapa = new Map();
   for (const d of docs) {

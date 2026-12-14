@@ -5,12 +5,12 @@
 //   avisosIA(ctx, { origen: 'rrhh' | 'acreditacion' | 'sst', persona?, documentos?: [id], abierto? })
 // Devuelve null si la opción "Revisión de documentos con IA" del módulo está apagada o si no hay nada que mostrar.
 // Con persona o documento (una ficha) muestra también una línea discreta cuando todo está bien.
-import { el } from './dom.js?v=0c0aae2';
-import { icono } from './iconos.js?v=0c0aae2';
-import { avisar } from './aviso.js?v=0c0aae2';
-import { abrirFormulario } from './modal.js?v=0c0aae2';
-import { urlFirmada } from '../adjuntos.js?v=0c0aae2';
-import { diaLocal, fechaLarga } from './formato.js?v=0c0aae2';
+import { el } from './dom.js?v=fdd3271';
+import { icono } from './iconos.js?v=fdd3271';
+import { avisar } from './aviso.js?v=fdd3271';
+import { abrirFormulario } from './modal.js?v=fdd3271';
+import { urlFirmada } from '../adjuntos.js?v=fdd3271';
+import { diaLocal, fechaLarga } from './formato.js?v=fdd3271';
 
 const ESTADO = {
   error:    { txt: 'Con error',       chip: 'chip-venc', ic: 'alerta' },
@@ -31,13 +31,16 @@ export async function avisosIA(ctx, { origen, persona = null, documentos = null,
   if (documentos) q = q.in('documento_id', documentos.slice(0, 150));
   else if (persona) q = q.eq('persona_id', persona);
   q = origen === 'rrhh' ? q.or(`empresa_id.eq.${empresa.id},empresa_id.is.null`) : q.eq('empresa_id', empresa.id);
-  const { data, error } = await q.order('revisado_at', { ascending: false }).limit(2000);
+  // Documentos personales de RRHH: solo de personas activas en esta empresa (se pide a la vez)
+  const soloActivos = origen === 'rrhh' && !persona && !documentos;
+  const [{ data, error }, activos] = await Promise.all([
+    q.order('revisado_at', { ascending: false }).limit(2000),
+    soloActivos ? api.from('persona_empresa').select('persona_id').eq('empresa_id', empresa.id).eq('estado', 'activo').is('deleted_at', null) : null,
+  ]);
   if (error) return null;
   let lista = data || [];
-  // Documentos personales de RRHH: solo de personas activas en esta empresa
-  if (origen === 'rrhh' && !persona && !documentos) {
-    const { data: pe } = await api.from('persona_empresa').select('persona_id').eq('empresa_id', empresa.id).eq('estado', 'activo').is('deleted_at', null);
-    const aqui = new Set((pe || []).map((x) => x.persona_id));
+  if (soloActivos) {
+    const aqui = new Set((activos?.data || []).map((x) => x.persona_id));
     lista = lista.filter((x) => x.empresa_id || aqui.has(x.persona_id));
   }
   if (!lista.length) return null;

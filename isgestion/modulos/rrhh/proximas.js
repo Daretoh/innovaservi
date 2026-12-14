@@ -1,19 +1,22 @@
 // Trabajadores asignados a faenas de los próximos 14 días (Planificación) con documentos vencidos o pendientes
 // (como la alerta de InnovaGestión). Lo usan la vista rrhh.proximas y las alertas del Panel de gerencia.
 // Requiere ver RRHH y Faenas; si no, devuelve null.
-import { hoyISO, sumarDias } from '../../core/ui/formato.js?v=0c0aae2';
-import { cargarRrhh, estadoDoc, nombreCompleto } from './datos.js?v=0c0aae2';
+import { hoyISO, sumarDias } from '../../core/ui/formato.js?v=fdd3271';
+import { cargarRrhh, estadoDoc, nombreCompleto } from './datos.js?v=fdd3271';
 
 export const DIAS_PROXIMAS = 14;
 
 export async function asignadosConPendientes(ctx, datos = null) {
   if (!ctx.puede('rrhh', 'ver') || !ctx.puede('ope', 'ver')) return null;
   const hoy = hoyISO();
-  const { data: planes, error } = await ctx.api.from('ope_plan')
-    .select('fecha, faena_id, ope_plan_personas(persona_id), ope_faenas(titulo, estado, deleted_at, terceros(nombre_fantasia, razon_social))')
-    .eq('empresa_id', ctx.empresa.id).gte('fecha', hoy).lte('fecha', sumarDias(hoy, DIAS_PROXIMAS - 1)).order('fecha');
+  // datos puede llegar como promesa: el plan se pide a la vez
+  const [{ data: planes, error }, D] = await Promise.all([
+    ctx.api.from('ope_plan')
+      .select('fecha, faena_id, ope_plan_personas(persona_id), ope_faenas(titulo, estado, deleted_at, terceros(nombre_fantasia, razon_social))')
+      .eq('empresa_id', ctx.empresa.id).gte('fecha', hoy).lte('fecha', sumarDias(hoy, DIAS_PROXIMAS - 1)).order('fecha'),
+    datos ?? cargarRrhh(ctx),
+  ]);
   if (error) throw error;
-  const D = datos ?? await cargarRrhh(ctx);
   const vinculo = new Map(D.vinculos.map((v) => [v.persona_id, v]));
   const tipos = D.tiposActivos.filter((t) => t.cuenta);
   const porPersona = new Map();

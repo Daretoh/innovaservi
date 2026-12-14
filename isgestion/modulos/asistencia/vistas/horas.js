@@ -6,16 +6,16 @@
 // Fijos con turno (2026-10-30): cada día hábil quedan presentes "según horario" solos (asis_generar_fijos); aquí solo se
 // corrigen las excepciones: retraso o salida temprana (cambiar la hora), horas extra (cambiar la salida o agregar otra
 // fila) y ausencias (botón Ausente: el día deja de contar y no se vuelve a crear).
-import { el } from '../../../core/ui/dom.js?v=0c0aae2';
-import { navSemana } from '../../../core/ui/semana.js?v=0c0aae2';
-import { icono } from '../../../core/ui/iconos.js?v=0c0aae2';
-import { boton } from '../../../core/ui/tabla.js?v=0c0aae2';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=0c0aae2';
-import { arrastrarHorario } from './arrastre.js?v=0c0aae2';
-import { campoHora } from '../../../core/ui/hora.js?v=0c0aae2';
-import { avisar } from '../../../core/ui/aviso.js?v=0c0aae2';
-import { esTelefono } from '../../../core/movil.js?v=0c0aae2';
-import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=0c0aae2';
+import { el } from '../../../core/ui/dom.js?v=fdd3271';
+import { navSemana } from '../../../core/ui/semana.js?v=fdd3271';
+import { icono } from '../../../core/ui/iconos.js?v=fdd3271';
+import { boton } from '../../../core/ui/tabla.js?v=fdd3271';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=fdd3271';
+import { arrastrarHorario } from './arrastre.js?v=fdd3271';
+import { campoHora } from '../../../core/ui/hora.js?v=fdd3271';
+import { avisar } from '../../../core/ui/aviso.js?v=fdd3271';
+import { esTelefono } from '../../../core/movil.js?v=fdd3271';
+import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=fdd3271';
 
 const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 export const estado = { lunes: lunesDe(hoyISO()), dia: hoyISO(), nuevas: [], abiertas: new Set(), diasAbiertos: new Set(), verSinFaena: new Set(), filtro: '', borradorLeido: new Set() };   // abiertas: faenas desplegadas (día|faena)   // nuevas: filas en blanco aún sin guardar
@@ -37,7 +37,7 @@ export function minutosRegistro(h) {
 const clave = (s) => String(s ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[·—-]+/g, ' ').replace(/\s+/g, ' ');
 
 export default async function vista(ctx) {
-  if (esTelefono()) return (await import('./horas-movil.js?v=0c0aae2')).default(ctx);   // en el teléfono, lista de personas en vez de planilla
+  if (esTelefono()) return (await import('./horas-movil.js?v=fdd3271')).default(ctx);   // en el teléfono, lista de personas en vez de planilla
   const desde = estado.lunes;
   const hasta = sumarDias(desde, 6);
   const hoy = hoyISO();
@@ -78,12 +78,15 @@ export default async function vista(ctx) {
   };
 
   // Fijos con turno: se crean los días que falten según su horario (no espera al cron)
+  // Personas y vueltas no dependen de esas horas: se piden a la vez que se generan
+  const pVueltas = personasVueltas(ctx);
+  const pVinculos = vinculosAsistencia(ctx);
   if (ctx.puede('remu', 'ver') || ctx.puede('asistencia', 'ver')) await ctx.api.rpc('asis_generar_fijos', { p_empresa: ctx.empresa.id }).then(() => {}, () => {});
   const [regs, vinculos, faenas, colores, planes, ausencias, abiertas] = await Promise.all([
     ctx.api.from('asis_horas').select('id, persona_id, fecha, entrada, salida, faena, vueltas, notas, origen')
       .eq('empresa_id', ctx.empresa.id).is('deleted_at', null).gte('fecha', desde).lte('fecha', hasta)
       .order('fecha').order('entrada'),
-    vinculosAsistencia(ctx),
+    pVinculos,
     verOpe ? ctx.api.from('ope_faenas').select('id, titulo, tercero_id, fecha_inicio, fecha_fin, dias, terceros(nombre_fantasia, razon_social), ope_sitios(nombre)')
       .eq('empresa_id', ctx.empresa.id).is('deleted_at', null).eq('estado', 'programada').lte('fecha_inicio', hasta).gte('fecha_fin', desde) : { data: [] },
     verOpe ? ctx.api.from('ope_clientes').select('tercero_id, color').eq('empresa_id', ctx.empresa.id) : { data: [] },
@@ -129,7 +132,7 @@ export default async function vista(ctx) {
   // (cargo) o la semana ya tiene vueltas; en Performance no aplica (2026-11-16)
   // Con "Hace vueltas" marcado en Remuneraciones → Condiciones (antes una opción de Asistencia; Remuneraciones 022,
   // 2026-12-02) el campo sale solo a esas personas (y a quien ya tenga vueltas en esa fila)
-  const conVueltasSet = await personasVueltas(ctx);
+  const conVueltasSet = await pVueltas;
   const haceVueltas = (personaId) => !conVueltasSet.size || conVueltasSet.has(personaId);
   const conVueltas = conVueltasSet.size
     ? regs.data.some((r) => Number(r.vueltas) > 0) || activos.some((v) => haceVueltas(v.persona_id))

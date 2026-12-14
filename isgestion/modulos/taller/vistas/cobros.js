@@ -1,14 +1,14 @@
 // Cobros del taller: órdenes por cobrar (en proceso, terminadas o entregadas) y cobradas del mes.
 // Arriba, tarjetas de resumen; las pendientes muestran su antigüedad (desde el término) y un acceso a cobrar.
-import { el } from '../../../core/ui/dom.js?v=0c0aae2';
-import { icono } from '../../../core/ui/iconos.js?v=0c0aae2';
-import { listado } from '../../../core/ui/tabla.js?v=0c0aae2';
-import { avisar } from '../../../core/ui/aviso.js?v=0c0aae2';
-import { urlFirmada } from '../../../core/adjuntos.js?v=0c0aae2';
-import { dinero, fechaLarga, nombreMes, moverMes, rangoMes, diaLocal } from '../../../core/ui/formato.js?v=0c0aae2';
+import { el } from '../../../core/ui/dom.js?v=fdd3271';
+import { icono } from '../../../core/ui/iconos.js?v=fdd3271';
+import { listado } from '../../../core/ui/tabla.js?v=fdd3271';
+import { avisar } from '../../../core/ui/aviso.js?v=fdd3271';
+import { urlFirmada } from '../../../core/adjuntos.js?v=fdd3271';
+import { dinero, fechaLarga, nombreMes, moverMes, rangoMes, diaLocal } from '../../../core/ui/formato.js?v=fdd3271';
 
 const DIAS_ATRASO = 7;   // desde el término: más que esto se marca en rojo
-import { SELECT_ORDEN, verPatente, nombreVehiculo, nombreTercero, totales, TIPOS_VENTA } from '../datos.js?v=0c0aae2';
+import { SELECT_ORDEN, verPatente, nombreVehiculo, nombreTercero, totales, TIPOS_VENTA } from '../datos.js?v=fdd3271';
 
 const estado = { tab: 'pendientes', mes: new Date().toISOString().slice(0, 7), soloAbonos: false, verExternas: false };
 
@@ -91,13 +91,14 @@ export default async function vista(ctx) {
 export async function ordenesExternas(ctx, ordenes) {
   const ids = ordenes.map((o) => o.id);
   if (!ids.length) return new Map();
-  const [cli, lin, grp] = await Promise.all([
+  // Todo a la vez: las cotizaciones en cuenta corriente son pocas por empresa y se cruzan aquí
+  const [cli, lin, grp, cta] = await Promise.all([
     ctx.api.from('cie_clientes').select('tercero_id').eq('empresa_id', ctx.empresa.id).eq('activo', true),
     ctx.api.from('cie_lineas').select('orden_id, cie_cierres(estado)').in('orden_id', ids).eq('excluida', false),
     ctx.api.from('cot_grupos').select('orden_id, cotizacion_id').in('orden_id', ids),
+    ctx.api.from('cie_cuenta_cotizaciones').select('cotizacion_id').eq('empresa_id', ctx.empresa.id),
   ]);
-  const cots = (grp.data ?? []).map((g) => g.cotizacion_id);
-  const enCuenta = cots.length ? new Set(((await ctx.api.from('cie_cuenta_cotizaciones').select('cotizacion_id').in('cotizacion_id', cots)).data ?? []).map((x) => x.cotizacion_id)) : new Set();
+  const enCuenta = new Set((cta.data ?? []).map((x) => x.cotizacion_id));
   const conCierre = new Set((cli.data ?? []).map((c) => c.tercero_id));
   const m = new Map();
   for (const o of ordenes) if (conCierre.has(o.tercero_id) || (lin.data ?? []).some((l) => l.orden_id === o.id)) m.set(o.id, 'Cierre mensual');
