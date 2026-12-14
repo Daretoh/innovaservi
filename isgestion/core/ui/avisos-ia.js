@@ -5,12 +5,12 @@
 //   avisosIA(ctx, { origen: 'rrhh' | 'acreditacion' | 'sst', persona?, documentos?: [id], abierto? })
 // Devuelve null si la opción "Revisión de documentos con IA" del módulo está apagada o si no hay nada que mostrar.
 // Con persona o documento (una ficha) muestra también una línea discreta cuando todo está bien.
-import { el } from './dom.js?v=2ec01fc';
-import { icono } from './iconos.js?v=2ec01fc';
-import { avisar } from './aviso.js?v=2ec01fc';
-import { abrirFormulario } from './modal.js?v=2ec01fc';
-import { urlFirmada } from '../adjuntos.js?v=2ec01fc';
-import { diaLocal, fechaLarga } from './formato.js?v=2ec01fc';
+import { el } from './dom.js?v=6b45d29';
+import { icono } from './iconos.js?v=6b45d29';
+import { avisar } from './aviso.js?v=6b45d29';
+import { abrirFormulario } from './modal.js?v=6b45d29';
+import { urlFirmada } from '../adjuntos.js?v=6b45d29';
+import { diaLocal, fechaLarga } from './formato.js?v=6b45d29';
 
 const ESTADO = {
   error:    { txt: 'Con error',       chip: 'chip-venc', ic: 'alerta' },
@@ -33,9 +33,12 @@ export async function avisosIA(ctx, { origen, persona = null, documentos = null,
   q = origen === 'rrhh' ? q.or(`empresa_id.eq.${empresa.id},empresa_id.is.null`) : q.eq('empresa_id', empresa.id);
   // Documentos personales de RRHH: solo de personas activas en esta empresa (se pide a la vez)
   const soloActivos = origen === 'rrhh' && !persona && !documentos;
-  const [{ data, error }, activos] = await Promise.all([
+  // En la lista de Acreditación, el tipo de cada documento (para el enlace) también a la vez: son pocos por empresa
+  const conTipos = origen === 'acreditacion' && !persona && !documentos;
+  const [{ data, error }, activos, docsTipo] = await Promise.all([
     q.order('revisado_at', { ascending: false }).limit(2000),
     soloActivos ? api.from('persona_empresa').select('persona_id').eq('empresa_id', empresa.id).eq('estado', 'activo').is('deleted_at', null) : null,
+    conTipos ? api.from('acr_documentos').select('id,tipo_id').eq('empresa_id', empresa.id) : null,
   ]);
   if (error) return null;
   let lista = data || [];
@@ -58,10 +61,7 @@ export async function avisosIA(ctx, { origen, persona = null, documentos = null,
 
   // Enlace a donde está el documento (solo en las tarjetas de lista)
   const tipos = new Map();
-  if (!ficha && origen === 'acreditacion') {
-    const { data: d } = await api.from('acr_documentos').select('id,tipo_id').in('id', pendientes.map((x) => x.documento_id).slice(0, 150));
-    (d || []).forEach((x) => tipos.set(x.id, x.tipo_id));
-  }
+  if (!ficha && origen === 'acreditacion') (docsTipo?.data || []).forEach((x) => tipos.set(x.id, x.tipo_id));
   const enlace = (x) => (ficha ? null
     : origen === 'rrhh' ? (x.persona_id ? ctx.ruta('rrhh.ficha', { p: x.persona_id }) : null)
     : origen === 'sst' ? ctx.ruta('sst.documentos', { id: x.documento_id })

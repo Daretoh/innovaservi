@@ -1,6 +1,6 @@
 // Datos y reglas compartidas de Acreditación.
-import { hoyISO, moverMes } from '../../core/ui/formato.js?v=2ec01fc';
-import { cargarPreventivos, estadoPreventivo } from './preventivo.js?v=2ec01fc';
+import { hoyISO, moverMes } from '../../core/ui/formato.js?v=6b45d29';
+import { cargarPreventivos, estadoPreventivo } from './preventivo.js?v=6b45d29';
 
 export const nombreTercero = (t) => t?.nombre_fantasia || t?.razon_social || '';
 export const mesActual = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -43,6 +43,8 @@ export function estadoTipo(tipo, docs) {
 
 export async function cargarDocumentos(ctx) {
   const e = ctx.empresa.id;
+  // Los preventivos se piden a la vez (si se puede ver Prevención) y se usan solo si hay tipos ligados
+  const pPrev = ctx.puede('sst', 'ver') ? cargarPreventivos(ctx).catch(() => new Map()) : null;
   const [carpetas, tipos, docs] = await Promise.all([
     ctx.api.from('acr_carpetas').select('*').eq('empresa_id', e).order('orden').order('nombre'),
     ctx.api.from('acr_tipos').select('*').eq('empresa_id', e).order('orden').order('nombre'),
@@ -54,7 +56,7 @@ export async function cargarDocumentos(ctx) {
   // subidas aquí antes de ligarlos quedan en `propios`, como historial). Sin permiso para ver Prevención se muestran
   // con lo subido aquí y la marca de que viven allá.
   const ligados = tipos.data.some((t) => t.sst_documento_id);
-  const prev = ligados ? await cargarPreventivos(ctx).catch(() => new Map()) : new Map();
+  const prev = ligados ? await (pPrev ?? cargarPreventivos(ctx).catch(() => new Map())) : new Map();
   return {
     carpetas: carpetas.data,
     preventivos: prev,

@@ -1,22 +1,23 @@
 // Documentos de empresa: carpetas con sus documentos, estado de la versión vigente y avisos de vencimiento.
-import { el } from '../../../core/ui/dom.js?v=2ec01fc';
-import { icono } from '../../../core/ui/iconos.js?v=2ec01fc';
-import { boton } from '../../../core/ui/tabla.js?v=2ec01fc';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=2ec01fc';
-import { avisar } from '../../../core/ui/aviso.js?v=2ec01fc';
-import { urlFirmada } from '../../../core/adjuntos.js?v=2ec01fc';
-import { fechaLarga } from '../../../core/ui/formato.js?v=2ec01fc';
-import { cargarDocumentos, CHIP, textoEstado } from '../datos.js?v=2ec01fc';
-import { CARPETAS } from '../sugeridos.js?v=2ec01fc';
-import { subirVersion } from './tipo.js?v=2ec01fc';
-import { plegable } from '../../../core/ui/plegable.js?v=2ec01fc';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=2ec01fc';
-import { nombrePreventivo } from '../preventivo.js?v=2ec01fc';
+import { el } from '../../../core/ui/dom.js?v=6b45d29';
+import { icono } from '../../../core/ui/iconos.js?v=6b45d29';
+import { boton } from '../../../core/ui/tabla.js?v=6b45d29';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=6b45d29';
+import { avisar } from '../../../core/ui/aviso.js?v=6b45d29';
+import { urlFirmada } from '../../../core/adjuntos.js?v=6b45d29';
+import { fechaLarga } from '../../../core/ui/formato.js?v=6b45d29';
+import { cargarDocumentos, CHIP, textoEstado } from '../datos.js?v=6b45d29';
+import { CARPETAS } from '../sugeridos.js?v=6b45d29';
+import { subirVersion } from './tipo.js?v=6b45d29';
+import { plegable } from '../../../core/ui/plegable.js?v=6b45d29';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=6b45d29';
+import { nombrePreventivo } from '../preventivo.js?v=6b45d29';
 
 let buscar = '';
 
 export default async function vista(ctx) {
-  const { carpetas, tipos, preventivos } = await cargarDocumentos(ctx);
+  // Datos y avisos de la IA a la vez
+  const [{ carpetas, tipos, preventivos }, avisos] = await Promise.all([cargarDocumentos(ctx), avisosIA(ctx, { origen: 'acreditacion' })]);
   const puede = { crear: ctx.puede('acreditacion', 'crear'), editar: ctx.puede('acreditacion', 'editar'), eliminar: ctx.puede('acreditacion', 'eliminar') };
   const activos = tipos.filter((t) => t.activo);
   const cuenta = (k) => activos.filter((t) => t.estado.k === k).length;
@@ -72,7 +73,7 @@ export default async function vista(ctx) {
 
   return el('section', { class: 'listado' },
     el('header', { class: 'listado-cabecera' }, el('h1', {}, 'Documentos de empresa'), el('div', { class: 'listado-acciones' }, acciones)),
-    await avisosIA(ctx, { origen: 'acreditacion' }),
+    avisos,
     activos.length ? el('div', { class: 'resumen-chips' },
       cuenta('venc') ? el('span', { class: 'chip chip-venc' }, `${cuenta('venc')} vencidos`) : null,
       cuenta('prox') ? el('span', { class: 'chip chip-prox' }, `${cuenta('prox')} por vencer`) : null,
