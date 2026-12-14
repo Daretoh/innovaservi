@@ -2,20 +2,20 @@
 // totales) y se edita como planilla: se escribe en las celdas, Enter baja, Esc deshace, se pega desde Excel en Ítem
 // y se arrastra una fila por sus puntos a otra área. En pantallas anchas, panel lateral con el 3D del mueble.
 // Ruta: #/proyectos.hoja?p=<proyecto>
-import { el } from '../../../core/ui/dom.js?v=8a73f03';
-import { icono } from '../../../core/ui/iconos.js?v=8a73f03';
-import { boton } from '../../../core/ui/tabla.js?v=8a73f03';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=8a73f03';
-import { avisar } from '../../../core/ui/aviso.js?v=8a73f03';
+import { el } from '../../../core/ui/dom.js?v=a7037a8';
+import { icono } from '../../../core/ui/iconos.js?v=a7037a8';
+import { boton } from '../../../core/ui/tabla.js?v=a7037a8';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=a7037a8';
+import { avisar } from '../../../core/ui/aviso.js?v=a7037a8';
 import {
   ESTADOS, NOMBRE_ESTADO, NO_SUMA, UNIDADES, clp, subtotal, suma, sinPrecioN, vigentes, tienePrecio, gDe, alerta, esArchivo, neto,
   ordenGrupos, zonasDe, leerNum, fmtNum, hoyISO, fechaCL, hoyLargo, plegado, cargarTodo, cargarEstilos, selectorProyecto, sinProyectos,
   guardarPartida, guardarProyecto, insertarPartidas, ordenEntre, renumerar, mapasInv, estadoModelo, m3dDe, chipModelo, modeloDe,
   cargarInventario, abrirLink, urlsImagenes, fichaPartida, guardarActual, instanciasDe, queEsDe,
   insertarReferencia, guardarReferencia, usarReferencia,
-} from '../datos.js?v=8a73f03';
-import { ventana3d, asegurarThree, cargarMallas, crearVisor, ponerMueble, camara, texturasPara, vistaModelo } from '../visor3d.js?v=8a73f03';
-import { excelProyecto } from '../exportar.js?v=8a73f03';
+} from '../datos.js?v=a7037a8';
+import { ventana3d, asegurarThree, cargarMallas, crearVisor, ponerMueble, camara, texturasPara, vistaModelo } from '../visor3d.js?v=a7037a8';
+import { excelProyecto } from '../exportar.js?v=a7037a8';
 
 const filtro = { texto: '', zona: '', pend: false };   // se mantiene al refrescar
 

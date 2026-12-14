@@ -2,9 +2,9 @@
 // 1. Confirmar identidad (RUT y fecha de nacimiento de la ficha) · 2. Leer el documento · 3. Firmar (sin dibujar: en el
 // PDF queda un sello con nombre, RUT, fecha y hora y un QR para verificarla, Núcleo 028).
 // Todo pasa por la Edge Function pública `firmar`; la página no toca la base.
-import { el } from '../core/ui/dom.js?v=8a73f03';
-import { icono } from '../core/ui/iconos.js?v=8a73f03';
-import { okGrande } from '../core/ui/ok.js?v=8a73f03';
+import { el } from '../core/ui/dom.js?v=a7037a8';
+import { icono } from '../core/ui/iconos.js?v=a7037a8';
+import { okGrande } from '../core/ui/ok.js?v=a7037a8';
 
 const raiz = document.getElementById('app');
 const qs = new URLSearchParams(location.search);

@@ -5,13 +5,16 @@
 // gasto suyo ligado a la orden, por pagar (y en su cuenta si la lleva: Costos → Proveedores y cuentas). Las compras hechas por cuenta de un tercero
 // (fin_registros.a_cuenta_de) se muestran aparte: no son costo de la empresa, se le descuentan a él.
 // Cada fila dice qué es (Mano de obra del contratista o Material) y cómo se paga; "A servicios" la cobra en la orden con nuestro margen.
-import { el } from '../../core/ui/dom.js?v=8a73f03';
-import { boton } from '../../core/ui/tabla.js?v=8a73f03';
-import { abrirFormulario } from '../../core/ui/modal.js?v=8a73f03';
-import { avisar } from '../../core/ui/aviso.js?v=8a73f03';
-import { dinero, fechaLarga, diaLocal, hoyISO } from '../../core/ui/formato.js?v=8a73f03';
-import { nombreVehiculo } from './datos.js?v=8a73f03';
-import { botonesCompra } from './abonos.js?v=8a73f03';
+// Varios en una línea (2026-12-14, pedido de Enzo, Taller 022): se marcan con la casilla y "Pasar a Servicios" los deja como
+// UN servicio (nombre editable, precio = suma de los costos con o sin margen). La línea guarda sus gastos en
+// tal_orden_servicios.costos: esos costos quedan "En servicios" y la base no deja ponerlos en otra línea.
+import { el } from '../../core/ui/dom.js?v=a7037a8';
+import { boton } from '../../core/ui/tabla.js?v=a7037a8';
+import { abrirFormulario } from '../../core/ui/modal.js?v=a7037a8';
+import { avisar } from '../../core/ui/aviso.js?v=a7037a8';
+import { dinero, fechaLarga, diaLocal, hoyISO } from '../../core/ui/formato.js?v=a7037a8';
+import { nombreVehiculo } from './datos.js?v=a7037a8';
+import { botonesCompra } from './abonos.js?v=a7037a8';
 
 const nombreT = (t) => t?.nombre_fantasia || t?.razon_social || '';
 
@@ -40,21 +43,42 @@ export async function seccionCostosPatente(ctx, o, v) {
   const porPagar = suma(data.filter((r) => r.estado_pago !== 'pagado' && !porSaldo(r)));
   const puedeCobrar = ctx.puede('taller', 'editar') && !o.cobrado && o.estado !== 'anulada';
   const lineas = o.tal_orden_servicios ?? [];
+  // Qué gastos ya están dentro de un servicio (de esta orden o de otra): Taller 022
+  const enLinea = new Map();
+  for (let i = 0; i < data.length; i += 80) {
+    const ids = data.slice(i, i + 80).map((r) => r.id);
+    const { data: ls } = await ctx.api.from('tal_orden_servicios').select('orden_id, nombre, costos').overlaps('costos', ids);
+    for (const l of ls ?? []) for (const id of l.costos ?? []) enLinea.set(id, l);
+  }
+  const enServicios = (r) => enLinea.has(r.id) || lineas.some((l) => l.nombre === r.concepto);
+  const marcados = new Set();
+  const barra = el('div', { style: 'display:none;position:sticky;bottom:8px;z-index:5;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border:1px solid var(--borde);border-radius:10px;background:var(--superficie);box-shadow:0 4px 14px rgba(0,0,0,.12)' });
+  const pintarBarra = () => {
+    const sel = data.filter((r) => marcados.has(r.id));
+    barra.style.display = sel.length ? 'flex' : 'none';
+    barra.replaceChildren(
+      el('span', {}, el('strong', {}, `${sel.length} ${sel.length === 1 ? 'costo' : 'costos'}`), ` · ${dinero(sel.reduce((s, r) => s + costoNeto(r), 0))} neto`),
+      el('span', { style: 'margin-left:auto;display:flex;gap:6px;flex-wrap:wrap' },
+        boton('Quitar marcas', { class: 'boton boton-secundario boton-chico', onclick: () => { marcados.clear(); barra.closest('.doc-grupo')?.querySelectorAll('input[data-costo]').forEach((c) => { c.checked = false; }); pintarBarra(); } }),
+        boton('Pasar a Servicios', { icono: 'mas', class: 'boton boton-chico', onclick: () => aServicios(ctx, o, sel, lineas) })));
+  };
   // Mano de obra o Material según la categoría del gasto (2026-11-10: una ampolleta comprada sin boleta salía como mano de obra);
   // sin categoría, como antes: documento "otro" de un proveedor = trabajo de un contratista
   const esContratista = (r) => (r.categoria?.nombre ? /tercero|mano de obra|desabollad|pintura|contratista/i.test(r.categoria.nombre) : !!(r.doc_tipo === 'otro' && r.tercero_id));
   const fila = (r) => {
     const quien = nombreT(r.proveedor);
-    const enServicios = lineas.some((l) => l.nombre === r.concepto);
+    const yaEsta = enServicios(r);
+    const marcable = puedeCobrar && !r.a_cuenta_de && !yaEsta;
     return el('div', { class: 'doc-fila' },
+      marcable ? el('input', { type: 'checkbox', 'data-costo': r.id, title: 'Marcar para pasar junto con otros a un solo servicio', style: 'width:18px;height:18px;flex:none', onchange: (e) => { if (e.target.checked) marcados.add(r.id); else marcados.delete(r.id); pintarBarra(); } }) : null,
       el('span', { class: `chip ${esContratista(r) ? 'chip-prox' : 'chip-pend'}` }, esContratista(r) ? 'Mano de obra' : 'Material'),
       el('a', { class: 'doc-nombre', href: ctx.ruta('costos.registro', { id: r.id }) }, el('strong', {}, r.concepto),
         el('span', { class: 'texto-suave texto-chico' }, `${esContratista(r) && quien ? `${quien} · ` : ''}${fechaLarga(r.fecha)}`, r.a_cuenta_de ? ` · por cuenta de ${nombreT(r.cuenta)}` : '')),
       el('span', {}, dinero(r.total)),
       porSaldo(r) ? el('a', { class: 'chip chip-na', href: ctx.ruta('costos.cuenta', { t: r.tercero_id }), title: 'No se paga por trabajo: suma al saldo de su cuenta' }, 'En su cuenta')
         : r.estado_pago !== 'pagado' ? el('span', { class: 'chip chip-prox' }, 'Por pagar') : el('span', { class: 'chip chip-ok' }, 'Pagado'),
-      r.a_cuenta_de ? null : enServicios ? el('span', { class: 'chip chip-na' }, 'En servicios')
-        : puedeCobrar ? boton('A servicios', { icono: 'mas', class: 'boton boton-secundario boton-chico', title: 'Cobrar este costo en la orden, con nuestro margen', onclick: () => aServicios(ctx, o, r, lineas) }) : null);
+      r.a_cuenta_de ? null : yaEsta ? el('span', { class: 'chip chip-na', title: enLinea.has(r.id) ? `Dentro del servicio "${enLinea.get(r.id).nombre}"${enLinea.get(r.id).orden_id !== o.id ? ' de otra orden' : ''}` : '' }, enLinea.has(r.id) && enLinea.get(r.id).orden_id !== o.id ? 'En otra orden' : 'En servicios')
+        : puedeCobrar ? boton('A servicios', { icono: 'mas', class: 'boton boton-secundario boton-chico', title: 'Cobrar este costo en la orden, con nuestro margen', onclick: () => aServicios(ctx, o, [r], lineas) }) : null);
   };
   return el('div', { class: 'ficha doc-grupo' },
     el('div', { class: 'listado-cabecera' }, el('h2', {}, 'Costos con la patente'),
@@ -71,26 +95,42 @@ export async function seccionCostosPatente(ctx, o, v) {
       : el('p', { class: 'texto-suave texto-chico' }, 'Sin costos con esta patente.'),
     visita.map(fila),
     aCuenta.length ? el('details', {}, el('summary', { class: 'texto-suave' }, `Compras por cuenta de terceros (${aCuenta.length}): se les descuentan, no son costo de la empresa`), aCuenta.map(fila)) : null,
-    otras.length ? el('details', {}, el('summary', { class: 'texto-suave' }, `Otras visitas (${otras.length})`), otras.map(fila)) : null);
+    otras.length ? el('details', {}, el('summary', { class: 'texto-suave' }, `Otras visitas (${otras.length})`), otras.map(fila)) : null,
+    barra);
 }
 
-// Pasa un costo a Servicios de la orden: precio neto = costo + nuestro margen. El gasto no cambia.
-function aServicios(ctx, o, r, lineas) {
-  const costo = r.doc_tipo === 'factura' && r.neto ? Number(r.neto) : Number(r.total);   // en neto, como la cotización
+// En neto, como la cotización
+const costoNeto = (r) => (r.doc_tipo === 'factura' && r.neto ? Number(r.neto) : Number(r.total));
+
+// Nombre sugerido para varios costos juntos: "Mano de obra y materiales" o los conceptos unidos si son cortos
+function nombreJunto(regs) {
+  if (regs.length === 1) return regs[0].concepto;
+  const unidos = regs.map((r) => r.concepto.replace(/^[^:]{2,40}:\s*/, '')).join(' + ');
+  return unidos.length <= 90 ? unidos : 'Trabajo y materiales';
+}
+
+// Pasa uno o varios costos a Servicios de la orden como UNA línea: precio neto = suma de los costos + nuestro margen.
+// Los gastos no cambian; la línea anota cuáles lleva (costos) y la base no deja repetirlos en otra.
+function aServicios(ctx, o, regs, lineas) {
+  const costo = regs.reduce((s, r) => s + costoNeto(r), 0);
   const precioCon = (pct) => Math.round(costo * (1 + (Number(pct) || 0) / 100));
+  const varios = regs.length > 1;
   abrirFormulario({
-    titulo: 'Pasar a Servicios',
-    mensaje: `Costo: ${dinero(costo)} neto. Revisa que no esté ya incluido en otro servicio de la orden, para no cobrarlo dos veces.`,
+    titulo: varios ? `Pasar ${regs.length} costos a Servicios` : 'Pasar a Servicios',
+    mensaje: el('span', {},
+      varios ? [el('span', {}, 'Quedan como un solo servicio en la orden:'), el('br'),
+        ...regs.flatMap((r) => [el('span', { class: 'texto-chico' }, `· ${r.concepto} — ${dinero(costoNeto(r))}`), el('br')])] : null,
+      `Costo${varios ? ' total' : ''}: ${dinero(costo)} neto. Revisa que no esté ya incluido en otro servicio de la orden, para no cobrarlo dos veces.`),
     campos: [
-      { id: 'nombre', etiqueta: 'Nombre en la orden', requerido: true, valor: r.concepto },
+      { id: 'nombre', etiqueta: 'Nombre en la orden', requerido: true, valor: nombreJunto(regs) },
       { id: 'margen', etiqueta: 'Nuestro margen sobre el costo (%)', tipo: 'number', valor: '0', alCambiar: ({ valor, poner }) => poner('precio', precioCon(valor)) },
       { id: 'precio', etiqueta: 'Precio a cobrar, neto ($)', tipo: 'number', requerido: true, valor: String(costo), alCambiar: ({ valor, poner }) => { if (costo > 0) poner('margen', Math.round(((Number(valor) || 0) / costo - 1) * 1000) / 10); } },
     ],
     textoGuardar: 'Agregar a Servicios',
     alGuardar: async (x) => {
-      const { error } = await ctx.api.from('tal_orden_servicios').insert({ orden_id: o.id, empresa_id: ctx.empresa.id, nombre: x.nombre.trim(), precio: Math.max(0, Math.round(Number(x.precio) || 0)), orden: lineas.length + 1 });
+      const { error } = await ctx.api.from('tal_orden_servicios').insert({ orden_id: o.id, empresa_id: ctx.empresa.id, nombre: x.nombre.trim(), precio: Math.max(0, Math.round(Number(x.precio) || 0)), orden: lineas.length + 1, costos: regs.map((r) => r.id) });
       if (error) throw new Error(error.message);
-      avisar('Agregado a Servicios.'); ctx.refrescar();
+      avisar(varios ? `${regs.length} costos agregados a Servicios en una línea.` : 'Agregado a Servicios.'); ctx.refrescar();
     },
   });
 }
