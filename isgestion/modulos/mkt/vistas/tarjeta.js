@@ -2,14 +2,14 @@
 // el premio, premio, vencimiento, condiciones; cambiarlas pide aprobar), y los clientes inscritos con sus sellos.
 // Por cliente: enviar la tarjeta por WhatsApp, copiar el enlace, canjear el premio, sello a mano (aprobar) y dar de baja.
 // Los sellos los pone la base al cobrar una orden del Taller de un cliente inscrito.
-import { el } from '../../../core/ui/dom.js?v=e22236b';
-import { icono } from '../../../core/ui/iconos.js?v=e22236b';
-import { boton, listado } from '../../../core/ui/tabla.js?v=e22236b';
-import { avisar } from '../../../core/ui/aviso.js?v=e22236b';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=e22236b';
-import { dinero, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=e22236b';
-import { urlApp } from '../../../core/api.js?v=e22236b';
-import { cargarCss, enlaceWhatsapp } from '../datos.js?v=e22236b';
+import { el } from '../../../core/ui/dom.js?v=68447c7';
+import { icono } from '../../../core/ui/iconos.js?v=68447c7';
+import { boton, listado } from '../../../core/ui/tabla.js?v=68447c7';
+import { avisar } from '../../../core/ui/aviso.js?v=68447c7';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=68447c7';
+import { dinero, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=68447c7';
+import { urlApp } from '../../../core/api.js?v=68447c7';
+import { cargarCss, enlaceWhatsapp } from '../datos.js?v=68447c7';
 
 const enlaceTarjeta = (token) => urlApp(`tarjeta/?t=${token}`);
 const enlaceLocal = (token) => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}tarjeta/?t=${token}`;

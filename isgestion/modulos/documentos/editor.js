@@ -2,21 +2,21 @@
 // a pantalla completa (como en InnovaGestión): los campos subrayados se escriben ahí mismo, los bloques opcionales se
 // quitan con la ×, se elige el formato (variante) y los trabajadores que firman; luego se imprime, se descarga en PDF
 // o se guarda donde corresponde (RRHH o Prevención SST), según lo que pase quien abre el documento.
-import { el } from '../../core/ui/dom.js?v=e22236b';
-import { icono } from '../../core/ui/iconos.js?v=e22236b';
-import { boton } from '../../core/ui/tabla.js?v=e22236b';
-import { avisar } from '../../core/ui/aviso.js?v=e22236b';
-import { cargarJsPdf, cargarLogo, sellar } from '../../core/pdf.js?v=e22236b';
-import { crearPlantillas } from './plantillas.js?v=e22236b';
-import { pdfDesde } from './pdf.js?v=e22236b';
-import { fmtRut } from '../../core/lector-dte.js?v=e22236b';
-import { activarCampos } from './campos.js?v=e22236b';
+import { el } from '../../core/ui/dom.js?v=68447c7';
+import { icono } from '../../core/ui/iconos.js?v=68447c7';
+import { boton } from '../../core/ui/tabla.js?v=68447c7';
+import { avisar } from '../../core/ui/aviso.js?v=68447c7';
+import { cargarJsPdf, cargarLogo, sellar } from '../../core/pdf.js?v=68447c7';
+import { crearPlantillas } from './plantillas.js?v=68447c7';
+import { pdfDesde } from './pdf.js?v=68447c7';
+import { fmtRut } from '../../core/lector-dte.js?v=68447c7';
+import { activarCampos } from './campos.js?v=68447c7';
 
 let estilos = null;
 function cargarEstilos() {
   estilos ??= new Promise((ok) => {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('./documentos.css?v=e22236b', import.meta.url).href;
+    l.rel = 'stylesheet'; l.href = new URL('./documentos.css?v=68447c7', import.meta.url).href;
     l.onload = ok; l.onerror = ok;
     document.head.append(l);
   });

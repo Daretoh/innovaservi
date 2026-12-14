@@ -2,12 +2,12 @@
 // empresa (servicio, lugar, plazo, qué hay que hacer, nombre y empresa, contacto) con su número SC-<n>. Las nuevas
 // cuentan en la burbuja del menú; al abrir una se revisa, se pasa a cotización o se descarta. Quien edita Cotizaciones
 // ve aquí el enlace (token) que usa la web: la Edge Function pública cot-solicitud.
-import { el } from '../../../core/ui/dom.js?v=e22236b';
-import { icono } from '../../../core/ui/iconos.js?v=e22236b';
-import { listado, boton } from '../../../core/ui/tabla.js?v=e22236b';
-import { avisar } from '../../../core/ui/aviso.js?v=e22236b';
-import { fechaLarga, diaLocal, telefono } from '../../../core/ui/formato.js?v=e22236b';
-import { ESTADOS_SOL, codigoSol, chipSol, avisarMenu } from '../solicitudes.js?v=e22236b';
+import { el } from '../../../core/ui/dom.js?v=68447c7';
+import { icono } from '../../../core/ui/iconos.js?v=68447c7';
+import { listado, boton } from '../../../core/ui/tabla.js?v=68447c7';
+import { avisar } from '../../../core/ui/aviso.js?v=68447c7';
+import { fechaLarga, diaLocal, telefono } from '../../../core/ui/formato.js?v=68447c7';
+import { ESTADOS_SOL, codigoSol, chipSol, avisarMenu } from '../solicitudes.js?v=68447c7';
 
 const filtro = { estado: 'atender' };
 

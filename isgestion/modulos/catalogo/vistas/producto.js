@@ -3,17 +3,17 @@
 // (Catálogo 005) Proveedores y precio: precios de varios proveedores, el vigente, envío, instalación, margen y precio sugerido.
 // Los costos y márgenes solo se ven con el permiso aprobar. Los datos se guardan al salir del campo.
 // Ruta: #/catalogo.producto?id=<id>&p=<pestaña>
-import { el } from '../../../core/ui/dom.js?v=e22236b';
-import { icono } from '../../../core/ui/iconos.js?v=e22236b';
-import { boton } from '../../../core/ui/tabla.js?v=e22236b';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=e22236b';
-import { avisar } from '../../../core/ui/aviso.js?v=e22236b';
-import { dinero } from '../../../core/ui/formato.js?v=e22236b';
+import { el } from '../../../core/ui/dom.js?v=68447c7';
+import { icono } from '../../../core/ui/iconos.js?v=68447c7';
+import { boton } from '../../../core/ui/tabla.js?v=68447c7';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=68447c7';
+import { avisar } from '../../../core/ui/aviso.js?v=68447c7';
+import { dinero } from '../../../core/ui/formato.js?v=68447c7';
 import {
   cargarCatalogo, cargarProducto, cajaTipo, chipTipo, cargarCosteo, urlsFotos, subirFoto, cargarEstilos, margen, nombreVersion, anios,
   traerDesdeEnlace, abrirCarrusel, MARCAS_VEHICULO, CABINAS,
-} from '../datos.js?v=e22236b';
-import { seccionProveedores } from '../precios-ui.js?v=e22236b';
+} from '../datos.js?v=68447c7';
+import { seccionProveedores } from '../precios-ui.js?v=68447c7';
 
 let pestana = 'datos';   // se mantiene al refrescar
 
@@ -304,7 +304,7 @@ function tabVersiones(ctx, p, versiones, costoDe, conCostos, editable) {
   const filas = versiones.map((v) => {
     const c = costoDe.get(v.id); const precio = v.precio ?? p.precio; const m = margen(precio, c?.costo ?? null);
     return el('tr', { class: `${v.activo ? '' : 'inactiva'} ${editable ? 'fila-enlace' : ''}`, onclick: editable ? () => editarVersion(ctx, p, v, c, conCostos) : null },
-      el('td', {}, el('strong', {}, `${v.vehiculo_marca} ${v.vehiculo_modelo}`), v.notas ? el('div', { class: 'texto-suave texto-chico' }, v.notas) : null),
+      el('td', {}, el('strong', {}, `${v.vehiculo_marca} ${v.vehiculo_modelo}`), v.variante ? el('div', { class: 'texto-chico' }, v.variante) : null, v.notas ? el('div', { class: 'texto-suave texto-chico' }, v.notas) : null),
       el('td', {}, v.cabina ?? ''),
       el('td', {}, anios(v)),
       el('td', { class: 'num' }, precio != null ? dinero(precio) : '', v.precio == null && p.precio != null ? el('div', { class: 'texto-suave texto-chico' }, 'del producto') : null),
@@ -336,6 +336,7 @@ async function editarVersion(ctx, p, v, c, conCostos) {
     { id: 'anio_hasta', etiqueta: 'Año hasta (vacío: en adelante)', tipo: 'number', valor: v?.anio_hasta ?? '' },
     { id: 'precio', etiqueta: 'Precio neto (vacío: el del producto)', tipo: 'number', valor: v?.precio ?? '' },
     { id: 'sku', etiqueta: 'Código (SKU del proveedor o propio)', valor: v?.sku ?? '' },
+    { id: 'variante', etiqueta: 'Variante (sale en la web: "Incluye piso de 3.ª fila")', valor: v?.variante ?? '' },
     ...(inv.length ? [{ id: 'inv_producto_id', etiqueta: 'Producto de Inventario (stock)', opciones: [['', 'Sin ligar'], ...inv.map((x) => [x.id, `${x.sku ? `${x.sku} · ` : ''}${x.nombre}`])], valor: v?.inv_producto_id ?? '' }] : []),
     { id: 'publicar_web', etiqueta: 'Publicar en la web', opciones: [['si', 'Sí'], ['no', 'No']], valor: v && !v.publicar_web ? 'no' : 'si' },
     { id: 'activo', etiqueta: 'Activa', opciones: [['si', 'Sí'], ['no', 'No']], valor: v && !v.activo ? 'no' : 'si' },
@@ -348,7 +349,7 @@ async function editarVersion(ctx, p, v, c, conCostos) {
     alGuardar: async (f) => {
       const fila = {
         vehiculo_marca: f.vehiculo_marca.trim(), vehiculo_modelo: f.vehiculo_modelo.trim(), cabina: f.cabina.trim() || null,
-        anio_desde: num(f.anio_desde), anio_hasta: num(f.anio_hasta), precio: num(f.precio), sku: f.sku.trim() || null,
+        anio_desde: num(f.anio_desde), anio_hasta: num(f.anio_hasta), precio: num(f.precio), sku: f.sku.trim() || null, variante: f.variante.trim().slice(0, 80) || null,
         inv_producto_id: f.inv_producto_id || null, publicar_web: f.publicar_web === 'si', activo: f.activo === 'si', notas: f.notas.trim() || null,
       };
       if (!inv.length) delete fila.inv_producto_id;
