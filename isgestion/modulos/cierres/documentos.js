@@ -2,12 +2,12 @@
 // información de pago, totales, firma, contactos y sello de ISgestión):
 // - Resumen del período (cierre mensual)
 // - Estado de cuenta (cuenta corriente)
-import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=bc0c301';
-import { nombreEmpresa } from '../../core/empresas.js?v=bc0c301';
-import { hoyISO } from '../../core/ui/formato.js?v=bc0c301';
-import { cargarConfig } from '../cotizaciones/datos.js?v=bc0c301';
-import { numeroTexto, verPatente, nombreMesLargo, nombreMedio, totalCotizacion, totalesCierre } from './datos.js?v=bc0c301';
-import { resumenTareas } from '../taller/tareas-avance.js?v=bc0c301';
+import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=129bc7d';
+import { nombreEmpresa } from '../../core/empresas.js?v=129bc7d';
+import { hoyISO } from '../../core/ui/formato.js?v=129bc7d';
+import { cargarConfig } from '../cotizaciones/datos.js?v=129bc7d';
+import { numeroTexto, verPatente, nombreMesLargo, nombreMedio, totalCotizacion, totalesCierre } from './datos.js?v=129bc7d';
+import { resumenTareas } from '../taller/tareas-avance.js?v=129bc7d';
 
 const M = 15;
 const TEXTO = [28, 35, 48];

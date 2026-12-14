@@ -2,17 +2,17 @@
 // cerrar o reabrir, estado de cuenta en PDF, texto para el correo e historial. Resumen (2026-12-09, pedido de Enzo): por
 // cotización, abonos, saldo y qué trabajos están listos o pendientes en su orden del taller.
 // Ruta: #/cierres.cuenta?id=<id>
-import { el } from '../../../core/ui/dom.js?v=bc0c301';
-import { icono } from '../../../core/ui/iconos.js?v=bc0c301';
-import { boton } from '../../../core/ui/tabla.js?v=bc0c301';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=bc0c301';
-import { avisar } from '../../../core/ui/aviso.js?v=bc0c301';
-import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=bc0c301';
-import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=bc0c301';
-import { nombreTercero, MEDIOS, nombreMedio, ARCHIVOS, verPatente, numeroTexto, totalesCuenta, estadoCuenta, totalCotizacion, verHistorial, archivoSeguro } from '../datos.js?v=bc0c301';
-import { SELECT_CUENTA } from './cuentas.js?v=bc0c301';
-import { resumenTareas, marcarTarea } from '../../taller/tareas-avance.js?v=bc0c301';
-import { mover, textoAvance, puedeVolver } from '../../taller/acciones.js?v=bc0c301';
+import { el } from '../../../core/ui/dom.js?v=129bc7d';
+import { icono } from '../../../core/ui/iconos.js?v=129bc7d';
+import { boton } from '../../../core/ui/tabla.js?v=129bc7d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=129bc7d';
+import { avisar } from '../../../core/ui/aviso.js?v=129bc7d';
+import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=129bc7d';
+import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=129bc7d';
+import { nombreTercero, MEDIOS, nombreMedio, ARCHIVOS, verPatente, numeroTexto, totalesCuenta, estadoCuenta, totalCotizacion, verHistorial, archivoSeguro } from '../datos.js?v=129bc7d';
+import { SELECT_CUENTA } from './cuentas.js?v=129bc7d';
+import { resumenTareas, marcarTarea } from '../../taller/tareas-avance.js?v=129bc7d';
+import { mover, textoAvance, puedeVolver } from '../../taller/acciones.js?v=129bc7d';
 
 const ESTADOS_ORDEN = ['agendado', 'espera', 'proceso', 'terminado', 'entregado'];
 const ESTADO_ORDEN = { agendado: 'Agendado', espera: 'En espera', proceso: 'En proceso', terminado: 'Terminado', entregado: 'Entregado', anulada: 'Anulada' };
@@ -181,7 +181,7 @@ export default async function vista(ctx) {
   const pdf = async (b) => {
     b.disabled = true;
     try {
-      const { pdfCuenta } = await import('../documentos.js?v=bc0c301');
+      const { pdfCuenta } = await import('../documentos.js?v=129bc7d');
       const doc = await pdfCuenta(ctx, k, items, abonos, t, k.terceros, ordenes, ESTADO_ORDEN);
       doc.save(`estado-de-cuenta-${archivoSeguro(k.nombre)}.pdf`);
     } catch (e) { avisar(e.message, 'error'); } finally { b.disabled = false; }
@@ -287,7 +287,7 @@ function avanceOrdenes(ctx, ords, { editable = false } = {}) {
       })]))) : null));
 }
 function cargarCssResumen() {
-  if (!document.getElementById('cie-resumen-css')) document.head.append(el('link', { id: 'cie-resumen-css', rel: 'stylesheet', href: new URL('../resumen.css?v=bc0c301', import.meta.url).href }));
+  if (!document.getElementById('cie-resumen-css')) document.head.append(el('link', { id: 'cie-resumen-css', rel: 'stylesheet', href: new URL('../resumen.css?v=129bc7d', import.meta.url).href }));
 }
 
 // Resumen (pedido de Enzo, 2026-12-09): tabla con una fila por cotización (vehículo, orden, avance, total, abonado y
@@ -376,7 +376,7 @@ function verResumen(ctx, { k, items, vivos, t, ordenes }) {
     alGuardar: async () => {
       const l = sel();
       if (!l.length) throw new Error('Elige al menos una cotización.');
-      const { pdfResumen } = await import('../documentos.js?v=bc0c301');
+      const { pdfResumen } = await import('../documentos.js?v=129bc7d');
       const abonos = vivos.filter((a) => elegidas.has(a.cotizacion_id) || (!a.cotizacion_id && l.length === filas.length));
       const doc = await pdfResumen(ctx, k, l, abonos, suma(l), ESTADO_ORDEN);
       doc.save(`resumen-${archivoSeguro(k.nombre)}.pdf`);

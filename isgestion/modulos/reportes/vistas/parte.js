@@ -1,18 +1,18 @@
 // Parte de trabajo: datos del informe, fotos y videos por etapa, vista previa, confirmar y reabrir.
 // Ruta: #/reportes.parte?id=<parte_id>
-import { el } from '../../../core/ui/dom.js?v=bc0c301';
-import { icono } from '../../../core/ui/iconos.js?v=bc0c301';
-import { boton } from '../../../core/ui/tabla.js?v=bc0c301';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=bc0c301';
-import { avisar } from '../../../core/ui/aviso.js?v=bc0c301';
-import { subirArchivo, urlFirmada, eliminarArchivo, limiteVideo, megas } from '../../../core/adjuntos.js?v=bc0c301';
-import { prepararVideo } from '../../../core/video.js?v=bc0c301';
-import { panelSubida } from '../../../core/ui/subida.js?v=bc0c301';
-import { fechaLarga, nombreDia, fechaCorta } from '../../../core/ui/formato.js?v=bc0c301';
-import { botonesFotos } from '../../../core/ui/camara.js?v=bc0c301';
-import { marcarFoto } from '../../../core/ui/marcar.js?v=bc0c301';
-import { guardarFoto, fotosPendientes, sincronizar, alCambiar, esSinSenal, avance, descartarFoto } from '../cola.js?v=bc0c301';
-import { cargarParte, ETAPAS, opcionesEtapa, valorEtapa, desdeValorEtapa, nombreTercero, comprimirFoto, urlsFirmadas, faenasDistintas } from '../datos.js?v=bc0c301';
+import { el } from '../../../core/ui/dom.js?v=129bc7d';
+import { icono } from '../../../core/ui/iconos.js?v=129bc7d';
+import { boton } from '../../../core/ui/tabla.js?v=129bc7d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=129bc7d';
+import { avisar } from '../../../core/ui/aviso.js?v=129bc7d';
+import { subirArchivo, urlFirmada, eliminarArchivo, limiteVideo, megas } from '../../../core/adjuntos.js?v=129bc7d';
+import { prepararVideo } from '../../../core/video.js?v=129bc7d';
+import { panelSubida } from '../../../core/ui/subida.js?v=129bc7d';
+import { fechaLarga, nombreDia, fechaCorta } from '../../../core/ui/formato.js?v=129bc7d';
+import { botonesFotos } from '../../../core/ui/camara.js?v=129bc7d';
+import { marcarFoto } from '../../../core/ui/marcar.js?v=129bc7d';
+import { guardarFoto, fotosPendientes, sincronizar, alCambiar, esSinSenal, avance, descartarFoto } from '../cola.js?v=129bc7d';
+import { cargarParte, ETAPAS, opcionesEtapa, valorEtapa, desdeValorEtapa, nombreTercero, comprimirFoto, urlsFirmadas, faenasDistintas } from '../datos.js?v=129bc7d';
 
 let etapaSubida = 'antes';
 
@@ -424,7 +424,7 @@ export default async function vista(ctx) {
 async function previa(ctx, datos, b) {
   b.disabled = true;
   try {
-    const { generarInforme } = await import('../informe.js?v=bc0c301');
+    const { generarInforme } = await import('../informe.js?v=129bc7d');
     const doc = await generarInforme(ctx, datos);
     window.open(doc.output('bloburl'), '_blank', 'noopener');
   } catch (e) { avisar(`No se pudo generar: ${e.message}`, 'error'); } finally { b.disabled = false; }
@@ -438,7 +438,7 @@ function confirmar(ctx, datos) {
     campos: [],
     textoGuardar: 'Confirmar',
     alGuardar: async () => {
-      const { generarInforme } = await import('../informe.js?v=bc0c301');
+      const { generarInforme } = await import('../informe.js?v=129bc7d');
       const doc = await generarInforme(ctx, datos);
       const archivo = new File([doc.output('blob')], `informe-${datos.parte.fecha}.pdf`, { type: 'application/pdf' });
       const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'reportes', archivo, tabla: 'rep_partes', registroId: datos.parte.id });

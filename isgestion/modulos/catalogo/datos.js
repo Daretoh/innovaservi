@@ -1,24 +1,53 @@
 // Datos compartidos del Catálogo de equipamiento: categorías, marcas y productos de la empresa activa,
 // fotos con URL firmada y la hoja de estilos del módulo.
-import { el } from '../../core/ui/dom.js?v=bc0c301';
-import { icono } from '../../core/ui/iconos.js?v=bc0c301';
-import { urlsFirmadas, subirArchivo } from '../../core/adjuntos.js?v=bc0c301';
-import { comprimirFoto, esImagen } from '../../core/imagenes.js?v=bc0c301';
-import { resolverReglas, instalacion } from './costeo.js?v=bc0c301';
+import { el } from '../../core/ui/dom.js?v=129bc7d';
+import { icono } from '../../core/ui/iconos.js?v=129bc7d';
+import { urlsFirmadas, subirArchivo } from '../../core/adjuntos.js?v=129bc7d';
+import { comprimirFoto, esImagen } from '../../core/imagenes.js?v=129bc7d';
+import { resolverReglas, instalacion } from './costeo.js?v=129bc7d';
 
 export async function cargarCatalogo(ctx, { conEliminados = false } = {}) {
   const sinEliminar = (q) => (conEliminados ? q : q.is('deleted_at', null));
-  const [cats, marcas, prods] = await Promise.all([
+  const [cats, marcas, prods, tipos] = await Promise.all([
     sinEliminar(ctx.api.from('cat_categorias').select('*').eq('empresa_id', ctx.empresa.id)).order('orden').order('nombre'),
     sinEliminar(ctx.api.from('cat_marcas').select('*').eq('empresa_id', ctx.empresa.id)).order('orden').order('nombre'),
     sinEliminar(ctx.api.from('cat_productos').select('*').eq('empresa_id', ctx.empresa.id)).order('orden').order('nombre'),
+    cargarTipos(ctx),
   ]);
   for (const r of [cats, marcas, prods]) if (r.error) throw new Error(r.error.message);
   return {
-    categorias: cats.data, marcas: marcas.data, productos: prods.data,
+    categorias: cats.data, marcas: marcas.data, productos: prods.data, tipos,
     marcaDe: new Map(marcas.data.map((m) => [m.id, m])),
     categoriaDe: new Map(cats.data.map((c) => [c.id, c])),
+    tipoDe: new Map(tipos.map((t) => [t.id, t])),
   };
+}
+
+// ---- Tipos de producto (Catálogo 006): qué es cada cosa, en palabras simples, para quien vende sin saber de equipamiento
+export async function cargarTipos(ctx) {
+  const { data, error } = await ctx.api.from('cat_tipos').select('*').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).order('orden').order('nombre');
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+// Explicación de un tipo: qué es, a quién le conviene y (interno) qué preguntar y ojo con. abierto: parte desplegada
+export function cajaTipo(t, { abierto = false, titulo = null } = {}) {
+  if (!t) return null;
+  const parte = (ic, rotulo, texto, clase = '') => (texto ? el('div', { class: `cat-tipo-parte ${clase}` },
+    el('span', { class: 'cat-tipo-rotulo' }, icono(ic, { tam: 14 }), rotulo), el('p', {}, texto)) : null);
+  return el('details', { class: 'cat-tipo-caja', open: abierto },
+    el('summary', {}, icono('etiqueta', { tam: 16 }), el('span', {}, titulo ?? `Qué es: ${t.nombre}`),
+      t.resumen ? el('small', { class: 'texto-suave' }, t.resumen) : null),
+    el('div', { class: 'cat-tipo-cuerpo' },
+      parte('documento', 'Qué es', t.que_es),
+      parte('users', 'A quién le conviene', t.conviene),
+      parte('chat', 'Qué preguntarle al cliente', t.preguntar, 'interno'),
+      parte('alerta', 'Ojo con', t.ojo, 'interno')));
+}
+
+// Etiqueta corta con el tipo (en tarjetas y listas); el resumen va al pasar el mouse
+export function chipTipo(t) {
+  return t ? el('span', { class: 'cat-tipo-chip', title: t.resumen ?? t.nombre }, t.nombre) : null;
 }
 
 // URL firmadas de las fotos (Map ruta → url); sin permiso o sin archivo quedan fuera
@@ -51,7 +80,7 @@ export function agrupar(datos, productos) {
 
 export function cargarEstilos() {
   if (document.getElementById('catalogo-css')) return;
-  document.head.append(el('link', { id: 'catalogo-css', rel: 'stylesheet', href: new URL('./catalogo.css?v=bc0c301', import.meta.url).href }));
+  document.head.append(el('link', { id: 'catalogo-css', rel: 'stylesheet', href: new URL('./catalogo.css?v=129bc7d', import.meta.url).href }));
 }
 
 // ---- Fase 1 del catálogo web (002): versiones por camioneta, galería y costos

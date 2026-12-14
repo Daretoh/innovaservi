@@ -1,5 +1,5 @@
 // Datos y cálculos compartidos de Cotizaciones.
-import { nombreVersion } from '../catalogo/datos.js?v=bc0c301';
+import { nombreVersion } from '../catalogo/datos.js?v=129bc7d';
 
 export const ESTADOS = [['borrador', 'Borrador'], ['enviada', 'Enviada'], ['aceptada', 'Aceptada'], ['rechazada', 'Rechazada']];
 export const nombreEstado = Object.fromEntries(ESTADOS);
@@ -48,13 +48,13 @@ export async function cargarCatalogo(ctx, terceroId) {
   const [precios, servicios, equipos] = await Promise.all([
     terceroId ? ctx.api.from('cot_precios').select('*').eq('tercero_id', terceroId) : Promise.resolve({ data: [] }),
     ctx.puede('taller', 'ver') ? ctx.api.from('tal_servicios').select('*').eq('empresa_id', ctx.empresa.id).eq('activo', true).order('orden') : Promise.resolve({ data: [] }),
-    ctx.puede('catalogo', 'ver') ? ctx.api.from('cat_productos').select('nombre, precio, seccion, cat_marcas(nombre), cat_versiones(vehiculo_marca, vehiculo_modelo, cabina, anio_desde, anio_hasta, precio, activo, deleted_at)')
+    ctx.puede('catalogo', 'ver') ? ctx.api.from('cat_productos').select('nombre, precio, seccion, cat_marcas(nombre), cat_tipos(nombre), cat_versiones(vehiculo_marca, vehiculo_modelo, cabina, anio_desde, anio_hasta, precio, activo, deleted_at)')
       .eq('empresa_id', ctx.empresa.id).eq('activo', true).is('deleted_at', null).order('orden') : Promise.resolve({ data: [] }),
   ]);
   // Cada camioneta de un producto del catálogo es una sugerencia propia con su precio: "BULX15 2.0 · Kia Tasman Cabina doble 2025 en adelante"
   for (const p of [...(equipos.data ?? [])]) {
     for (const v of (p.cat_versiones ?? []).filter((x) => x.activo && !x.deleted_at)) {
-      (equipos.data ??= []).push({ nombre: `${p.nombre} · ${nombreVersion(v)}`, precio: v.precio ?? p.precio, seccion: p.seccion, cat_marcas: p.cat_marcas });
+      (equipos.data ??= []).push({ nombre: `${p.nombre} · ${nombreVersion(v)}`, precio: v.precio ?? p.precio, seccion: p.seccion, cat_marcas: p.cat_marcas, cat_tipos: p.cat_tipos });
     }
   }
   const cliente = new Map((precios.data ?? []).map((p) => [p.descripcion.toLowerCase(), p]));
@@ -63,7 +63,7 @@ export async function cargarCatalogo(ctx, terceroId) {
   const nombres = [...new Set([...(precios.data ?? []).map((p) => p.descripcion), ...(servicios.data ?? []).map((s) => s.nombre), ...(equipos.data ?? []).map((p) => p.nombre)])];
   // Texto de ayuda en la lista de sugerencias (solo productos del catálogo: marca y sección)
   const ayuda = new Map((equipos.data ?? []).filter((p) => !taller.has(p.nombre.toLowerCase()))
-    .map((p) => [p.nombre, ['Catálogo', p.cat_marcas?.nombre, p.seccion].filter(Boolean).join(' · ')]));
+    .map((p) => [p.nombre, ['Catálogo', p.cat_tipos?.nombre, p.cat_marcas?.nombre, p.seccion].filter(Boolean).join(' · ')]));
   // Precio sugerido para una descripción y talla (null si no hay)
   const precio = (desc, talla) => {
     const k = (desc ?? '').trim().toLowerCase();

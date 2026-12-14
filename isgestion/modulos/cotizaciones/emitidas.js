@@ -5,15 +5,15 @@
 // una se puede ver (PDF y detalle) antes de registrarla, y al registrarla se sugiere la cotización que calza
 // (mismo cliente y monto, con sus patentes) para que quede tan completa como las ya registradas.
 // En el ambiente de pruebas se ven las de la empresa de pruebas de Haulmer y "Registrar" solo muestra el PDF.
-import { el } from '../../core/ui/dom.js?v=bc0c301';
-import { icono } from '../../core/ui/iconos.js?v=bc0c301';
-import { boton } from '../../core/ui/tabla.js?v=bc0c301';
-import { abrirFormulario } from '../../core/ui/modal.js?v=bc0c301';
-import { avisar } from '../../core/ui/aviso.js?v=bc0c301';
-import { dinero, fechaLarga, fechaCorta, sumarDias } from '../../core/ui/formato.js?v=bc0c301';
-import { llamarDte, estadoDte, NOMBRE_DTE, ofrecerPdf } from '../../core/dte.js?v=bc0c301';
-import { numeroTexto, nombreTercero, totales, verPatente } from './datos.js?v=bc0c301';
-import { PLAZO_PAGO } from './facturas.js?v=bc0c301';
+import { el } from '../../core/ui/dom.js?v=129bc7d';
+import { icono } from '../../core/ui/iconos.js?v=129bc7d';
+import { boton } from '../../core/ui/tabla.js?v=129bc7d';
+import { abrirFormulario } from '../../core/ui/modal.js?v=129bc7d';
+import { avisar } from '../../core/ui/aviso.js?v=129bc7d';
+import { dinero, fechaLarga, fechaCorta, sumarDias } from '../../core/ui/formato.js?v=129bc7d';
+import { llamarDte, estadoDte, NOMBRE_DTE, ofrecerPdf } from '../../core/dte.js?v=129bc7d';
+import { numeroTexto, nombreTercero, totales, verPatente } from './datos.js?v=129bc7d';
+import { PLAZO_PAGO } from './facturas.js?v=129bc7d';
 
 const limpio = (r) => String(r ?? '').replace(/[^0-9kK]/g, '').toUpperCase();
 const REF = { 801: 'OC', 802: 'Nota de pedido', 803: 'Contrato', HES: 'HES', 33: 'Factura', 52: 'Guía' };
@@ -186,7 +186,7 @@ function tablaNotas(ctx, anuladas, otras) {
 
 function cargarEstilos() {
   if (document.getElementById('cot-emitidas-css')) return;
-  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('./emitidas.css?v=bc0c301', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('./emitidas.css?v=129bc7d', import.meta.url).href }));
 }
 
 // La lista del SII queda en memoria entre visitas a Facturas (por empresa) y se vuelve a revisar sola si tiene más

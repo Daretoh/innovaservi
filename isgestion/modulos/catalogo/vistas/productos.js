@@ -2,16 +2,16 @@
 // de Canva), con filtros (también por camioneta), PDF del catálogo, Excel y traer un producto desde el enlace de otra
 // página. Cada tarjeta abre la ficha del producto (vistas/producto.js).
 // Ruta: #/catalogo.productos
-import { el } from '../../../core/ui/dom.js?v=bc0c301';
-import { icono } from '../../../core/ui/iconos.js?v=bc0c301';
-import { boton } from '../../../core/ui/tabla.js?v=bc0c301';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=bc0c301';
-import { avisar } from '../../../core/ui/aviso.js?v=bc0c301';
-import { dinero } from '../../../core/ui/formato.js?v=bc0c301';
-import { cargarCatalogo, urlsFotos, subirFoto, agrupar, cargarEstilos, nombreVersion, traerDesdeEnlace, MARCAS_VEHICULO, CABINAS } from '../datos.js?v=bc0c301';
-import { elegirFotos } from './producto.js?v=bc0c301';
+import { el } from '../../../core/ui/dom.js?v=129bc7d';
+import { icono } from '../../../core/ui/iconos.js?v=129bc7d';
+import { boton } from '../../../core/ui/tabla.js?v=129bc7d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=129bc7d';
+import { avisar } from '../../../core/ui/aviso.js?v=129bc7d';
+import { dinero } from '../../../core/ui/formato.js?v=129bc7d';
+import { cargarCatalogo, chipTipo, urlsFotos, subirFoto, agrupar, cargarEstilos, nombreVersion, traerDesdeEnlace, MARCAS_VEHICULO, CABINAS } from '../datos.js?v=129bc7d';
+import { elegirFotos } from './producto.js?v=129bc7d';
 
-const filtro = { categoria: '', marca: '', texto: '', inactivos: false };   // se mantiene al refrescar
+const filtro = { categoria: '', marca: '', tipo: '', texto: '', inactivos: false };   // se mantiene al refrescar
 
 export default async function vista(ctx) {
   cargarEstilos();
@@ -24,6 +24,7 @@ export default async function vista(ctx) {
   const urls = await urlsFotos(ctx, [...datos.productos.map((p) => p.foto_ruta), ...datos.marcas.map((m) => m.logo_ruta)]);
   const puedeEditar = ctx.puede('catalogo', 'editar');
   if (filtro.categoria && !datos.categoriaDe.has(filtro.categoria)) filtro.categoria = '';
+  if (ctx.params.tipo) { filtro.tipo = ctx.params.tipo; filtro.categoria = ''; filtro.marca = ''; filtro.texto = ''; }   // desde la Guía para vender
 
   const cuerpo = el('div', { class: 'cat-cuerpo' });
   const contador = el('span', { class: 'texto-suave' });
@@ -33,7 +34,8 @@ export default async function vista(ctx) {
     return datos.productos.filter((p) => (filtro.inactivos || p.activo)
       && (!filtro.categoria || p.categoria_id === filtro.categoria)
       && (!filtro.marca || p.marca_id === filtro.marca)
-      && (!q || [p.nombre, p.seccion, p.modelo, p.descripcion, p.material, p.procedencia, datos.marcaDe.get(p.marca_id)?.nombre,
+      && (!filtro.tipo || (filtro.tipo === 'sin' ? !p.tipo_id : p.tipo_id === filtro.tipo))
+      && (!q || [p.nombre, p.seccion, p.modelo, p.descripcion, p.material, p.procedencia, datos.marcaDe.get(p.marca_id)?.nombre, datos.tipoDe.get(p.tipo_id)?.nombre,
         ...(datos.versionesDe.get(p.id) ?? []).map(nombreVersion)]
         .filter(Boolean).join(' ').toLowerCase().includes(q)));
   }
@@ -73,6 +75,13 @@ export default async function vista(ctx) {
     el('option', { value: '' }, 'Todas las marcas'),
     datos.marcas.map((m) => el('option', { value: m.id, selected: filtro.marca === m.id }, m.nombre)));
   marca.addEventListener('change', () => { filtro.marca = marca.value; pintar(); });
+  // Tipo (Catálogo 006): retráctil, plegable, pisadera eléctrica…
+  if (filtro.tipo && filtro.tipo !== 'sin' && !datos.tipoDe.has(filtro.tipo)) filtro.tipo = '';
+  const tipo = datos.tipos.length ? el('select', { class: 'campo campo-filtro', 'aria-label': 'Tipo' },
+    el('option', { value: '' }, 'Todos los tipos'),
+    datos.tipos.map((t) => el('option', { value: t.id, selected: filtro.tipo === t.id }, t.nombre)),
+    el('option', { value: 'sin', selected: filtro.tipo === 'sin' }, 'Sin tipo')) : null;
+  tipo?.addEventListener('change', () => { filtro.tipo = tipo.value; pintar(); });
   const inactivos = datos.productos.some((p) => !p.activo)
     ? el('label', { class: 'casilla' }, Object.assign(el('input', { type: 'checkbox' }), { checked: filtro.inactivos,
       onchange: (ev) => { filtro.inactivos = ev.target.checked; pintar(); } }), 'Ver inactivos')
@@ -95,7 +104,7 @@ export default async function vista(ctx) {
       el('h1', {}, 'Catálogo de equipamiento'),
       el('div', { class: 'listado-acciones' }, acciones)),
     datos.categorias.length > 1 ? segmento : null,
-    el('div', { class: 'listado-acciones cat-filtros' }, el('label', { class: 'buscador' }, icono('buscar', { tam: 16 }), buscador), marca, inactivos, contador),
+    el('div', { class: 'listado-acciones cat-filtros' }, el('label', { class: 'buscador' }, icono('buscar', { tam: 16 }), buscador), marca, tipo, inactivos, contador),
     cuerpo);
 }
 
@@ -127,6 +136,7 @@ function tarjeta(ctx, datos, urls, p, puedeEditar) {
     el('div', { class: 'cat-info' },
       m ? el('span', { class: 'cat-marca' }, m.nombre) : null,
       el('strong', { class: 'cat-nombre' }, p.nombre),
+      chipTipo(datos.tipoDe.get(p.tipo_id)),
       vs.length ? el('span', { class: 'cat-compat' }, icono('auto', { tam: 14 }), `${vs.length} ${vs.length === 1 ? 'camioneta' : 'camionetas'}`) : null,
       el('div', { class: 'cat-pie' },
         desde != null
@@ -143,6 +153,7 @@ function editar(ctx, datos, p) {
     { id: 'categoria_id', etiqueta: 'Categoría', opciones: datos.categorias.map((c) => [c.id, c.nombre]), valor: p?.categoria_id ?? (filtro.categoria || datos.categorias[0]?.id) },
     { id: 'seccion', etiqueta: 'Sección', valor: p?.seccion ?? '', sugerencias: unicos('seccion'), ayuda: 'Grupo dentro de la categoría (ej.: Tapas Plus, Enganches).' },
     { id: 'marca_id', etiqueta: 'Marca', opciones: [['', 'Sin marca'], ...datos.marcas.map((m) => [m.id, m.nombre])], valor: p?.marca_id ?? '' },
+    ...(datos.tipos.length ? [{ id: 'tipo_id', etiqueta: 'Tipo', opciones: [['', 'Sin tipo'], ...datos.tipos.map((t) => [t.id, t.nombre])], valor: p?.tipo_id ?? '', ayuda: 'Qué es, en palabras simples (Guía para vender).' }] : []),
     { id: 'descripcion', etiqueta: 'Descripción', tipo: 'textarea', filas: 2, valor: p?.descripcion ?? '' },
     { id: 'material', etiqueta: 'Material', valor: p?.material ?? '', sugerencias: unicos('material') },
     { id: 'procedencia', etiqueta: 'Procedencia', valor: p?.procedencia ?? '', sugerencias: unicos('procedencia') },
@@ -159,6 +170,7 @@ function editar(ctx, datos, p) {
     alGuardar: async (v) => {
       const fila = {
         nombre: v.nombre.trim(), categoria_id: v.categoria_id, seccion: v.seccion.trim() || null, marca_id: v.marca_id || null,
+        ...(datos.tipos.length ? { tipo_id: v.tipo_id || null } : {}),
         descripcion: v.descripcion.trim() || null, material: v.material.trim() || null, procedencia: v.procedencia.trim() || null,
         precio: v.precio === '' ? null : Math.max(0, Math.round(Number(v.precio) || 0)), precio_en_pdf: v.precio_en_pdf === 'si',
         activo: v.activo === 'si', orden: v.orden === '' ? 0 : Math.round(Number(v.orden) || 0), notas: v.notas.trim() || null,
@@ -211,7 +223,7 @@ function elegirPdf(ctx, datos) {
     textoGuardar: 'Descargar PDF',
     alGuardar: async (v) => {
       if (!v.categorias.length) throw new Error('Elige al menos una categoría.');
-      const { pdfCatalogo } = await import('../pdf.js?v=bc0c301');
+      const { pdfCatalogo } = await import('../pdf.js?v=129bc7d');
       await pdfCatalogo(ctx, datos, { categorias: v.categorias, precios: v.precios === 'si', marcas: v.marcas === 'si' });
       avisar('PDF descargado.');
     },
@@ -219,7 +231,7 @@ function elegirPdf(ctx, datos) {
 }
 
 async function excel(ctx, datos) {
-  const { exportarExcel } = await import('../../../core/excel.js?v=bc0c301');
+  const { exportarExcel } = await import('../../../core/excel.js?v=129bc7d');
   const filas = agrupar(datos, datos.productos).flatMap((g) => g.secciones.flatMap((s) => s.productos.map((p) => [
     g.categoria.nombre, s.nombre, p.nombre, datos.marcaDe.get(p.marca_id)?.nombre ?? '', p.descripcion ?? '', p.material ?? '', p.procedencia ?? '',
     p.precio, p.activo ? 'Sí' : 'No'])));

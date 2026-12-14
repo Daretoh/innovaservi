@@ -3,17 +3,17 @@
 // (Catálogo 005) Proveedores y precio: precios de varios proveedores, el vigente, envío, instalación, margen y precio sugerido.
 // Los costos y márgenes solo se ven con el permiso aprobar. Los datos se guardan al salir del campo.
 // Ruta: #/catalogo.producto?id=<id>&p=<pestaña>
-import { el } from '../../../core/ui/dom.js?v=bc0c301';
-import { icono } from '../../../core/ui/iconos.js?v=bc0c301';
-import { boton } from '../../../core/ui/tabla.js?v=bc0c301';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=bc0c301';
-import { avisar } from '../../../core/ui/aviso.js?v=bc0c301';
-import { dinero } from '../../../core/ui/formato.js?v=bc0c301';
+import { el } from '../../../core/ui/dom.js?v=129bc7d';
+import { icono } from '../../../core/ui/iconos.js?v=129bc7d';
+import { boton } from '../../../core/ui/tabla.js?v=129bc7d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=129bc7d';
+import { avisar } from '../../../core/ui/aviso.js?v=129bc7d';
+import { dinero } from '../../../core/ui/formato.js?v=129bc7d';
 import {
-  cargarCatalogo, cargarProducto, cargarCosteo, urlsFotos, subirFoto, cargarEstilos, margen, nombreVersion, anios,
+  cargarCatalogo, cargarProducto, cajaTipo, chipTipo, cargarCosteo, urlsFotos, subirFoto, cargarEstilos, margen, nombreVersion, anios,
   traerDesdeEnlace, abrirCarrusel, MARCAS_VEHICULO, CABINAS,
-} from '../datos.js?v=bc0c301';
-import { seccionProveedores } from '../precios-ui.js?v=bc0c301';
+} from '../datos.js?v=129bc7d';
+import { seccionProveedores } from '../precios-ui.js?v=129bc7d';
 
 let pestana = 'datos';   // se mantiene al refrescar
 
@@ -50,6 +50,7 @@ export default async function vista(ctx) {
     el('div', { class: 'cat-ficha-titulo' },
       el('h1', {}, p.nombre),
       el('div', { class: 'resumen-chips' },
+        chipTipo(cat.tipoDe.get(p.tipo_id)),
         el('span', { class: 'chip' }, cat.categoriaDe.get(p.categoria_id)?.nombre ?? 'Sin categoría'),
         p.seccion ? el('span', { class: 'chip' }, p.seccion) : null,
         marca ? el('span', { class: 'chip' }, marca.nombre) : null,
@@ -79,7 +80,9 @@ export default async function vista(ctx) {
         : tabDatos(ctx, cat, p, costoDe, conCostos, guardar, editable, () => barra.querySelector('[data-p="proveedores"]')?.click()));
   pintar();
 
-  return el('section', { class: 'listado' }, volver, cabecera, barra, cuerpo);
+  // Qué es (Catálogo 006): la explicación del tipo, a mano para quien atiende al cliente
+  const tipo = cat.tipoDe.get(p.tipo_id);
+  return el('section', { class: 'listado' }, volver, cabecera, tipo ? cajaTipo(tipo) : null, barra, cuerpo);
 }
 
 // =========================================================== Datos y ficha técnica
@@ -101,7 +104,7 @@ function tabDatos(ctx, cat, p, costoDe, conCostos, guardar, editable, irAProveed
       else if (numero) v = v === '' ? null : Math.max(0, Math.round(Number(v) || 0));
       else if (v === '' && id !== 'categoria_id') v = null;
       if (id === 'nombre' && !v) { avisar('El nombre no puede quedar vacío.', 'error'); ctl.value = p.nombre; return; }
-      guardar({ [id]: v });
+      guardar({ [id]: v }).then((ok) => { if (ok && id === 'tipo_id') ctx.refrescar(); });
     });
     return el('div', { class: 'form-fila' }, el('label', { for: `c-${id}` }, etiqueta), ctl, sugerencias ? lista(id, sugerencias) : null,
       ayuda ? el('span', { class: 'texto-suave texto-chico' }, ayuda) : null);
@@ -124,6 +127,7 @@ function tabDatos(ctx, cat, p, costoDe, conCostos, guardar, editable, irAProveed
       el('div', { class: 'cat-dos' },
         campo('categoria_id', 'Categoría', { opciones: cat.categorias.map((c) => [c.id, c.nombre]) }),
         campo('seccion', 'Sección', { sugerencias: unicos('seccion') })),
+      cat.tipos.length ? campo('tipo_id', 'Tipo', { opciones: [['', 'Sin tipo'], ...cat.tipos.map((t) => [t.id, t.nombre])], ayuda: 'Qué es, en palabras simples. Se explica arriba de la ficha y en la tienda web (Guía para vender).' }) : null,
       el('div', { class: 'cat-dos' },
         campo('marca_id', 'Marca', { opciones: [['', 'Sin marca'], ...cat.marcas.map((m) => [m.id, m.nombre])] }),
         campo('modelo', 'Modelo del producto', { ayuda: 'Ej.: BULX15 2.0 Power. Une las versiones de varias camionetas.' })),
