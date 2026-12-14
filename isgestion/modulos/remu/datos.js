@@ -1,6 +1,6 @@
 // Carga lo necesario para calcular pagos de la empresa activa en un rango.
-import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=0a0fbf4';
-import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=0a0fbf4';
+import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=7c59919';
+import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=7c59919';
 
 // Externo: trabaja como cualquiera (horas, faenas) pero cobra con factura, no por planilla (Remuneraciones 010)
 // Modo cuando no hay condiciones guardadas: contrato = fijo, "Servicio externo (factura)" en RRHH = externo, el resto por hora
@@ -20,7 +20,7 @@ export async function cargarBase(ctx) {
     // Licencias médicas (núcleo 017): días que no se pagan a los fijos
     ctx.api.from('licencias').select('persona_id, tipo, desde, hasta').eq('empresa_id', e).is('deleted_at', null),
   ]);
-  for (const r of [vinculos, condiciones, cargos, config]) if (r.error) throw r.error;
+  for (const r of [vinculos, condiciones, cargos, config, licencias]) if (r.error) throw r.error;
   const porVinculo = new Map(condiciones.data.map((c) => [c.vinculo_id, c]));
   const licDe = (pid) => (licencias.data ?? []).filter((l) => l.persona_id === pid);
   // Un vínculo por persona (el activo primero)

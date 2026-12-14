@@ -5,9 +5,9 @@
 // - días con horas que se pisan (el tiempo repetido cuenta una vez),
 // - horas sin cargo ni valor hora (no suman pago).
 // Cada aviso dice los días al pasar el mouse y lleva al detalle de la persona.
-import { el } from '../../core/ui/dom.js?v=0a0fbf4';
-import { icono } from '../../core/ui/iconos.js?v=0a0fbf4';
-import { nombreDia } from '../../core/ui/formato.js?v=0a0fbf4';
+import { el } from '../../core/ui/dom.js?v=7c59919';
+import { icono } from '../../core/ui/iconos.js?v=7c59919';
+import { nombreDia } from '../../core/ui/formato.js?v=7c59919';
 
 const dia = (f) => `${nombreDia(f)} ${Number(f.slice(8))}/${Number(f.slice(5, 7))}`;
 
@@ -21,7 +21,7 @@ export function avisosDe(fila) {
   const out = [];
   const add = (clave, set, uno, varios) => { if (set.size) out.push({ clave, dias: [...set].sort(), texto: set.size === 1 ? uno : varios.replace('#', set.size) }); };
   add('sin-salida', sinSalida, '1 día sin salida', '# días sin salida');
-  add('sin-entrada', sinEntrada, '1 hora sin entrada', '# días sin entrada');
+  add('sin-entrada', sinEntrada, '1 día sin entrada', '# días sin entrada');
   add('se-pisan', new Set(fila.repetidos ?? []), '1 día con horas que se pisan', '# días con horas que se pisan');
   if (fila.totMin && !fila.vh) out.push({ clave: 'sin-valor', dias: [], texto: 'sin cargo ni valor hora' });
   return out;

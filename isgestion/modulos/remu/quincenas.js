@@ -6,16 +6,16 @@
 // Al confirmar, la base crea un movimiento "Quincena" del mes por persona, que el Cierre de remuneraciones resta de
 // A pagar (ya se pagó; no cambia el costo). Anular con motivo quita esos movimientos.
 // La usan Remuneraciones → Quincenas (una empresa) y Grupo → Quincenas (todas las empresas con Remuneraciones).
-import { el } from '../../core/ui/dom.js?v=0a0fbf4';
-import { icono } from '../../core/ui/iconos.js?v=0a0fbf4';
-import { boton } from '../../core/ui/tabla.js?v=0a0fbf4';
-import { avisar } from '../../core/ui/aviso.js?v=0a0fbf4';
-import { dinero, hoyISO, nombreMes, fechaLarga } from '../../core/ui/formato.js?v=0a0fbf4';
-import { abrirFormulario } from '../../core/ui/modal.js?v=0a0fbf4';
-import { nombreEmpresa } from '../../core/empresas.js?v=0a0fbf4';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=0a0fbf4';
-import { comprimirFoto, prepararArchivos } from '../../core/imagenes.js?v=0a0fbf4';
-import { cargarBase, nombreCompleto } from './datos.js?v=0a0fbf4';
+import { el } from '../../core/ui/dom.js?v=7c59919';
+import { icono } from '../../core/ui/iconos.js?v=7c59919';
+import { boton } from '../../core/ui/tabla.js?v=7c59919';
+import { avisar } from '../../core/ui/aviso.js?v=7c59919';
+import { dinero, hoyISO, nombreMes, fechaLarga } from '../../core/ui/formato.js?v=7c59919';
+import { abrirFormulario } from '../../core/ui/modal.js?v=7c59919';
+import { nombreEmpresa } from '../../core/empresas.js?v=7c59919';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=7c59919';
+import { comprimirFoto, prepararArchivos } from '../../core/imagenes.js?v=7c59919';
+import { cargarBase, nombreCompleto } from './datos.js?v=7c59919';
 
 const estado = { mes: hoyISO().slice(0, 7), abierta: null, f: { mes: '', estado: '', empresa: '', buscar: '' } };
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -94,7 +94,7 @@ function editor(ctx, datos, q = null, dq = null) {
   const nota = el('input', { class: 'campo', placeholder: 'Ej.: transferencia del 15' });
   const archivo = el('input', { class: 'campo', type: 'file', accept: 'image/*,application/pdf,.heic,.heif', multiple: true });
   const selEmpresa = ok.length > 1 ? el('select', { class: 'campo' }, ok.map((x) => el('option', { value: x.empresa.id }, nombreEmpresa(x.empresa)))) : null;
-  selEmpresa?.addEventListener('change', () => { d = ok.find((x) => x.empresa.id === selEmpresa.value); pintarLista(); });
+  selEmpresa?.addEventListener('change', () => { d = ok.find((x) => x.empresa.id === selEmpresa.value); creada = null; pintarLista(); });
   const fila = (t, c) => el('label', { class: 'form-fila' }, el('span', {}, t), c);
 
   const bBorrador = boton(q ? 'Agregar' : 'Guardar borrador', { tipo: q ? 'primario' : 'secundario', onclick: () => enviar(false) });
@@ -112,6 +112,8 @@ function editor(ctx, datos, q = null, dq = null) {
     el('div', { class: 'modal-pie' }, boton('Cancelar', { onclick: () => cerrar() }), bBorrador, bConfirmar));
   const cerrar = () => { dialogo.close(); dialogo.remove(); };
 
+  // Borrador ya creado en un intento anterior que falló al subir o confirmar: se reusa (antes se creaba otro igual)
+  let creada = null;
   async function enviar(confirmar) {
     error.textContent = '';
     const l = elegidos();
@@ -122,8 +124,8 @@ function editor(ctx, datos, q = null, dq = null) {
     for (const b of [bBorrador, bConfirmar]) if (b) { b.disabled = true; }
     try {
       if (q) { await guardar(ctx, d, q, { lineas: [...q.lineas, ...l] }); cerrar(); ctx.refrescar(); return; }
-      const id = await guardar(ctx, d, { mes: mes.value, pagado_el: fecha.value, nota: nota.value.trim() || null, lineas: l }, {});
-      estado.mes = mes.value; estado.abierta = id;
+      const id = await guardar(ctx, d, { id: creada, mes: mes.value, pagado_el: fecha.value, nota: nota.value.trim() || null, lineas: l }, {});
+      creada = id; estado.mes = mes.value; estado.abierta = id;
       if (archivo.files.length) await subirComprobante(ctx, d, id, await prepararArchivos(archivo.files));
       if (confirmar) {
         const { error: e } = await ctx.api.rpc('remu_quincena_confirmar', { p_id: id });

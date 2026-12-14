@@ -8,7 +8,7 @@
 // - Registros que se pisan el mismo día se unen (el tiempo repetido cuenta una vez).
 // - Vueltas × valor (propio o general). Extras y descuentos por semana.
 // - Ajuste contable por día: reemplaza el monto de ese día (se muestra real y contable).
-import { aMin, diaSemana, sumarDias } from '../../core/ui/formato.js?v=0a0fbf4';
+import { aMin, diaSemana, sumarDias } from '../../core/ui/formato.js?v=7c59919';
 
 // Intervalos [inicio, fin] en minutos del día; si la salida es <= entrada, termina al día siguiente.
 function intervalo(h) {
@@ -194,8 +194,8 @@ export function diasLicenciaMes(licencias, mes, desde = null) {
       if (f >= l.desde && f <= l.hasta) cubiertos.add(d);
     }
   }
-  if (cubiertos.size === ultimo) return 30;
   const ini = desde && desde.slice(0, 7) === mes ? Number(desde.slice(8, 10)) : 1;
+  if (cubiertos.size === ultimo) return Math.max(0, 30 - Math.min(30, ini) + 1);
   return [...cubiertos].filter((d) => d <= 30 && d >= ini).length;
 }
 

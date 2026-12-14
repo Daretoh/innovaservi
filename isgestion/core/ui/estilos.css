@@ -2661,6 +2661,8 @@ a.tar2-fila, a.tar2-fila:hover { text-decoration: none; color: var(--texto); }
 .cierre-nombre { display: flex; align-items: center; gap: 4px; }
 .cierre-ojo { width: 24px; height: 24px; opacity: 0; color: var(--texto-suave); }
 .cierre-tabla tr:hover .cierre-ojo, .cierre-ojo:focus-visible { opacity: 1; }
+/* En tablet y teléfono no hay mouse: "Sacar del cierre" siempre visible y más grande para el dedo */
+@media (hover: none) { .cierre-ojo { opacity: 1; width: 36px; height: 36px; } }
 .cierre-tabla tbody tr:hover td { background: var(--hover); }
 .cierre-punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
 .cierre-ocultas { margin: 0; }

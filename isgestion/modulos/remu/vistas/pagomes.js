@@ -1,14 +1,14 @@
 // Pago mensual (IS Performance): calendario del mes, bono por autos y pago por trabajador
 // (sueldo base de los fijos, horas, vueltas, bono por autos, extras y descuentos del mes, aguinaldo y anticipo de los
 // fijos, que se agregan en Resumen mensual → Para remuneraciones). Total = a pagar (el anticipo ya se pagó).
-import { el } from '../../../core/ui/dom.js?v=0a0fbf4';
-import { icono } from '../../../core/ui/iconos.js?v=0a0fbf4';
-import { boton } from '../../../core/ui/tabla.js?v=0a0fbf4';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=0a0fbf4';
-import { avisar } from '../../../core/ui/aviso.js?v=0a0fbf4';
-import { dinero, horas, hoyISO, rangoMes, moverMes, nombreMes, sumarDias, diaSemana, fechaLarga } from '../../../core/ui/formato.js?v=0a0fbf4';
-import { cargarBase, resumenMes, nombreCompleto } from '../datos.js?v=0a0fbf4';
-import { tablaGrupo, exportarGrupos } from '../grupos.js?v=0a0fbf4';
+import { el } from '../../../core/ui/dom.js?v=7c59919';
+import { icono } from '../../../core/ui/iconos.js?v=7c59919';
+import { boton } from '../../../core/ui/tabla.js?v=7c59919';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=7c59919';
+import { avisar } from '../../../core/ui/aviso.js?v=7c59919';
+import { dinero, horas, hoyISO, rangoMes, moverMes, nombreMes, sumarDias, diaSemana, fechaLarga } from '../../../core/ui/formato.js?v=7c59919';
+import { cargarBase, resumenMes, nombreCompleto } from '../datos.js?v=7c59919';
+import { tablaGrupo, exportarGrupos } from '../grupos.js?v=7c59919';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -105,21 +105,24 @@ function grupos(ctx, mes, fijos, spot) {
     { t: 'Extras', tipo: 'dinero', v: (f) => f.extra, suma: true },
     { t: 'Desc.', tipo: 'dinero', v: (f) => f.descuento, suma: true, neg: true },
   ];
+  // Movimientos del mes (remu_items con clase): los mismos que suma y resta resumenMes, para que las columnas cuadren con A pagar
+  const movs = [
+    { t: 'Bonos y aguinaldo', tipo: 'dinero', v: (f) => f.movHab, suma: true },
+    { t: 'Desc. del mes', tipo: 'dinero', v: (f) => f.movDes, suma: true, neg: true },
+    { t: 'Anticipos y quincenas', tipo: 'dinero', v: (f) => f.movPag, suma: true, neg: true },
+  ];
   const aPagar = { t: 'A pagar', tipo: 'dinero', v: (f) => f.aPagar, suma: true, fuerte: true };
   return [
     { titulo: 'Fijos', filas: fijos, cols: [nombre, rut, dias,
       { t: 'Sueldo base', tipo: 'dinero', v: (f) => f.sueldo, suma: true },
       { t: 'Horas trato', tipo: 'horas', v: (f) => f.pagoMin, suma: true },
       { t: 'Pago trato', tipo: 'dinero', v: (f) => f.baseContable, suma: true },
-      ...comunes,
-      { t: 'Aguinaldo', tipo: 'dinero', v: (f) => f.aguinaldo, suma: true },
-      { t: 'Anticipo', tipo: 'dinero', v: (f) => f.anticipo, suma: true, neg: true },
-      aPagar].map(sinRutEnPantalla) },
+      ...comunes, ...movs, aPagar].map(sinRutEnPantalla) },
     { titulo: 'Por hora (spot)', filas: spot, cols: [nombre, rut, dias,
       { t: 'Horas', tipo: 'horas', v: (f) => f.totMin, suma: true },
       { t: 'Valor h', tipo: 'dinero', v: (f) => f.vh, celda: (f) => (f.vh ? dinero(f.vh) : el('span', { class: 'pct-mal' }, 'Sin valor')) },
       { t: 'Pago horas', tipo: 'dinero', v: (f) => f.baseContable, suma: true },
-      ...comunes, aPagar].map(sinRutEnPantalla) },
+      ...comunes, ...movs, aPagar].map(sinRutEnPantalla) },
   ];
 }
 // El RUT va en el Excel y el PDF; en pantalla ya se ve bajo el nombre
