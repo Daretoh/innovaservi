@@ -1,14 +1,14 @@
 // Planificar una faena en un día: horario, dotación del día, cuadrilla, vehículos, notas,
 // enviar / reabrir y generar las horas en Asistencia.
 // Ruta: #/ope.plan?f=<faena_id>&d=<fecha>
-import { el } from '../../../core/ui/dom.js?v=553c4aa';
-import { icono } from '../../../core/ui/iconos.js?v=553c4aa';
-import { boton } from '../../../core/ui/tabla.js?v=553c4aa';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=553c4aa';
-import { avisar } from '../../../core/ui/aviso.js?v=553c4aa';
-import { hhmm, nombreDia, fechaLarga, hoyISO, sumarDias } from '../../../core/ui/formato.js?v=553c4aa';
-import { seccionPreparacion } from './preparacion.js?v=553c4aa';
-import { cargarBase, cargarSemana, etiquetaFaena, horarioDe, dotacionDe, dotTotal, dotTexto, ocupacion, ROLES, nombreRol, nombreCompleto, partesDeRango, estadoParte, pideInformeFaena, carpetaTerreno } from '../datos.js?v=553c4aa';
+import { el } from '../../../core/ui/dom.js?v=bc0c301';
+import { icono } from '../../../core/ui/iconos.js?v=bc0c301';
+import { boton } from '../../../core/ui/tabla.js?v=bc0c301';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=bc0c301';
+import { avisar } from '../../../core/ui/aviso.js?v=bc0c301';
+import { hhmm, nombreDia, fechaLarga, hoyISO, sumarDias } from '../../../core/ui/formato.js?v=bc0c301';
+import { seccionPreparacion } from './preparacion.js?v=bc0c301';
+import { cargarBase, cargarSemana, etiquetaFaena, horarioDe, dotacionDe, dotTotal, dotTexto, ocupacion, ROLES, nombreRol, nombreCompleto, partesDeRango, estadoParte, pideInformeFaena, carpetaTerreno } from '../datos.js?v=bc0c301';
 
 export default async function vista(ctx) {
   const { f: faenaId, d: fecha } = ctx.params;
@@ -181,7 +181,7 @@ export default async function vista(ctx) {
 
 // Carpeta a terreno (Faenas 006): AST y permiso de trabajo que hay que imprimir y llevar. Por omisión, lo del cliente.
 async function seccionCarpeta(ctx, f, base, fecha) {
-  const { cargarDocsTerreno, bloqueDocsTerreno, formatosParaImprimir, bloqueFormatosImprimir } = await import('../terreno-docs.js?v=553c4aa');
+  const { cargarDocsTerreno, bloqueDocsTerreno, formatosParaImprimir, bloqueFormatosImprimir } = await import('../terreno-docs.js?v=bc0c301');
   const nuestros = await formatosParaImprimir(ctx).catch(() => []);
   const docs = (await cargarDocsTerreno(ctx, fecha, fecha).catch(() => new Map())).get(`${f.id}|${fecha}`) ?? [];
   const cli = base.clientes.find((c) => c.id === f.tercero_id) ?? {};

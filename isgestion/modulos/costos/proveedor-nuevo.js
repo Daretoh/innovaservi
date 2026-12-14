@@ -1,10 +1,10 @@
 // Crear un proveedor desde un gasto o el lector (2026-11-27, pedido de Enzo: la luz de Saesa se paga en Servipag y se
 // sube el comprobante de Servipag, que no trae a Saesa). Razón social y RUT opcional; si ya existe uno con ese RUT o ese
 // nombre, se usa ese. Pide terceros.crear (el enlace no se muestra a quien no puede).
-import { el } from '../../core/ui/dom.js?v=553c4aa';
-import { abrirFormulario } from '../../core/ui/modal.js?v=553c4aa';
-import { avisar } from '../../core/ui/aviso.js?v=553c4aa';
-import { limpioRut, rutValido } from '../../core/lector-dte.js?v=553c4aa';
+import { el } from '../../core/ui/dom.js?v=bc0c301';
+import { abrirFormulario } from '../../core/ui/modal.js?v=bc0c301';
+import { avisar } from '../../core/ui/aviso.js?v=bc0c301';
+import { limpioRut, rutValido } from '../../core/lector-dte.js?v=bc0c301';
 
 export const puedeCrearProveedor = (ctx) => ctx.puede('terceros', 'crear');
 

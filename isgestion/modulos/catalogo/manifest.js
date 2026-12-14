@@ -9,11 +9,11 @@ export default {
   rubros: ['automotriz'],
   acciones: ['ver', 'crear', 'editar', 'eliminar', 'aprobar', 'exportar'],   // aprobar: ver y cambiar costos y márgenes
   menu: [
-    { id: 'catalogo.productos', label: 'Catálogo de equipamiento', pestana: 'Productos', icono: 'etiqueta', vista: () => import('./vistas/productos.js?v=553c4aa') },
-    { id: 'catalogo.producto', label: 'Producto', oculto: true, padre: 'catalogo.productos', vista: () => import('./vistas/producto.js?v=553c4aa') },
-    { id: 'catalogo.precios', movil: false, label: 'Precios y proveedores', pestana: 'Precios y proveedores', icono: 'dinero', requiere: 'aprobar', vista: () => import('./vistas/precios.js?v=553c4aa') },
-    { id: 'catalogo.revision', movil: false, label: 'Revisión de cotizaciones', pestana: 'Revisión de cotizaciones', icono: 'grafico', requiere: 'aprobar', vista: () => import('./vistas/revision.js?v=553c4aa') },
-    { id: 'catalogo.ajustes', label: 'Categorías y marcas', pestana: 'Categorías y marcas', icono: 'ajustes', ajustes: true, vista: () => import('./vistas/ajustes.js?v=553c4aa') },
+    { id: 'catalogo.productos', label: 'Catálogo de equipamiento', pestana: 'Productos', icono: 'etiqueta', vista: () => import('./vistas/productos.js?v=bc0c301') },
+    { id: 'catalogo.producto', label: 'Producto', oculto: true, padre: 'catalogo.productos', vista: () => import('./vistas/producto.js?v=bc0c301') },
+    { id: 'catalogo.precios', movil: false, label: 'Precios y proveedores', pestana: 'Precios y proveedores', icono: 'dinero', requiere: 'aprobar', vista: () => import('./vistas/precios.js?v=bc0c301') },
+    { id: 'catalogo.revision', movil: false, label: 'Revisión de cotizaciones', pestana: 'Revisión de cotizaciones', icono: 'grafico', requiere: 'aprobar', vista: () => import('./vistas/revision.js?v=bc0c301') },
+    { id: 'catalogo.ajustes', label: 'Categorías y marcas', pestana: 'Categorías y marcas', icono: 'ajustes', ajustes: true, vista: () => import('./vistas/ajustes.js?v=bc0c301') },
   ],
   config: {
     frase: { tipo: 'text', etiqueta: 'Frase bajo el título del PDF', default: 'Protección, diseño y funcionalidad para tu camioneta' },

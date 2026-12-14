@@ -6,16 +6,16 @@
 // Al confirmar, la base crea un movimiento "Quincena" del mes por persona, que el Cierre de remuneraciones resta de
 // A pagar (ya se pagó; no cambia el costo). Anular con motivo quita esos movimientos.
 // La usan Remuneraciones → Quincenas (una empresa) y Grupo → Quincenas (todas las empresas con Remuneraciones).
-import { el } from '../../core/ui/dom.js?v=553c4aa';
-import { icono } from '../../core/ui/iconos.js?v=553c4aa';
-import { boton } from '../../core/ui/tabla.js?v=553c4aa';
-import { avisar } from '../../core/ui/aviso.js?v=553c4aa';
-import { dinero, hoyISO, nombreMes, fechaLarga } from '../../core/ui/formato.js?v=553c4aa';
-import { abrirFormulario } from '../../core/ui/modal.js?v=553c4aa';
-import { nombreEmpresa } from '../../core/empresas.js?v=553c4aa';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=553c4aa';
-import { comprimirFoto, prepararArchivos } from '../../core/imagenes.js?v=553c4aa';
-import { cargarBase, nombreCompleto } from './datos.js?v=553c4aa';
+import { el } from '../../core/ui/dom.js?v=bc0c301';
+import { icono } from '../../core/ui/iconos.js?v=bc0c301';
+import { boton } from '../../core/ui/tabla.js?v=bc0c301';
+import { avisar } from '../../core/ui/aviso.js?v=bc0c301';
+import { dinero, hoyISO, nombreMes, fechaLarga } from '../../core/ui/formato.js?v=bc0c301';
+import { abrirFormulario } from '../../core/ui/modal.js?v=bc0c301';
+import { nombreEmpresa } from '../../core/empresas.js?v=bc0c301';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=bc0c301';
+import { comprimirFoto, prepararArchivos } from '../../core/imagenes.js?v=bc0c301';
+import { cargarBase, nombreCompleto, modoPorDefecto } from './datos.js?v=bc0c301';
 
 const estado = { mes: hoyISO().slice(0, 7), abierta: null, f: { mes: '', estado: '', empresa: '', buscar: '' } };
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -37,12 +37,13 @@ async function cargar(ctx, empresas) {
   }));
 }
 
-const esFijo = (v) => v?.condicion?.modo === 'fijo';
+const esFijo = (v) => !!v && (v.condicion?.modo ?? modoPorDefecto(v)) === 'fijo';
 const nombreDe = (d, pid) => { const v = d.personas.get(pid); return v ? nombreCompleto(v.personas) : 'Persona'; };
 const corto = (d, pid) => { const p = d.personas.get(pid)?.personas; return p ? [p.nombres?.split(' ')[0], p.apellido_paterno].filter(Boolean).join(' ') : 'Persona'; };
-// Trabajadores que se pueden elegir: activos (fijos primero)
-const elegibles = (d) => d.base.vinculos.filter((v) => v.estado === 'activo')
-  .sort((a, b) => (esFijo(b) - esFijo(a)) || nombreCompleto(a.personas).localeCompare(nombreCompleto(b.personas)));
+// Trabajadores que se pueden elegir: solo fijos activos (la quincena es un anticipo del sueldo; los spot cobran por
+// semana). 2026-12-14, Enzo: antes salían también los spot.
+const elegibles = (d) => d.base.vinculos.filter((v) => v.estado === 'activo' && esFijo(v))
+  .sort((a, b) => nombreCompleto(a.personas).localeCompare(nombreCompleto(b.personas)));
 
 async function guardar(ctx, d, q, cambios) {
   const v = { mes: q.mes, pagado_el: q.pagado_el, lineas: q.lineas, nota: q.nota, ...cambios };
@@ -81,7 +82,7 @@ function editor(ctx, datos, q = null, dq = null) {
       marca.addEventListener('change', () => { if (marca.checked && !monto.value && todos.value) monto.value = todos.value; if (!marca.checked) monto.value = ''; sumar(); if (marca.checked && !monto.value) monto.focus(); });
       montos.set(v.persona_id, { marca, monto });
       return el('label', { class: 'qn-persona' }, marca, el('span', { class: 'qn-nombre' }, nombreCompleto(v.personas), esFijo(v) ? el('span', { class: 'chip chip-fijo' }, 'fijo') : null), monto);
-    }) : [el('p', { class: 'texto-suave' }, 'Ya están todos los trabajadores activos.')]));
+    }) : [el('p', { class: 'texto-suave' }, 'No hay más trabajadores fijos activos en esta empresa.')]));
     sumar();
   };
   const elegidos = () => [...montos].filter(([, x]) => x.marca.checked).map(([persona_id, x]) => ({ persona_id, monto: Math.round(Number(x.monto.value) || 0) }));

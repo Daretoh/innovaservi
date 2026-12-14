@@ -1,0 +1,81 @@
+/* Cierre de mes (modulos/costos/vistas/cierre.js). Solo variables del tema: sirve en claro, oscuro y cada tema. */
+.cie-anio { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.cie-mes { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; border-radius: 8px;
+  border: 1px solid var(--borde); background: var(--superficie); color: var(--texto-suave, inherit); font: inherit; font-size: .85rem; cursor: pointer; }
+.cie-mes:hover { background: var(--hover); }
+.cie-mes-cerrado { border-color: var(--ok); color: var(--ok); }
+.cie-mes-abierto { border-color: var(--venc); color: var(--venc); }
+.cie-mes-actual { outline: 2px solid var(--empresa); outline-offset: 1px; font-weight: 600; }
+.cie-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.cie-marca { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--fondo-sutil); font-weight: 600; }
+.cie-ok .cie-marca { color: var(--ok); }
+.cie-mal .cie-marca { color: var(--venc); }
+.cie-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.cie-cuerpo p { margin: 0; }
+.cie-cuerpo > .boton, .cie-cuerpo > a.boton { align-self: flex-start; }
+.cie-lista { margin: 0; padding-left: 18px; font-size: .85rem; }
+.cie-lista li { margin: 2px 0; }
+.cie-nota { padding: 8px 10px; border-radius: 8px; background: var(--fondo-sutil); }
+.cie-cerrar { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.cie-cerrar p { margin: 0; }
+@media (max-width: 700px) { .cie-anio { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.cie-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cie-lista-casillas { list-style: none; padding-left: 0; }
+.cie-lista-casillas .cie-fila { justify-content: flex-start; flex-wrap: nowrap; align-items: flex-start; }
+.cie-lista-casillas input { margin-top: 3px; flex: none; }
+.cie-pagar { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.cie-todos { display: inline-flex; align-items: center; gap: 6px; }
+.cie-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.cie-atrasados summary { cursor: pointer; }
+.cie-atrasados[open] summary { margin-bottom: 8px; }
+.enlace-boton { background: none; border: 0; padding: 0; font: inherit; color: var(--empresa); cursor: pointer; text-decoration: underline; }
+/* Grupo → Cierre de mes */
+.cie-grupo td { vertical-align: top; }
+.cie-grupo .chip { white-space: nowrap; }
+.cie-anio-mini { display: flex; gap: 2px; flex-wrap: nowrap; }
+.cie-anio-mini span { min-width: 18px; text-align: center; font-size: .72rem; padding: 2px 3px; border-radius: 5px; border: 1px solid var(--borde); }
+.cie-anio-mini .cie-mes-cerrado, .cie-anio-mini .cie-mes-abierto { background: var(--superficie); }
+.cie-anio-mini .cie-mes-cerrado { background: var(--ok); color: var(--superficie); border-color: var(--ok); }
+/* Cierre de mes en tabla (2026-12-14) */
+.cie-tabla-cont { margin: 12px 0; }
+.cie-tabla td { vertical-align: middle; }
+.cie-tabla .cie-fila-paso td:first-child { border-left: 4px solid var(--borde); }
+.cie-c-paso > div { display: flex; align-items: center; gap: 8px; }
+.cie-tabla .cie-ok .cie-fila-paso td:first-child { border-left-color: var(--ok); }
+.cie-tabla .cie-mal .cie-fila-paso td:first-child { border-left-color: var(--venc); }
+.cie-tabla .cie-espera .cie-fila-paso td:first-child { border-left-color: var(--prox, var(--borde)); }
+.cie-tabla .cie-detalle > td { border-left: 4px solid transparent; }
+.cie-tabla .cie-marca { width: 24px; height: 24px; flex: none; }
+.cie-tabla .cie-resumen { white-space: normal; min-width: 220px; }
+.cie-tabla .cie-col-accion { text-align: right; }
+.cie-tabla .cie-acciones { justify-content: flex-end; flex-wrap: nowrap; align-items: center; }
+.cie-tabla tbody + tbody { border-top: 0; }
+.cie-ver svg { transition: transform .15s; }
+.cie-ver[aria-expanded="true"] svg { transform: rotate(180deg); }
+.cie-detalle > td { background: var(--fondo-sutil); padding: 12px 16px 16px; white-space: normal; }
+.cie-sub { margin-bottom: 10px; }
+.cie-sub .tabla th, .cie-sub .tabla td { padding: 6px 10px; font-size: .86rem; }
+.cie-sub .cie-c-caja { width: 32px; }
+.cie-detalle .cie-pagar { gap: 8px; align-items: stretch; }
+.cie-detalle .cie-pagar > .boton { align-self: flex-start; }
+.cie-detalle .cie-atrasados { margin-top: 10px; }
+/* Banco */
+.ban-inds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.ban-ind { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); }
+.ban-ind strong { font-size: 1.35rem; }
+.ban-ind.ban-ok strong { color: var(--ok); }
+.ban-ind.ban-mal strong { color: var(--venc); }
+.ban-barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.ban-tabla .ban-desc { white-space: normal; min-width: 200px; max-width: 360px; }
+.ban-tabla .ban-gasto { white-space: normal; min-width: 220px; }
+.ban-tabla tr.ban-hecho td { color: var(--texto-suave, inherit); }
+@media (max-width: 760px) {
+  .ban-inds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cie-tabla thead, .ban-tabla thead { display: none; }
+  .cie-tabla tr, .ban-tabla tr { display: block; padding: 8px 4px; border-bottom: 1px solid var(--borde); }
+  .cie-tabla td, .ban-tabla td { display: block; border: 0; padding: 3px 8px; text-align: left; white-space: normal; }
+  .cie-tabla .cie-col-accion, .cie-tabla .num { text-align: left; }
+  .cie-tabla .cie-acciones { justify-content: flex-start; flex-wrap: wrap; }
+  .ban-tabla td[data-t]:not([data-t=""])::before { content: attr(data-t) ": "; color: var(--texto-suave, inherit); font-size: .8rem; }
+}

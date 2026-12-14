@@ -1,25 +1,25 @@
 // Arranque de ISgestión: sesión → empresas y permisos → barra con selector → menú → vista.
-import { iniciarApi, db, urlApp } from './api.js?v=553c4aa';
-import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=553c4aa';
-import { cargarPermisos, crearPuede } from './permisos.js?v=553c4aa';
-import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, empresaGuardada, recordarEmpresa, nombreEmpresa } from './empresas.js?v=553c4aa';
-import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo, itemsTelefono } from './modulos.js?v=553c4aa';
-import { el } from './ui/dom.js?v=553c4aa';
-import { activarCombos } from './ui/combo.js?v=553c4aa';
-import { icono } from './ui/iconos.js?v=553c4aa';
-import { logo } from './ui/logo.js?v=553c4aa';
-import { urlFirmada } from './adjuntos.js?v=553c4aa';
-import { botonSonido } from './ui/ok.js?v=553c4aa';
-import { buscadorPantallas } from './ui/buscador.js?v=553c4aa';
-import { boton } from './ui/tabla.js?v=553c4aa';
-import inicio from './vistas/inicio.js?v=553c4aa';
-import mas from './vistas/mas.js?v=553c4aa';
-import { franja, botonNotificaciones, desactivar } from './push.js?v=553c4aa';
-import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, logoChico, CORTE_TELEFONO } from './movil.js?v=553c4aa';
-import { botonSoporte } from './soporte.js?v=553c4aa';
-import { contarNoLeidas, alCambiarContador } from './novedades.js?v=553c4aa';
-import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=553c4aa';
-import { iniciarNavidad } from './navidad.js?v=553c4aa';
+import { iniciarApi, db, urlApp } from './api.js?v=bc0c301';
+import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=bc0c301';
+import { cargarPermisos, crearPuede } from './permisos.js?v=bc0c301';
+import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, empresaGuardada, recordarEmpresa, nombreEmpresa } from './empresas.js?v=bc0c301';
+import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo, itemsTelefono } from './modulos.js?v=bc0c301';
+import { el } from './ui/dom.js?v=bc0c301';
+import { activarCombos } from './ui/combo.js?v=bc0c301';
+import { icono } from './ui/iconos.js?v=bc0c301';
+import { logo } from './ui/logo.js?v=bc0c301';
+import { urlFirmada } from './adjuntos.js?v=bc0c301';
+import { botonSonido } from './ui/ok.js?v=bc0c301';
+import { buscadorPantallas } from './ui/buscador.js?v=bc0c301';
+import { boton } from './ui/tabla.js?v=bc0c301';
+import inicio from './vistas/inicio.js?v=bc0c301';
+import mas from './vistas/mas.js?v=bc0c301';
+import { franja, botonNotificaciones, desactivar } from './push.js?v=bc0c301';
+import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, logoChico, CORTE_TELEFONO } from './movil.js?v=bc0c301';
+import { botonSoporte } from './soporte.js?v=bc0c301';
+import { contarNoLeidas, alCambiarContador } from './novedades.js?v=bc0c301';
+import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=bc0c301';
+import { iniciarNavidad } from './navidad.js?v=bc0c301';
 
 const COLOR_BASE = '#1f4e8c';
 const COLOR_MARCA = '#ff6b00';   // naranja de ISgestión: ingreso y pantallas sin empresa (manual de marca)
@@ -63,6 +63,9 @@ aplicarModo();
   try { const q = new URLSearchParams(location.search).get('barra'); if (q) localStorage.setItem('isg.barra', q); b = localStorage.getItem('isg.barra') || 'isla'; } catch { /* sin almacenamiento */ }
   document.documentElement.dataset.barra = b;
 })();
+// La sesión vive en el almacenamiento del navegador: se pide que sea persistente para que el navegador no la borre
+// solo al faltar espacio o por ahorro de batería (tablet del taller, 2026-12-13). Si no lo concede, sigue igual.
+try { navigator.storage?.persist?.().catch(() => {}); } catch { /* navegador antiguo */ }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', aplicarModo);
 function cambiarModo(sig) {
   try { localStorage.setItem('isg.modo', sig); } catch { /* sin almacenamiento: dura hasta recargar */ document.documentElement.dataset.modo = sig === 'oscuro' ? 'oscuro' : 'claro'; return; }
@@ -234,6 +237,21 @@ async function arrancarSesion(sesion) {
     const ultima = empresaGuardada();   // la de esta pestaña; si es nueva, la última del navegador
     if (ultima === GRUPO && empresas.length > 1) await activarGrupo();
     else await activarEmpresa(elegirEmpresa(empresas));
+  } catch (e) {
+    // 2026-12-14 (Enzo, tablet del taller): sin internet al abrir quedaba un mensaje y había que recargar a mano. Ahora
+    // dice que la sesión sigue abierta y reintenta sola al volver la conexión (y cada 30 s); no ofrece cerrar sesión.
+    console.error(e);
+    const sinRed = !navigator.onLine || /fetch|network|conex|timeout|failed/i.test(String(e?.message ?? e));
+    const reintentar = () => location.reload();
+    setInterval(reintentar, 30000);
+    window.addEventListener('online', reintentar, { once: true });
+    pantalla(
+      el('h1', {}, sinRed ? 'Sin conexión' : 'No se pudo abrir'),
+      el('p', { class: 'texto-suave' }, sinRed
+        ? 'No hay internet en este momento. La sesión sigue abierta: se vuelve a intentar sola cuando vuelva la conexión.'
+        : `${e?.message ?? e}. Se vuelve a intentar sola en 30 segundos.`),
+      el('div', {}, boton('Reintentar ahora', { tipo: 'primario', onclick: reintentar })),
+    );
   } finally {
     splash.cerrar();
   }
@@ -335,7 +353,7 @@ function pintarApp() {
         el('div', { class: 'barra-espacio' }),
         el('div', { class: 'usuario' },
           (estado.consola = el('a', { class: 'boton boton-secundario boton-chico solo-escritorio', href: 'consola/', hidden: true, title: 'Consola de la plataforma (equipo ISgestión)' }, icono('ajustes', { tam: 14 }), 'Consola')),
-          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=553c4aa').then((m) => m.miPin(db())) }, estado.usuario.email),
+          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=bc0c301').then((m) => m.miPin(db())) }, estado.usuario.email),
           (estado.botonNotif = botonNotificaciones(estado.usuario.id, () => (estado.empresa?.grupo ? estado.empresas[0]?.id : estado.empresa?.id))),
           botonModo(),
           botonSonido(),
@@ -665,7 +683,7 @@ async function navegar() {
   const ctx = contexto(query);
 
   if (id === 'novedades') {
-    const nodo = await import('./novedades.js?v=553c4aa').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
+    const nodo = await import('./novedades.js?v=bc0c301').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
     if (turno !== estado.render) return;
     if (estado.vistaActual !== location.hash) nodo.classList.add('vista-entra');
     estado.contenido.replaceChildren(nodo); estado.vistaActual = location.hash; contadoresAlNavegar(); return;

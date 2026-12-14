@@ -1,13 +1,13 @@
 // Agenda en línea (Marketing 006): tarjeta de Ajustes para activar la página pública /agenda/?t=<token del formulario
 // web>, elegir días, horas y cupos, el texto, los beneficios de inscribirse y qué servicios se ofrecen; copiar el enlace
 // y descargar el QR. Las horas pedidas se confirman en Taller → Agenda.
-import { el } from '../../core/ui/dom.js?v=553c4aa';
-import { icono } from '../../core/ui/iconos.js?v=553c4aa';
-import { boton } from '../../core/ui/tabla.js?v=553c4aa';
-import { avisar } from '../../core/ui/aviso.js?v=553c4aa';
-import { abrirFormulario } from '../../core/ui/modal.js?v=553c4aa';
-import { urlApp } from '../../core/api.js?v=553c4aa';
-import { descargarQr } from './formulario-web.js?v=553c4aa';
+import { el } from '../../core/ui/dom.js?v=bc0c301';
+import { icono } from '../../core/ui/iconos.js?v=bc0c301';
+import { boton } from '../../core/ui/tabla.js?v=bc0c301';
+import { avisar } from '../../core/ui/aviso.js?v=bc0c301';
+import { abrirFormulario } from '../../core/ui/modal.js?v=bc0c301';
+import { urlApp } from '../../core/api.js?v=bc0c301';
+import { descargarQr } from './formulario-web.js?v=bc0c301';
 
 const DIAS = [['1', 'Lunes'], ['2', 'Martes'], ['3', 'Miércoles'], ['4', 'Jueves'], ['5', 'Viernes'], ['6', 'Sábado'], ['7', 'Domingo']];
 export const enlaceAgenda = (token) => urlApp(`agenda/?t=${token}`);
