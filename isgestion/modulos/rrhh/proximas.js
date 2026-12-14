@@ -1,8 +1,8 @@
 // Trabajadores asignados a faenas de los próximos 14 días (Planificación) con documentos vencidos o pendientes
 // (como la alerta de InnovaGestión). Lo usan la vista rrhh.proximas y las alertas del Panel de gerencia.
 // Requiere ver RRHH y Faenas; si no, devuelve null.
-import { hoyISO, sumarDias } from '../../core/ui/formato.js?v=f4cd5de';
-import { cargarRrhh, estadoDoc, nombreCompleto } from './datos.js?v=f4cd5de';
+import { hoyISO, sumarDias } from '../../core/ui/formato.js?v=ebac3ba';
+import { cargarRrhh, estadoDoc, nombreCompleto } from './datos.js?v=ebac3ba';
 
 export const DIAS_PROXIMAS = 14;
 

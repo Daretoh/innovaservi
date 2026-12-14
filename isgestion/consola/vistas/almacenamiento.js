@@ -4,12 +4,12 @@
 // referencias en la base (con_archivos_quitar: adjuntos con borrado lógico, filas de galería fuera) y después el
 // archivo en R2 (Worker /eliminar-equipo). Solo se pueden eliminar huérfanos o archivos de galerías y adjuntos; lo que
 // usa otra tabla (boletas, facturas, documentos de RRHH…) se borra desde su módulo. Solo el equipo (es_equipo()).
-import { el } from '../../core/ui/dom.js?v=f4cd5de';
-import { icono } from '../../core/ui/iconos.js?v=f4cd5de';
-import { boton } from '../../core/ui/tabla.js?v=f4cd5de';
-import { avisar } from '../../core/ui/aviso.js?v=f4cd5de';
-import { abrirFormulario } from '../../core/ui/modal.js?v=f4cd5de';
-import { urlFirmada, megas } from '../../core/adjuntos.js?v=f4cd5de';
+import { el } from '../../core/ui/dom.js?v=ebac3ba';
+import { icono } from '../../core/ui/iconos.js?v=ebac3ba';
+import { boton } from '../../core/ui/tabla.js?v=ebac3ba';
+import { avisar } from '../../core/ui/aviso.js?v=ebac3ba';
+import { abrirFormulario } from '../../core/ui/modal.js?v=ebac3ba';
+import { urlFirmada, megas } from '../../core/adjuntos.js?v=ebac3ba';
 
 const BORRABLES = new Set(['adjuntos', 'tal_media', 'rep_media', 'cat_fotos', 'tar_adjuntos']);
 const TIPOS = { video: 'Video', foto: 'Foto', pdf: 'PDF', otro: 'Otro' };

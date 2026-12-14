@@ -1,15 +1,15 @@
 // Insumos usados en una orden de trabajo (si la empresa tiene Inventario): cada registro es una salida
 // del inventario ligada a la orden; anularla devuelve el stock.
-import { el } from '../../core/ui/dom.js?v=f4cd5de';
-import { icono } from '../../core/ui/iconos.js?v=f4cd5de';
-import { boton } from '../../core/ui/tabla.js?v=f4cd5de';
-import { abrirFormulario } from '../../core/ui/modal.js?v=f4cd5de';
-import { avisar } from '../../core/ui/aviso.js?v=f4cd5de';
-import { dinero, fechaLarga, hoyISO } from '../../core/ui/formato.js?v=f4cd5de';
+import { el } from '../../core/ui/dom.js?v=ebac3ba';
+import { icono } from '../../core/ui/iconos.js?v=ebac3ba';
+import { boton } from '../../core/ui/tabla.js?v=ebac3ba';
+import { abrirFormulario } from '../../core/ui/modal.js?v=ebac3ba';
+import { avisar } from '../../core/ui/aviso.js?v=ebac3ba';
+import { dinero, fechaLarga, hoyISO } from '../../core/ui/formato.js?v=ebac3ba';
 
 export async function seccionInsumos(ctx, o, anulada) {
   if (!ctx.puede('inventario', 'ver')) return null;
-  const inv = await import('../inventario/datos.js?v=f4cd5de');
+  const inv = await import('../inventario/datos.js?v=ebac3ba');
   const [{ data: docs, error }, base] = await Promise.all([
     ctx.api.from('inv_documentos').select('id, numero, fecha, estado, almacen_id, inv_movimientos(cantidad, costo_unitario, inv_productos(nombre, udm))')
       .eq('orden_id', o.id).eq('tipo', 'salida').order('numero'),

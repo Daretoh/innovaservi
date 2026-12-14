@@ -4,12 +4,13 @@
 // faenas y patentes; tocar una barra filtra todo y lleva al Detalle, que siempre está visible con cada registro (buscar,
 // "mostrar más", enlace al registro). Excel con resumen y registros. Las compras por cuenta de un tercero (a_cuenta_de)
 // no son gasto de la empresa: se excluyen salvo que se pidan en Filtros.
-import { el } from '../../../core/ui/dom.js?v=f4cd5de';
-import { icono } from '../../../core/ui/iconos.js?v=f4cd5de';
-import { boton } from '../../../core/ui/tabla.js?v=f4cd5de';
-import { avisar } from '../../../core/ui/aviso.js?v=f4cd5de';
-import { dinero, fechaLarga, hoyISO, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=f4cd5de';
-import { cargarBase, nombreTercero, DOCS, nombreDoc, nombreClase, estadosDe } from '../datos.js?v=f4cd5de';
+import { el } from '../../../core/ui/dom.js?v=ebac3ba';
+import { icono } from '../../../core/ui/iconos.js?v=ebac3ba';
+import { boton } from '../../../core/ui/tabla.js?v=ebac3ba';
+import { avisar } from '../../../core/ui/aviso.js?v=ebac3ba';
+import { dinero, fechaLarga, hoyISO, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=ebac3ba';
+import { faenasPorId, textoFaena, claveDe, partes } from '../faenas.js?v=ebac3ba';
+import { cargarBase, nombreTercero, DOCS, nombreDoc, nombreClase, estadosDe } from '../datos.js?v=ebac3ba';
 
 const hoy = hoyISO();
 const SIN = '(sin)';   // clave de "sin proveedor", "sin faena"…: distinta de '' (= todos)
@@ -35,18 +36,25 @@ function aplicarPeriodo(p) {
   estado.periodo = p;
 }
 
+export function cargarCssEst() {
+  if (document.getElementById('costos-est-css')) return;
+  document.head.append(el('link', { id: 'costos-est-css', rel: 'stylesheet', href: new URL('../estadisticas.css?v=ebac3ba', import.meta.url).href }));
+}
+
 export default async function vista(ctx) {
+  cargarCssEst();
   const e = ctx.empresa.id;
   const conFaenas = ctx.puede('ope', 'ver');
-  const [res, base, faenas] = await Promise.all([
+  const [res, base] = await Promise.all([
     ctx.api.from('fin_registros').select('id, tipo, fecha, concepto, categoria_id, tercero_id, doc_tipo, doc_numero, total, neto, iva, patente, faena_id, estado_pago, declarable, a_cuenta_de')
       .eq('empresa_id', e).is('deleted_at', null).gte('fecha', estado.desde).lte('fecha', estado.hasta).order('fecha').limit(20000),
     cargarBase(ctx),
-    conFaenas ? ctx.api.from('ope_faenas').select('id, titulo').eq('empresa_id', e) : Promise.resolve({ data: [] }),
   ]);
   if (res.error) throw res.error;
   const regs = res.data ?? [];
-  const faenaDe = new Map((faenas.data ?? []).map((f) => [f.id, f.titulo]));
+  // Solo las faenas que usan estos gastos (todas juntas pasan de las 1.000 filas que entrega la base de una vez)
+  const faenas = conFaenas ? await faenasPorId(ctx, regs.map((r) => r.faena_id)) : new Map();
+  const faenaDe = new Map([...faenas].map(([id, f]) => [id, textoFaena(f)]));
   const terceroDe = new Map(base.terceros.map((t) => [t.id, t]));
   const cat = (r) => base.categoriaDe.get(r.categoria_id);
 
@@ -57,7 +65,7 @@ export default async function vista(ctx) {
     doc: { t: 'Documento', k: (r) => r.doc_tipo, n: (r) => nombreDoc[r.doc_tipo] ?? r.doc_tipo },
     categoria: { t: 'Categoría', k: (r) => r.categoria_id, n: (r) => cat(r)?.nombre ?? 'Sin categoría' },
     clase: { t: 'Clase', k: (r) => cat(r)?.clase ?? SIN, n: (r) => nombreClase[cat(r)?.clase] ?? 'Sin clase' },
-    faena: { t: 'Faena', k: (r) => r.faena_id ?? SIN, n: (r) => (r.faena_id ? faenaDe.get(r.faena_id) ?? 'Faena' : 'Sin faena (gasto general)') },
+    faena: { t: 'Faena', k: (r) => (r.faena_id ? claveDe(faenaDe.get(r.faena_id) ?? r.faena_id) : SIN), n: (r) => (r.faena_id ? faenaDe.get(r.faena_id) ?? 'Faena' : 'Sin faena (gasto general)') },
     tercero: { t: 'Proveedor', k: (r) => r.tercero_id ?? SIN, n: (r) => nombreTercero(terceroDe.get(r.tercero_id)) || 'Sin proveedor' },
     patente: { t: 'Patente', k: (r) => r.patente ?? SIN, n: (r) => r.patente ?? 'Sin patente' },
     pago: { t: 'Estado', k: (r) => r.estado_pago, n: (r) => Object.fromEntries(estadosDe(r.tipo))[r.estado_pago] ?? r.estado_pago },
@@ -88,11 +96,13 @@ export default async function vista(ctx) {
     const todas = estado.todas[dk] || g.length <= limite + 1;
     const max = Math.max(1, ...g.map((x) => x.total));
     const tot = suma(lista);
-    return el('div', { class: 'est-barras' },
-      (todas ? g : g.slice(0, limite)).map((x) => el('button', { type: 'button', class: `est-fila${estado.f[dk] === x.k ? ' activa' : ''}`, onclick: () => filtrarPor(dk, x.k), title: `${x.c} registros` },
-        el('span', { class: 'est-fila-nombre' }, x.n),
-        el('span', { class: 'est-fila-valor' }, dinero(x.total), el('small', {}, tot ? ` ${Math.round((x.total / tot) * 100)}%` : '')),
-        el('span', { class: 'est-fila-barra' }, el('i', { style: `width:${(x.total / max) * 100}%` })))),
+    return el('div', { class: 'cst-ranking' },
+      (todas ? g : g.slice(0, limite)).map((x) => el('button', { type: 'button', class: `cst-item${estado.f[dk] === x.k ? ' activa' : ''}`, onclick: () => filtrarPor(dk, x.k), title: `${x.c} registros` },
+        el('span', { class: 'cst-item-nombre' }, dk === 'faena' && x.k !== SIN
+          ? (() => { const p = partes(x.n); return el('span', {}, el('strong', { class: 'cst-item-titulo' }, p.titulo), el('small', { class: 'texto-suave', style: 'display:block' }, [p.cliente, p.sitio].filter(Boolean).join(' · '))); })()
+          : x.n),
+        el('span', { class: 'cst-item-valor' }, dinero(x.total), el('small', {}, tot ? ` ${Math.round((x.total / tot) * 100)}%` : '')),
+        el('span', { class: 'cst-item-barra' }, el('i', { style: `width:${(x.total / max) * 100}%` })))),
       g.length > limite + 1 ? el('button', { type: 'button', class: 'boton-enlace texto-chico', onclick: () => { estado.todas[dk] = !todas; pintar(); } }, todas ? 'Ver menos' : `Ver todas (${g.length})`) : null);
   };
   const tarjeta = (titulo, ...hijos) => el('div', { class: 'ficha est-tarjeta' }, el('h3', {}, titulo), ...hijos);
@@ -102,10 +112,12 @@ export default async function vista(ctx) {
     const g = agrupar(lista, 'mes').sort((a, b) => a.k.localeCompare(b.k));
     const max = Math.max(1, ...g.map((x) => x.total));
     if (!g.length) return el('p', { class: 'texto-suave' }, 'Sin datos.');
-    return el('div', { class: 'est-meses' }, g.map((x) => el('button', { type: 'button', class: `est-mes${estado.f.mes === x.k ? ' activa' : ''}`, title: `${x.n}: ${dinero(x.total)} · ${x.c} registros`, onclick: () => filtrarPor('mes', x.k) },
-      el('span', { class: 'est-mes-valor' }, abreviar(x.total)),
-      el('span', { class: 'est-mes-col' }, el('i', { style: `height:${Math.max(2, (x.total / max) * 100)}%` })),
-      el('span', { class: 'est-mes-nombre' }, x.n.slice(0, 3)))));
+    const alto = 140;
+    return el('div', { class: 'cst-meses', role: 'img', 'aria-label': 'Gasto por mes' }, g.map((x) => el('button', { type: 'button', class: `cst-mes${estado.f.mes === x.k ? ' activa' : ''}`, title: `${x.n}: ${dinero(x.total)} · ${x.c} registros`, onclick: () => filtrarPor('mes', x.k) },
+      el('span', { class: 'cst-mes-col', style: `height:${alto}px` },
+        el('span', { class: 'cst-mes-valor' }, abreviar(x.total)),
+        el('i', { style: `height:${Math.max(2, (x.total / max) * (alto - 18))}px` })),
+      el('span', { class: 'cst-mes-nombre' }, x.n.slice(0, 3)))));
   };
 
   // Respaldo: barra apilada + leyenda
@@ -114,9 +126,9 @@ export default async function vista(ctx) {
     const g = new Map(agrupar(lista, 'respaldo').map((x) => [x.k, x]));
     return el('div', {},
       el('div', { class: 'est-apilada' }, RESPALDOS.map(([k]) => g.get(k) ? el('i', { class: `est-r-${k}`, style: `width:${tot ? (g.get(k).total / tot) * 100 : 0}%` }) : null)),
-      el('div', { class: 'est-barras' }, RESPALDOS.map(([k, n]) => el('button', { type: 'button', class: `est-fila${estado.f.respaldo === k ? ' activa' : ''}`, onclick: () => filtrarPor('respaldo', k) },
-        el('span', { class: 'est-fila-nombre', title: n }, el('i', { class: `est-punto est-r-${k}` }), CORTO_RESPALDO[k]),
-        el('span', { class: 'est-fila-valor' }, dinero(g.get(k)?.total ?? 0), el('small', {}, ` ${g.get(k)?.c ?? 0} reg.`))))),
+      el('div', { class: 'cst-ranking' }, RESPALDOS.map(([k, n]) => el('button', { type: 'button', class: `cst-item${estado.f.respaldo === k ? ' activa' : ''}`, onclick: () => filtrarPor('respaldo', k) },
+        el('span', { class: 'cst-item-nombre', title: n }, el('i', { class: `est-punto est-r-${k}` }), CORTO_RESPALDO[k]),
+        el('span', { class: 'cst-item-valor' }, dinero(g.get(k)?.total ?? 0), el('small', {}, ` ${g.get(k)?.c ?? 0} reg.`))))),
       el('p', { class: 'texto-suave texto-chico' }, `IVA crédito de las facturas: ${dinero(suma(lista.filter((r) => r.doc_tipo === 'factura'), 'iva'))}`));
   };
 
@@ -160,11 +172,12 @@ export default async function vista(ctx) {
         kpi('No tributario', dinero(suma(de('otro'))), `boleta, ticket, otro · ${pct(suma(de('otro')))}`, 'est-k-otro'),
         kpi('Sin documento', dinero(suma(de('sin'))), `${de('sin').length} registros · ${pct(suma(de('sin')))}`, 'est-k-sin')),
       el('div', { class: 'est-tablero' },
-        tarjeta('Por mes', porMes(lista)),
+        el('div', { class: 'ficha est-tarjeta cst-ancho' }, el('h3', {}, 'Por mes'), porMes(lista)),
         tarjeta('Respaldo', porRespaldo(lista)),
         tarjeta('Por categoría', barras('categoria', lista)),
         tarjeta(estado.tipo === 'ingreso' ? 'Clientes' : 'Proveedores', barras('tercero', lista, { limite: 6 })),
-        conFaenaDatos ? tarjeta('Por faena', barras('faena', lista, { limite: 6 })) : null,
+        conFaenaDatos ? el('div', { class: 'ficha est-tarjeta' }, el('h3', {}, 'Por faena', el('a', { href: ctx.ruta('costos.faenas') }, 'Costo total por faena →')), barras('faena', lista.filter((r) => r.faena_id), { limite: 6 }),
+          el('p', { class: 'texto-suave texto-chico' }, `Sin faena (gastos generales): ${dinero(suma(lista.filter((r) => !r.faena_id)))}`)) : null,
         conPatentes ? tarjeta('Por patente', barras('patente', lista, { limite: 6 })) : null),
       detalle].filter(Boolean));
     return { lista, total };
@@ -195,7 +208,7 @@ export default async function vista(ctx) {
     b.disabled = true;
     try {
       const { lista, total } = pintar();
-      const { nuevoExcel } = await import('../../../core/excel.js?v=f4cd5de');
+      const { nuevoExcel } = await import('../../../core/excel.js?v=ebac3ba');
       const x = await nuevoExcel(ctx, { titulo: 'Estadísticas de costos', subtitulo: `${fechaLarga(estado.desde)} al ${fechaLarga(estado.hasta)} · ${lista.length} registros · ${dinero(total)}` });
       const resumen = (dk, titulo) => {
         const g = agrupar(lista, dk).sort((a, c) => (dk === 'mes' ? a.k.localeCompare(c.k) : c.total - a.total));

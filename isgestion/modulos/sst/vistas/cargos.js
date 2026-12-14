@@ -2,10 +2,10 @@
 // lugar (ej.: SAL LOBOS → Camanchaca, Ensenada). Un cuadro: documentos en filas, cargos en columnas; marcar o desmarcar
 // guarda al tiro. La entrega individual los propone solos según el cargo de cada trabajador.
 // Ruta: #/sst.cargos[?a=<tercero>|<sitio>]
-import { el } from '../../../core/ui/dom.js?v=f4cd5de';
-import { icono } from '../../../core/ui/iconos.js?v=f4cd5de';
-import { avisar } from '../../../core/ui/aviso.js?v=f4cd5de';
-import { cargarDestinos, leerDestino } from '../acreditacion.js?v=f4cd5de';
+import { el } from '../../../core/ui/dom.js?v=ebac3ba';
+import { icono } from '../../../core/ui/iconos.js?v=ebac3ba';
+import { avisar } from '../../../core/ui/aviso.js?v=ebac3ba';
+import { cargarDestinos, leerDestino } from '../acreditacion.js?v=ebac3ba';
 
 export const claveCargo = (t) => String(t ?? '').trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ');
 const estado = { a: null };
@@ -14,7 +14,7 @@ const estado = { a: null };
 export async function documentosAsignables(ctx) {
   // Los preventivos y las plantillas se piden a la vez
   const plantillas = ctx.puede('documentos', 'ver')
-    ? import('../../documentos/editor.js?v=f4cd5de').then(({ cargarPlantillas }) => cargarPlantillas(ctx, { ligero: true })).catch(() => null) : null;
+    ? import('../../documentos/editor.js?v=ebac3ba').then(({ cargarPlantillas }) => cargarPlantillas(ctx, { ligero: true })).catch(() => null) : null;
   const { data } = await ctx.api.from('sst_documentos').select('id, codigo, titulo, activo').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).eq('activo', true).order('codigo');
   const lista = (data ?? []).map((d) => ({ id: d.id, texto: [d.codigo, d.titulo].filter(Boolean).join(' · '), grupo: 'Documentos preventivos' }));
   if (ctx.puede('documentos', 'ver')) {
