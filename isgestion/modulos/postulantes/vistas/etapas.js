@@ -1,10 +1,10 @@
 // Etapas del tablero de postulantes (por empresa): agregar, renombrar, ordenar y desactivar.
-import { el } from '../../../core/ui/dom.js?v=129bc7d';
-import { icono } from '../../../core/ui/iconos.js?v=129bc7d';
-import { listado, boton } from '../../../core/ui/tabla.js?v=129bc7d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=129bc7d';
-import { avisar } from '../../../core/ui/aviso.js?v=129bc7d';
-import { cargarBase } from '../datos.js?v=129bc7d';
+import { el } from '../../../core/ui/dom.js?v=e22236b';
+import { icono } from '../../../core/ui/iconos.js?v=e22236b';
+import { listado, boton } from '../../../core/ui/tabla.js?v=e22236b';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=e22236b';
+import { avisar } from '../../../core/ui/aviso.js?v=e22236b';
+import { cargarBase } from '../datos.js?v=e22236b';
 
 export default async function vista(ctx) {
   const { etapas } = await cargarBase(ctx);

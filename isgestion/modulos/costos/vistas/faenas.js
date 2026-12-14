@@ -1,13 +1,13 @@
 // Costos → Por faena (2026-12-14, pedido de Enzo): cuánto costó cada faena en el mes, trimestre o año, sumando la mano
 // de obra (como Remuneraciones → Mano de obra) y las compras y gastos ligados a la faena. Tocar una faena abre su
 // detalle (costos.faena). Datos en ../faenas.js.
-import { el } from '../../../core/ui/dom.js?v=129bc7d';
-import { icono } from '../../../core/ui/iconos.js?v=129bc7d';
-import { boton } from '../../../core/ui/tabla.js?v=129bc7d';
-import { avisar } from '../../../core/ui/aviso.js?v=129bc7d';
-import { dinero, horas, hoyISO, moverMes } from '../../../core/ui/formato.js?v=129bc7d';
-import { cargarCostoFaenas, periodo } from '../faenas.js?v=129bc7d';
-import { cargarCssEst } from './estadisticas.js?v=129bc7d';
+import { el } from '../../../core/ui/dom.js?v=e22236b';
+import { icono } from '../../../core/ui/iconos.js?v=e22236b';
+import { boton } from '../../../core/ui/tabla.js?v=e22236b';
+import { avisar } from '../../../core/ui/aviso.js?v=e22236b';
+import { dinero, horas, hoyISO, moverMes } from '../../../core/ui/formato.js?v=e22236b';
+import { cargarCostoFaenas, periodo } from '../faenas.js?v=e22236b';
+import { cargarCssEst } from './estadisticas.js?v=e22236b';
 
 export const estadoFaenas = { per: 'mes', ref: hoyISO().slice(0, 7), q: '' };
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—');
@@ -63,7 +63,7 @@ export default async function vista(ctx) {
   const excel = async (b) => {
     b.disabled = true;
     try {
-      const { nuevoExcel } = await import('../../../core/excel.js?v=129bc7d');
+      const { nuevoExcel } = await import('../../../core/excel.js?v=e22236b');
       const x = await nuevoExcel(ctx, { titulo: 'Costo por faena', subtitulo: P.etiqueta });
       x.tabla({ hoja: 'Faenas', columnas: ['Cliente', 'Lugar', 'Faena', { t: 'Días', tipo: 'numero' }, { t: 'Horas', tipo: 'horas' }, { t: 'Mano de obra', tipo: 'dinero' }, { t: 'Compras y gastos', tipo: 'dinero' }, { t: 'Costo total', tipo: 'dinero' }],
         filas: D.faenas.map((f) => [f.cliente, f.sitio, f.titulo, f.nDias, Math.round(f.MO.min), Math.round(f.MO.m), f.compras, Math.round(f.total)]),

@@ -2,12 +2,12 @@
 // SOLO EN LOCAL: calcula la liquidación legal de cada persona del mes con los montos que ya calcula Remuneraciones
 // (resumenMes) y los parámetros del mes (legal/parametros.js), para compararla con Buk. No escribe nada en la base.
 // Ruta: #/remu.liquidaciones?m=aaaa-mm (piloto en IS Performance).
-import { el } from '../../../core/ui/dom.js?v=129bc7d';
-import { icono } from '../../../core/ui/iconos.js?v=129bc7d';
-import { dinero, hoyISO, moverMes, nombreMes } from '../../../core/ui/formato.js?v=129bc7d';
-import { cargarBase, resumenMes, nombreCompleto } from '../datos.js?v=129bc7d';
-import { PARAMETROS } from '../legal/parametros.js?v=129bc7d';
-import { liquidar } from '../legal/liquidacion.js?v=129bc7d';
+import { el } from '../../../core/ui/dom.js?v=e22236b';
+import { icono } from '../../../core/ui/iconos.js?v=e22236b';
+import { dinero, hoyISO, moverMes, nombreMes } from '../../../core/ui/formato.js?v=e22236b';
+import { cargarBase, resumenMes, nombreCompleto } from '../datos.js?v=e22236b';
+import { PARAMETROS } from '../legal/parametros.js?v=e22236b';
+import { liquidar } from '../legal/liquidacion.js?v=e22236b';
 
 const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
 

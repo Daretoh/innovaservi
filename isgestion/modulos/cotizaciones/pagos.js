@@ -3,14 +3,14 @@
 // del SII), factura de la TUU (queda en Facturas como factura del abono) o una foto o PDF. Un abono no reemplaza al
 // anterior. Si la venta tiene factura, el cobro final es el pago de esa factura (Facturas); los abonos se suman.
 // Con orden de trabajo se cobra en la orden (y si la cotización pasa a orden, la base lleva sus abonos allá).
-import { el } from '../../core/ui/dom.js?v=129bc7d';
-import { icono } from '../../core/ui/iconos.js?v=129bc7d';
-import { boton } from '../../core/ui/tabla.js?v=129bc7d';
-import { abrirFormulario } from '../../core/ui/modal.js?v=129bc7d';
-import { avisar } from '../../core/ui/aviso.js?v=129bc7d';
-import { dinero, fechaLarga, hoyISO, sumarDias } from '../../core/ui/formato.js?v=129bc7d';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=129bc7d';
-import { llamarDte, estadoDte, ofrecerPdf } from '../../core/dte.js?v=129bc7d';
+import { el } from '../../core/ui/dom.js?v=e22236b';
+import { icono } from '../../core/ui/iconos.js?v=e22236b';
+import { boton } from '../../core/ui/tabla.js?v=e22236b';
+import { abrirFormulario } from '../../core/ui/modal.js?v=e22236b';
+import { avisar } from '../../core/ui/aviso.js?v=e22236b';
+import { dinero, fechaLarga, hoyISO, sumarDias } from '../../core/ui/formato.js?v=e22236b';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=e22236b';
+import { llamarDte, estadoDte, ofrecerPdf } from '../../core/dte.js?v=e22236b';
 
 export const MEDIOS_PAGO = [['debito', 'Débito'], ['credito', 'Crédito'], ['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['cheque', 'Cheque'], ['otro', 'Otro']];
 const nombreMedio = Object.fromEntries(MEDIOS_PAGO);

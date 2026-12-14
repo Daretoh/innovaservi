@@ -3382,6 +3382,12 @@ html[data-modo="oscuro"] { --faena-1: #6ea8e8; --faena-2: #f0894f; --faena-3: #5
 .rs-total { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: var(--radio); background: color-mix(in srgb, var(--empresa) 10%, var(--superficie)); color: var(--empresa); }
 .rs-total span { font-weight: 600; font-size: .85rem; }
 .rs-total strong { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rs-total-pagos { flex-wrap: wrap; gap: 8px 24px; }
+.rs-total-pagos.completo { background: color-mix(in srgb, var(--ok, #16a34a) 10%, var(--superficie)); color: var(--ok, #16a34a); }
+.rs-total-parte { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.rs-total-pagos .rs-total-parte:first-child { color: var(--ok, #16a34a); }
+.rs-total-falta { margin-left: auto; color: var(--empresa); }
+.rs-total-falta span { white-space: normal; }
 .rs-dias { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
 .rs-dia { flex: 1 0 92px; min-width: 92px; display: grid; justify-items: center; gap: 2px; padding: 10px; text-align: center; text-decoration: none; color: var(--texto);
   background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra-suave); transition: border-color var(--transicion), transform var(--transicion); }
