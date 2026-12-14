@@ -714,6 +714,59 @@ a.via{text-decoration:none;color:inherit}
 .seg-n span{display:block;margin-top:8px;color:#e4e6f7;font-size:15px}
 .seg-pie{margin:16px 0 0;font-size:13px;color:#9aa0c9}
 @media (max-width:700px){.seg{padding:22px 18px}.seg-n{grid-template-columns:1fr 1fr;gap:10px}.seg-n>div:nth-child(2){grid-column:1/-1;order:-1}.seg-n>div{padding:14px 16px}.seg-n span{font-size:14px}}
+
+/* ---------- Cinta de servicios bajo la portada (2026-12-14) ---------- */
+.cinta{background:var(--naranja);color:#fff;overflow:hidden;padding:15px 0;font-family:var(--f-tit);font-weight:700;font-size:18px;letter-spacing:-.01em}
+.cinta-in{display:flex;width:max-content;animation:cinta 45s linear infinite}
+.cinta span{padding:0 26px;white-space:nowrap;position:relative}
+.cinta span::after{content:"";position:absolute;right:-4px;top:50%;width:7px;height:7px;border-radius:2px;background:rgba(255,255,255,.6);transform:translateY(-50%) rotate(45deg)}
+@keyframes cinta{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.cinta-in{animation:none}}
+
+/* ---------- Una faena, cuatro pasos: la imagen cambia al bajar (2026-12-14) ---------- */
+.fa{display:grid;grid-template-columns:1.1fr 1fr;gap:64px;align-items:start}
+.fa-medio{position:sticky;top:104px;aspect-ratio:4/3.3;border-radius:22px;overflow:hidden;background:var(--hondo);box-shadow:var(--sombra)}
+.fa-m{position:absolute;inset:0;margin:0;opacity:0;transform:scale(1.04);transition:opacity .7s,transform 1s cubic-bezier(.2,.7,.2,1)}
+.fa-m.on{opacity:1;transform:none}
+.fa-m>img,.fa-m video{width:100%;height:100%;object-fit:cover}
+.fa-num{position:absolute;left:16px;top:16px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:rgba(12,15,46,.65);backdrop-filter:blur(6px);padding:6px 11px;border-radius:99px}
+.fa-inf{position:absolute;inset:0;background:linear-gradient(135deg,var(--marino-2),var(--marino));padding:9% 8%;display:flex;flex-direction:column;justify-content:center}
+.fa-inf-cab{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px 14px 0 0;padding:16px 18px;color:var(--tinta)}
+.fa-inf-cab img{height:30px;width:auto}
+.fa-inf-cab b{display:block;font-family:var(--f-tit);font-size:15px}
+.fa-inf-cab small{color:var(--tenue);font-size:12.5px}
+.fa-inf-cab span{margin-left:auto;font-size:11.5px;font-weight:700;color:#0a7a45;background:#e3f6ec;padding:5px 10px;border-radius:99px}
+.fa-inf-fotos{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#fff;padding:0 18px 18px;border-radius:0 0 14px 14px}
+.fa-inf-fotos figure{margin:0;position:relative;border-radius:8px;overflow:hidden;aspect-ratio:4/3}
+.fa-inf-fotos img{width:100%;height:100%;object-fit:cover}
+.fa-inf-fotos figcaption{position:absolute;left:8px;top:8px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:rgba(12,15,46,.7);color:#fff;padding:3px 8px;border-radius:6px}
+.fa-pasos{list-style:none;margin:0;padding:4vh 0 16vh}
+.fa-p{display:grid;grid-template-columns:48px 1fr;gap:18px;padding:7vh 0 7vh 24px;border-left:2px solid var(--linea);opacity:.35;transition:opacity .5s,border-color .5s}
+.fa-p.on{opacity:1;border-color:var(--naranja)}
+.fa-p>b{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-family:var(--f-tit);font-size:18px;background:var(--palido);color:var(--marino);transition:background .5s,color .5s}
+.fa-p.on>b{background:var(--naranja);color:#fff}
+.fa-p h3{margin:4px 0 10px;font-size:clamp(22px,2.2vw,30px);color:var(--tinta);letter-spacing:-.02em}
+.fa-p p{margin:0;font-size:16.5px;max-width:42ch}
+@media (max-width:900px){
+  .fa{grid-template-columns:1fr;gap:10px}
+  .fa-medio{top:72px;z-index:2;aspect-ratio:16/10}
+  .fa-pasos{padding:10px 0 0}
+  .fa-p{padding:26px 0 26px 18px;grid-template-columns:40px 1fr;gap:14px}
+  .fa-p>b{width:40px;height:40px;font-size:16px;border-radius:12px}
+  .fa-inf{padding:4% 5%}
+  .fa-inf-cab{padding:9px 12px}.fa-inf-cab img{height:22px}.fa-inf-cab b{font-size:13px}.fa-inf-cab small{font-size:11px}
+  .fa-inf-fotos{padding:0 12px 12px;gap:8px}
+  .fa-num{top:auto;left:auto;bottom:10px;right:10px}
+}
+
+/* ---------- Botón flotante a Nova en el computador (la solicitud queda en ISgestión; en el teléfono ya está la barra de abajo) ---------- */
+.wa-flota{position:fixed;right:24px;bottom:24px;z-index:44;display:flex;align-items:center;gap:0;height:58px;padding:0 15px;border-radius:99px;background:var(--marino);color:#fff;text-decoration:none;font-weight:700;font-size:15px;box-shadow:0 14px 30px -10px rgba(26,31,110,.7);transform:translateY(120px);opacity:0;transition:transform .5s cubic-bezier(.2,.7,.2,1),opacity .4s,gap .35s}
+.wa-flota img{width:34px;height:34px;flex:none;border-radius:50%;background:#fff}
+.wa-flota span{max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .4s}
+.wa-flota{gap:10px;padding:0 20px 0 12px}.wa-flota span{max-width:none}.wa-flota:hover{background:var(--naranja)}
+.wa-flota.ver{transform:none;opacity:1}
+@media (max-width:700px){.wa-flota{display:none}}
+
 /* Equipo como enlace y empresas del grupo (2026-12-10) */
 .eq-link{margin-top:44px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;background:var(--palido);border-radius:20px;padding:20px 24px}
 .eq-link .sub{margin:0 0 2px}.eq-link p{margin:0}.eq-link>div:nth-child(2){flex:1;min-width:180px}
@@ -763,6 +816,8 @@ a.gr:hover{box-shadow:var(--sombra);transform:translateY(-2px)}
   </div>
 </section>
 
+<div class="cinta" aria-hidden="true"><div class="cinta-in"><span>Estanques de salmuera</span><span>Cámaras de frío</span><span>Plantas de riles</span><span>Sanitización por vapor</span><span>Fachadas en altura</span><span>Mallas mosqueteras</span><span>Radieres</span><span>Estructuras metálicas</span><span>Despeje de laderas</span><span>Estanques de salmuera</span><span>Cámaras de frío</span><span>Plantas de riles</span><span>Sanitización por vapor</span><span>Fachadas en altura</span><span>Mallas mosqueteras</span><span>Radieres</span><span>Estructuras metálicas</span><span>Despeje de laderas</span></div></div>
+
 <section class="confianza" aria-label="Datos de la empresa">
   <div class="cont">
     <div class="dato"><b><span data-n="17" id="n-anios">17</span><em>+</em></b><span>años en la zona</span></div>
@@ -785,16 +840,26 @@ a.gr:hover{box-shadow:var(--sombra);transform:translateY(-2px)}
   <div class="cont">
     <div class="cabeza">
       <span class="etiqueta">Cómo trabajamos</span>
-      <h2 class="titulo">Así trabajamos</h2>
-      
+      <h2 class="titulo">Una faena, cuatro pasos</h2>
     </div>
-    <div class="pasos">
-      <div class="paso" style="--i:0"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 3h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3z"/><path d="M9 13h6M9 17h4"/></svg><b>1</b></span><h3>Visita y cotización</h3></div>
-      <div class="paso" style="--i:1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><b>2</b></span><h3>AST y permiso</h3></div>
-      <div class="paso" style="--i:2"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.7 6 5"/></svg><b>3</b></span><h3>Ejecución</h3></div>
-      <div class="paso" style="--i:3"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-8 8"/></svg><b>4</b></span><h3>Informe con fotos</h3></div>
+    <div class="fa">
+      <div class="fa-medio">
+        <figure class="fa-m on" data-p="0"><img loading="lazy" src="img/vision.jpg" alt="Supervisores de InnovaServi revisando la planta antes de cotizar"></figure>
+        <figure class="fa-m" data-p="1"><video muted loop playsinline preload="none" poster="srv/img/escotilla.jpg" data-src="srv/vid/escotilla.mp4" data-m="srv/vid/escotilla-m.mp4"></video></figure>
+        <figure class="fa-m" data-p="2"><video muted loop playsinline preload="none" poster="srv/img/dentro.jpg" data-src="srv/vid/dentro.mp4" data-m="srv/vid/dentro-m.mp4"></video></figure>
+        <figure class="fa-m" data-p="3"><div class="fa-inf">
+          <div class="fa-inf-cab"><img loading="lazy" src="img/is-color.png" alt=""><div><b>Informe de trabajo</b><small>Limpieza de estanque de salmuera</small></div><span>Confirmado</span></div>
+          <div class="fa-inf-fotos"><figure><img loading="lazy" src="img/antes-estanque.jpg" alt=""><figcaption>Antes</figcaption></figure><figure><img loading="lazy" src="img/despues-estanque.jpg" alt=""><figcaption>Después</figcaption></figure></div>
+        </div></figure>
+        <span class="fa-num" id="fa-num">1 de 4</span>
+      </div>
+      <ol class="fa-pasos">
+        <li class="fa-p on" data-p="0"><b>1</b><div><h3>Visita y cotización</h3><p>Vamos a su planta, vemos el trabajo en terreno y le enviamos una cotización clara, con plazos y lo que incluye.</p></div></li>
+        <li class="fa-p" data-p="1"><b>2</b><div><h3>AST y permiso de trabajo</h3><p>Antes de entrar: análisis de riesgo, permiso de trabajo y charla con la cuadrilla. En espacio confinado, medición de gases y vigía.</p></div></li>
+        <li class="fa-p" data-p="2"><b>3</b><div><h3>Ejecución</h3><p>Cuadrilla propia, de día o de noche, coordinada para no detener su producción. Muchas limpiezas se hacen con la planta parada.</p></div></li>
+        <li class="fa-p" data-p="3"><b>4</b><div><h3>Informe con fotos</h3><p>Antes, durante y después, en un informe ordenado que sale de nuestro sistema de gestión. Le sirve para su auditoría.</p></div></li>
+      </ol>
     </div>
-    
   </div>
 </section>
 
@@ -972,6 +1037,7 @@ a.gr:hover{box-shadow:var(--sombra);transform:translateY(-2px)}
     <div class="abajo"><span>© 2026 Innovación y Servicios SpA · ISgroup</span><a class="isg-sello" href="#contacto"><span>Página impulsada por</span><img loading="lazy" src="img/isgestion-isotipo.svg" alt=""><b>ISgestión</b></a></div>
   </div>
 </footer>
+<a class="wa-flota" id="wa-flota" href="#contacto" aria-label="Cotizar con Nova, la asistente de InnovaServi"><img src="img/nova-cara.svg" alt=""><span>Cotice con Nova</span></a>
 <div class="cot-home fuera" id="cot-home"><a href="#contacto">Pedir cotización</a><a class="w" href="https://wa.me/56956635547" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.6-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1.1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a></div>
 <script>(()=>{const b=document.getElementById('cot-home'),c=document.getElementById('contacto'),p=document.getElementById('inicio');const v=()=>b.classList.toggle('fuera',p.getBoundingClientRect().bottom>80||c.getBoundingClientRect().top<innerHeight*.8);addEventListener('scroll',v,{passive:true});addEventListener('resize',v);v()})()</script>
 
@@ -1078,14 +1144,14 @@ if('IntersectionObserver' in window){
   rps.forEach(r=>io.observe(r));
   /* se repite cada vez que la sección vuelve a entrar a la pantalla */
   const ip=new IntersectionObserver(es=>es.forEach(e=>{if(e.intersectionRatio>=.4)e.target.classList.add('visto');else if(!e.isIntersecting)e.target.classList.remove('visto')}),{threshold:[0,.4]});
-  ip.observe(document.querySelector('.pasos'));
+  const psv=document.querySelector('.pasos');if(psv)ip.observe(psv);
   /* cifras que se cuentan una vez */
   const ic=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;ic.unobserve(e.target);
     e.target.querySelectorAll('[data-n]').forEach(el=>{const fin=+el.dataset.n,t0=performance.now();
       if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
       setTimeout(()=>{el.textContent=miles(fin)},1800);(function paso(t){const k=Math.min(1,(t-t0)/1300),v=Math.round(fin*(1-Math.pow(1-k,3)));el.textContent=miles(v);if(k<1)requestAnimationFrame(paso)})(t0)})}),{threshold:.5});
   ic.observe(document.querySelector('.confianza'));
-}else{document.querySelector('.pasos').classList.add('visto')}
+}else{const psv=document.querySelector('.pasos');if(psv)psv.classList.add('visto')}
 document.querySelectorAll('.rp .ver[data-ir]').forEach(b=>b.onclick=()=>$(b.dataset.ir).scrollIntoView({behavior:'smooth'}));
 
 /* ---------- Trabajos: carrusel con flechas a los costados (sin arrastrar con el mouse); en el teléfono se desliza con el dedo ---------- */
@@ -1331,4 +1397,16 @@ const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.discon
 <script>(()=>{const bs=[...document.querySelectorAll('.seg-n b')];if(!bs.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 const f=n=>n.toLocaleString('es-CL');const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();const t0=performance.now();
 const paso=t=>{const k=Math.min(1,(t-t0)/1400),e=1-Math.pow(1-k,3);bs.forEach(b=>b.textContent=f(Math.round(+b.dataset.n*e)));if(k<1)requestAnimationFrame(paso)};requestAnimationFrame(paso)},{threshold:.5});io.observe(bs[0].closest('.seg'))})();</script>
+<script>
+/* Una faena, cuatro pasos: la imagen cambia según el paso visible; botón flotante de WhatsApp */
+(()=>{const ps=[...document.querySelectorAll('.fa-p')],ms=[...document.querySelectorAll('.fa-m')],num=document.getElementById('fa-num');if(!ps.length)return;
+const chico=matchMedia('(max-width:900px)').matches,quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ver=p=>{ps.forEach(x=>x.classList.toggle('on',x.dataset.p==p));ms.forEach(m=>{const on=m.dataset.p==p;m.classList.toggle('on',on);const v=m.querySelector('video');if(!v)return;
+  if(on){if(v.dataset.src){v.src=(matchMedia('(max-width:700px)').matches&&v.dataset.m)||v.dataset.src;delete v.dataset.src}if(!quieto)v.play().catch(()=>{})}else v.pause()});num.textContent=(+p+1)+' de 4'};
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)ver(e.target.dataset.p)}),{rootMargin:chico?'-60% 0px -30% 0px':'-45% 0px -45% 0px'});ps.forEach(p=>io.observe(p));
+const med=document.querySelector('.fa-medio');new IntersectionObserver(es=>{const v=med.querySelector('.fa-m.on video');if(v){if(es[0].isIntersecting&&!quieto)v.play().catch(()=>{});else v.pause()}}).observe(med);
+const w=document.getElementById('wa-flota'),c=document.getElementById('contacto'),p=document.getElementById('inicio');
+const f=()=>w.classList.toggle('ver',p.getBoundingClientRect().bottom<80&&c.getBoundingClientRect().top>innerHeight*.6);addEventListener('scroll',f,{passive:true});f();
+})();
+</script>
 <script src="srv/mudanza.js" defer></script>
