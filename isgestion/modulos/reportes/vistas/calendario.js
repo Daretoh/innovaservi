@@ -2,12 +2,12 @@
 // Cada faena-día que lleva informe (marcado en la faena o por su cliente) y cada parte aparecen en su día:
 // Falta parte (ya pasó y no tiene), Programada (hoy o más adelante, sin parte), Borrador y Confirmado.
 // Tocar un parte lo abre; tocar una faena sin parte crea el parte con esa faena marcada.
-import { el } from '../../../core/ui/dom.js?v=e14f71e';
-import { icono } from '../../../core/ui/iconos.js?v=e14f71e';
-import { boton } from '../../../core/ui/tabla.js?v=e14f71e';
-import { hoyISO, sumarDias, rangoMes, moverMes, nombreMes, nombreDia, diaSemana, fechaLarga } from '../../../core/ui/formato.js?v=e14f71e';
-import { faenasSinParte, nombreTercero, cargarClientes, cargarFaenas } from '../datos.js?v=e14f71e';
-import { nuevo } from './lista.js?v=e14f71e';
+import { el } from '../../../core/ui/dom.js?v=fca158e';
+import { icono } from '../../../core/ui/iconos.js?v=fca158e';
+import { boton } from '../../../core/ui/tabla.js?v=fca158e';
+import { hoyISO, sumarDias, rangoMes, moverMes, nombreMes, nombreDia, diaSemana, fechaLarga } from '../../../core/ui/formato.js?v=fca158e';
+import { faenasSinParte, nombreTercero, cargarClientes, cargarFaenas } from '../datos.js?v=fca158e';
+import { nuevo } from './lista.js?v=fca158e';
 
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const ESTADOS = [

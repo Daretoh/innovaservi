@@ -1,5 +1,5 @@
 // Empresas del usuario y la empresa activa (se recuerda la última usada).
-import { db } from './api.js?v=e14f71e';
+import { db } from './api.js?v=fca158e';
 
 const CLAVE = 'isg.empresa';
 

@@ -2,14 +2,14 @@
 // de Canva), con filtros (también por camioneta), PDF del catálogo, Excel y traer un producto desde el enlace de otra
 // página. Cada tarjeta abre la ficha del producto (vistas/producto.js).
 // Ruta: #/catalogo.productos
-import { el } from '../../../core/ui/dom.js?v=e14f71e';
-import { icono } from '../../../core/ui/iconos.js?v=e14f71e';
-import { boton } from '../../../core/ui/tabla.js?v=e14f71e';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=e14f71e';
-import { avisar } from '../../../core/ui/aviso.js?v=e14f71e';
-import { dinero } from '../../../core/ui/formato.js?v=e14f71e';
-import { cargarCatalogo, chipTipo, urlsFotos, subirFoto, agrupar, cargarEstilos, nombreVersion, traerDesdeEnlace, MARCAS_VEHICULO, CABINAS } from '../datos.js?v=e14f71e';
-import { elegirFotos } from './producto.js?v=e14f71e';
+import { el } from '../../../core/ui/dom.js?v=fca158e';
+import { icono } from '../../../core/ui/iconos.js?v=fca158e';
+import { boton } from '../../../core/ui/tabla.js?v=fca158e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=fca158e';
+import { avisar } from '../../../core/ui/aviso.js?v=fca158e';
+import { dinero } from '../../../core/ui/formato.js?v=fca158e';
+import { cargarCatalogo, chipTipo, urlsFotos, subirFoto, agrupar, cargarEstilos, nombreVersion, traerDesdeEnlace, MARCAS_VEHICULO, CABINAS } from '../datos.js?v=fca158e';
+import { elegirFotos } from './producto.js?v=fca158e';
 
 const filtro = { categoria: '', marca: '', tipo: '', texto: '', inactivos: false };   // se mantiene al refrescar
 
@@ -132,6 +132,7 @@ function tarjeta(ctx, datos, urls, p, puedeEditar) {
           el('span', {}, 'Sin foto')),
       el('div', { class: 'cat-marcas' },
         p.publicar_web ? el('span', { class: 'chip chip-ok', title: 'Se publica en la web' }, 'Web') : null,
+        p.en_stock ? el('span', { class: 'chip chip-ok', title: 'Está en el taller; lo demás es a pedido' }, 'En stock') : null,
         p.activo ? null : el('span', { class: 'chip chip-na' }, 'Inactivo'))),
     el('div', { class: 'cat-info' },
       m ? el('span', { class: 'cat-marca' }, m.nombre) : null,
@@ -223,7 +224,7 @@ function elegirPdf(ctx, datos) {
     textoGuardar: 'Descargar PDF',
     alGuardar: async (v) => {
       if (!v.categorias.length) throw new Error('Elige al menos una categoría.');
-      const { pdfCatalogo } = await import('../pdf.js?v=e14f71e');
+      const { pdfCatalogo } = await import('../pdf.js?v=fca158e');
       await pdfCatalogo(ctx, datos, { categorias: v.categorias, precios: v.precios === 'si', marcas: v.marcas === 'si' });
       avisar('PDF descargado.');
     },
@@ -231,13 +232,13 @@ function elegirPdf(ctx, datos) {
 }
 
 async function excel(ctx, datos) {
-  const { exportarExcel } = await import('../../../core/excel.js?v=e14f71e');
+  const { exportarExcel } = await import('../../../core/excel.js?v=fca158e');
   const filas = agrupar(datos, datos.productos).flatMap((g) => g.secciones.flatMap((s) => s.productos.map((p) => [
     g.categoria.nombre, s.nombre, p.nombre, datos.marcaDe.get(p.marca_id)?.nombre ?? '', p.descripcion ?? '', p.material ?? '', p.procedencia ?? '',
-    p.precio, p.activo ? 'Sí' : 'No'])));
+    p.precio, p.en_stock ? 'En stock' : 'A pedido', p.activo ? 'Sí' : 'No'])));
   await exportarExcel(ctx, {
     titulo: 'Catálogo de equipamiento', nombre: 'catalogo-equipamiento',
-    columnas: ['Categoría', 'Sección', 'Producto', 'Marca', 'Descripción', 'Material', 'Procedencia', { t: 'Precio neto', tipo: 'dinero' }, 'Activo'],
+    columnas: ['Categoría', 'Sección', 'Producto', 'Marca', 'Descripción', 'Material', 'Procedencia', { t: 'Precio neto', tipo: 'dinero' }, 'Disponibilidad', 'Activo'],
     filas,
   });
   avisar('Excel descargado.');

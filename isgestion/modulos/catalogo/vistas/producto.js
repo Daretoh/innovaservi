@@ -3,17 +3,17 @@
 // (Catálogo 005) Proveedores y precio: precios de varios proveedores, el vigente, envío, instalación, margen y precio sugerido.
 // Los costos y márgenes solo se ven con el permiso aprobar. Los datos se guardan al salir del campo.
 // Ruta: #/catalogo.producto?id=<id>&p=<pestaña>
-import { el } from '../../../core/ui/dom.js?v=e14f71e';
-import { icono } from '../../../core/ui/iconos.js?v=e14f71e';
-import { boton } from '../../../core/ui/tabla.js?v=e14f71e';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=e14f71e';
-import { avisar } from '../../../core/ui/aviso.js?v=e14f71e';
-import { dinero } from '../../../core/ui/formato.js?v=e14f71e';
+import { el } from '../../../core/ui/dom.js?v=fca158e';
+import { icono } from '../../../core/ui/iconos.js?v=fca158e';
+import { boton } from '../../../core/ui/tabla.js?v=fca158e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=fca158e';
+import { avisar } from '../../../core/ui/aviso.js?v=fca158e';
+import { dinero } from '../../../core/ui/formato.js?v=fca158e';
 import {
   cargarCatalogo, cargarProducto, cajaTipo, chipTipo, cargarCosteo, urlsFotos, subirFoto, cargarEstilos, margen, nombreVersion, anios,
   traerDesdeEnlace, abrirCarrusel, MARCAS_VEHICULO, CABINAS,
-} from '../datos.js?v=e14f71e';
-import { seccionProveedores } from '../precios-ui.js?v=e14f71e';
+} from '../datos.js?v=fca158e';
+import { seccionProveedores } from '../precios-ui.js?v=fca158e';
 
 let pestana = 'datos';   // se mantiene al refrescar
 
@@ -58,7 +58,8 @@ export default async function vista(ctx) {
         el('span', { class: 'texto-suave' }, `${fotos.length} fotos · ${versiones.length} ${versiones.length === 1 ? 'versión' : 'versiones'}`)),
       el('div', { class: 'cat-ficha-interruptores' },
         interruptor('activo', 'Activo', 'Sale en el PDF y al cotizar'),
-        interruptor('publicar_web', 'Publicar en la web', 'Se mostrará en el catálogo web (fase 2)'),
+        interruptor('publicar_web', 'Publicar en la web', 'Se muestra en la tienda web'),
+        interruptor('en_stock', 'En stock', 'Está en el taller. Sin marcar, la tienda dice A pedido'),
         ctx.puede('catalogo', 'eliminar') ? boton('Eliminar producto', { icono: 'basura', class: 'boton boton-secundario boton-chico cat-eliminar', onclick: () => abrirFormulario({
           titulo: 'Eliminar producto', mensaje: `"${p.nombre}" deja de verse en el catálogo, en el PDF, en la web y al cotizar.`, campos: [], textoGuardar: 'Eliminar',
           alGuardar: async () => { if (await guardar({ deleted_at: new Date().toISOString() }, 'Producto eliminado.')) location.hash = ctx.ruta('catalogo.productos'); },

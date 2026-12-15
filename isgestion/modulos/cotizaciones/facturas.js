@@ -3,14 +3,14 @@
 // Si la factura está ligada a una cotización, la base copia en ella la factura y el pago; al pagar, las órdenes del
 // taller ligadas quedan cobradas (cobrarOrdenes) y al anular el pago vuelven a quedar por cobrar.
 // Con una orden del taller ligada directo (008, orden_id), lo hace la base: ver db/008_factura_orden.sql.
-import { el } from '../../core/ui/dom.js?v=e14f71e';
-import { abrirFormulario } from '../../core/ui/modal.js?v=e14f71e';
-import { avisar } from '../../core/ui/aviso.js?v=e14f71e';
-import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=e14f71e';
-import { subirArchivo } from '../../core/adjuntos.js?v=e14f71e';
-import { cobrarOrdenes, descobrarOrdenes } from './acciones.js?v=e14f71e';
-import { totales, numeroTexto, verPatente, nombreTercero, cargarCotizacion, IVA } from './datos.js?v=e14f71e';
-import { MEDIOS } from './seguimiento.js?v=e14f71e';
+import { el } from '../../core/ui/dom.js?v=fca158e';
+import { abrirFormulario } from '../../core/ui/modal.js?v=fca158e';
+import { avisar } from '../../core/ui/aviso.js?v=fca158e';
+import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=fca158e';
+import { subirArchivo } from '../../core/adjuntos.js?v=fca158e';
+import { cobrarOrdenes, descobrarOrdenes } from './acciones.js?v=fca158e';
+import { totales, numeroTexto, verPatente, nombreTercero, cargarCotizacion, IVA } from './datos.js?v=fca158e';
+import { MEDIOS } from './seguimiento.js?v=fca158e';
 
 export const PLAZO_PAGO = 30;   // días entre la emisión y el pago estimado (como en la planilla de Performance)
 export const TIPOS_ARCHIVO = ['application/pdf', 'image/jpeg', 'image/png'];
