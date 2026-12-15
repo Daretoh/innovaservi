@@ -3,7 +3,7 @@
 .pos-editor h3 { margin: 0; }
 .pos-todas { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px; border-radius: var(--radio-control); background: var(--fondo-sutil); }
 .pos-todas-t { font-weight: 600; font-size: .9rem; }
-.pos-fila { display: grid; grid-template-columns: 20px 30px minmax(0, 1.3fr) 100px minmax(0, 2.2fr) minmax(0, 1fr) 84px; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--borde); }
+.pos-fila { display: grid; grid-template-columns: 20px 30px minmax(0, 1.6fr) 118px minmax(0, 2fr) minmax(0, 1fr) 112px; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--borde); }
 .pos-cab { border: 0; padding: 0; font-size: .78rem; font-weight: 600; color: var(--texto-suave); }
 .pos-fila .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pos-fila .campo { width: 100%; min-width: 0; }
@@ -13,19 +13,23 @@
 .pos-dest .campo { width: 100%; min-width: 0; }
 .pos-dest.sin-marca .campo-error { border-color: var(--borde) !important; }
 .pos-n { color: var(--texto-suave); font-size: .82rem; }
-.pos-item { overflow-wrap: anywhere; }
+.pos-item { overflow-wrap: anywhere; min-width: 0; }
+.pos-montos { display: grid; gap: 2px; text-align: right; }
+.pos-iva { white-space: nowrap; }
+.pos-iva[hidden] { display: none; }
+.pos-acciones { display: flex; gap: 2px; align-items: center; justify-content: flex-end; }
 .pos-partir { justify-content: center; padding-inline: 8px; }
 .pos-resumen { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--borde); border-radius: var(--radio); }
-.pos-resumen[hidden] { display: none; }
+.pos-resumen[hidden], .pos-editor .aviso-bandeja[hidden] { display: none; }
 .pos-grupo { display: flex; justify-content: space-between; gap: 12px; padding-top: 6px; border-top: 1px solid var(--borde); }
 @media (max-width: 900px) {
   .pos-cab, .pos-n { display: none; }
   .pos-fila { grid-template-columns: 22px minmax(0, 1fr) auto; row-gap: 6px; padding: 12px 0; }
   .pos-fila .pos-monto { font-weight: 600; }
-  .pos-fila input.pos-monto { width: 110px; }
+  .pos-fila .pos-montos { width: 118px; }
   .pos-fila .pos-dest { grid-column: 1 / -1; }
   .pos-fila .pos-categoria, .pos-fila .pos-categoria + .combo-entrada { grid-column: 1 / 3; }
-  .pos-fila .pos-partir { grid-column: 3; }
+  .pos-fila .pos-acciones { grid-column: 3; }
   .pos-todas { grid-template-columns: minmax(0, 1fr) auto; }
   .pos-todas-t { grid-column: 1 / -1; }
 }

@@ -1,12 +1,12 @@
 // Proyectos: datos compartidos de las vistas (proyectos, partidas, modelos de SketchUp), cálculos (totales con IVA),
 // vínculo con el inventario del modelo y el selector de proyecto. Migrado del prototipo cotizador.html.
-import { el } from '../../core/ui/dom.js?v=3276fe5';
-import { icono } from '../../core/ui/iconos.js?v=3276fe5';
-import { boton } from '../../core/ui/tabla.js?v=3276fe5';
-import { abrirFormulario } from '../../core/ui/modal.js?v=3276fe5';
-import { avisar } from '../../core/ui/aviso.js?v=3276fe5';
-import { dinero } from '../../core/ui/formato.js?v=3276fe5';
-import { urlFirmada, urlsFirmadas, subirArchivo, almacen } from '../../core/adjuntos.js?v=3276fe5';
+import { el } from '../../core/ui/dom.js?v=04894bb';
+import { icono } from '../../core/ui/iconos.js?v=04894bb';
+import { boton } from '../../core/ui/tabla.js?v=04894bb';
+import { abrirFormulario } from '../../core/ui/modal.js?v=04894bb';
+import { avisar } from '../../core/ui/aviso.js?v=04894bb';
+import { dinero } from '../../core/ui/formato.js?v=04894bb';
+import { urlFirmada, urlsFirmadas, subirArchivo, almacen } from '../../core/adjuntos.js?v=04894bb';
 
 export const ESTADOS = [['por_cotizar', 'Por cotizar'], ['cotizado', 'Cotizado'], ['aprobado', 'Aprobado'],
   ['comprado', 'Comprado'], ['alternativa', 'Alternativa'], ['descartado', 'Descartado']];
@@ -296,7 +296,7 @@ export function chipModelo(em, alUsar) {
 // ---------------------------------------------------------------- Interfaz común
 export function cargarEstilos() {
   if (document.getElementById('proyectos-css')) return;
-  document.head.append(el('link', { id: 'proyectos-css', rel: 'stylesheet', href: new URL('./proyectos.css?v=3276fe5', import.meta.url).href }));
+  document.head.append(el('link', { id: 'proyectos-css', rel: 'stylesheet', href: new URL('./proyectos.css?v=04894bb', import.meta.url).href }));
 }
 
 // Pestañas de proyecto (arriba de cada vista) y "Nuevo proyecto"

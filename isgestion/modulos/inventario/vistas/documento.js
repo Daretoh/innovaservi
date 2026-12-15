@@ -1,14 +1,14 @@
 // Documento de inventario.
 // - Ver:       #/inventario.documento?id=<id>   (líneas, archivo y anular)
 // - Registrar: #/inventario.documento?tipo=entrada|salida|ajuste|traslado[&producto=<id>][&solicitud=<id>]
-import { el } from '../../../core/ui/dom.js?v=3276fe5';
-import { icono } from '../../../core/ui/iconos.js?v=3276fe5';
-import { boton } from '../../../core/ui/tabla.js?v=3276fe5';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=3276fe5';
-import { avisar } from '../../../core/ui/aviso.js?v=3276fe5';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=3276fe5';
-import { dinero, fechaLarga, hoyISO, diaLocal } from '../../../core/ui/formato.js?v=3276fe5';
-import { nombreDoc, DOCS_COMPRA, cargarBase, cargarProductos, cargarStock, registrar, anular, nombreTercero, cant } from '../datos.js?v=3276fe5';
+import { el } from '../../../core/ui/dom.js?v=04894bb';
+import { icono } from '../../../core/ui/iconos.js?v=04894bb';
+import { boton } from '../../../core/ui/tabla.js?v=04894bb';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=04894bb';
+import { avisar } from '../../../core/ui/aviso.js?v=04894bb';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=04894bb';
+import { dinero, fechaLarga, hoyISO, diaLocal } from '../../../core/ui/formato.js?v=04894bb';
+import { nombreDoc, DOCS_COMPRA, cargarBase, cargarProductos, cargarStock, registrar, anular, nombreTercero, cant } from '../datos.js?v=04894bb';
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png'];
 const MASCULINO = new Set(['ajuste', 'traslado']);

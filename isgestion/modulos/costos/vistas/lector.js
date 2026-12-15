@@ -11,21 +11,22 @@
 // Posiciones (Costos 025, 2026-12-15): cada ítem con su destino; el documento se guarda de una vez, entero o repartido, con
 // fin_registrar_repartido (posiciones.js). En prueba solo en el servidor local hasta el VB de Enzo (CON_POSICIONES).
 // Ruta: #/costos.lector · #/costos.lector?bandeja=<id>
-import { el } from '../../../core/ui/dom.js?v=3276fe5';
-import { icono } from '../../../core/ui/iconos.js?v=3276fe5';
-import { boton } from '../../../core/ui/tabla.js?v=3276fe5';
-import { avisar } from '../../../core/ui/aviso.js?v=3276fe5';
-import { subirArchivo, almacen, urlFirmada } from '../../../core/adjuntos.js?v=3276fe5';
-import { pendientesBandeja, descartarDeBandeja } from './bandeja.js?v=3276fe5';
-import { dinero, hoyISO, sumarDias, fechaLarga, lunesDe } from '../../../core/ui/formato.js?v=3276fe5';
-import { TIPOS_DTE, docTipoDe, CAMPOS_DTE, leerParte, combinar, validar, escanearCamara, aJPEG, fmtRut, limpioRut, rutValido, num } from '../../../core/lector-dte.js?v=3276fe5';
-import { cargarBase, nombreTercero, opcionesACuenta } from '../datos.js?v=3276fe5';
-import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=3276fe5';
-import { bloquePosiciones, destinosPosiciones, tercerosConCuenta, CON_POSICIONES } from '../posiciones.js?v=3276fe5';
-import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=3276fe5';
-import { esImagen } from '../../../core/imagenes.js?v=3276fe5';
-import { tomarFotos } from '../../../core/ui/camara.js?v=3276fe5';
+import { el } from '../../../core/ui/dom.js?v=04894bb';
+import { icono } from '../../../core/ui/iconos.js?v=04894bb';
+import { boton } from '../../../core/ui/tabla.js?v=04894bb';
+import { avisar } from '../../../core/ui/aviso.js?v=04894bb';
+import { subirArchivo, almacen, urlFirmada } from '../../../core/adjuntos.js?v=04894bb';
+import { pendientesBandeja, descartarDeBandeja } from './bandeja.js?v=04894bb';
+import { dinero, hoyISO, sumarDias, fechaLarga, lunesDe } from '../../../core/ui/formato.js?v=04894bb';
+import { TIPOS_DTE, docTipoDe, CAMPOS_DTE, leerParte, combinar, validar, escanearCamara, aJPEG, fmtRut, limpioRut, rutValido, num } from '../../../core/lector-dte.js?v=04894bb';
+import { cargarBase, nombreTercero, opcionesACuenta } from '../datos.js?v=04894bb';
+import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=04894bb';
+import { bloquePosiciones, destinosPosiciones, tercerosConCuenta, CON_POSICIONES } from '../posiciones.js?v=04894bb';
+import { leerArchivosConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=04894bb';
+import { esImagen } from '../../../core/imagenes.js?v=04894bb';
+import { tomarFotos } from '../../../core/ui/camara.js?v=04894bb';
 
+const esPdf = (a) => a.type === 'application/pdf' || /\.pdf$/i.test(a.name || '');
 const ETIQUETA = { timbre: ['Timbre SII', 'chip-ok'], xml: ['XML', 'chip-ok'], ia: ['IA', 'chip-ok'], ocr: ['Revisar', 'chip-prox'], calc: ['Calculado', 'chip-pend'] };
 
 export default async function vista(ctx) {
@@ -37,7 +38,7 @@ export default async function vista(ctx) {
   const conCot = ctx.puede('cotizaciones', 'ver');
   // (Inventario 005) La compra que es stock entra al almacén en el mismo paso, ligada al gasto
   const conInv = ctx.puede('inventario', 'crear');
-  const invMod = conInv ? await import('../../inventario/entrada-gasto.js?v=3276fe5') : null;
+  const invMod = conInv ? await import('../../inventario/entrada-gasto.js?v=04894bb') : null;
   const invDatos = conInv ? await invMod.datosEntrada(ctx) : null;
   const [base, ruts, faenas, personas, remuCfg, vehiculos, ordenes, cotGrupos, recs] = await Promise.all([
     cargarBase(ctx),
@@ -95,12 +96,14 @@ export default async function vista(ctx) {
   const iaEstado = el('p', { class: 'texto-chico lec-ia', hidden: true });
   let ia = null; let tokIA = 0;
   const leerIA = async () => {
-    const imgs = partes.filter((p) => p.archivo && esImagen(p.archivo)).map((p) => p.archivo);
+    // Fotos y PDF (2026-12-15: el PDF de una factura no pasaba por la IA y quedaba sin ítems). Con el XML del SII no hace falta.
+    const conXml = partes.some((p) => p.xml || p.sinLeer || /\.xml$/i.test(p.nombre));
+    const imgs = conXml ? [] : partes.filter((p) => p.archivo && (esImagen(p.archivo) || esPdf(p.archivo))).map((p) => p.archivo);
     ia = null;
     if (!imgs.length || !iaDisponible()) { iaEstado.hidden = true; return; }
     const t = ++tokIA; iaEstado.hidden = false; iaEstado.textContent = 'Leyendo el documento con IA…';
     try {
-      const r = await leerConIA(ctx.api, { empresaId: e, modo: 'compra', archivos: imgs });
+      const r = await leerArchivosConIA(ctx.api, { empresaId: e, modulo: 'costos', modo: 'compra', fuentes: imgs });
       if (t !== tokIA) return;
       ia = r; iaEstado.textContent = `${textoModelo(r)}. Revisa y corrige antes de guardar.${r.datos?.observaciones ? ` ${r.datos.observaciones}` : ''}`;
       recombinar();
@@ -264,14 +267,15 @@ export default async function vista(ctx) {
   const textoLeido = el('pre', { class: 'lec-texto' });
 
   const recombinar = () => {
-    datos = combinar(partes, propios);
+    datos = combinar(partes, propios); ivaCalculado = false;
     // IA: manda sobre el texto de la foto (no sobre el timbre ni el XML)
     if (ia?.datos) {
       const d = ia.datos;
       const m = { td: d.tipo == null ? null : Number(d.tipo), folio: d.folio ? String(d.folio) : null, fecha: fechaIA(d.fecha), rut: d.rut ? limpioRut(d.rut) : null, razon: d.razon || null,
         neto: numIA(d.neto), iva: numIA(d.iva), otros: numIA(d.otros), total: numIA(d.total) };
       for (const [k, v] of Object.entries(m)) if (v != null && v !== '' && !['timbre', 'xml'].includes(datos.origen[k])) { datos[k] = v; datos.origen[k] = 'ia'; }
-      if (!datos.items?.length && Array.isArray(d.items)) datos.items = d.items.map((i) => ({ nombre: i.descripcion, cant: i.cantidad, monto: numIA(i.total) }));
+      // El timbre solo trae el nombre del primer ítem, sin monto: el detalle es el que leyó la IA
+      if (!datos.items?.some((i) => i.monto > 0) && Array.isArray(d.items) && d.items.length) datos.items = d.items.map((i) => ({ nombre: i.descripcion, cant: i.cantidad, monto: numIA(i.total) }));
       if (!pagadoTocado && pagadoAlComprar(d)) pagado.checked = true;
     }
     for (const k of CAMPOS_DTE) {
@@ -283,6 +287,7 @@ export default async function vista(ctx) {
       : [el('tr', {}, el('td', { colspan: 4, class: 'tabla-vacia' }, 'El detalle de ítems solo viene en el XML.'))]));
     textoLeido.textContent = datos.texto || '';
     cargarInv();
+    calcularIva();
     if (pos) { const v = valores(); pos.cargar(datos.items, v, docTipoDe(v.td) === 'factura'); }
     const leyendo = partes.some((p) => /Buscando|Leyendo|cola/.test(p.estado));
     if (leyendo) aviso('Leyendo… la primera vez tarda un poco más (se descargan los lectores).');
@@ -314,7 +319,16 @@ export default async function vista(ctx) {
     return (data ?? []).filter((r) => !otraDelSii(r)).filter((r) => (v.folio && [r.doc_numero, r.dte?.folio].some((n) => n && sinCeros(n) === sinCeros(v.folio)))
       || (v.total && Number(r.doc_total ?? r.total) === v.total && (!v.fecha || Math.abs(new Date(r.fecha) - new Date(v.fecha)) <= 45 * 864e5)));
   };
+  // Factura con el total escrito a mano: neto e IVA se calculan (si nadie los escribió), para no guardarla sin IVA
+  let ivaCalculado = false;
+  const calcularIva = () => {
+    const x = valores();
+    if (x.td !== 33 || !x.total || x.exento || x.otros || editados.has('neto') || editados.has('iva') || !(ivaCalculado || (x.neto == null && x.iva == null))) return;
+    ivaCalculado = true; const neto = Math.round(x.total / 1.19);
+    for (const [k, n] of [['neto', neto], ['iva', x.total - neto]]) { campos[k].value = String(n); tags[k].hidden = false; tags[k].textContent = ETIQUETA.calc[0]; tags[k].className = `chip ${ETIQUETA.calc[1]}`; }
+  };
   const revisar = async () => {
+    calcularIva();
     const v = valores();
     pos?.montos(v, docTipoDe(v.td) === 'factura');
     const t = v.rut ? terceroPorRut.get(limpioRut(v.rut)) : null;
@@ -407,7 +421,7 @@ export default async function vista(ctx) {
         ...(!ctx.puede('costos', 'editar') ? { estado_pago: 'pendiente' } : (pagadoTocado ? pagado.checked : pagado.checked || doc !== 'factura') ? { estado_pago: 'pagado', fecha_pago: v.fecha || hoyISO() } : { estado_pago: 'listo' }), archivo: rutas[0] ?? null, adjuntos: rutas.slice(1), faena_id: faena.value || null, a_cuenta_de: aCuenta.value || null,
         patente: veh?.patente ?? grp?.patente ?? null, orden_id: deOrden && veh?.id === deOrden.vehiculo_id ? deOrden.id : abiertas.length === 1 ? abiertas[0].id : grp?.orden_id ?? null,
         cot_grupo_id: grp?.id ?? null,
-        dte: { ...v, rut: v.rut ? fmtRut(v.rut) : null, td: v.td == null ? null : String(v.td), items: datos.items ?? [], origen },
+        dte: { ...v, rut: v.rut ? fmtRut(v.rut) : null, td: v.td == null ? null : String(v.td), items: pos?.corregidos() ?? datos.items ?? [], origen },
         espera_factura: doc !== 'factura' && esperaFactura.checked,
         ...(recTocado && recurrente.value ? { recurrente_id: recurrente.value } : {}),   // sin tocar: la base lo liga sola (y no choca si el mes ya tiene uno)
       };

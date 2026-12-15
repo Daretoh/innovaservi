@@ -2,10 +2,10 @@
 // Pregunta a la Edge Function `soporte` (Claude, con la clave solo en el servidor), que responde con el manual de los
 // módulos que la cuenta puede ver y enlaces #/<modulo>.<vista>. La respuesta se arma con nodos de texto (sin innerHTML):
 // solo **negrita**, listas y enlaces a rutas de la app. La conversación vive en la pestaña hasta cambiar de empresa.
-import { el } from './ui/dom.js?v=3276fe5';
-import { icono } from './ui/iconos.js?v=3276fe5';
-import { formularioSugerencia, misSugerencias } from './sugerencias.js?v=3276fe5';
-import { microfono, controlesVoz, barraLectura, vozActiva, hablar, callar, tarjetaAccion } from './soporte-voz.js?v=3276fe5';
+import { el } from './ui/dom.js?v=04894bb';
+import { icono } from './ui/iconos.js?v=04894bb';
+import { formularioSugerencia, misSugerencias } from './sugerencias.js?v=04894bb';
+import { microfono, controlesVoz, barraLectura, vozActiva, hablar, callar, tarjetaAccion } from './soporte-voz.js?v=04894bb';
 
 const RUTA = /^#\/[a-z]+\.[a-z0-9_]+(\?[\w=&%.-]*)?$/;
 const SUGERENCIAS = ['¿Cómo agrego a un usuario nuevo?', '¿Dónde veo lo que tengo pendiente?', '¿Cómo descargo esta pantalla en Excel?'];

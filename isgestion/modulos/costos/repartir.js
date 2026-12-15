@@ -1,12 +1,12 @@
 // Reparto de un gasto ya cargado (Costos 025, 2026-12-15): en la ficha del gasto muestra sus destinos y permite
 // repartirlo, cambiar el reparto o juntarlo en uno solo, con las mismas posiciones del lector (posiciones.js).
 // fin_repartir revisa permiso, montos, inventario, servicios del taller y meses cerrados.
-import { el } from '../../core/ui/dom.js?v=3276fe5';
-import { boton } from '../../core/ui/tabla.js?v=3276fe5';
-import { avisar } from '../../core/ui/aviso.js?v=3276fe5';
-import { dinero } from '../../core/ui/formato.js?v=3276fe5';
-import { esRepartido } from './datos.js?v=3276fe5';
-import { CON_POSICIONES, bloquePosiciones, cargarDestinos, destinoDeFila } from './posiciones.js?v=3276fe5';
+import { el } from '../../core/ui/dom.js?v=04894bb';
+import { boton } from '../../core/ui/tabla.js?v=04894bb';
+import { avisar } from '../../core/ui/aviso.js?v=04894bb';
+import { dinero } from '../../core/ui/formato.js?v=04894bb';
+import { esRepartido } from './datos.js?v=04894bb';
+import { CON_POSICIONES, bloquePosiciones, cargarDestinos, destinoDeFila } from './posiciones.js?v=04894bb';
 
 export async function seccionReparto(ctx, r, base, puedeGuardar) {
   if (!r || r.tipo !== 'gasto' || r.remu_ref || (!CON_POSICIONES && !esRepartido(r))) return null;
@@ -31,12 +31,15 @@ export async function seccionReparto(ctx, r, base, puedeGuardar) {
       : x.documento_id || x.posiciones?.destino?.startsWith('inv:') ? 'Inventario' : 'Gasto general');
   };
 
-  const guardar = async (ev, pedir) => {
+  const guardar = async (ev, pedir, corregidos = () => null) => {
     const b = ev.currentTarget; b.disabled = true; b.classList.add('cargando');
     try {
       const nuevas = pedir();
       const { data: id, error: e2 } = await ctx.api.rpc('fin_repartir', { p_registro: raiz, p_partes: nuevas });
       if (e2) throw new Error(e2.message);
+      // Un solo destino no guarda posiciones: los nombres y montos corregidos quedan en el detalle del documento
+      const items = nuevas.length === 1 ? corregidos() : null;
+      if (items) { const { error: e3 } = await ctx.api.from('fin_registros').update({ dte: { ...(principal.dte ?? {}), items } }).eq('id', id); if (e3) throw new Error(e3.message); }
       avisar(nuevas.length > 1 ? `Repartido en ${nuevas.length} destinos que suman ${dinero(total)}.` : 'Quedó en un solo destino.');
       if (r.id === id) ctx.refrescar(); else location.hash = ctx.ruta('costos.registro', { id });   // la parte abierta puede no existir ya
     } catch (err) { avisar(err.message, 'error'); b.disabled = false; b.classList.remove('cargando'); }
@@ -62,7 +65,7 @@ export async function seccionReparto(ctx, r, base, puedeGuardar) {
       caja.replaceChildren(el('h2', {}, partes.length > 1 ? 'Cambiar reparto' : 'Repartir en varios destinos'),
         el('p', { class: 'texto-suave texto-chico' }, `Documento de ${dinero(total)}. Los destinos siempre suman ese total.`),
         bloque.nodo,
-        el('div', { class: 'listado-acciones' }, boton('Guardar reparto', { icono: 'check', tipo: 'primario', onclick: (e) => guardar(e, () => bloque.partes(principal.concepto)) }), boton('Cancelar', { onclick: pintar })));
+        el('div', { class: 'listado-acciones' }, boton('Guardar reparto', { icono: 'check', tipo: 'primario', onclick: (e) => guardar(e, () => bloque.partes(principal.concepto), () => bloque.pos.corregidos()) }), boton('Cancelar', { onclick: pintar })));
     } catch (err) { avisar(err.message, 'error'); b.disabled = false; b.classList.remove('cargando'); }
   };
 
