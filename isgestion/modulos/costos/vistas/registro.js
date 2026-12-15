@@ -1,16 +1,17 @@
 // Gasto u otro ingreso.
 // - Nuevo:  #/costos.registro?tipo=gasto|ingreso
 // - Ver y editar: #/costos.registro?id=<id>
-import { el } from '../../../core/ui/dom.js?v=5c51413';
-import { icono } from '../../../core/ui/iconos.js?v=5c51413';
-import { boton } from '../../../core/ui/tabla.js?v=5c51413';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5c51413';
-import { avisar } from '../../../core/ui/aviso.js?v=5c51413';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=5c51413';
-import { dinero, hoyISO, fechaLarga, sumarDias } from '../../../core/ui/formato.js?v=5c51413';
-import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=5c51413';
-import { cargarBase, nombreTercero, DOCS, MEDIOS, netoDe, estadosDe, estadoInicial, nombreEstado, opcionesACuenta } from '../datos.js?v=5c51413';
-import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=5c51413';
+import { el } from '../../../core/ui/dom.js?v=e14f71e';
+import { icono } from '../../../core/ui/iconos.js?v=e14f71e';
+import { boton } from '../../../core/ui/tabla.js?v=e14f71e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=e14f71e';
+import { avisar } from '../../../core/ui/aviso.js?v=e14f71e';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=e14f71e';
+import { dinero, hoyISO, fechaLarga, sumarDias } from '../../../core/ui/formato.js?v=e14f71e';
+import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=e14f71e';
+import { cargarBase, nombreTercero, DOCS, MEDIOS, netoDe, estadosDe, estadoInicial, nombreEstado, opcionesACuenta, esRepartido } from '../datos.js?v=e14f71e';
+import { seccionReparto } from '../repartir.js?v=e14f71e';
+import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=e14f71e';
 
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -62,9 +63,10 @@ export default async function vista(ctx) {
   doc.addEventListener('change', pintarTributario); pintarTributario();
   const docNum = campo('docnum', { placeholder: 'N° (opcional)' }, r?.doc_numero);
   const total = campo('total', { type: 'number', min: 1, step: 1, required: true }, r?.total);
+  if (esRepartido(r)) { total.disabled = true; total.title = 'Es una parte de una factura repartida: el monto se cambia en "Cambiar reparto"'; }
   const desglose = el('span', { class: 'texto-suave texto-chico' });
   const pintarDesglose = () => {
-    const { neto, iva } = netoDe(total.value, doc.value);
+    const { neto, iva } = esRepartido(r) ? r : netoDe(total.value, doc.value);
     desglose.textContent = Number(total.value) > 0 ? (iva ? `Neto ${dinero(neto)} + IVA ${dinero(iva)}` : `Neto ${dinero(neto)} (sin IVA separado)`) : '';
   };
   total.addEventListener('input', pintarDesglose); doc.addEventListener('change', pintarDesglose); pintarDesglose();
@@ -187,9 +189,9 @@ export default async function vista(ctx) {
   // Devuelve true si no hay parecidos o si se confirma registrarlo igual
   async function revisarDuplicado() {
     const t = Math.round(Number(total.value));
-    let q = ctx.api.from('fin_registros').select('id, fecha, concepto, total, doc_numero').eq('empresa_id', ctx.empresa.id).eq('tipo', tipo).is('deleted_at', null).limit(5);
+    let q = ctx.api.from('fin_registros').select('id, fecha, concepto, total, doc_total, doc_numero').eq('empresa_id', ctx.empresa.id).eq('tipo', tipo).is('deleted_at', null).is('parte_de', null).limit(5);
     if (tercero.value && docNum.value.trim()) q = q.eq('tercero_id', tercero.value).eq('doc_numero', docNum.value.trim());
-    else if (tercero.value) q = q.eq('tercero_id', tercero.value).eq('total', t).eq('fecha', fecha.value);
+    else if (tercero.value) q = q.eq('tercero_id', tercero.value).or(`doc_total.eq.${t},and(total.eq.${t},doc_total.is.null)`).eq('fecha', fecha.value);
     else q = q.eq('total', t).eq('fecha', fecha.value).ilike('concepto', concepto.value.trim());
     const { data } = await q;
     if (!data?.length) return true;
@@ -197,7 +199,7 @@ export default async function vista(ctx) {
     return new Promise((resolver) => {
       abrirFormulario({
         titulo: 'Posible duplicado',
-        mensaje: `Ya hay un registro parecido: "${d.concepto}", ${fechaLarga(d.fecha)}, ${dinero(d.total)}${d.doc_numero ? `, N° ${d.doc_numero}` : ''}.\n¿Registrarlo igual?`,
+        mensaje: `Ya hay un registro parecido: "${d.concepto}", ${fechaLarga(d.fecha)}, ${dinero(d.doc_total ?? d.total)}${d.doc_numero ? `, N° ${d.doc_numero}` : ''}.\n¿Registrarlo igual?`,
         campos: [], textoGuardar: 'Registrar igual',
         alGuardar: async () => { resolver(true); },
       });
@@ -209,7 +211,7 @@ export default async function vista(ctx) {
 
   const eliminar = () => abrirFormulario({
     titulo: `Eliminar ${esIngreso ? 'ingreso' : 'gasto'}`,
-    mensaje: `"${r.concepto}" sale de los listados y del Estado de resultados. Queda en la auditoría.`,
+    mensaje: `"${r.concepto}" sale de los listados y del Estado de resultados. Queda en la auditoría.${esRepartido(r) ? ' Es una factura repartida: se elimina completa, con todos sus destinos. Para sacar solo uno usa "Cambiar reparto".' : ''}`,
     campos: [], textoGuardar: 'Eliminar',
     alGuardar: async () => {
       const { error } = await ctx.api.from('fin_registros').update({ deleted_at: new Date().toISOString() }).eq('id', r.id);
@@ -225,7 +227,8 @@ export default async function vista(ctx) {
   if (r && ctx.puede('costos', 'eliminar')) acciones.push(boton('Eliminar', { icono: 'basura', onclick: eliminar }));
   // (Inventario 005) Si la compra es stock: su entrada al inventario (ver, corregir almacén y líneas, quitar) o pasarla
   const secInv = r && r.tipo === 'gasto' && ctx.puede('inventario', 'ver')
-    ? await import('../../inventario/entrada-gasto.js?v=5c51413').then((m) => m.seccionInventarioGasto(ctx, r)).catch((e) => el('p', { class: 'texto-error' }, e.message)) : null;
+    ? await import('../../inventario/entrada-gasto.js?v=e14f71e').then((m) => m.seccionInventarioGasto(ctx, r)).catch((e) => el('p', { class: 'texto-error' }, e.message)) : null;
+  const secPartes = await seccionReparto(ctx, r, base, puedeGuardar);
   const origen = [r?.fin_recurrentes ? `Generado del recurrente "${r.fin_recurrentes.concepto}" (${r.periodo})` : null,
     r?.documento_id ? 'Compra ligada a una entrada de Inventario' : null,
     r?.moneda === 'USD' ? `US$ ${r.monto_origen} × ${dinero(r.tipo_cambio)}` : null].filter(Boolean);
@@ -251,5 +254,5 @@ export default async function vista(ctx) {
       fila(respaldos.length ? 'Reemplazar respaldo (factura, boleta o comprobante)' : 'Respaldo (factura, boleta o comprobante): con una foto, la IA llena los datos', archivo, iaEstado),
       fila('Notas', notas),
       puedeGuardar ? el('div', {}, boton(r ? 'Guardar cambios' : 'Registrar', { icono: 'check', tipo: 'primario', onclick: guardar })) : null),
-    secInv);
+    secPartes, secInv);
 }

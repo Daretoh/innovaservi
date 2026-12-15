@@ -1,10 +1,10 @@
 // Proyectos: cálculo del resumen formal (lo usan la pantalla y el PDF), Excel con el membrete de la empresa y PDF del
 // resumen ("Resumen de materiales y mobiliario", como el que se imprimía desde el prototipo).
-import { nuevoExcel } from '../../core/excel.js?v=5c51413';
-import { nuevoPdf, rgb } from '../../core/pdf.js?v=5c51413';
+import { nuevoExcel } from '../../core/excel.js?v=e14f71e';
+import { nuevoPdf, rgb } from '../../core/pdf.js?v=e14f71e';
 import {
   NOMBRE_ESTADO, NO_SUMA, FUENTES, clp, subtotal, suma, tienePrecio, gDe, ordenGrupos, neto, fmtNum, hoyLargo,
-} from './datos.js?v=5c51413';
+} from './datos.js?v=e14f71e';
 
 const n = (v) => fmtNum(v, 'cantidad');
 

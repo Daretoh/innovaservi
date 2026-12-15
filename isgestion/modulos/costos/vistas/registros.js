@@ -2,16 +2,17 @@
 // cualquier mes), los del mes, pendientes de pago o cobro (de todos los meses), filtro por categoría y por declarado o no
 // declarado (2026-11-24), resumen y Excel. "Editar como planilla" cambia la tabla por la planilla del OS (planilla.js). En el teléfono
 // las filas se ven como tarjetas.
-import { el } from '../../../core/ui/dom.js?v=5c51413';
-import { icono } from '../../../core/ui/iconos.js?v=5c51413';
-import { listado, boton } from '../../../core/ui/tabla.js?v=5c51413';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5c51413';
-import { avisar } from '../../../core/ui/aviso.js?v=5c51413';
-import { dinero, fechaLarga, hoyISO, nombreMes, moverMes, rangoMes, diaLocal } from '../../../core/ui/formato.js?v=5c51413';
-import { cargarBase, nombreTercero, nombreDoc, nombreMedio, MEDIOS, traerComprasInventario, estadosDe, nombreEstado, CHIP_ESTADO } from '../datos.js?v=5c51413';
-import { planilla } from '../planilla.js?v=5c51413';
-import { urlFirmada } from '../../../core/adjuntos.js?v=5c51413';
-import { pendientesBandeja } from './bandeja.js?v=5c51413';
+import { el } from '../../../core/ui/dom.js?v=e14f71e';
+import { icono } from '../../../core/ui/iconos.js?v=e14f71e';
+import { listado, boton } from '../../../core/ui/tabla.js?v=e14f71e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=e14f71e';
+import { avisar } from '../../../core/ui/aviso.js?v=e14f71e';
+import { dinero, fechaLarga, hoyISO, nombreMes, moverMes, rangoMes, diaLocal } from '../../../core/ui/formato.js?v=e14f71e';
+import { cargarBase, nombreTercero, nombreDoc, nombreMedio, MEDIOS, traerComprasInventario, estadosDe, nombreEstado, CHIP_ESTADO, juntarPartes, esRepartido } from '../datos.js?v=e14f71e';
+import { planilla } from '../planilla.js?v=e14f71e';
+import { urlFirmada } from '../../../core/adjuntos.js?v=e14f71e';
+import { pendientesBandeja } from './bandeja.js?v=e14f71e';
+import '../posiciones.js?v=e14f71e';   // estilos de las facturas repartidas
 
 // (2026-11-24, orden de Finanzas) Gastos y Otros ingresos son pantallas separadas: los gastos en Compras y gastos,
 // los otros ingresos en Ventas y cobros (vistas/ingresos.js). Cada una recuerda su propio filtro.
@@ -41,6 +42,8 @@ export async function vistaRegistros(ctx, solo) {
   const sinCentro = estado.vista === 'sincentro';
   const sinMes = pendientes || recientes || revisar || sinCentro;
   let q = ctx.api.from('fin_registros').select('*, terceros!fin_registros_tercero_id_fkey(razon_social, nombre_fantasia), fin_recurrentes(concepto)').eq('empresa_id', e).is('deleted_at', null);
+  // Factura repartida (Costos 025): en Recientes se buscan los documentos y después sus partes
+  if (recientes && !estado.categoria) q = q.is('parte_de', null);
   if (recientes) q = q.order('created_at', { ascending: false }).limit(RECIENTES);
   else q = q.order('fecha', { ascending: pendientes }).order('created_at', { ascending: false });
   if (pendientes) q = q.neq('estado_pago', 'pagado');
@@ -52,11 +55,17 @@ export async function vistaRegistros(ctx, solo) {
   if (estado.declarado && esGasto) q = q.eq('declarable', estado.declarado === 'si');
   const [{ data: datos, error }, base, pend, nRevisar, nSinCentro, us, ctas] = await Promise.all([q, cargarBase(ctx),
     ctx.api.from('fin_registros').select('tipo, total, tercero_id').eq('empresa_id', e).eq('tipo', solo).is('deleted_at', null).neq('estado_pago', 'pagado'),
-    ctx.api.from('fin_registros').select('id', { count: 'exact', head: true }).eq('empresa_id', e).eq('tipo', solo).is('deleted_at', null).eq('estado_pago', 'pendiente'),
+    ctx.api.from('fin_registros').select('id', { count: 'exact', head: true }).eq('empresa_id', e).eq('tipo', solo).is('deleted_at', null).is('parte_de', null).eq('estado_pago', 'pendiente'),
     ctx.api.from('fin_registros').select('id', { count: 'exact', head: true }).eq('empresa_id', e).eq('tipo', solo).is('deleted_at', null).is('centro_id', null).is('a_cuenta_de', null),
     ctx.api.rpc('nombres_usuarios', { p_empresa: e }),
     ctx.api.from('fin_proveedores').select('tercero_id').eq('empresa_id', e).eq('modalidad', 'cuenta')]);
   if (error) throw error;
+  const padres = recientes && !estado.categoria ? datos.filter((r) => r.doc_total).map((r) => r.id) : [];
+  if (padres.length) {
+    const { data: partes, error: ep } = await ctx.api.from('fin_registros').select('*, terceros!fin_registros_tercero_id_fkey(razon_social, nombre_fantasia), fin_recurrentes(concepto)').in('parte_de', padres).is('deleted_at', null).order('created_at');
+    if (ep) throw ep;
+    for (const r of padres) datos.splice(datos.findIndex((x) => x.id === r) + 1, 0, ...partes.filter((x) => x.parte_de === r));
+  }
   // (2026-11-24, Enzo) Contratistas con cuenta corriente (ej.: D&P): sus trabajos no se pagan uno a uno, van al saldo de
   // su cuenta (lo que nos cobra menos las compras a su cuenta y los abonos). No son "por pagar" en Gastos.
   const conCuenta = new Set((ctas.data ?? []).map((c) => c.tercero_id));
@@ -85,7 +94,7 @@ export async function vistaRegistros(ctx, solo) {
   };
   const marcarPagado = (r) => abrirFormulario({
     titulo: `${r.tipo === 'ingreso' ? 'Cobrado' : 'Pagado'}: ${r.concepto}`,
-    mensaje: `${dinero(r.total)}${r.doc_numero ? ` · ${nombreDoc[r.doc_tipo]} ${r.doc_numero}` : ''}`,
+    mensaje: `${dinero(r.total)}${r.doc_numero ? ` · ${nombreDoc[r.doc_tipo]} ${r.doc_numero}` : ''}${esRepartido(r) ? '. Es una factura repartida: queda pagada completa, con todos sus destinos.' : ''}`,
     campos: [{ id: 'fecha', etiqueta: 'Fecha', tipo: 'date', requerido: true, valor: hoyISO() },
       { id: 'medio', etiqueta: 'Medio', opciones: MEDIOS, valor: 'transferencia' }],
     textoGuardar: r.tipo === 'ingreso' ? 'Marcar cobrado' : 'Marcar pagado',
@@ -127,7 +136,7 @@ export async function vistaRegistros(ctx, solo) {
     el('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Mes anterior', onclick: () => mover(-1) }, icono('volver')),
     el('strong', {}, nombreMes(estado.mes)),
     el('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Mes siguiente', onclick: () => mover(1) }, icono('derecha'))));
-  if (ctx.puede('costos', 'exportar') && data.length) acciones.push(boton('Excel', { icono: 'descargar', onclick: () => import('../../../core/excel.js?v=5c51413').then(({ exportarExcel }) => exportarExcel(ctx, {
+  if (ctx.puede('costos', 'exportar') && data.length) acciones.push(boton('Excel', { icono: 'descargar', onclick: () => import('../../../core/excel.js?v=e14f71e').then(({ exportarExcel }) => exportarExcel(ctx, {
     titulo: pendientes ? `${nombre} pendientes` : revisar ? `${nombre} por revisar` : sinCentro ? `${nombre} sin centro de costo` : recientes ? `${nombre} recientes` : `${nombre} · ${nombreMes(estado.mes)}`, nombre: `${esGasto ? 'gastos' : 'otros-ingresos'}-${pendientes ? 'pendientes' : recientes ? 'recientes' : estado.mes}`,
     columnas: [{ t: 'Fecha', tipo: 'fecha' }, 'Tipo', 'Concepto', 'Categoría', ...(ctx.config?.centros ? ['Centro'] : []), 'Proveedor o cliente', 'Documento', 'N°', { t: 'Neto', tipo: 'dinero' }, { t: 'IVA', tipo: 'dinero' }, { t: 'Total', tipo: 'dinero' }, 'Estado', { t: 'Fecha de pago', tipo: 'fecha' }, 'Medio', 'Patente'],
     filas: data.map((r) => [r.fecha, r.tipo === 'gasto' ? 'Gasto' : 'Ingreso', r.concepto, base.categoriaDe.get(r.categoria_id)?.nombre ?? '', ...(ctx.config?.centros ? [base.centroDe.get(r.centro_id)?.nombre ?? ''] : []), nombreTercero(r.terceros),
@@ -155,18 +164,25 @@ export async function vistaRegistros(ctx, solo) {
   }
   const patenteNodo = (p) => (vehDe.has(p) ? el('a', { href: ctx.ruta('taller.vehiculo', { id: vehDe.get(p) }), title: 'Ver el vehículo y sus órdenes' }, p.length === 6 ? `${p.slice(0, 4)}-${p.slice(4)}` : p) : p);
 
+  const terceroDe = new Map(base.terceros.map((t) => [t.id, t]));
+  const destinoCorto = (x) => (x.cot_grupo_id ? 'Cotización' : x.a_cuenta_de ? `A cuenta de ${nombreTercero(terceroDe.get(x.a_cuenta_de)) || 'un tercero'}` : x.patente ? x.patente
+    : x.faena_id ? faenaDe.get(x.faena_id) ?? 'Faena' : x.documento_id ? 'Inventario' : 'General');
   const tabla = listado({
     titulo: nombre,
-    filas: data,
+    filas: juntarPartes(data),
     claseFila: (r) => (r.tipo === 'ingreso' ? 'fila-suma' : 'fila-resta'),   // franja: verde suma, roja resta
     acciones,
     vacio: pendientes ? (esGasto ? 'No hay nada por pagar (los trabajos de contratistas con cuenta corriente van a su saldo, en Proveedores y cuentas).' : 'No hay nada por cobrar.') : revisar ? 'No hay nada por revisar.' : sinCentro ? 'Todo tiene centro de costo.' : recientes ? 'Aún no hay registros.' : 'Sin registros en el mes.',
     columnas: [
       { titulo: 'Fecha', valor: (r) => fechaLarga(r.fecha) },
       { titulo: 'Concepto', valor: (r) => el('div', {}, el('a', { href: ctx.ruta('costos.registro', { id: r.id }) }, el('strong', {}, r.concepto)),
-        el('div', { class: 'texto-suave texto-chico' }, [nombreTercero(r.terceros), r.faena_id ? faenaDe.get(r.faena_id) ?? 'faena' : null, r.patente ? patenteNodo(r.patente) : null, r.recurrente_id ? el('span', { class: 'chip chip-pend', title: 'Pago recurrente: queda marcado en Recurrentes' }, `Recurrente · ${r.fin_recurrentes?.concepto ?? ''}`) : null, r.documento_id ? 'de Inventario' : null, r.declarable === false ? 'no declarado' : null, r.espera_factura ? el('span', { class: 'texto-error' }, 'falta la factura') : null].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x])))) },
+        el('div', { class: 'texto-suave texto-chico' }, [nombreTercero(r.terceros), !r.partes && r.faena_id ? faenaDe.get(r.faena_id) ?? 'faena' : null, !r.partes && r.patente ? patenteNodo(r.patente) : null, r.recurrente_id ? el('span', { class: 'chip chip-pend', title: 'Pago recurrente: queda marcado en Recurrentes' }, `Recurrente · ${r.fin_recurrentes?.concepto ?? ''}`) : null, r.documento_id ? 'de Inventario' : null, r.declarable === false ? 'no declarado' : null, r.espera_factura ? el('span', { class: 'texto-error' }, 'falta la factura') : null,
+          r.parte_de && !r.partes ? 'parte de una factura repartida' : null].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x]))),
+        r.partes ? el('div', { class: 'fin-partes texto-chico' }, r.partes.map((x) => el('a', { class: 'fin-parte', href: ctx.ruta('costos.registro', { id: x.id }) },
+          el('span', {}, `${destinoCorto(x)} · ${base.categoriaDe.get(x.categoria_id)?.nombre ?? ''}`), el('span', {}, dinero(x.total))))) : null) },
       { titulo: 'Categoría', valor: (r) => {
         const c = base.categoriaDe.get(r.categoria_id);
+        if (r.partes) return el('span', { class: 'chip chip-prox' }, `${r.partes.length} destinos`);
         return el('div', {}, el('span', { class: `chip ${r.tipo === 'ingreso' ? 'chip-ok' : c?.clase === 'inventario' ? 'chip-pend' : 'chip-prox'}` }, c?.nombre ?? ''),
           r.centro_id && ctx.config?.centros ? el('div', { class: 'texto-suave texto-chico' }, base.centroDe.get(r.centro_id)?.nombre) : null);
       } },

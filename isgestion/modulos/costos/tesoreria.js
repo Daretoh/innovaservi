@@ -1,6 +1,6 @@
 // Datos comunes del flujo de caja y el balance: saldos de las cuentas, por cobrar y por pagar, deudas y ajustes.
-import { hoyISO, sumarDias, moverMes } from '../../core/ui/formato.js?v=5c51413';
-import { tocaEnMes, fechaEnMes } from './datos.js?v=5c51413';
+import { hoyISO, sumarDias, moverMes } from '../../core/ui/formato.js?v=e14f71e';
+import { tocaEnMes, fechaEnMes, juntarPartes } from './datos.js?v=e14f71e';
 
 // Último saldo de cada cuenta activa
 export async function cargarCuentas(ctx) {
@@ -19,7 +19,7 @@ export async function cargarCuentas(ctx) {
 export async function cargarPendientes(ctx) {
   const e = ctx.empresa.id;
   const [regs, prov, res] = await Promise.all([
-    ctx.api.from('fin_registros').select('id, tipo, fecha, vence, concepto, total, tercero_id, terceros!fin_registros_tercero_id_fkey(razon_social, nombre_fantasia)').eq('empresa_id', e).is('deleted_at', null).neq('estado_pago', 'pagado'),
+    ctx.api.from('fin_registros').select('id, tipo, fecha, vence, concepto, total, parte_de, tercero_id, terceros!fin_registros_tercero_id_fkey(razon_social, nombre_fantasia)').eq('empresa_id', e).is('deleted_at', null).neq('estado_pago', 'pagado'),
     ctx.api.from('fin_proveedores').select('tercero_id, plazo_dias, modalidad, terceros(razon_social, nombre_fantasia)').eq('empresa_id', e),
     ctx.puede('resultados', 'ver') ? ctx.api.rpc('res_pendientes', { p_empresa: e }) : Promise.resolve({ data: [] }),
   ]);
@@ -28,7 +28,7 @@ export async function cargarPendientes(ctx) {
   // (2026-11-24) Contratistas con cuenta corriente: sus trabajos no se pagan uno a uno; cuenta el saldo de su cuenta, hoy
   const cuentas = (prov.data ?? []).filter((p) => p.modalidad === 'cuenta');
   const conCuenta = new Set(cuentas.map((p) => p.tercero_id));
-  const items = (regs.data ?? []).filter((r) => !(r.tipo === 'gasto' && conCuenta.has(r.tercero_id))).map((r) => ({
+  const items = juntarPartes(regs.data ?? []).filter((r) => !(r.tipo === 'gasto' && conCuenta.has(r.tercero_id))).map((r) => ({
     lado: r.tipo === 'ingreso' ? 'cobrar' : 'pagar', fecha: r.vence ?? sumarDias(r.fecha, r.tipo === 'ingreso' ? 30 : plazo.get(r.tercero_id) ?? 0),
     descripcion: [r.concepto, r.terceros?.nombre_fantasia || r.terceros?.razon_social].filter(Boolean).join(' · '), monto: Number(r.total), origen: 'costos',
   }));
@@ -88,7 +88,7 @@ export async function calcularFlujo(ctx, n = 8) {
   for (const d of deudas.filter((x) => x.activo && x.cuota > 0 && x.dia)) {
     for (const m of meses) { const f = diaDelMes(`${m}-01`, d.dia); if (f >= h && (!d.hasta || f <= d.hasta)) agregar(f, 'sale', `Cuota ${d.acreedor}`, Number(d.cuota), 'Deuda'); }
   }
-  const tc = (rec.data ?? []).some((r) => r.moneda === 'USD') ? await import('../../core/economia.js?v=5c51413').then((m) => m.dolarDelDia()).catch(() => null) : null;
+  const tc = (rec.data ?? []).some((r) => r.moneda === 'USD') ? await import('../../core/economia.js?v=e14f71e').then((m) => m.dolarDelDia()).catch(() => null) : null;
   const ya = new Set((hechos.data ?? []).map((x) => `${x.recurrente_id}|${x.periodo}`));
   for (const r of rec.data ?? []) {
     for (const m of meses) if (tocaEnMes(r, m) && !ya.has(`${r.id}|${m}`)) agregar(fechaEnMes(m, r.dia), 'sale', r.moneda === 'USD' ? `${r.concepto} (US$ ${r.monto})` : r.concepto, Math.round(r.moneda === 'USD' ? Number(r.monto) * (tc ?? 0) : Number(r.monto)), 'Pago de cada mes');

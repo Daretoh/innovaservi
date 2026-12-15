@@ -1,5 +1,5 @@
 // Datos compartidos de Costos y gastos.
-import { hoyISO, rangoMes } from '../../core/ui/formato.js?v=5c51413';
+import { hoyISO, rangoMes } from '../../core/ui/formato.js?v=e14f71e';
 
 export const CLASES = [['gasto', 'Gasto (va al resultado)'], ['personal', 'Personal (va a la línea Personal)'], ['inventario', 'Compra de inventario (es stock: no va al resultado)'], ['ingreso', 'Otro ingreso']];
 export const nombreClase = { gasto: 'Gasto', personal: 'Personal', inventario: 'Compra de inventario', ingreso: 'Ingreso' };
@@ -120,7 +120,7 @@ export async function generarAutomatico(ctx) {
   if (!ctx.puede('costos', 'crear')) return 0;
   const { data, error } = await ctx.api.from('fin_recurrentes').select('*').eq('empresa_id', ctx.empresa.id).eq('activo', true);
   if (error || !data.length) return 0;
-  const { dolarDelDia } = await import('../../core/economia.js?v=5c51413');
+  const { dolarDelDia } = await import('../../core/economia.js?v=e14f71e');
   const tc = data.some((r) => r.moneda === 'USD') ? await dolarDelDia() : null;
   const usables = tc ? data : data.filter((r) => r.moneda !== 'USD');
   try { return await generarMes(ctx, usables, mes, tc); } catch { return 0; }
@@ -152,20 +152,38 @@ export async function traerComprasInventario(ctx, categoriaId) {
   return filas.length;
 }
 
-// Factura repartida en varios gastos (lo nuestro y lo de un tercero): comparten el archivo de la factura. El Cuadre SII
+// Factura repartida (Costos 025): una fila por destino. Donde se trabaja con el documento completo (por pagar, banco,
+// cierre) las partes se ven como una sola línea: la principal (o la primera que venga) con la suma de las que vienen.
+export const esRepartido = (r) => !!(r?.parte_de || r?.doc_total);
+export function juntarPartes(filas) {
+  const m = new Map();
+  for (const r of filas) { const k = r.parte_de ?? r.id; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+  return [...m.entries()].map(([id, l]) => (l.length === 1 ? l[0]
+    : { ...(l.find((r) => r.id === id) ?? l[0]), ...Object.fromEntries(['total', 'neto', 'iva'].filter((k) => l[0][k] != null).map((k) => [k, l.reduce((s, r) => s + Number(r[k]), 0)])), partes: l }));
+}
+
+// Factura repartida a mano en varios gastos, antes de Costos 025 (lo nuestro y lo de un tercero): comparten el archivo de la factura. El Cuadre SII
 // la compara completa: si las partes suman el total del SII, cuadra (2026-12-15, facturas de Barends con D&P)
 export async function unirPartes(ctx, r) {
-  const ids = r.compras.distinto.map((d) => d.registro_id);
+  // Partes del mes: la factura es una sola (la función dte cuenta una por fila)
+  const { data: deMas } = await ctx.api.from('fin_registros').select('dte, doc_tipo').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).eq('tipo', 'gasto')
+    .not('parte_de', 'is', null).gte('fecha', r.desde).lte('fecha', r.hasta).limit(1000);
+  for (const g of deMas ?? []) { const t = g.dte?.td && g.dte.td !== '0' ? String(g.dte.td) : g.doc_tipo === 'factura' ? '33' : null; if (t && r.isg?.compras?.[t]) r.isg.compras[t].cant -= 1; }
+  const ids = [...r.compras.distinto, ...r.compras.solo_isg].map((d) => d.registro_id);
   if (!ids.length) return r;
-  const tabla = () => ctx.api.from('fin_registros').select('id, archivo, total').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).eq('tipo', 'gasto');
+  const tabla = () => ctx.api.from('fin_registros').select('id, archivo, total, doc_total').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).eq('tipo', 'gasto');
   const propios = await tabla().in('id', ids);
   const archivos = [...new Set((propios.data ?? []).map((g) => g.archivo).filter(Boolean))];
-  if (propios.error || !archivos.length) return r;
-  const partes = await tabla().in('archivo', archivos);
+  if (propios.error) return r;
+  const docDe = new Map(propios.data.filter((g) => g.doc_total).map((g) => [g.id, Number(g.doc_total)]));
+  for (const d of r.compras.solo_isg) if (docDe.has(d.registro_id)) d.total = docDe.get(d.registro_id);
+  for (const d of r.compras.distinto) if (docDe.has(d.registro_id)) d.isg_total = docDe.get(d.registro_id);
+  if (!archivos.length && !docDe.size) return r;
+  const partes = archivos.length ? await tabla().in('archivo', archivos) : { data: [] };
   if (partes.error) return r;
   const archivoDe = new Map(propios.data.map((g) => [g.id, g.archivo]));
-  const sumaDe = (d) => partes.data.filter((g) => g.archivo === archivoDe.get(d.registro_id)).reduce((s, g) => s + Number(g.total), 0);
-  const quedan = r.compras.distinto.filter((d) => !archivoDe.get(d.registro_id) || sumaDe(d) !== Number(d.total));
+  const sumaDe = (d) => docDe.get(d.registro_id) ?? partes.data.filter((g) => g.archivo === archivoDe.get(d.registro_id)).reduce((s, g) => s + Number(g.total), 0);
+  const quedan = r.compras.distinto.filter((d) => (!docDe.has(d.registro_id) && !archivoDe.get(d.registro_id)) || sumaDe(d) !== Number(d.total));
   r.compras.cuadran += r.compras.distinto.length - quedan.length;
   r.compras.distinto = quedan;
   return r;

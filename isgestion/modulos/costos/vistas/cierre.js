@@ -6,13 +6,13 @@
 // "Cerrar el mes" usa el mismo cierre de Resultados (fin_cierres, Costos 006). Arriba, el año con cada mes cerrado o
 // abierto, y un Excel del mes para la contadora. `revisarMes` también la usa Grupo → Cierre de mes (las empresas juntas).
 // Cerrar, reabrir y el cuadre del SII piden costos.aprobar; marcar, subir y "No hubo" piden costos.editar.
-import { el } from '../../../core/ui/dom.js?v=5c51413';
-import { icono } from '../../../core/ui/iconos.js?v=5c51413';
-import { boton } from '../../../core/ui/tabla.js?v=5c51413';
-import { avisar } from '../../../core/ui/aviso.js?v=5c51413';
-import { dinero, hoyISO, nombreMes, moverMes, fechaLarga, diaLocal, rangoMes } from '../../../core/ui/formato.js?v=5c51413';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5c51413';
-import { tocaEnMes, nombreDoc, nombreTercero, MEDIOS, unirPartes } from '../datos.js?v=5c51413';
+import { el } from '../../../core/ui/dom.js?v=e14f71e';
+import { icono } from '../../../core/ui/iconos.js?v=e14f71e';
+import { boton } from '../../../core/ui/tabla.js?v=e14f71e';
+import { avisar } from '../../../core/ui/aviso.js?v=e14f71e';
+import { dinero, hoyISO, nombreMes, moverMes, fechaLarga, diaLocal, rangoMes } from '../../../core/ui/formato.js?v=e14f71e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=e14f71e';
+import { tocaEnMes, nombreDoc, nombreTercero, MEDIOS, unirPartes, juntarPartes } from '../datos.js?v=e14f71e';
 
 const MES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -24,7 +24,7 @@ const suma = (l) => l.reduce((s, r) => s + Number(r.total), 0);
 
 export function cargarCss() {
   if (document.getElementById('costos-cierre-css')) return;
-  document.head.append(el('link', { id: 'costos-cierre-css', rel: 'stylesheet', href: new URL('../cierre.css?v=5c51413', import.meta.url).href }));
+  document.head.append(el('link', { id: 'costos-cierre-css', rel: 'stylesheet', href: new URL('../cierre.css?v=e14f71e', import.meta.url).href }));
 }
 
 // Todo lo que se revisa de un mes en una empresa (sin el SII, que va aparte porque tarda)
@@ -37,10 +37,10 @@ export async function revisarMes(ctx, mes) {
     ctx.api.from('fin_bandeja').select('id').eq('empresa_id', e).eq('estado', 'pendiente'),
     ctx.api.from('fin_recurrentes').select('*').eq('empresa_id', e).eq('activo', true),
     ctx.api.from('fin_rec_omitidos').select('recurrente_id, motivo').eq('empresa_id', e).eq('periodo', mes),
-    ctx.api.from('fin_registros').select('id, tipo, fecha, concepto, categoria_id, tercero_id, doc_tipo, doc_numero, neto, iva, total, estado_pago, fecha_pago, vence, archivo, recurrente_id, periodo, remu_ref, declarable')
+    ctx.api.from('fin_registros').select('id, tipo, fecha, concepto, categoria_id, tercero_id, doc_tipo, doc_numero, neto, iva, total, estado_pago, fecha_pago, vence, archivo, recurrente_id, periodo, remu_ref, declarable, parte_de')
       .eq('empresa_id', e).is('deleted_at', null).gte('fecha', desde).lte('fecha', hasta).order('fecha'),
     // Sin pagar hasta fin de mes: vence hasta ahí, o sin vencimiento con fecha hasta ahí
-    ctx.api.from('fin_registros').select('id, concepto, tercero_id, total, vence, fecha')
+    ctx.api.from('fin_registros').select('id, concepto, tercero_id, total, vence, fecha, parte_de')
       .eq('empresa_id', e).eq('tipo', 'gasto').is('deleted_at', null).neq('estado_pago', 'pagado')
       .or(`vence.lte.${hasta},and(vence.is.null,fecha.lte.${hasta})`).order('vence', { nullsFirst: false }).order('fecha'),
     ctx.api.from('terceros').select('id, rut, razon_social, nombre_fantasia').eq('empresa_id', e).is('deleted_at', null),
@@ -68,7 +68,8 @@ export async function revisarMes(ctx, mes) {
   // Proveedores con cuenta corriente (2026-12-15, pedido de Enzo por D&P): sus trabajos no se marcan pagados uno por uno,
   // se abona a su saldo. Van aparte y no bloquean, igual que en Gastos
   const conCuenta = new Set(provs.data.map((p) => p.tercero_id));
-  const directos = porPagar.data.filter((r) => !conCuenta.has(r.tercero_id));
+  const deudas = juntarPartes(porPagar.data); const documentos = juntarPartes(gastos);   // una factura repartida es una sola línea
+  const directos = deudas.filter((r) => !conCuenta.has(r.tercero_id));
   return {
     mes, desde, hasta,
     cierreDe: new Map(cierres.data.map((c) => [c.periodo, c])),
@@ -77,12 +78,13 @@ export async function revisarMes(ctx, mes) {
     recOmitidos: tocan.filter((r) => omitido.has(r.id)).map((r) => ({ ...r, motivo: omitido.get(r.id) })),
     pagarMes: directos.filter(enMes),
     atrasados: directos.filter((r) => !enMes(r)),
-    enCuenta: porPagar.data.filter((r) => conCuenta.has(r.tercero_id)),
+    enCuenta: deudas.filter((r) => conCuenta.has(r.tercero_id)),
     gastos,
     ingresos: delMes.data.filter((r) => r.tipo === 'ingreso'),
     // Sin archivo: los de sueldos (remu_ref) tienen su comprobante en Remuneraciones (Remuneraciones 023)
-    sinArchivo: gastos.filter((g) => !g.archivo && !g.remu_ref),
-    sinDocTrib: gastos.filter((g) => !g.remu_ref && (g.doc_tipo === 'sin' || g.doc_tipo === 'otro') && !g.declarable),
+    documentos,
+    sinArchivo: documentos.filter((g) => !g.archivo && !g.remu_ref),
+    sinDocTrib: documentos.filter((g) => !g.remu_ref && (g.doc_tipo === 'sin' || g.doc_tipo === 'otro') && !g.declarable),
     tercero: new Map(ters.data.map((t) => [t.id, t])),
     categoria: new Map(cats.data.map((c) => [c.id, c.nombre])),
     banco,
@@ -105,7 +107,7 @@ export function estadoBanco(d) {
 export async function revisarSii(ctx, mes) {
   if (!ctx.puede('costos', 'aprobar')) return { estado: 'espera', texto: 'Lo revisa quien aprueba en Costos.' };
   try {
-    const { estadoDte, llamarDte } = await import('../../../core/dte.js?v=5c51413');
+    const { estadoDte, llamarDte } = await import('../../../core/dte.js?v=e14f71e');
     const est = await estadoDte(ctx);
     if (!est.conectado || est.prueba) return { estado: 'espera', texto: 'Esta empresa todavía no está conectada al SII: falta la clave de producción de OpenFactura. Mientras tanto, revisa las compras a mano en el SII.' };
     const r = await unirPartes(ctx, await llamarDte(ctx, 'cuadre', { periodo: Number(mes.replace('-', '')) }));
@@ -205,7 +207,7 @@ export default async function vista(ctx) {
       const f = input.files[0]; if (!f) return;
       b.disabled = true; b.classList.add('cargando');
       try {
-        const { subirArchivo } = await import('../../../core/adjuntos.js?v=5c51413');
+        const { subirArchivo } = await import('../../../core/adjuntos.js?v=e14f71e');
         const { ruta } = await subirArchivo(ctx.api, { empresaId: e, modulo: 'costos', archivo: f, tabla: 'fin_registros', registroId: r.id, tipos: ARCHIVOS });
         const { error } = await ctx.api.from('fin_registros').update({ archivo: ruta }).eq('id', r.id);
         if (error) throw new Error(error.message);
@@ -275,7 +277,7 @@ export default async function vista(ctx) {
       d.pagarMes.length ? `${cuantos(d.pagarMes.length, 'gasto del mes sin marcar pagado', 'gastos del mes sin marcar pagados')}.` : `Todo lo que vencía en ${nombreMes(mes)} está pagado${cuentas.length ? ' (las cuentas corrientes van aparte)' : ''}.`,
       { monto: suma(d.pagarMes) || null, detalle: (d.pagarMes.length || atrasadosNota || cuentasNota) ? el('div', {}, listaPagar(d.pagarMes), atrasadosNota, cuentasNota) : null }),
     paso(5, 'Respaldo de cada gasto', d.sinArchivo.length ? 'mal' : 'ok',
-      d.sinArchivo.length ? `${cuantos(d.sinArchivo.length, 'gasto sin', 'gastos sin')} foto o PDF del documento.` : `Los ${gastos.length} gastos tienen su documento.`,
+      d.sinArchivo.length ? `${cuantos(d.sinArchivo.length, 'gasto sin', 'gastos sin')} foto o PDF del documento.` : `Los ${d.documentos.length} gastos tienen su documento.`,
       { monto: suma(d.sinArchivo) || null,
         detalle: (d.sinArchivo.length || d.sinDocTrib.length) ? el('div', {},
           d.sinArchivo.length ? tablita([['Fecha'], ['Proveedor'], ['Concepto'], ['Total', 'num'], ['', 'cie-col-accion']], d.sinArchivo.map((r) => [fechaLarga(r.fecha), prov(r), enlaceGasto(r), dinero(r.total), edita ? subirRespaldo(r) : ''])) : null,
@@ -316,7 +318,7 @@ export default async function vista(ctx) {
       // Foto del Estado de resultados, si la empresa usa Resultados (igual que el cierre de esa pantalla)
       if (ctx.puede('resultados', 'ver')) {
         try {
-          const r = await import('../../resultados/datos.js?v=5c51413');
+          const r = await import('../../resultados/datos.js?v=e14f71e');
           const est = await r.cargarEstado(ctx, [mes]);
           const t = r.sumarTotales(est, [mes]);
           resultado = { ...resultado, ...t, puntoEquilibrio: r.puntoEquilibrio(t) };
@@ -337,7 +339,7 @@ export default async function vista(ctx) {
   // Paso 2: el cuadre del SII se consulta aparte porque tarda
   const aLaBandeja = async (ev, docs) => {
     const b = ev.currentTarget; b.disabled = true; b.classList.add('cargando');
-    const { llamarDte } = await import('../../../core/dte.js?v=5c51413');
+    const { llamarDte } = await import('../../../core/dte.js?v=e14f71e');
     let ok = 0;
     for (const doc of docs) {
       try { await llamarDte(ctx, 'compra_a_bandeja', { rut: doc.rut, tipo: doc.tipo, folio: doc.folio }); ok++; }
@@ -361,8 +363,8 @@ export default async function vista(ctx) {
   const excel = async (b) => {
     b.disabled = true;
     try {
-      const { nuevoExcel } = await import('../../../core/excel.js?v=5c51413');
-      const x = await nuevoExcel(ctx, { titulo: `Compras y gastos de ${nombreMes(mes)}`, subtitulo: `${gastos.length} gastos · ${dinero(suma(gastos))}${cierre ? ' · mes cerrado' : ' · mes abierto'}` });
+      const { nuevoExcel } = await import('../../../core/excel.js?v=e14f71e');
+      const x = await nuevoExcel(ctx, { titulo: `Compras y gastos de ${nombreMes(mes)}`, subtitulo: `${d.documentos.length} gastos · ${dinero(suma(gastos))}${cierre ? ' · mes cerrado' : ' · mes abierto'}` });
       x.tabla({ hoja: 'Gastos', columnas: ['Fecha', 'Proveedor', 'RUT', 'Documento', 'N°', 'Concepto', 'Categoría', 'Estado', 'Pagado el', 'Respaldo'].map((t) => ({ t, tipo: 'texto' }))
         .concat([{ t: 'Neto', tipo: 'dinero' }, { t: 'IVA', tipo: 'dinero' }, { t: 'Total', tipo: 'dinero' }]),
         filas: gastos.map((g) => { const t = tercero.get(g.tercero_id); return [fechaLarga(g.fecha), nombreTercero(t), t?.rut ?? '', nombreDoc[g.doc_tipo] ?? g.doc_tipo, g.doc_numero ?? '', g.concepto,

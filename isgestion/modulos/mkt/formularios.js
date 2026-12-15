@@ -1,8 +1,8 @@
 // Formularios de Marketing: contacto, actividad, campaña y publicación. base = cargarBase(ctx).
-import { abrirFormulario } from '../../core/ui/modal.js?v=5c51413';
-import { avisar } from '../../core/ui/aviso.js?v=5c51413';
-import { hoyISO, telefono, campoTelefono } from '../../core/ui/formato.js?v=5c51413';
-import { ORIGENES, CANALES, ESTADOS_CAMPANA, REDES, FORMATOS, ESTADOS_PUB, TIPOS_EVENTO, opcionesUsuarios, opcionesCampanas, codigoDesde } from './datos.js?v=5c51413';
+import { abrirFormulario } from '../../core/ui/modal.js?v=e14f71e';
+import { avisar } from '../../core/ui/aviso.js?v=e14f71e';
+import { hoyISO, telefono, campoTelefono } from '../../core/ui/formato.js?v=e14f71e';
+import { ORIGENES, CANALES, ESTADOS_CAMPANA, REDES, FORMATOS, ESTADOS_PUB, TIPOS_EVENTO, opcionesUsuarios, opcionesCampanas, codigoDesde } from './datos.js?v=e14f71e';
 
 const texto = (v) => (String(v ?? '').trim() || null);
 const numero = (v) => (v === '' || v == null ? null : Math.max(0, Math.round(Number(String(v).replace(/[^\d-]/g, '')) || 0)));

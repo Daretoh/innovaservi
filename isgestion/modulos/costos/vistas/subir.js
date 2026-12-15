@@ -1,13 +1,13 @@
 // Formularios para cargar en Costos (antes la pantalla "Subir documentos"; ahora todo entra por la Bandeja):
 // - Gasto sin ningún papel → registro sin documento, no declarable, pagado.
 // - Comprobante de pago (transferencia, depósito…) → fin_pagos "por validar"; se abre desde la ficha del proveedor.
-import { el } from '../../../core/ui/dom.js?v=5c51413';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5c51413';
-import { avisar } from '../../../core/ui/aviso.js?v=5c51413';
-import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=5c51413';
-import { dinero, hoyISO, fechaLarga, sumarDias } from '../../../core/ui/formato.js?v=5c51413';
-import { cargarBase, nombreTercero, MEDIOS } from '../datos.js?v=5c51413';
-import { leerConIA, iaDisponible, numIA, fechaIA, medioIA, textoModelo } from '../../../core/lector-ia.js?v=5c51413';
+import { el } from '../../../core/ui/dom.js?v=e14f71e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=e14f71e';
+import { avisar } from '../../../core/ui/aviso.js?v=e14f71e';
+import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=e14f71e';
+import { dinero, hoyISO, fechaLarga, sumarDias } from '../../../core/ui/formato.js?v=e14f71e';
+import { cargarBase, nombreTercero, MEDIOS } from '../datos.js?v=e14f71e';
+import { leerConIA, iaDisponible, numIA, fechaIA, medioIA, textoModelo } from '../../../core/lector-ia.js?v=e14f71e';
 
 // Lee con IA al elegir la foto (como InnovaGestión) y llena el formulario con aplicar(datos, poner)
 export const leerAlElegir = (ctx, modo, aplicar) => async ({ archivos, estado, poner, opciones }) => {
@@ -76,9 +76,10 @@ export async function comprobante(ctx, { terceroId = '' } = {}) {
   const e = ctx.empresa.id;
   const [ter, porPagar] = await Promise.all([
     ctx.api.from('terceros').select('id, razon_social, nombre_fantasia, tipo, rut').eq('empresa_id', e).is('deleted_at', null).order('razon_social'),
-    ctx.api.from('fin_registros').select('id, fecha, concepto, total, doc_tipo, doc_numero, tercero_id, vence').eq('empresa_id', e).eq('tipo', 'gasto')
+    ctx.api.from('fin_registros').select('id, fecha, concepto, total, doc_total, doc_tipo, doc_numero, tercero_id, vence').eq('empresa_id', e).eq('tipo', 'gasto').is('parte_de', null)
       .neq('estado_pago', 'pagado').is('deleted_at', null).order('fecha'),
   ]);
+  for (const r of porPagar.data ?? []) if (r.doc_total) r.total = r.doc_total;   // factura repartida: se paga completa
   const proveedores = (ter.data ?? []).filter((t) => t.tipo?.includes('proveedor') || (porPagar.data ?? []).some((r) => r.tercero_id === t.id));
   const etiqueta = (r) => `${fechaLarga(r.fecha)} · ${r.concepto}${r.doc_numero ? ` · N° ${r.doc_numero}` : ''} · ${dinero(r.total)}`;
   const opcionesDe = (t) => (porPagar.data ?? []).filter((r) => !t || r.tercero_id === t).map((r) => [r.id, etiqueta(r)]);

@@ -5,13 +5,13 @@
 // - seccionInventarioGasto(ctx, registro): en la ficha del gasto, la entrada ligada con Corregir (almacén, líneas) y
 //   Quitar del inventario, o "Pasar al inventario" si aún no entró. Todo por funciones de la base (inv_entrada_de_gasto,
 //   inv_corregir_entrada, inv_quitar_entrada), que corrigen sin permiso de anular en Inventario si el gasto es suyo.
-import { el } from '../../core/ui/dom.js?v=5c51413';
-import { icono } from '../../core/ui/iconos.js?v=5c51413';
-import { boton } from '../../core/ui/tabla.js?v=5c51413';
-import { abrirFormulario } from '../../core/ui/modal.js?v=5c51413';
-import { avisar } from '../../core/ui/aviso.js?v=5c51413';
-import { dinero, fechaLarga } from '../../core/ui/formato.js?v=5c51413';
-import { cargarBase, cargarProductos, cant } from './datos.js?v=5c51413';
+import { el } from '../../core/ui/dom.js?v=e14f71e';
+import { icono } from '../../core/ui/iconos.js?v=e14f71e';
+import { boton } from '../../core/ui/tabla.js?v=e14f71e';
+import { abrirFormulario } from '../../core/ui/modal.js?v=e14f71e';
+import { avisar } from '../../core/ui/aviso.js?v=e14f71e';
+import { dinero, fechaLarga } from '../../core/ui/formato.js?v=e14f71e';
+import { cargarBase, cargarProductos, cant } from './datos.js?v=e14f71e';
 
 const sinTildes = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 const claveAlmacen = (ctx) => `isg.inv.almacenCompra.${ctx.empresa.id}`;
@@ -165,7 +165,7 @@ export async function seccionInventarioGasto(ctx, r) {
       almacenId: vigente?.almacen_id ?? null,
       lineas: vigente ? vigente.inv_movimientos.map((m) => ({ producto_id: m.producto_id, cantidad: Number(m.cantidad), costo: m.costo_unitario })) : [],
     });
-    if (!vigente) ed.cargarItems(r.dte?.items ?? []);
+    if (!vigente) ed.cargarItems(r.posiciones?.items ?? r.dte?.items ?? []);   // factura repartida: solo lo de esta parte
     const motivo = el('input', { class: 'campo', placeholder: 'Ej.: iba al taller, eran 3 y no 2…' });
     const guardar = async (ev) => {
       const b = ev.currentTarget; b.disabled = true;

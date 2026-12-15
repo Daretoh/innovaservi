@@ -3,15 +3,15 @@
 // paga: ISgestión sugiere el gasto por pagar con el mismo monto y fecha cercana, y al conciliar queda pagado con la fecha
 // real del banco (fin_conciliar; se deshace con fin_desconciliar). Un cargo sin gasto: "Crear gasto" (ej.: comisiones)
 // o "No es gasto" (traspaso entre cuentas…). Abonos con ingresos de Costos o "No es gasto". Solo con costos.aprobar.
-import { el } from '../../../core/ui/dom.js?v=5c51413';
-import { icono } from '../../../core/ui/iconos.js?v=5c51413';
-import { boton } from '../../../core/ui/tabla.js?v=5c51413';
-import { avisar } from '../../../core/ui/aviso.js?v=5c51413';
-import { dinero, hoyISO, nombreMes, moverMes, fechaLarga, rangoMes } from '../../../core/ui/formato.js?v=5c51413';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5c51413';
-import { nombreTercero, MEDIOS } from '../datos.js?v=5c51413';
-import { sinPermiso } from './flujo.js?v=5c51413';
-import { cargarCss, mesPorDefecto } from './cierre.js?v=5c51413';
+import { el } from '../../../core/ui/dom.js?v=e14f71e';
+import { icono } from '../../../core/ui/iconos.js?v=e14f71e';
+import { boton } from '../../../core/ui/tabla.js?v=e14f71e';
+import { avisar } from '../../../core/ui/aviso.js?v=e14f71e';
+import { dinero, hoyISO, nombreMes, moverMes, fechaLarga, rangoMes } from '../../../core/ui/formato.js?v=e14f71e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=e14f71e';
+import { nombreTercero, MEDIOS } from '../datos.js?v=e14f71e';
+import { sinPermiso } from './flujo.js?v=e14f71e';
+import { cargarCss, mesPorDefecto } from './cierre.js?v=e14f71e';
 
 const estado = { mes: mesPorDefecto(), cuenta: null, todos: false };
 const dias = (a, b) => Math.abs((new Date(a) - new Date(b)) / 86400000);
@@ -38,12 +38,14 @@ export default async function vista(ctx) {
     cuentaId ? ctx.api.from('fin_movimientos').select('*').eq('cuenta_id', cuentaId).gte('fecha', desde).lte('fecha', hasta).order('fecha').order('created_at') : { data: [] },
     ctx.api.from('fin_mov_registros').select('movimiento_id, registro_id').eq('empresa_id', e),
     // Candidatos: gastos e ingresos cerca del mes (por fecha, vencimiento o pago)
-    ctx.api.from('fin_registros').select('id, tipo, fecha, vence, concepto, tercero_id, total, estado_pago, fecha_pago, doc_tipo, doc_numero')
+    ctx.api.from('fin_registros').select('id, tipo, fecha, vence, concepto, tercero_id, total, doc_total, parte_de, estado_pago, fecha_pago, doc_tipo, doc_numero')
       .eq('empresa_id', e).is('deleted_at', null).or(`and(fecha.gte.${antes},fecha.lte.${despues}),and(vence.gte.${antes},vence.lte.${despues}),and(fecha_pago.gte.${antes},fecha_pago.lte.${despues})`),
     ctx.api.from('terceros').select('id, razon_social, nombre_fantasia').eq('empresa_id', e).is('deleted_at', null),
     cuentaId ? ctx.api.from('fin_movimientos').select('fecha').eq('cuenta_id', cuentaId).order('fecha', { ascending: false }).limit(1) : { data: [] },
   ]);
   for (const r of [movs, links, regs, ters, ultimo]) if (r.error) throw new Error(r.error.message);
+  // Factura repartida: el cargo del banco es por el documento completo (la base lo liga a la principal)
+  regs.data = regs.data.filter((r) => !r.parte_de).map((r) => (r.doc_total ? { ...r, total: r.doc_total } : r));
   const tercero = new Map(ters.data.map((t) => [t.id, t]));
   const registro = new Map(regs.data.map((r) => [r.id, r]));
   const ligado = new Set(links.data.map((l) => l.registro_id));
@@ -132,7 +134,7 @@ export default async function vista(ctx) {
     input.addEventListener('change', async () => {
       const f = input.files[0]; if (!f) return;
       let leidos;
-      try { const { leerCartola } = await import('../cartola.js?v=5c51413'); leidos = await leerCartola(f); } catch (err) { avisar(err.message, 'error'); return; }
+      try { const { leerCartola } = await import('../cartola.js?v=e14f71e'); leidos = await leerCartola(f); } catch (err) { avisar(err.message, 'error'); return; }
       const cargos = leidos.filter((x) => x.monto < 0); const abonos = leidos.filter((x) => x.monto > 0);
       abrirFormulario({
         titulo: 'Subir cartola',

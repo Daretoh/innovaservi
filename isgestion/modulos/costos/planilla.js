@@ -2,9 +2,9 @@
 // Shift + flechas o arrastrar para seleccionar, Ctrl + C / V para copiar y pegar (también desde Excel) y Supr para
 // borrar la selección. Cada cambio se guarda solo (por fila, medio segundo después); la base recalcula neto e IVA.
 // No crea registros nuevos: si se pegan más filas de las que hay, las que sobran se ignoran.
-import { el } from '../../core/ui/dom.js?v=5c51413';
-import { avisar } from '../../core/ui/aviso.js?v=5c51413';
-import { DOCS } from './datos.js?v=5c51413';
+import { el } from '../../core/ui/dom.js?v=e14f71e';
+import { avisar } from '../../core/ui/aviso.js?v=e14f71e';
+import { DOCS, esRepartido } from './datos.js?v=e14f71e';
 
 const miles = (n) => (Number(n) || 0).toLocaleString('es-CL');
 const numero = (t) => Math.round(Number(String(t ?? '').replace(/[^\d,-]/g, '').replace(',', '.')) || 0);
@@ -53,6 +53,7 @@ export function planilla(ctx, filas, base) {
       n = el('input', { ...attrs, type: c.tipo ?? 'text', inputmode: c.num ? 'numeric' : null, spellcheck: false });
       n.value = c.num ? miles(r[c.k]) : r[c.k] ?? '';
     }
+    if (c.k === 'total' && esRepartido(r)) { n.readOnly = true; n.title = 'Es una parte de una factura repartida: el monto se cambia con "Cambiar reparto" en el gasto'; }
     n.addEventListener('change', () => confirmar(r, c, n));
     if (c.num) n.addEventListener('blur', () => { n.value = miles(numero(n.value)); });
     return n;

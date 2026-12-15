@@ -3,15 +3,16 @@
 // (Costos 008) con su archivo en R2 (<empresa>/costos/…). "Cargar" abre el lector con la foto ya puesta; al registrar
 // el gasto la foto pasa a ser su archivo y el lector sigue con la siguiente de la bandeja.
 // Ruta: #/costos.bandeja
-import { el } from '../../../core/ui/dom.js?v=5c51413';
-import { icono } from '../../../core/ui/iconos.js?v=5c51413';
-import { boton } from '../../../core/ui/tabla.js?v=5c51413';
-import { avisar } from '../../../core/ui/aviso.js?v=5c51413';
-import { subirArchivo, urlsFirmadas, eliminarArchivo } from '../../../core/adjuntos.js?v=5c51413';
-import { botonesFotos, tomarFotos } from '../../../core/ui/camara.js?v=5c51413';
-import { comprimirFoto, esImagen, esPdf } from '../../../core/imagenes.js?v=5c51413';
-import { fechaLarga, diaLocal, dinero, hoyISO } from '../../../core/ui/formato.js?v=5c51413';
-import { llamarDte, estadoDte, NOMBRE_DTE } from '../../../core/dte.js?v=5c51413';
+import { el } from '../../../core/ui/dom.js?v=e14f71e';
+import { icono } from '../../../core/ui/iconos.js?v=e14f71e';
+import { boton } from '../../../core/ui/tabla.js?v=e14f71e';
+import { avisar } from '../../../core/ui/aviso.js?v=e14f71e';
+import { subirArchivo, urlsFirmadas, eliminarArchivo } from '../../../core/adjuntos.js?v=e14f71e';
+import { botonesFotos, tomarFotos } from '../../../core/ui/camara.js?v=e14f71e';
+import { comprimirFoto, esImagen, esPdf } from '../../../core/imagenes.js?v=e14f71e';
+import { fechaLarga, diaLocal, dinero, hoyISO } from '../../../core/ui/formato.js?v=e14f71e';
+import { llamarDte, estadoDte, NOMBRE_DTE } from '../../../core/dte.js?v=e14f71e';
+import { CON_POSICIONES } from '../posiciones.js?v=e14f71e';
 
 // Pendientes de la empresa en orden de llegada (RLS: quien solo carga ve las suyas)
 // Las compras del SII (origen 'sii', Núcleo 021) traen además su XML y sus datos (dte)
@@ -107,7 +108,7 @@ export default async function vista(ctx) {
       .gte('updated_at', new Date(Date.now() - 7 * 864e5).toISOString()),
     puedeSii ? ctx.api.rpc('fin_bandeja_parecido', { p_empresa: e }) : Promise.resolve({ data: [] }),
     // Pagos con comprobante que esperan la factura del proveedor (Costos 015)
-    ctx.api.from('fin_registros').select('id, fecha, concepto, total, tercero_id, terceros!fin_registros_tercero_id_fkey(razon_social, nombre_fantasia)').eq('empresa_id', e).eq('espera_factura', true).is('deleted_at', null).order('fecha'),
+    ctx.api.from('fin_registros').select('id, fecha, concepto, total, doc_total, tercero_id, terceros!fin_registros_tercero_id_fkey(razon_social, nombre_fantasia)').eq('empresa_id', e).eq('espera_factura', true).is('parte_de', null).is('deleted_at', null).order('fecha'),
   ]);
   if (error) throw error;
   const filas = data ?? [];
@@ -132,6 +133,14 @@ export default async function vista(ctx) {
     ctx.refrescar();
   };
   const fotos = botonesFotos({ alElegir: subir, titulo: 'Boletas y facturas', textoListo: 'Subir', accept: 'image/*,application/pdf' });
+  // Destino directo en la lista (rapido.js): se prepara aparte para que la Bandeja abra al tiro
+  let rapido = null;
+  const directos = new Map();   // se conserva lo escrito en las otras filas al volver a pintar
+  const directoDe = (f) => { if (!directos.has(f.id)) directos.set(f.id, rapido.fila(f)); return directos.get(f.id); };
+  const registrada = (f) => {
+    for (const l of [filas, delSii]) { const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); }
+    parecido.delete(f.id); const y = window.scrollY; pintar(); window.scrollTo(0, y);
+  };
   const cargar = (f) => { location.hash = ctx.ruta('costos.lector', { bandeja: f.id }); };
 
   // ---- Fila del listado
@@ -150,7 +159,8 @@ export default async function vista(ctx) {
       try { await descartarDeBandeja(ctx, f); avisar('Documento descartado.'); ctx.refrescar(); } catch (err) { avisar(err.message, 'error'); b.disabled = false; }
     };
     const cuando = `${fechaLarga(diaLocal(f.created_at))} ${new Date(f.created_at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}`;
-    return el('tr', {},
+    const directo = rapido && (!p || p.certeza === 'otra') ? directoDe(f) : null;   // con aviso de repetido, primero se aclara
+    const tr = el('tr', {},
       el('td', {}, d ? el('span', { class: 'chip chip-ok' }, 'SII') : el('span', { class: 'chip' }, 'Foto')),
       el('td', {}, d ? el('strong', {}, d.razon ?? '') : el('span', { class: 'texto-suave' }, 'Por leer'),
         d?.rut ? el('span', { class: 'texto-suave texto-chico ban-linea' }, d.rut) : null,
@@ -172,6 +182,7 @@ export default async function vista(ctx) {
         url ? el('a', { class: 'boton boton-secundario boton-chico', href: url, target: '_blank', rel: 'noopener', title: 'Ver el documento', 'aria-label': 'Ver el documento' }, icono('ojo', { tam: 14 })) : null,
         boton('Cargar', { icono: 'editar', tipo: 'primario', class: 'boton boton-primario boton-chico', onclick: () => cargar(f) }),
         el('button', { type: 'button', class: 'boton-icono', title: 'Descartar', 'aria-label': 'Descartar', onclick: descartar }, icono('basura', { tam: 15 })))));
+    return directo ? [tr, el('tr', { class: 'ban-rapido-fila' }, el('td', { colspan: 7 }, directo))] : [tr];
   };
   const juntarTodos = async (ev) => {
     const b = ev.currentTarget;
@@ -196,7 +207,7 @@ export default async function vista(ctx) {
   const tabla = () => (deOrigen().length
     ? el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla ban-tabla' },
       el('thead', {}, el('tr', {}, ['Origen', 'Proveedor', 'Documento', 'Fecha', 'Total', 'Llegó', ''].map((c, i) => el('th', { class: i === 4 ? 'num' : null }, c)))),
-      el('tbody', {}, deOrigen().map(fila))))
+      el('tbody', {}, deOrigen().flatMap(fila))))
     : el('p', { class: 'texto-suave' }, filas.length ? 'No hay documentos de este tipo por cargar.' : 'No hay documentos por cargar.'));
 
   // ---- Compras del SII: botón y, en producción, solas al abrir si pasaron 30 minutos (nunca dos a la vez)
@@ -249,7 +260,7 @@ export default async function vista(ctx) {
         el('span', {}, el('a', { href: ctx.ruta('costos.registro', { id: g.id }) }, g.concepto),
           el('span', { class: 'texto-suave texto-chico' }, ` · ${[g.terceros?.nombre_fantasia || g.terceros?.razon_social || 'sin proveedor', fechaLarga(g.fecha)].join(' · ')}`),
           el('span', { class: `texto-chico ${dias > 30 ? 'texto-error' : 'texto-suave'}` }, ` · hace ${dias} ${dias === 1 ? 'día' : 'días'}`)),
-        el('strong', {}, dinero(g.total)),
+        el('strong', {}, dinero(g.doc_total ?? g.total)),
         ctx.puede('costos', 'editar') ? el('button', { type: 'button', class: 'boton boton-secundario boton-chico', onclick: (ev) => quitarEspera(ev, g) }, 'Ya no espera') : null);
     })) : null);
   const compras = () => [
@@ -258,7 +269,7 @@ export default async function vista(ctx) {
       el('div', {}, el('strong', {}, 'Subir'),
         el('p', { class: 'texto-suave texto-chico' }, 'Saca o elige todas las fotos o PDF de una vez (ej.: las boletas al volver de terreno); quedan aquí y después se cargan una por una.')),
       el('div', { class: 'listado-acciones' }, fotos.camara, fotos.galeria,
-        boton('Gasto sin papel', { icono: 'dinero', title: 'Solo si no hay boleta, factura ni ticket (ej.: propina, feria). No es declarable.', onclick: () => import('./subir.js?v=5c51413').then((m) => m.sinDocumento(ctx)) }),
+        boton('Gasto sin papel', { icono: 'dinero', title: 'Solo si no hay boleta, factura ni ticket (ej.: propina, feria). No es declarable.', onclick: () => import('./subir.js?v=e14f71e').then((m) => m.sinDocumento(ctx)) }),
         el('a', { class: 'boton boton-secundario', href: ctx.ruta('costos.registro', { tipo: 'gasto' }), title: 'Escribir todos los datos, sin foto' }, icono('editar', { tam: 16 }), 'A mano'),
         progreso)) : null,
     el('div', { class: 'listado-acciones ban-barra' },
@@ -275,6 +286,9 @@ export default async function vista(ctx) {
   ].filter(Boolean);
   function pintar() { zona.replaceChildren(...compras().filter(Boolean)); }
   pintar();
+  if (CON_POSICIONES && puedeCrear && puedeSii && delSii.length) {
+    import('../rapido.js?v=e14f71e').then((m) => m.prepararRapido(ctx, registrada)).then((r) => { rapido = r; pintar(); }).catch((err) => console.warn('Bandeja: destino directo', err));
+  }
 
   return el('section', { class: 'listado' },
     el('header', { class: 'listado-cabecera' },
