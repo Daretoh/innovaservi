@@ -1,11 +1,11 @@
 // Firma y mandantes: datos del representante (con firma y timbre para los documentos) y
 // los clientes que piden el informe mensual de accidentes.
-import { el } from '../../../core/ui/dom.js?v=24ccd5f';
-import { icono } from '../../../core/ui/iconos.js?v=24ccd5f';
-import { boton } from '../../../core/ui/tabla.js?v=24ccd5f';
-import { avisar } from '../../../core/ui/aviso.js?v=24ccd5f';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=24ccd5f';
-import { cargarConfig, cargarClientes } from '../datos.js?v=24ccd5f';
+import { el } from '../../../core/ui/dom.js?v=fcf4e6d';
+import { icono } from '../../../core/ui/iconos.js?v=fcf4e6d';
+import { boton } from '../../../core/ui/tabla.js?v=fcf4e6d';
+import { avisar } from '../../../core/ui/aviso.js?v=fcf4e6d';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=fcf4e6d';
+import { cargarConfig, cargarClientes } from '../datos.js?v=fcf4e6d';
 
 const IMAGENES = ['image/png', 'image/jpeg'];   // formatos que el PDF puede estampar
 

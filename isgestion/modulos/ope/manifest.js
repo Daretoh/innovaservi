@@ -13,19 +13,19 @@ export default {
   movil: {
     accesos: [{ id: 'ope.calendario', label: 'Calendario', icono: 'calendario' }, { id: 'reportes.lista', label: 'Reportes', icono: 'camara' }],
     accion: { label: 'Agregar', icono: 'mas', opciones: [
-      { label: 'Tarea', icono: 'check', requiere: ['tareas', 'crear'], ruta: 'tareas.lista', abrir: (ctx) => import('./movil.js?v=24ccd5f').then((m) => m.nuevaTareaMovil(ctx)) },
-      { label: 'Asistencia', icono: 'reloj', requiere: ['asistencia', 'crear'], ruta: 'asistencia.horas', abrir: (ctx) => import('./movil.js?v=24ccd5f').then((m) => m.registrarHoras(ctx)) },
-      { label: 'Faena', icono: 'calendario', requiere: ['ope', 'crear'], ruta: 'ope.calendario', abrir: (ctx) => import('./movil.js?v=24ccd5f').then((m) => m.nuevaFaena(ctx)) },
+      { label: 'Tarea', icono: 'check', requiere: ['tareas', 'crear'], ruta: 'tareas.lista', abrir: (ctx) => import('./movil.js?v=fcf4e6d').then((m) => m.nuevaTareaMovil(ctx)) },
+      { label: 'Asistencia', icono: 'reloj', requiere: ['asistencia', 'crear'], ruta: 'asistencia.horas', abrir: (ctx) => import('./movil.js?v=fcf4e6d').then((m) => m.registrarHoras(ctx)) },
+      { label: 'Faena', icono: 'calendario', requiere: ['ope', 'crear'], ruta: 'ope.calendario', abrir: (ctx) => import('./movil.js?v=fcf4e6d').then((m) => m.nuevaFaena(ctx)) },
     ] },
   },
   apartados: { calendario: { label: 'Calendario', icono: 'calendario' } },
   menu: [
-    { id: 'ope.calendario', label: 'Calendario', apartado: 'calendario', vista: () => import('./vistas/calendario.js?v=24ccd5f') },
-    { id: 'ope.planificacion', label: 'Planificación semanal', pestana: 'Planificación', vista: () => import('./vistas/planificacion.js?v=24ccd5f') },
-    { id: 'ope.plan', label: 'Planificar faena', oculto: true, padre: 'ope.planificacion', vista: () => import('./vistas/plan.js?v=24ccd5f') },
-    { id: 'ope.matrices', movil: false, label: 'Matriz de trabajos', pestana: 'Matriz', vista: () => import('./vistas/matrices.js?v=24ccd5f') },
-    { id: 'ope.clientes', ajustes: true, label: 'Clientes y sitios', vista: () => import('./vistas/clientes.js?v=24ccd5f') },
-    { id: 'ope.roles', ajustes: true, label: 'Roles operativos', pestana: 'Roles', vista: () => import('./vistas/roles.js?v=24ccd5f') },
+    { id: 'ope.calendario', label: 'Calendario', apartado: 'calendario', vista: () => import('./vistas/calendario.js?v=fcf4e6d') },
+    { id: 'ope.planificacion', label: 'Planificación semanal', pestana: 'Planificación', vista: () => import('./vistas/planificacion.js?v=fcf4e6d') },
+    { id: 'ope.plan', label: 'Planificar faena', oculto: true, padre: 'ope.planificacion', vista: () => import('./vistas/plan.js?v=fcf4e6d') },
+    { id: 'ope.matrices', movil: false, label: 'Matriz de trabajos', pestana: 'Matriz', vista: () => import('./vistas/matrices.js?v=fcf4e6d') },
+    { id: 'ope.clientes', ajustes: true, label: 'Clientes y sitios', vista: () => import('./vistas/clientes.js?v=fcf4e6d') },
+    { id: 'ope.roles', ajustes: true, label: 'Roles operativos', pestana: 'Roles', vista: () => import('./vistas/roles.js?v=fcf4e6d') },
   ],
   config: {
     // Alerta de inasistencia (Faenas 011): minutos después del inicio de la faena para avisar al supervisor, al capataz y

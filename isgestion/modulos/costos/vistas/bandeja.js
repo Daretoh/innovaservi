@@ -3,15 +3,15 @@
 // (Costos 008) con su archivo en R2 (<empresa>/costos/…). "Cargar" abre el lector con la foto ya puesta; al registrar
 // el gasto la foto pasa a ser su archivo y el lector sigue con la siguiente de la bandeja.
 // Ruta: #/costos.bandeja
-import { el } from '../../../core/ui/dom.js?v=24ccd5f';
-import { icono } from '../../../core/ui/iconos.js?v=24ccd5f';
-import { boton } from '../../../core/ui/tabla.js?v=24ccd5f';
-import { avisar } from '../../../core/ui/aviso.js?v=24ccd5f';
-import { subirArchivo, urlsFirmadas, eliminarArchivo } from '../../../core/adjuntos.js?v=24ccd5f';
-import { botonesFotos, tomarFotos } from '../../../core/ui/camara.js?v=24ccd5f';
-import { comprimirFoto, esImagen, esPdf } from '../../../core/imagenes.js?v=24ccd5f';
-import { fechaLarga, diaLocal, dinero, hoyISO } from '../../../core/ui/formato.js?v=24ccd5f';
-import { llamarDte, estadoDte, NOMBRE_DTE } from '../../../core/dte.js?v=24ccd5f';
+import { el } from '../../../core/ui/dom.js?v=fcf4e6d';
+import { icono } from '../../../core/ui/iconos.js?v=fcf4e6d';
+import { boton } from '../../../core/ui/tabla.js?v=fcf4e6d';
+import { avisar } from '../../../core/ui/aviso.js?v=fcf4e6d';
+import { subirArchivo, urlsFirmadas, eliminarArchivo } from '../../../core/adjuntos.js?v=fcf4e6d';
+import { botonesFotos, tomarFotos } from '../../../core/ui/camara.js?v=fcf4e6d';
+import { comprimirFoto, esImagen, esPdf } from '../../../core/imagenes.js?v=fcf4e6d';
+import { fechaLarga, diaLocal, dinero, hoyISO } from '../../../core/ui/formato.js?v=fcf4e6d';
+import { llamarDte, estadoDte, NOMBRE_DTE } from '../../../core/dte.js?v=fcf4e6d';
 
 // Pendientes de la empresa en orden de llegada (RLS: quien solo carga ve las suyas)
 // Las compras del SII (origen 'sii', Núcleo 021) traen además su XML y sus datos (dte)
@@ -48,11 +48,19 @@ export async function escanearABandeja(ctx) {
   if (location.hash === destino) ctx.refrescar(); else location.hash = destino;
 }
 
-// Saca un documento de la bandeja sin registrarlo (el archivo se borra si se puede)
+// Saca un documento de la bandeja sin registrarlo. Una factura del SII conserva su PDF y su XML: existe aunque se
+// descarte y puede cargarse después (2026-12-15: cuatro gastos quedaron sin archivo por esto). Una foto se borra si se
+// puede, salvo que un gasto la use.
 export async function descartarDeBandeja(ctx, fila) {
   const { error } = await ctx.api.from('fin_bandeja').update({ estado: 'descartado' }).eq('id', fila.id);
   if (error) throw new Error(error.message);
-  if (ctx.puede('costos', 'eliminar')) for (const r of [fila.ruta, fila.xml_ruta].filter(Boolean)) await eliminarArchivo(ctx.api, r).catch(() => {});
+  if (fila.origen === 'sii' || !fila.ruta || !ctx.puede('costos', 'eliminar')) return;
+  const usos = await Promise.all([
+    ctx.api.from('fin_registros').select('id').eq('empresa_id', ctx.empresa.id).eq('archivo', fila.ruta).limit(1),
+    ctx.api.from('fin_registros').select('id').eq('empresa_id', ctx.empresa.id).contains('adjuntos', [fila.ruta]).limit(1),
+  ]);
+  if (usos.some((u) => u.error || u.data.length)) return;   // ante la duda, el archivo se queda
+  await eliminarArchivo(ctx.api, fila.ruta).catch(() => {});
 }
 
 // Compras recibidas en el SII (OpenFactura) → Por cargar. Devuelve el texto del resultado.
@@ -147,9 +155,9 @@ export default async function vista(ctx) {
       el('td', {}, d ? el('strong', {}, d.razon ?? '') : el('span', { class: 'texto-suave' }, 'Por leer'),
         d?.rut ? el('span', { class: 'texto-suave texto-chico ban-linea' }, d.rut) : null,
         // (Costos 014) También gastos antiguos sin RUT con el mismo monto y fecha: "Es el mismo" le pasa los datos del SII
-        p ? el('span', { class: 'texto-chico ban-aviso' }, icono('alerta', { tam: 13 }), p.certeza === 'factura' ? ' Es la factura de un pago que la esperaba: ' : p.certeza === 'monto' ? ' ¿Ya está en Gastos? Mismo monto y fecha: ' : ' ¿Ya está en Gastos? ',
+        p ? el('span', { class: 'texto-chico ban-aviso' }, icono('alerta', { tam: 13 }), p.certeza === 'factura' ? ' Es la factura de un pago que la esperaba: ' : p.certeza === 'otra' ? ' Mismo proveedor y monto, pero otro N°: parece otra compra. La ya cargada: ' : p.certeza === 'monto' ? ' ¿Ya está en Gastos? Mismo monto y fecha: ' : ' ¿Ya está en Gastos? ',
           el('a', { href: ctx.ruta('costos.registro', { id: p.registro_id }) }, `${p.concepto ?? 'Ver gasto'}${p.folio ? ` (N° ${p.folio})` : ''} · ${fechaLarga(p.fecha)}`), ' ',
-          puedeSii ? el('button', { type: 'button', class: 'boton boton-secundario boton-chico', title: 'El gasto ya cargado toma el N°, el RUT y el PDF del SII y el documento sale de la Bandeja',
+          puedeSii && p.certeza !== 'otra' ? el('button', { type: 'button', class: 'boton boton-secundario boton-chico', title: 'El gasto ya cargado toma el N°, el RUT y el PDF del SII y el documento sale de la Bandeja',
             onclick: async (ev) => {
               const b = ev.currentTarget; b.disabled = true;
               const { error: er } = await ctx.api.rpc('fin_bandeja_es_el_mismo', { p_bandeja: f.id, p_registro: p.registro_id });
@@ -250,7 +258,7 @@ export default async function vista(ctx) {
       el('div', {}, el('strong', {}, 'Subir'),
         el('p', { class: 'texto-suave texto-chico' }, 'Saca o elige todas las fotos o PDF de una vez (ej.: las boletas al volver de terreno); quedan aquí y después se cargan una por una.')),
       el('div', { class: 'listado-acciones' }, fotos.camara, fotos.galeria,
-        boton('Gasto sin papel', { icono: 'dinero', title: 'Solo si no hay boleta, factura ni ticket (ej.: propina, feria). No es declarable.', onclick: () => import('./subir.js?v=24ccd5f').then((m) => m.sinDocumento(ctx)) }),
+        boton('Gasto sin papel', { icono: 'dinero', title: 'Solo si no hay boleta, factura ni ticket (ej.: propina, feria). No es declarable.', onclick: () => import('./subir.js?v=fcf4e6d').then((m) => m.sinDocumento(ctx)) }),
         el('a', { class: 'boton boton-secundario', href: ctx.ruta('costos.registro', { tipo: 'gasto' }), title: 'Escribir todos los datos, sin foto' }, icono('editar', { tam: 16 }), 'A mano'),
         progreso)) : null,
     el('div', { class: 'listado-acciones ban-barra' },

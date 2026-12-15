@@ -9,19 +9,19 @@
 // Bandeja "Por cargar" (Costos 008, 2026-11-10): con ?bandeja=<id> abre un documento ya subido a la bandeja, lo lee
 // igual y al registrar lo marca registrado y sigue con el siguiente pendiente (Saltar / Descartar de la bandeja).
 // Ruta: #/costos.lector · #/costos.lector?bandeja=<id>
-import { el } from '../../../core/ui/dom.js?v=24ccd5f';
-import { icono } from '../../../core/ui/iconos.js?v=24ccd5f';
-import { boton } from '../../../core/ui/tabla.js?v=24ccd5f';
-import { avisar } from '../../../core/ui/aviso.js?v=24ccd5f';
-import { subirArchivo, almacen, urlFirmada } from '../../../core/adjuntos.js?v=24ccd5f';
-import { pendientesBandeja, descartarDeBandeja } from './bandeja.js?v=24ccd5f';
-import { dinero, hoyISO, sumarDias, fechaLarga, lunesDe } from '../../../core/ui/formato.js?v=24ccd5f';
-import { TIPOS_DTE, docTipoDe, CAMPOS_DTE, leerParte, combinar, validar, escanearCamara, aJPEG, fmtRut, limpioRut, rutValido, num } from '../../../core/lector-dte.js?v=24ccd5f';
-import { cargarBase, nombreTercero, opcionesACuenta } from '../datos.js?v=24ccd5f';
-import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=24ccd5f';
-import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=24ccd5f';
-import { esImagen } from '../../../core/imagenes.js?v=24ccd5f';
-import { tomarFotos } from '../../../core/ui/camara.js?v=24ccd5f';
+import { el } from '../../../core/ui/dom.js?v=fcf4e6d';
+import { icono } from '../../../core/ui/iconos.js?v=fcf4e6d';
+import { boton } from '../../../core/ui/tabla.js?v=fcf4e6d';
+import { avisar } from '../../../core/ui/aviso.js?v=fcf4e6d';
+import { subirArchivo, almacen, urlFirmada } from '../../../core/adjuntos.js?v=fcf4e6d';
+import { pendientesBandeja, descartarDeBandeja } from './bandeja.js?v=fcf4e6d';
+import { dinero, hoyISO, sumarDias, fechaLarga, lunesDe } from '../../../core/ui/formato.js?v=fcf4e6d';
+import { TIPOS_DTE, docTipoDe, CAMPOS_DTE, leerParte, combinar, validar, escanearCamara, aJPEG, fmtRut, limpioRut, rutValido, num } from '../../../core/lector-dte.js?v=fcf4e6d';
+import { cargarBase, nombreTercero, opcionesACuenta } from '../datos.js?v=fcf4e6d';
+import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=fcf4e6d';
+import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=fcf4e6d';
+import { esImagen } from '../../../core/imagenes.js?v=fcf4e6d';
+import { tomarFotos } from '../../../core/ui/camara.js?v=fcf4e6d';
 
 const ETIQUETA = { timbre: ['Timbre SII', 'chip-ok'], xml: ['XML', 'chip-ok'], ia: ['IA', 'chip-ok'], ocr: ['Revisar', 'chip-prox'], calc: ['Calculado', 'chip-pend'] };
 
@@ -34,7 +34,7 @@ export default async function vista(ctx) {
   const conCot = ctx.puede('cotizaciones', 'ver');
   // (Inventario 005) La compra que es stock entra al almacén en el mismo paso, ligada al gasto
   const conInv = ctx.puede('inventario', 'crear');
-  const invMod = conInv ? await import('../../inventario/entrada-gasto.js?v=24ccd5f') : null;
+  const invMod = conInv ? await import('../../inventario/entrada-gasto.js?v=fcf4e6d') : null;
   const invDatos = conInv ? await invMod.datosEntrada(ctx) : null;
   const [base, ruts, faenas, personas, remuCfg, vehiculos, ordenes, cotGrupos, recs] = await Promise.all([
     cargarBase(ctx),
@@ -287,7 +287,9 @@ export default async function vista(ctx) {
     if (v.fecha) q = q.gte('fecha', sumarDias(v.fecha, -60)).lte('fecha', sumarDias(v.fecha, 60));
     const { data } = await q;
     const sinCeros = (x) => String(x ?? '').replace(/\D/g, '').replace(/^0+/, '');
-    return (data ?? []).filter((r) => (v.folio && [r.doc_numero, r.dte?.folio].some((n) => n && sinCeros(n) === sinCeros(v.folio)))
+    // Dos facturas del SII con distinto N° son dos compras, aunque el monto sea el mismo (en una foto el N° puede estar mal leído)
+    const otraDelSii = (r) => deBandeja?.origen === 'sii' && r.dte?.origen === 'xml' && v.folio && r.dte.folio && sinCeros(r.dte.folio) !== sinCeros(v.folio);
+    return (data ?? []).filter((r) => !otraDelSii(r)).filter((r) => (v.folio && [r.doc_numero, r.dte?.folio].some((n) => n && sinCeros(n) === sinCeros(v.folio)))
       || (v.total && Number(r.total) === v.total && (!v.fecha || Math.abs(new Date(r.fecha) - new Date(v.fecha)) <= 45 * 864e5)));
   };
   const revisar = async () => {

@@ -1,9 +1,9 @@
 // Formulario web de contacto (Marketing): el cliente deja su nombre, teléfono, qué le interesa y su mensaje, sin cuenta.
 // URL: /contacto/?t=<token de la empresa>[&c=<código de campaña>]. Envía todo a la Edge Function mkt-formulario, que
 // lo deja como contacto nuevo en el Embudo y avisa a quien atiende Marketing. Mismo estilo que la ficha de ingreso.
-import { el } from '../core/ui/dom.js?v=24ccd5f';
-import { icono } from '../core/ui/iconos.js?v=24ccd5f';
-import { revisarTelefono } from '../core/ui/formato.js?v=24ccd5f';
+import { el } from '../core/ui/dom.js?v=fcf4e6d';
+import { icono } from '../core/ui/iconos.js?v=fcf4e6d';
+import { revisarTelefono } from '../core/ui/formato.js?v=fcf4e6d';
 
 const raiz = document.getElementById('app');
 const params = new URLSearchParams(location.search);

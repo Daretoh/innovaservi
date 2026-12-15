@@ -1,11 +1,11 @@
 // Estado documental: por documento (desplegables con quién lo tiene y a quién le falta, como en InnovaGestión) o
 // matriz persona × tipo de documento, con resumen y filtros.
-import { el } from '../../../core/ui/dom.js?v=24ccd5f';
-import { icono } from '../../../core/ui/iconos.js?v=24ccd5f';
-import { asignadosConPendientes, DIAS_PROXIMAS } from '../proximas.js?v=24ccd5f';
-import { cargarRrhh, cumplimiento, estadoDoc, iconoEstado, nombreCompleto, nivel } from '../datos.js?v=24ccd5f';
-import { plegable } from '../../../core/ui/plegable.js?v=24ccd5f';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=24ccd5f';
+import { el } from '../../../core/ui/dom.js?v=fcf4e6d';
+import { icono } from '../../../core/ui/iconos.js?v=fcf4e6d';
+import { asignadosConPendientes, DIAS_PROXIMAS } from '../proximas.js?v=fcf4e6d';
+import { cargarRrhh, cumplimiento, estadoDoc, iconoEstado, nombreCompleto, nivel } from '../datos.js?v=fcf4e6d';
+import { plegable } from '../../../core/ui/plegable.js?v=fcf4e6d';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=fcf4e6d';
 
 const filtro = { categoria: '', problemas: false, modo: 'documento' };
 const ORDEN = { venc: 0, pend: 1, prox: 2, ok: 3, na: 4 };
