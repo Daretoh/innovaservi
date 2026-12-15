@@ -1,13 +1,13 @@
 // Venta en mesón: productos del almacén de venta (con su stock), ítems manuales, cliente, medio de pago
 // voucher y descuento. Al registrar, la base calcula el total y descuenta el stock. Avisa si la caja del día
 // no está abierta o ya se cerró (cerrada, la base no acepta ventas en efectivo de ese día).
-import { el } from '../../../core/ui/dom.js?v=5238181';
-import { icono } from '../../../core/ui/iconos.js?v=5238181';
-import { boton } from '../../../core/ui/tabla.js?v=5238181';
-import { avisar } from '../../../core/ui/aviso.js?v=5238181';
-import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=5238181';
-import { dinero, hoyISO } from '../../../core/ui/formato.js?v=5238181';
-import { MEDIOS, DOCS } from '../datos.js?v=5238181';
+import { el } from '../../../core/ui/dom.js?v=3276fe5';
+import { icono } from '../../../core/ui/iconos.js?v=3276fe5';
+import { boton } from '../../../core/ui/tabla.js?v=3276fe5';
+import { avisar } from '../../../core/ui/aviso.js?v=3276fe5';
+import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=3276fe5';
+import { dinero, hoyISO } from '../../../core/ui/formato.js?v=3276fe5';
+import { MEDIOS, DOCS, desglose } from '../datos.js?v=3276fe5';
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png'];
 // El carro se mantiene mientras se navega dentro de la sesión
@@ -61,6 +61,15 @@ export default async function vista(ctx) {
   const carro = el('div', {});
   const totalEl = el('strong', { class: 'pos-total-valor' });
   const subtotalEl = el('span', {});
+  const netoEl = el('span', {}), ivaEl = el('span', {});
+  // Con factura se ve el neto y el IVA; con boleta basta decir que el precio ya lo incluye
+  const filasIva = el('div', {}, el('div', { class: 'pos-cuadre-fila' }, el('span', {}, 'Neto'), netoEl), el('div', { class: 'pos-cuadre-fila' }, el('span', {}, 'IVA 19 %'), ivaEl));
+  const notaIva = el('p', { class: 'texto-suave texto-chico' });
+  const pintarDoc = () => {
+    const factura = estado.doc === 'factura'; const d = desglose(Math.max(0, total()));
+    netoEl.textContent = dinero(d.neto); ivaEl.textContent = dinero(d.iva); filasIva.hidden = !factura;
+    notaIva.textContent = factura ? 'El total ya lleva el IVA: no se suma otra vez. La factura se emite en la máquina TUU; acá solo se anota su número.' : estado.doc === 'boleta' ? 'Los precios ya llevan el IVA.' : '';
+  };
   const descuento = el('input', { class: 'campo campo-num', id: 'pos-descuento', type: 'number', min: 0, step: 1, value: estado.descuento || '', placeholder: '0' });
   descuento.addEventListener('change', () => { estado.descuento = Math.max(0, Math.round(Number(descuento.value) || 0)); descuento.value = estado.descuento || ''; pintarCarro(); });
   const pintarCarro = () => {
@@ -82,6 +91,7 @@ export default async function vista(ctx) {
     }) : [el('p', { class: 'texto-suave' }, 'Toca un producto para agregarlo, o agrega un servicio.')]));
     subtotalEl.textContent = dinero(subtotal());
     totalEl.textContent = dinero(total());
+    pintarDoc();
   };
   pintarCarro();
 
@@ -93,7 +103,7 @@ export default async function vista(ctx) {
   const medio = el('select', { class: 'campo', id: 'pos-medio' }, MEDIOS.map(([k, n]) => el('option', { value: k, selected: k === estado.medio }, n)));
   medio.addEventListener('change', () => { estado.medio = medio.value; });
   const doc = el('select', { class: 'campo', id: 'pos-doc' }, DOCS.map(([k, n]) => el('option', { value: k, selected: k === estado.doc }, n)));
-  doc.addEventListener('change', () => { estado.doc = doc.value; });
+  doc.addEventListener('change', () => { estado.doc = doc.value; pintarDoc(); });
   const docNum = el('input', { class: 'campo', id: 'pos-docnum', placeholder: 'N° (opcional)' });
   const fecha = el('input', { class: 'campo', id: 'pos-fecha', type: 'date', value: hoyISO() });
   const voucher = el('input', { class: 'campo', id: 'pos-voucher', type: 'file', accept: ARCHIVOS.join(',') });
@@ -103,6 +113,7 @@ export default async function vista(ctx) {
     if (!estado.carro.length) { avisar('Agrega productos o un servicio.', 'error'); return; }
     if (estado.carro.some((l) => !l.producto_id && !l.descripcion.trim())) { avisar('Los servicios llevan descripción.', 'error'); return; }
     if (total() <= 0) { avisar('El total debe ser mayor a cero (revisa los precios y el descuento).', 'error'); return; }
+    if (estado.doc === 'factura' && !selCliente.value && !cliente.value.trim()) { avisar('Con factura, elige el cliente o escribe su nombre.', 'error'); return; }
     btn.disabled = true;
     let ruta = null;
     try {
@@ -140,7 +151,9 @@ export default async function vista(ctx) {
         boton('Agregar servicio o ítem', { icono: 'mas', onclick: () => { estado.carro.push({ producto_id: null, descripcion: '', cantidad: 1, precio: 0 }); pintarCarro(); } }),
         el('div', { class: 'pos-cuadre-fila' }, el('span', {}, 'Subtotal'), subtotalEl),
         el('div', { class: 'pos-cuadre-fila' }, el('label', { for: 'pos-descuento' }, 'Descuento ($)'), descuento),
+        filasIva,
         el('div', { class: 'pos-total' }, el('span', {}, 'Total'), totalEl),
+        notaIva,
         el('div', { class: 'rejilla-campos' }, fila('Medio de pago', medio), fila('Fecha', fecha)),
         el('div', { class: 'rejilla-campos' }, fila('Documento', doc), fila('N° de documento', docNum)),
         fila('Cliente', selCliente),

@@ -1,12 +1,12 @@
 // Detalle de una venta: líneas, pago, voucher, salida de stock y anular (repone el stock).
-import { el } from '../../../core/ui/dom.js?v=5238181';
-import { icono } from '../../../core/ui/iconos.js?v=5238181';
-import { boton } from '../../../core/ui/tabla.js?v=5238181';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5238181';
-import { avisar } from '../../../core/ui/aviso.js?v=5238181';
-import { urlFirmada } from '../../../core/adjuntos.js?v=5238181';
-import { dinero, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=5238181';
-import { nombreMedio, nombreDocVenta } from '../datos.js?v=5238181';
+import { el } from '../../../core/ui/dom.js?v=3276fe5';
+import { icono } from '../../../core/ui/iconos.js?v=3276fe5';
+import { boton } from '../../../core/ui/tabla.js?v=3276fe5';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=3276fe5';
+import { avisar } from '../../../core/ui/aviso.js?v=3276fe5';
+import { urlFirmada } from '../../../core/adjuntos.js?v=3276fe5';
+import { dinero, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=3276fe5';
+import { nombreMedio, nombreDocVenta, desglose } from '../datos.js?v=3276fe5';
 
 const cant = (n) => String(Number(n));
 
@@ -52,5 +52,7 @@ export default async function vista(ctx) {
         el('span', {}, `${cant(l.cantidad)} × ${dinero(l.precio)}`),
         el('strong', {}, dinero(l.total)))),
       v.descuento ? el('p', { class: 'pos-cuadre-fila' }, el('span', { class: 'texto-suave' }, 'Descuento'), el('span', {}, dinero(-v.descuento))) : null,
+      v.doc_tipo === 'factura' ? [['Neto', desglose(v.total).neto], ['IVA 19 %', desglose(v.total).iva]].map(([k, x]) =>
+        el('p', { class: 'pos-cuadre-fila' }, el('span', { class: 'texto-suave' }, k), el('span', {}, dinero(x)))) : null,
       el('p', { class: 'pos-total' }, el('span', {}, 'Total'), el('strong', { class: 'pos-total-valor' }, dinero(v.total)))));
 }
