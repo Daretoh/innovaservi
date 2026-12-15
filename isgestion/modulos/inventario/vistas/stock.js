@@ -1,10 +1,10 @@
 // Stock: productos con su stock por almacén (calculado de los movimientos), mínimo y valorización.
-import { el } from '../../../core/ui/dom.js?v=4f43fb2';
-import { listado, boton } from '../../../core/ui/tabla.js?v=4f43fb2';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=4f43fb2';
-import { avisar } from '../../../core/ui/aviso.js?v=4f43fb2';
-import { dinero } from '../../../core/ui/formato.js?v=4f43fb2';
-import { cargarBase, cargarProductos, cargarStock, CATEGORIAS, cant } from '../datos.js?v=4f43fb2';
+import { el } from '../../../core/ui/dom.js?v=5238181';
+import { listado, boton } from '../../../core/ui/tabla.js?v=5238181';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=5238181';
+import { avisar } from '../../../core/ui/aviso.js?v=5238181';
+import { dinero } from '../../../core/ui/formato.js?v=5238181';
+import { cargarBase, cargarProductos, cargarStock, CATEGORIAS, cant } from '../datos.js?v=5238181';
 
 const filtro = { categoria: 'todas', buscar: '', bajo: false };
 
@@ -61,7 +61,7 @@ export function nuevoProducto(ctx, base) {
         opciones: [['', 'Elige…'], ...base.tipos.filter((t) => t.activo).map((t) => [t.id, `${t.nombre} · ${t.categoria === 'venta' ? 'en venta' : 'insumo'} · SKU ${t.prefijo}…`])] },
       { id: 'marca', etiqueta: 'Marca' },
       { id: 'udm', etiqueta: 'Unidad de medida', valor: 'unidad', ayuda: 'Unidad, bidón, litro, kg, juego…' },
-      { id: 'precio', etiqueta: 'Precio de venta ($)', tipo: 'number', valor: '0' },
+      { id: 'precio', etiqueta: 'Precio de venta con IVA ($)', tipo: 'number', valor: '0' },
       { id: 'stock_min', etiqueta: 'Stock mínimo', tipo: 'number', valor: '0' },
     ],
     textoGuardar: 'Crear',
@@ -81,7 +81,7 @@ export function nuevoProducto(ctx, base) {
 }
 
 async function exportar(ctx, filas, almacenes, de, base) {
-  const { exportarExcel } = await import('../../../core/excel.js?v=4f43fb2');
+  const { exportarExcel } = await import('../../../core/excel.js?v=5238181');
   await exportarExcel(ctx, { titulo: 'Stock', subtitulo: `Al ${new Date().toLocaleDateString('es-CL')}`, nombre: 'stock',
     columnas: ['SKU', 'Producto', 'Categoría', 'Tipo', 'Marca', 'Unidad', ...almacenes.map((a) => ({ t: a.nombre, tipo: 'numero' })), { t: 'Total', tipo: 'numero' }, { t: 'Mínimo', tipo: 'numero' }, { t: 'Costo', tipo: 'dinero' }, { t: 'Precio', tipo: 'dinero' }],
     filas: filas.map((p) => [p.sku, p.nombre, p.categoria === 'venta' ? 'En venta' : 'Insumo', base.tipoDe.get(p.tipo_id)?.nombre ?? '', p.marca ?? '', p.udm,
