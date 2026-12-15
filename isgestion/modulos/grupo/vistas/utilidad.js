@@ -2,15 +2,15 @@
 // Como Administración: se elige la empresa y la pantalla (Por orden, Por cliente, Por cobrar y pagar); cada pantalla es
 // la de modulos/resultados con el contexto y los permisos del usuario en esa empresa. Los enlaces a pantallas de la
 // empresa (una orden, una cotización) se abren en ella. El Estado de resultados consolidado está en Resultados del grupo.
-import { el } from '../../../core/ui/dom.js?v=fcf4e6d';
-import { nombreEmpresa } from '../../../core/empresas.js?v=fcf4e6d';
-import { empresasCon, ctxDe, marcaEmpresa } from '../empresas.js?v=fcf4e6d';
+import { el } from '../../../core/ui/dom.js?v=5c51413';
+import { nombreEmpresa } from '../../../core/empresas.js?v=5c51413';
+import { empresasCon, ctxDe, marcaEmpresa } from '../empresas.js?v=5c51413';
 
 const PANTALLAS = [
-  ['resultados.ordenes', 'Por orden', () => import('../../resultados/vistas/ordenes.js?v=fcf4e6d')],
-  ['resultados.clientes', 'Por cliente', () => import('../../resultados/vistas/clientes.js?v=fcf4e6d')],
-  ['resultados.pendientes', 'Por cobrar y pagar', () => import('../../resultados/vistas/pendientes.js?v=fcf4e6d')],
-  ['resultados.estado', 'Estado de resultados', () => import('../../resultados/vistas/estado.js?v=fcf4e6d')],
+  ['resultados.ordenes', 'Por orden', () => import('../../resultados/vistas/ordenes.js?v=5c51413')],
+  ['resultados.clientes', 'Por cliente', () => import('../../resultados/vistas/clientes.js?v=5c51413')],
+  ['resultados.pendientes', 'Por cobrar y pagar', () => import('../../resultados/vistas/pendientes.js?v=5c51413')],
+  ['resultados.estado', 'Estado de resultados', () => import('../../resultados/vistas/estado.js?v=5c51413')],
 ];
 const estado = { empresa: '', pantalla: 'resultados.ordenes' };
 

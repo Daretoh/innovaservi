@@ -1,8 +1,8 @@
 // Ficha de un cliente o proveedor (crear o editar). La usan Clientes y proveedores y Faenas → Clientes y sitios.
 // Sus datos salen en los documentos: razón social, RUT y dirección en el informe de trabajo, cotizaciones y cierres.
-import { abrirFormulario } from '../../core/ui/modal.js?v=fcf4e6d';
-import { avisar } from '../../core/ui/aviso.js?v=fcf4e6d';
-import { telefono, campoTelefono } from '../../core/ui/formato.js?v=fcf4e6d';
+import { abrirFormulario } from '../../core/ui/modal.js?v=5c51413';
+import { avisar } from '../../core/ui/aviso.js?v=5c51413';
+import { telefono, campoTelefono } from '../../core/ui/formato.js?v=5c51413';
 
 export const TIPOS = [['cliente', 'Cliente'], ['proveedor', 'Proveedor'], ['ambos', 'Cliente y proveedor']];
 
