@@ -79,3 +79,8 @@
   .cie-tabla .cie-acciones { justify-content: flex-start; flex-wrap: wrap; }
   .ban-tabla td[data-t]:not([data-t=""])::before { content: attr(data-t) ": "; color: var(--texto-suave, inherit); font-size: .8rem; }
 }
+
+/* Cuentas corrientes en Pagos del mes (2026-12-15) */
+.cie-cuentas { margin-top: 14px; }
+.cie-cuentas h4 { margin: 0 0 2px; font-size: .9rem; }
+.cie-cuentas p { margin: 0 0 6px; }

@@ -3,12 +3,12 @@
 // varios días (⟶), ventana del día, detalle, formulario de trabajo (cliente, sitio sugerido, descripción, tareas,
 // fechas, horario con atajos, personas necesarias por rol, repetir) y borrar uno o toda la serie.
 // Los datos son las faenas (ope_faenas): lo que se pone aquí aparece en Planificación al armar la faena.
-import { el } from '../../../core/ui/dom.js?v=a7037a8';
-import { avisar } from '../../../core/ui/aviso.js?v=a7037a8';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=a7037a8';
-import { hhmm, aISO as iso, hoyISO as hoy } from '../../../core/ui/formato.js?v=a7037a8';
-import { cargarBase, turno3, textoTurno, TURNOS } from '../datos.js?v=a7037a8';
-import { icono } from '../../../core/ui/iconos.js?v=a7037a8';
+import { el } from '../../../core/ui/dom.js?v=24ccd5f';
+import { avisar } from '../../../core/ui/aviso.js?v=24ccd5f';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=24ccd5f';
+import { hhmm, aISO as iso, hoyISO as hoy } from '../../../core/ui/formato.js?v=24ccd5f';
+import { cargarBase, turno3, textoTurno, TURNOS } from '../datos.js?v=24ccd5f';
+import { icono } from '../../../core/ui/iconos.js?v=24ccd5f';
 
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -53,7 +53,7 @@ const SVG = {
 function cargarEstilos() {
   if (document.getElementById('igcal-css')) return;
   const l = document.createElement('link');
-  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=a7037a8', import.meta.url).href;
+  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=24ccd5f', import.meta.url).href;
   document.head.append(l);
 }
 
@@ -275,7 +275,7 @@ export default async function vista(ctx) {
     grid.querySelectorAll('[data-anio]').forEach((b) => b.addEventListener('click', () => { estado.anio = b.dataset.anio; render(); }));
     grid.querySelector('.igcal-bexcel').addEventListener('click', async () => {
       try {
-        const { nuevoExcel } = await import('../../../core/excel.js?v=a7037a8');
+        const { nuevoExcel } = await import('../../../core/excel.js?v=24ccd5f');
         const x = await nuevoExcel(ctx, { titulo: 'Trabajos', subtitulo: `Búsqueda: "${buscador.value.trim()}"${estado.anio ? ` · ${estado.anio}` : ''} · ${res.length} trabajos` });
         x.tabla({ columnas: [{ t: 'Fecha', tipo: 'fecha' }, { t: 'Hasta', tipo: 'fecha' }, { t: 'Días', tipo: 'numero' }, 'Cliente', 'Sitio', 'Trabajo', 'Descripción'],
           filas: [...res].reverse().map((e) => [e.fecha, evFin(e), dias(e), e.ubic, e.sitio, e.titulo, e.desc]) });

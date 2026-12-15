@@ -3,14 +3,15 @@
 // - Documento a documento: facturas en el SII que no están en ISgestión, al revés y con montos distintos.
 // "Sincronizar con el SII" pide a OpenFactura actualizar el RCV desde el SII (tarda unos minutos; el SII limita
 // cuántas veces). Las boletas (de la TUU) se comparan solo por totales. Solo con costos.aprobar.
-import { el } from '../../../core/ui/dom.js?v=a7037a8';
-import { icono } from '../../../core/ui/iconos.js?v=a7037a8';
-import { boton } from '../../../core/ui/tabla.js?v=a7037a8';
-import { avisar } from '../../../core/ui/aviso.js?v=a7037a8';
-import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=a7037a8';
-import { llamarDte, estadoDte, avisoPrueba, NOMBRE_DTE } from '../../../core/dte.js?v=a7037a8';
-import { sinPermiso } from './flujo.js?v=a7037a8';
-import { formRegistrar } from '../../cotizaciones/emitidas.js?v=a7037a8';
+import { el } from '../../../core/ui/dom.js?v=24ccd5f';
+import { icono } from '../../../core/ui/iconos.js?v=24ccd5f';
+import { boton } from '../../../core/ui/tabla.js?v=24ccd5f';
+import { avisar } from '../../../core/ui/aviso.js?v=24ccd5f';
+import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=24ccd5f';
+import { unirPartes } from '../datos.js?v=24ccd5f';
+import { llamarDte, estadoDte, avisoPrueba, NOMBRE_DTE } from '../../../core/dte.js?v=24ccd5f';
+import { sinPermiso } from './flujo.js?v=24ccd5f';
+import { formRegistrar } from '../../cotizaciones/emitidas.js?v=24ccd5f';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const nombreMes = (p) => `${MESES[(p % 100) - 1]} ${Math.floor(p / 100)}`;
@@ -163,7 +164,7 @@ export default async function vista(ctx) {
   const cuadrar = async (ev) => {
     const b = ev?.currentTarget; if (b) { b.disabled = true; b.classList.add('cargando'); }
     zona.replaceChildren(el('p', { class: 'texto-suave' }, `Consultando el SII (${nombreMes(periodo())})… puede tardar un minuto.`));
-    try { pintar(await llamarDte(ctx, 'cuadre', { periodo: periodo() })); }
+    try { pintar(await unirPartes(ctx, await llamarDte(ctx, 'cuadre', { periodo: periodo() }))); }
     catch (err) {
       // OpenFactura limita las consultas por minuto: se reintenta solo una vez pasado el minuto
       if (/límite|esperar|429/i.test(err.message) && !reintento) {
