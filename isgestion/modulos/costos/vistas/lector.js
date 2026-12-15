@@ -11,20 +11,20 @@
 // Posiciones (Costos 025, 2026-12-15): cada ítem con su destino; el documento se guarda de una vez, entero o repartido, con
 // fin_registrar_repartido (posiciones.js). En prueba solo en el servidor local hasta el VB de Enzo (CON_POSICIONES).
 // Ruta: #/costos.lector · #/costos.lector?bandeja=<id>
-import { el } from '../../../core/ui/dom.js?v=fca158e';
-import { icono } from '../../../core/ui/iconos.js?v=fca158e';
-import { boton } from '../../../core/ui/tabla.js?v=fca158e';
-import { avisar } from '../../../core/ui/aviso.js?v=fca158e';
-import { subirArchivo, almacen, urlFirmada } from '../../../core/adjuntos.js?v=fca158e';
-import { pendientesBandeja, descartarDeBandeja } from './bandeja.js?v=fca158e';
-import { dinero, hoyISO, sumarDias, fechaLarga, lunesDe } from '../../../core/ui/formato.js?v=fca158e';
-import { TIPOS_DTE, docTipoDe, CAMPOS_DTE, leerParte, combinar, validar, escanearCamara, aJPEG, fmtRut, limpioRut, rutValido, num } from '../../../core/lector-dte.js?v=fca158e';
-import { cargarBase, nombreTercero, opcionesACuenta } from '../datos.js?v=fca158e';
-import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=fca158e';
-import { bloquePosiciones, destinosPosiciones, tercerosConCuenta, CON_POSICIONES } from '../posiciones.js?v=fca158e';
-import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=fca158e';
-import { esImagen } from '../../../core/imagenes.js?v=fca158e';
-import { tomarFotos } from '../../../core/ui/camara.js?v=fca158e';
+import { el } from '../../../core/ui/dom.js?v=4f43fb2';
+import { icono } from '../../../core/ui/iconos.js?v=4f43fb2';
+import { boton } from '../../../core/ui/tabla.js?v=4f43fb2';
+import { avisar } from '../../../core/ui/aviso.js?v=4f43fb2';
+import { subirArchivo, almacen, urlFirmada } from '../../../core/adjuntos.js?v=4f43fb2';
+import { pendientesBandeja, descartarDeBandeja } from './bandeja.js?v=4f43fb2';
+import { dinero, hoyISO, sumarDias, fechaLarga, lunesDe } from '../../../core/ui/formato.js?v=4f43fb2';
+import { TIPOS_DTE, docTipoDe, CAMPOS_DTE, leerParte, combinar, validar, escanearCamara, aJPEG, fmtRut, limpioRut, rutValido, num } from '../../../core/lector-dte.js?v=4f43fb2';
+import { cargarBase, nombreTercero, opcionesACuenta } from '../datos.js?v=4f43fb2';
+import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=4f43fb2';
+import { bloquePosiciones, destinosPosiciones, tercerosConCuenta, CON_POSICIONES } from '../posiciones.js?v=4f43fb2';
+import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=4f43fb2';
+import { esImagen } from '../../../core/imagenes.js?v=4f43fb2';
+import { tomarFotos } from '../../../core/ui/camara.js?v=4f43fb2';
 
 const ETIQUETA = { timbre: ['Timbre SII', 'chip-ok'], xml: ['XML', 'chip-ok'], ia: ['IA', 'chip-ok'], ocr: ['Revisar', 'chip-prox'], calc: ['Calculado', 'chip-pend'] };
 
@@ -37,7 +37,7 @@ export default async function vista(ctx) {
   const conCot = ctx.puede('cotizaciones', 'ver');
   // (Inventario 005) La compra que es stock entra al almacén en el mismo paso, ligada al gasto
   const conInv = ctx.puede('inventario', 'crear');
-  const invMod = conInv ? await import('../../inventario/entrada-gasto.js?v=fca158e') : null;
+  const invMod = conInv ? await import('../../inventario/entrada-gasto.js?v=4f43fb2') : null;
   const invDatos = conInv ? await invMod.datosEntrada(ctx) : null;
   const [base, ruts, faenas, personas, remuCfg, vehiculos, ordenes, cotGrupos, recs] = await Promise.all([
     cargarBase(ctx),

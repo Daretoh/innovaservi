@@ -53,7 +53,7 @@ export const textoMinutos = (m) => (m == null ? '' : m >= 60 ? `${Math.floor(m /
 export const hora = (ts) => (ts ? new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '');
 export const fechaHora = (ts) => (ts ? new Date(ts).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '');
 
-export const SELECT_ORDEN = '*, tal_vehiculos(id, patente, marca, modelo, anio, talla, color), terceros(id, razon_social, nombre_fantasia, telefono), tal_orden_servicios(id, servicio_id, nombre, precio, orden)';
+export const SELECT_ORDEN = '*, tal_vehiculos(id, patente, marca, modelo, anio, talla, color), terceros(id, razon_social, nombre_fantasia, telefono), tal_orden_servicios(id, servicio_id, nombre, precio, orden, producto_id, cantidad)';
 
 // Trabajadores activos de la empresa (para asignar órdenes)
 export async function cargarTrabajadores(ctx) {

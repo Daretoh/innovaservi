@@ -1,26 +1,40 @@
 // Datos compartidos del Catálogo de equipamiento: categorías, marcas y productos de la empresa activa,
 // fotos con URL firmada y la hoja de estilos del módulo.
-import { el } from '../../core/ui/dom.js?v=fca158e';
-import { icono } from '../../core/ui/iconos.js?v=fca158e';
-import { urlsFirmadas, subirArchivo } from '../../core/adjuntos.js?v=fca158e';
-import { comprimirFoto, esImagen } from '../../core/imagenes.js?v=fca158e';
-import { resolverReglas, instalacion } from './costeo.js?v=fca158e';
+import { el } from '../../core/ui/dom.js?v=4f43fb2';
+import { icono } from '../../core/ui/iconos.js?v=4f43fb2';
+import { urlsFirmadas, subirArchivo } from '../../core/adjuntos.js?v=4f43fb2';
+import { comprimirFoto, esImagen } from '../../core/imagenes.js?v=4f43fb2';
+import { resolverReglas, instalacion } from './costeo.js?v=4f43fb2';
 
 export async function cargarCatalogo(ctx, { conEliminados = false } = {}) {
   const sinEliminar = (q) => (conEliminados ? q : q.is('deleted_at', null));
-  const [cats, marcas, prods, tipos] = await Promise.all([
+  const [cats, marcas, prods, tipos, stock] = await Promise.all([
     sinEliminar(ctx.api.from('cat_categorias').select('*').eq('empresa_id', ctx.empresa.id)).order('orden').order('nombre'),
     sinEliminar(ctx.api.from('cat_marcas').select('*').eq('empresa_id', ctx.empresa.id)).order('orden').order('nombre'),
     sinEliminar(ctx.api.from('cat_productos').select('*').eq('empresa_id', ctx.empresa.id)).order('orden').order('nombre'),
     cargarTipos(ctx),
+    cargarCantidades(ctx),
   ]);
   for (const r of [cats, marcas, prods]) if (r.error) throw new Error(r.error.message);
   return {
-    categorias: cats.data, marcas: marcas.data, productos: prods.data, tipos,
+    categorias: cats.data, marcas: marcas.data, productos: prods.data, tipos, stock,
     marcaDe: new Map(marcas.data.map((m) => [m.id, m])),
     categoriaDe: new Map(cats.data.map((c) => [c.id, c])),
     tipoDe: new Map(tipos.map((t) => [t.id, t])),
   };
+}
+
+// ---- Cantidades (Catálogo 011): salen de Inventario. Map producto → { cantidad (null = aún sin contar), minimo }
+export async function cargarCantidades(ctx) {
+  const { data, error } = await ctx.api.rpc('cat_stock', { p_empresa: ctx.empresa.id });
+  if (error) throw new Error(error.message);
+  return new Map((data ?? []).map((x) => [x.producto_id, { cantidad: x.cantidad == null ? null : Number(x.cantidad), minimo: Number(x.minimo) }]));
+}
+
+// ¿Hay? Con cantidades manda Inventario; sin contar, la marca a mano (igual que cat_web_datos en la base)
+export function disponible(p, stock) {
+  const cantidad = stock.get(p.id)?.cantidad ?? null;
+  return { cantidad, hay: cantidad == null ? !!p.en_stock : cantidad > 0 };
 }
 
 // ---- Tipos de producto (Catálogo 006): qué es cada cosa, en palabras simples, para quien vende sin saber de equipamiento
@@ -80,7 +94,7 @@ export function agrupar(datos, productos) {
 
 export function cargarEstilos() {
   if (document.getElementById('catalogo-css')) return;
-  document.head.append(el('link', { id: 'catalogo-css', rel: 'stylesheet', href: new URL('./catalogo.css?v=fca158e', import.meta.url).href }));
+  document.head.append(el('link', { id: 'catalogo-css', rel: 'stylesheet', href: new URL('./catalogo.css?v=4f43fb2', import.meta.url).href }));
 }
 
 // ---- Fase 1 del catálogo web (002): versiones por camioneta, galería y costos

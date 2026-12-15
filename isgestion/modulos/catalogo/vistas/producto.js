@@ -3,17 +3,17 @@
 // (Catálogo 005) Proveedores y precio: precios de varios proveedores, el vigente, envío, instalación, margen y precio sugerido.
 // Los costos y márgenes solo se ven con el permiso aprobar. Los datos se guardan al salir del campo.
 // Ruta: #/catalogo.producto?id=<id>&p=<pestaña>
-import { el } from '../../../core/ui/dom.js?v=fca158e';
-import { icono } from '../../../core/ui/iconos.js?v=fca158e';
-import { boton } from '../../../core/ui/tabla.js?v=fca158e';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=fca158e';
-import { avisar } from '../../../core/ui/aviso.js?v=fca158e';
-import { dinero } from '../../../core/ui/formato.js?v=fca158e';
+import { el } from '../../../core/ui/dom.js?v=4f43fb2';
+import { icono } from '../../../core/ui/iconos.js?v=4f43fb2';
+import { boton } from '../../../core/ui/tabla.js?v=4f43fb2';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=4f43fb2';
+import { avisar } from '../../../core/ui/aviso.js?v=4f43fb2';
+import { dinero } from '../../../core/ui/formato.js?v=4f43fb2';
 import {
   cargarCatalogo, cargarProducto, cajaTipo, chipTipo, cargarCosteo, urlsFotos, subirFoto, cargarEstilos, margen, nombreVersion, anios,
-  traerDesdeEnlace, abrirCarrusel, MARCAS_VEHICULO, CABINAS,
-} from '../datos.js?v=fca158e';
-import { seccionProveedores } from '../precios-ui.js?v=fca158e';
+  traerDesdeEnlace, abrirCarrusel, disponible, MARCAS_VEHICULO, CABINAS,
+} from '../datos.js?v=4f43fb2';
+import { seccionProveedores } from '../precios-ui.js?v=4f43fb2';
 
 let pestana = 'datos';   // se mantiene al refrescar
 
@@ -59,7 +59,7 @@ export default async function vista(ctx) {
       el('div', { class: 'cat-ficha-interruptores' },
         interruptor('activo', 'Activo', 'Sale en el PDF y al cotizar'),
         interruptor('publicar_web', 'Publicar en la web', 'Se muestra en la tienda web'),
-        interruptor('en_stock', 'En stock', 'Está en el taller. Sin marcar, la tienda dice A pedido'),
+        ...bloqueStock(ctx, p, cat.stock, interruptor),
         ctx.puede('catalogo', 'eliminar') ? boton('Eliminar producto', { icono: 'basura', class: 'boton boton-secundario boton-chico cat-eliminar', onclick: () => abrirFormulario({
           titulo: 'Eliminar producto', mensaje: `"${p.nombre}" deja de verse en el catálogo, en el PDF, en la web y al cotizar.`, campos: [], textoGuardar: 'Eliminar',
           alGuardar: async () => { if (await guardar({ deleted_at: new Date().toISOString() }, 'Producto eliminado.')) location.hash = ctx.ruta('catalogo.productos'); },
@@ -84,6 +84,35 @@ export default async function vista(ctx) {
   // Qué es (Catálogo 006): la explicación del tipo, a mano para quien atiende al cliente
   const tipo = cat.tipoDe.get(p.tipo_id);
   return el('section', { class: 'listado' }, volver, cabecera, tipo ? cajaTipo(tipo) : null, barra, cuerpo);
+}
+
+// Cantidad (Catálogo 011): con Inventario se lleva por unidades y la tienda se pone sola en "A pedido" al llegar a cero.
+// Sin contar todavía (o sin Inventario) queda la marca a mano.
+function bloqueStock(ctx, p, stock, interruptor) {
+  const { cantidad, hay } = disponible(p, stock);
+  const puedeContar = ctx.puede('inventario', 'crear');
+  const contar = () => abrirFormulario({
+    titulo: cantidad == null ? 'Llevar la cantidad' : 'Corregir la cantidad',
+    mensaje: cantidad == null ? 'Escribe cuántas unidades hay. Desde ahora cada venta descuenta sola.' : `Según ISgestión hay ${cantidad}. Escribe cuántas contaste: la diferencia queda como ajuste en Inventario.`,
+    campos: [
+      { id: 'cantidad', etiqueta: 'Unidades que hay', tipo: 'number', requerido: true, valor: cantidad == null ? '' : String(cantidad) },
+      { id: 'minimo', etiqueta: 'Avisar cuando queden menos de (opcional)', tipo: 'number', valor: String(stock.get(p.id)?.minimo || '') },
+    ],
+    textoGuardar: 'Guardar',
+    alGuardar: async (v) => {
+      const n = Number(v.cantidad);
+      if (String(v.cantidad).trim() === '' || !Number.isInteger(n) || n < 0) throw new Error('Escribe un número entero, cero o más.');
+      const { error } = await ctx.api.rpc('cat_stock_contar', { p_producto: p.id, p_cantidad: n, p_minimo: Math.max(0, Number(v.minimo) || 0) });
+      if (error) throw new Error(error.message);
+      avisar(n ? `Quedan ${n} en stock.` : 'Sin stock: la tienda dice A pedido.'); ctx.refrescar();
+    },
+  });
+  return [
+    cantidad == null ? interruptor('en_stock', 'En stock', 'Está en el taller. Sin marcar, la tienda dice A pedido')
+      : el('span', { class: `chip ${hay ? 'chip-ok' : 'chip-venc'}`, title: hay ? 'La tienda dice En stock' : 'La tienda dice A pedido' }, hay ? `En stock: ${cantidad}` : 'Agotado'),
+    puedeContar ? boton(cantidad == null ? 'Llevar la cantidad' : 'Corregir la cantidad', { icono: 'caja', class: 'boton boton-secundario boton-chico', onclick: contar }) : null,
+    p.inv_producto_id && ctx.puede('inventario', 'ver') ? el('a', { href: ctx.ruta('inventario.producto', { id: p.inv_producto_id }) }, 'Ver movimientos') : null,
+  ];
 }
 
 // =========================================================== Datos y ficha técnica

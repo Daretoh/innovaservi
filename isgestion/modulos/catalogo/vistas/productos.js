@@ -2,14 +2,14 @@
 // de Canva), con filtros (también por camioneta), PDF del catálogo, Excel y traer un producto desde el enlace de otra
 // página. Cada tarjeta abre la ficha del producto (vistas/producto.js).
 // Ruta: #/catalogo.productos
-import { el } from '../../../core/ui/dom.js?v=fca158e';
-import { icono } from '../../../core/ui/iconos.js?v=fca158e';
-import { boton } from '../../../core/ui/tabla.js?v=fca158e';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=fca158e';
-import { avisar } from '../../../core/ui/aviso.js?v=fca158e';
-import { dinero } from '../../../core/ui/formato.js?v=fca158e';
-import { cargarCatalogo, chipTipo, urlsFotos, subirFoto, agrupar, cargarEstilos, nombreVersion, traerDesdeEnlace, MARCAS_VEHICULO, CABINAS } from '../datos.js?v=fca158e';
-import { elegirFotos } from './producto.js?v=fca158e';
+import { el } from '../../../core/ui/dom.js?v=4f43fb2';
+import { icono } from '../../../core/ui/iconos.js?v=4f43fb2';
+import { boton } from '../../../core/ui/tabla.js?v=4f43fb2';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=4f43fb2';
+import { avisar } from '../../../core/ui/aviso.js?v=4f43fb2';
+import { dinero } from '../../../core/ui/formato.js?v=4f43fb2';
+import { cargarCatalogo, chipTipo, urlsFotos, subirFoto, agrupar, cargarEstilos, nombreVersion, disponible, traerDesdeEnlace, MARCAS_VEHICULO, CABINAS } from '../datos.js?v=4f43fb2';
+import { elegirFotos } from './producto.js?v=4f43fb2';
 
 const filtro = { categoria: '', marca: '', tipo: '', texto: '', inactivos: false };   // se mantiene al refrescar
 
@@ -116,6 +116,7 @@ async function conCarga(ev, fn) {
 function tarjeta(ctx, datos, urls, p, puedeEditar) {
   const m = datos.marcaDe.get(p.marca_id);
   const url = urls.get(p.foto_ruta);
+  const st = disponible(p, datos.stock);
   const logo = m?.logo_ruta ? urls.get(m.logo_ruta) : null;
   const abrir = () => { location.hash = ctx.ruta('catalogo.producto', { id: p.id }); };
   const vs = (datos.versionesDe.get(p.id) ?? []).filter((v) => v.activo);
@@ -132,7 +133,8 @@ function tarjeta(ctx, datos, urls, p, puedeEditar) {
           el('span', {}, 'Sin foto')),
       el('div', { class: 'cat-marcas' },
         p.publicar_web ? el('span', { class: 'chip chip-ok', title: 'Se publica en la web' }, 'Web') : null,
-        p.en_stock ? el('span', { class: 'chip chip-ok', title: 'Está en el taller; lo demás es a pedido' }, 'En stock') : null,
+        st.hay ? el('span', { class: 'chip chip-ok', title: 'Está en el taller; lo demás es a pedido' }, st.cantidad == null ? 'En stock' : `En stock: ${st.cantidad}`)
+          : st.cantidad === 0 ? el('span', { class: 'chip chip-venc', title: 'Se terminó: la tienda dice A pedido' }, 'Agotado') : null,
         p.activo ? null : el('span', { class: 'chip chip-na' }, 'Inactivo'))),
     el('div', { class: 'cat-info' },
       m ? el('span', { class: 'cat-marca' }, m.nombre) : null,
@@ -224,7 +226,7 @@ function elegirPdf(ctx, datos) {
     textoGuardar: 'Descargar PDF',
     alGuardar: async (v) => {
       if (!v.categorias.length) throw new Error('Elige al menos una categoría.');
-      const { pdfCatalogo } = await import('../pdf.js?v=fca158e');
+      const { pdfCatalogo } = await import('../pdf.js?v=4f43fb2');
       await pdfCatalogo(ctx, datos, { categorias: v.categorias, precios: v.precios === 'si', marcas: v.marcas === 'si' });
       avisar('PDF descargado.');
     },
@@ -232,13 +234,13 @@ function elegirPdf(ctx, datos) {
 }
 
 async function excel(ctx, datos) {
-  const { exportarExcel } = await import('../../../core/excel.js?v=fca158e');
+  const { exportarExcel } = await import('../../../core/excel.js?v=4f43fb2');
   const filas = agrupar(datos, datos.productos).flatMap((g) => g.secciones.flatMap((s) => s.productos.map((p) => [
     g.categoria.nombre, s.nombre, p.nombre, datos.marcaDe.get(p.marca_id)?.nombre ?? '', p.descripcion ?? '', p.material ?? '', p.procedencia ?? '',
-    p.precio, p.en_stock ? 'En stock' : 'A pedido', p.activo ? 'Sí' : 'No'])));
+    p.precio, disponible(p, datos.stock).hay ? 'En stock' : 'A pedido', disponible(p, datos.stock).cantidad ?? '', p.activo ? 'Sí' : 'No'])));
   await exportarExcel(ctx, {
     titulo: 'Catálogo de equipamiento', nombre: 'catalogo-equipamiento',
-    columnas: ['Categoría', 'Sección', 'Producto', 'Marca', 'Descripción', 'Material', 'Procedencia', { t: 'Precio neto', tipo: 'dinero' }, 'Disponibilidad', 'Activo'],
+    columnas: ['Categoría', 'Sección', 'Producto', 'Marca', 'Descripción', 'Material', 'Procedencia', { t: 'Precio neto', tipo: 'dinero' }, 'Disponibilidad', { t: 'Cantidad', tipo: 'numero' }, 'Activo'],
     filas,
   });
   avisar('Excel descargado.');
