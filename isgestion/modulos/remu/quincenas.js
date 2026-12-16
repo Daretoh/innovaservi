@@ -5,19 +5,21 @@
 // llenar varios de una vez) y el comprobante (opcional). "Guardar borrador" o "Guardar y confirmar" (con comprobante).
 // Al confirmar, la base crea un movimiento "Quincena" del mes por persona, que el Cierre de remuneraciones resta de
 // A pagar (ya se pagó; no cambia el costo). Anular con motivo quita esos movimientos.
+// Se pueden dejar varias abiertas a la vez (Abrir todas) y descargar la nómina del mes en Excel (2026-12-16, pedido de
+// Enzo): borradores y confirmadas de todas las empresas, con la cuenta de cada trabajador para hacer las transferencias.
 // La usan Remuneraciones → Quincenas (una empresa) y Grupo → Quincenas (todas las empresas con Remuneraciones).
-import { el } from '../../core/ui/dom.js?v=4d02bf3';
-import { icono } from '../../core/ui/iconos.js?v=4d02bf3';
-import { boton } from '../../core/ui/tabla.js?v=4d02bf3';
-import { avisar } from '../../core/ui/aviso.js?v=4d02bf3';
-import { dinero, hoyISO, nombreMes, fechaLarga } from '../../core/ui/formato.js?v=4d02bf3';
-import { abrirFormulario } from '../../core/ui/modal.js?v=4d02bf3';
-import { nombreEmpresa } from '../../core/empresas.js?v=4d02bf3';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=4d02bf3';
-import { comprimirFoto, prepararArchivos } from '../../core/imagenes.js?v=4d02bf3';
-import { cargarBase, nombreCompleto, modoPorDefecto } from './datos.js?v=4d02bf3';
+import { el } from '../../core/ui/dom.js?v=4cd0196';
+import { icono } from '../../core/ui/iconos.js?v=4cd0196';
+import { boton } from '../../core/ui/tabla.js?v=4cd0196';
+import { avisar } from '../../core/ui/aviso.js?v=4cd0196';
+import { dinero, hoyISO, nombreMes, fechaLarga } from '../../core/ui/formato.js?v=4cd0196';
+import { abrirFormulario } from '../../core/ui/modal.js?v=4cd0196';
+import { nombreEmpresa } from '../../core/empresas.js?v=4cd0196';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=4cd0196';
+import { comprimirFoto, prepararArchivos } from '../../core/imagenes.js?v=4cd0196';
+import { cargarBase, nombreCompleto, modoPorDefecto } from './datos.js?v=4cd0196';
 
-const estado = { mes: hoyISO().slice(0, 7), abierta: null, f: { mes: '', estado: '', empresa: '', buscar: '' } };
+const estado = { mes: hoyISO().slice(0, 7), abiertas: new Set(), f: { mes: '', estado: '', empresa: '', buscar: '' } };
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const ESTADOS = { borrador: ['Borrador', 'chip-pend'], confirmada: ['Confirmada', 'chip-ok'], anulada: ['Anulada', 'chip'] };
 
@@ -126,12 +128,12 @@ function editor(ctx, datos, q = null, dq = null) {
     try {
       if (q) { await guardar(ctx, d, q, { lineas: [...q.lineas, ...l] }); cerrar(); ctx.refrescar(); return; }
       const id = await guardar(ctx, d, { id: creada, mes: mes.value, pagado_el: fecha.value, nota: nota.value.trim() || null, lineas: l }, {});
-      creada = id; estado.mes = mes.value; estado.abierta = id;
+      creada = id; estado.mes = mes.value; estado.abiertas.add(id);
       if (archivo.files.length) await subirComprobante(ctx, d, id, await prepararArchivos(archivo.files));
       if (confirmar) {
         const { error: e } = await ctx.api.rpc('remu_quincena_confirmar', { p_id: id });
         if (e) err(e);
-        estado.abierta = null;
+        estado.abiertas.delete(id);
       }
       avisar(confirmar ? 'Quincena confirmada: ya está en el cierre del mes.' : 'Quincena guardada en borrador.');
       cerrar(); ctx.refrescar();
@@ -195,7 +197,7 @@ async function confirmar(ctx, q, b) {
   const { error } = await ctx.api.rpc('remu_quincena_confirmar', { p_id: q.id });
   b.disabled = false;
   if (error) { avisar(error.message, 'error'); return; }
-  estado.abierta = null;
+  estado.abiertas.delete(q.id);
   avisar('Quincena confirmada: ya está en el cierre del mes.'); ctx.refrescar();
 }
 
@@ -249,6 +251,37 @@ function detalle(ctx, datos, d, q) {
       (borrador ? d.puede('remu', 'crear') : d.puede('remu', 'editar')) ? boton(borrador ? 'Descartar' : 'Anular', { onclick: () => anular(ctx, q) }) : null));
 }
 
+// ---------------------------------------------------------------- Nómina del mes en Excel
+
+// vistas: [{ d, q }] del mes. La cuenta bancaria va solo de las empresas donde el usuario registra pagos (remu.editar).
+async function descargarNomina(ctx, vistas, mes, b) {
+  b.disabled = true; b.classList.add('cargando');
+  try {
+    const ids = [...new Set(vistas.filter((x) => x.d.puede('remu', 'editar')).flatMap((x) => x.q.lineas.map((l) => l.persona_id)))];
+    const { data, error } = ids.length ? await ctx.api.from('personas').select('id, banco, tipo_cuenta, num_cuenta').in('id', ids) : { data: [] };
+    if (error) err(error);
+    const cuentas = new Map(data.map((p) => [p.id, p]));
+    const porEmpresa = [...new Set(vistas.map((x) => x.d))].map((d) => ({ d, qs: vistas.filter((x) => x.d === d).map((x) => x.q) }));
+    const empresa = porEmpresa.length === 1 ? porEmpresa[0].d.empresa : { ...ctx.empresa, nombre_fantasia: 'ISgroup', razon_social: 'ISgroup' };
+    const suma = vistas.reduce((s, x) => s + total(x.q), 0);
+    const personas = new Set(vistas.flatMap((x) => x.q.lineas.map((l) => l.persona_id))).size;
+    const { nuevoExcel } = await import('../../core/excel.js?v=4cd0196');
+    const x = await nuevoExcel({ ...ctx, empresa }, { titulo: `Nómina de quincenas · ${nombreMes(mes)}`, subtitulo: `${personas} ${personas === 1 ? 'trabajador' : 'trabajadores'} · total ${dinero(suma)}` });
+    for (const { d, qs } of porEmpresa) {
+      const conCuenta = d.puede('remu', 'editar');
+      const filas = qs.flatMap((q) => q.lineas.map((l) => {
+        const c = cuentas.get(l.persona_id); const falta = (v) => v || 'Falta en la ficha';
+        return [nombreDe(d, l.persona_id), d.personas.get(l.persona_id)?.personas?.rut ?? '', ...(conCuenta ? [falta(c?.banco), falta(c?.tipo_cuenta), falta(c?.num_cuenta)] : []),
+          q.pagado_el, ESTADOS[q.estado][0], Number(l.monto) || 0];
+      })).sort((a, z) => a[0].localeCompare(z[0]));
+      x.tabla({ titulo: nombreEmpresa(d.empresa), columnas: ['Trabajador', 'RUT', ...(conCuenta ? ['Banco', 'Tipo de cuenta', 'N° de cuenta'] : []), { t: 'Fecha de pago', tipo: 'fecha' }, 'Estado', { t: 'Monto', tipo: 'dinero' }],
+        filas, total: ['Subtotal', ...Array(conCuenta ? 6 : 3).fill(null), qs.reduce((s, q) => s + total(q), 0)] });
+    }
+    if (porEmpresa.length > 1) x.total('Total de quincenas', suma);
+    await x.guardar(`nomina-quincenas-${mes}`);
+  } catch (e) { avisar(e.message, 'error'); } finally { b.disabled = false; b.classList.remove('cargando'); }
+}
+
 // ---------------------------------------------------------------- Vista
 
 export async function vistaQuincenas(ctx, { empresas, cierre = '#/remu.mes' }) {
@@ -265,10 +298,10 @@ export async function vistaQuincenas(ctx, { empresas, cierre = '#/remu.mes' }) {
 
   const cuerpo = el('div');
   const fila = (d, q) => {
-    const abierta = estado.abierta === q.id;
+    const abierta = estado.abiertas.has(q.id);
     const [tEstado, cEstado] = ESTADOS[q.estado];
     const nombres = [...q.lineas].sort((a, b) => b.monto - a.monto).map((l) => corto(d, l.persona_id));
-    const abrir = () => { estado.abierta = abierta ? null : q.id; pintar(); };
+    const abrir = () => { if (abierta) estado.abiertas.delete(q.id); else estado.abiertas.add(q.id); pintar(); };
     return [
       el('tr', { class: `fila-clic${abierta ? ' qn-abierta' : ''}${q.estado === 'anulada' ? ' qn-anulada' : ''}`, onclick: abrir, tabindex: '0', 'aria-expanded': String(abierta), onkeydown: (ev) => { if (ev.key === 'Enter') abrir(); } },
         el('td', { class: 'qn-nowrap' }, icono(abierta ? 'abajo' : 'derecha', { tam: 14 }), ' ', fechaLarga(q.pagado_el)),
@@ -292,7 +325,15 @@ export async function vistaQuincenas(ctx, { empresas, cierre = '#/remu.mes' }) {
     const conf = vistas.filter((x) => x.q.estado === 'confirmada');
     const borr = vistas.filter((x) => x.q.estado === 'borrador');
     const suma = (l) => l.reduce((s, x) => s + total(x.q), 0);
+    // Nómina: el mes del filtro o, sin filtro, el actual (si aún no tiene quincenas, el último que tenga)
+    const vigentes = vistas.filter((x) => x.q.estado !== 'anulada');
+    const mesN = F.mes || (vigentes.some((x) => x.q.mes === hoyISO().slice(0, 7)) ? hoyISO().slice(0, 7) : vigentes.map((x) => x.q.mes).sort().pop());
+    const deMes = vigentes.filter((x) => x.q.mes === mesN);
+    const abiertas = vistas.length > 0 && vistas.every((x) => estado.abiertas.has(x.q.id));
     cuerpo.replaceChildren(...[
+      el('div', { class: 'qn-acciones qn-barra' },
+        vistas.length > 1 ? boton(abiertas ? 'Cerrar todas' : 'Abrir todas', { icono: abiertas ? 'derecha' : 'abajo', onclick: () => { for (const { q } of vistas) if (abiertas) estado.abiertas.delete(q.id); else estado.abiertas.add(q.id); pintar(); } }) : null,
+        deMes.length ? boton(`Descargar nómina de ${nombreMes(mesN).toLowerCase()}`, { icono: 'descargar', title: 'Excel con todos los trabajadores del mes, su cuenta y su monto', onclick: (ev) => descargarNomina(ctx, deMes, mesN, ev.currentTarget) }) : null),
       el('p', { class: 'texto-suave texto-chico' }, `${vistas.length} ${vistas.length === 1 ? 'quincena' : 'quincenas'} · confirmado `, el('strong', {}, dinero(suma(conf))),
         borr.length ? ` · ${borr.length} en borrador por ${dinero(suma(borr))} (no cuentan hasta confirmarlas)` : ''),
       vistas.length
