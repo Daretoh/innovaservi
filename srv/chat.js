@@ -43,7 +43,7 @@ function campo(n,ph,largo){
   if(largo)t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}});
   f.onsubmit=e=>{e.preventDefault();const v=t.value.trim();if(!v){t.focus();return}const mal=revisar(PASOS[n].k,v);if(mal){msj(esc(v),'yo');bot(mal).then(()=>{campo(n,ph,largo);document.getElementById('chat-txt').value=v});return}responder(n,v)};
 }
-function responder(n,v){datos[PASOS[n].k]=v;msj(esc(v),'yo');pie.innerHTML='';
+function responder(n,v){if(window.ISMEDIR)ISMEDIR.contar('nova');datos[PASOS[n].k]=v;msj(esc(v),'yo');pie.innerHTML='';
   if(PASOS[n].k==='privacidad'&&v==='No'){bot('Entendido. Sin ese permiso no puedo dejar la solicitud, pero puede escribirnos directo por WhatsApp al +56 9 5663 5547.').then(()=>{const b=document.createElement('button');b.className='chip';b.textContent='Empezar de nuevo';b.onclick=reiniciar;pie.appendChild(b)});return}
   if(PASOS[n].k==='contacto'&&datos.privacidad){setTimeout(resumen,lento?250:0);return}
   setTimeout(()=>preguntar(n+1),lento?250:0)}
@@ -62,7 +62,7 @@ function enviar(){
     const otra=document.createElement('button');otra.className='chip';otra.textContent='Hacer otra solicitud';otra.onclick=reiniciar;pie.appendChild(otra)};
   const fallo=t=>{b.remove();msj('<b>No se envió:</b> '+esc(t||'no pude conectar con el sistema.')+' Puede escribirnos por WhatsApp al +56 9 5663 5547.','bot');const o=document.createElement('button');o.className='chip prim';o.textContent='Intentar de nuevo';o.onclick=enviar;pie.appendChild(o);const k=document.createElement('button');k.className='chip';k.textContent='Corregir mi contacto';k.onclick=()=>preguntar(PASOS.findIndex(p=>p.k==='contacto'));pie.appendChild(k)};
   if(!REAL){setTimeout(()=>listo('SC-'+String(100+Math.floor(Math.random()*900)),true),lento?1500:0);return}
-  fetch(ISG.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:ISG.t,servicio:datos.servicio,lugar:datos.lugar,plazo:datos.cuando,detalle:datos.detalle,nombre:datos.nombre,empresa:'',telefono:tel,correo,privacidad:true,sitio_web:''})})
+  fetch(ISG.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:ISG.t,servicio:datos.servicio,lugar:datos.lugar,plazo:datos.cuando,detalle:datos.detalle,nombre:datos.nombre,empresa:'',telefono:tel,correo,privacidad:true,sitio_web:'',llegada:window.ISMEDIR&&ISMEDIR.llegada()})})
     .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>ok&&j.ok&&j.codigo?listo(j.codigo,false):fallo(j.error)).catch(()=>fallo());
 }
 function reiniciar(){datos={};caja.innerHTML='';pie.innerHTML='';inicio()}
