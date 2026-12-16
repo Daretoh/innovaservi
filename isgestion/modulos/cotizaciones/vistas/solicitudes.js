@@ -2,17 +2,18 @@
 // empresa (servicio, lugar, plazo, qué hay que hacer, nombre y empresa, contacto) con su número SC-<n>. Las nuevas
 // cuentan en la burbuja del menú; al abrir una se revisa, se pasa a cotización o se descarta. Quien edita Cotizaciones
 // ve aquí el enlace (token) que usa la web: la Edge Function pública cot-solicitud.
-import { el } from '../../../core/ui/dom.js?v=04894bb';
-import { icono } from '../../../core/ui/iconos.js?v=04894bb';
-import { listado, boton } from '../../../core/ui/tabla.js?v=04894bb';
-import { avisar } from '../../../core/ui/aviso.js?v=04894bb';
-import { fechaLarga, diaLocal, telefono } from '../../../core/ui/formato.js?v=04894bb';
-import { ESTADOS_SOL, codigoSol, chipSol, avisarMenu } from '../solicitudes.js?v=04894bb';
+import { el } from '../../../core/ui/dom.js?v=4d02bf3';
+import { icono } from '../../../core/ui/iconos.js?v=4d02bf3';
+import { listado, boton } from '../../../core/ui/tabla.js?v=4d02bf3';
+import { avisar } from '../../../core/ui/aviso.js?v=4d02bf3';
+import { fechaLarga, diaLocal, telefono } from '../../../core/ui/formato.js?v=4d02bf3';
+import { panelVisitas } from '../visitas-web.js?v=4d02bf3';
+import { ESTADOS_SOL, codigoSol, chipSol, avisarMenu } from '../solicitudes.js?v=4d02bf3';
 
 const filtro = { estado: 'atender' };
 
 export default async function vista(ctx) {
-  let q = ctx.api.from('cot_solicitudes').select('id, numero, created_at, servicio, lugar, plazo, detalle, nombre, empresa_cliente, telefono, correo, estado, cotizacion_id')
+  let q = ctx.api.from('cot_solicitudes').select('*')
     .eq('empresa_id', ctx.empresa.id).order('numero', { ascending: false }).limit(500);
   if (filtro.estado === 'atender') q = q.in('estado', ['nueva', 'revision']);
   else if (filtro.estado !== 'todas') q = q.eq('estado', filtro.estado);
@@ -47,12 +48,15 @@ export default async function vista(ctx) {
       { titulo: 'Qué necesita', valor: (s) => el('span', { class: 'cot-lista-detalle' }, [s.servicio, s.lugar].filter(Boolean).join(' · '),
         s.detalle ? el('span', { class: 'texto-chico texto-suave' }, el('br'), s.detalle.length > 120 ? `${s.detalle.slice(0, 120)}…` : s.detalle) : null) },
       { titulo: 'Plazo', valor: (s) => s.plazo ?? '' },
+      { titulo: 'Llegó por', valor: (s) => s.llego_por ?? '' },
       { titulo: 'Contacto', valor: (s) => el('span', { class: 'texto-chico' }, s.telefono ? telefono(s.telefono) : '', s.telefono && s.correo ? el('br') : null, s.correo ?? '') },
       { titulo: 'Estado', valor: (s) => chipSol(s.estado) },
     ],
   });
   lista.insertBefore(el('p', { class: 'texto-suave texto-chico' },
     'Llegan del chat de la página web. Ábrela para revisarla, pasarla a cotización o descartarla. Las nuevas se cuentan en el menú.'), lista.children[1]);
+  const visitas = await panelVisitas(ctx);
+  if (visitas) lista.append(visitas);
   return lista;
 }
 

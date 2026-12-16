@@ -1,10 +1,10 @@
 // Agregar un pack del catálogo (Catálogo 008) a un vehículo de la cotización: una sección "Pack <nombre>" y una línea por
 // parte con el precio de la versión para esa camioneta y el descuento del pack en "Desc. %". En cada parte se elige la
 // opción; las versiones que calzan con el vehículo escrito (marca, modelo y año) van primero y la más barata viene puesta.
-import { abrirFormulario } from '../../core/ui/modal.js?v=04894bb';
-import { avisar } from '../../core/ui/aviso.js?v=04894bb';
-import { dinero } from '../../core/ui/formato.js?v=04894bb';
-import { nombreVersion } from '../catalogo/datos.js?v=04894bb';
+import { abrirFormulario } from '../../core/ui/modal.js?v=4d02bf3';
+import { avisar } from '../../core/ui/aviso.js?v=4d02bf3';
+import { dinero } from '../../core/ui/formato.js?v=4d02bf3';
+import { nombreVersion } from '../catalogo/datos.js?v=4d02bf3';
 
 const sinTilde = (x) => String(x ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
