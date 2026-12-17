@@ -2,12 +2,12 @@
 // subtemas, riesgos y medidas, EPP, plan de rescate y registros. Cada guardado es una versión nueva (03, 04…) con la
 // descripción del cambio, que queda en el control de cambios del documento. "Volver al original" borra las ediciones.
 // Ruta: #/documentos.pts?s=<slug>
-import { el } from '../../../core/ui/dom.js?v=9708397';
-import { icono } from '../../../core/ui/iconos.js?v=9708397';
-import { boton } from '../../../core/ui/tabla.js?v=9708397';
-import { avisar } from '../../../core/ui/aviso.js?v=9708397';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=9708397';
-import { cargarPlantillas, abrirDocumento } from '../editor.js?v=9708397';
+import { el } from '../../../core/ui/dom.js?v=95e9cfc';
+import { icono } from '../../../core/ui/iconos.js?v=95e9cfc';
+import { boton } from '../../../core/ui/tabla.js?v=95e9cfc';
+import { avisar } from '../../../core/ui/aviso.js?v=95e9cfc';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=95e9cfc';
+import { cargarPlantillas, abrirDocumento } from '../editor.js?v=95e9cfc';
 
 // Sin etiquetas HTML posibles (igual que InnovaGestión): < y > pasan a ‹ ›
 const limpio = (s) => String(s ?? '').replace(/</g, '‹').replace(/>/g, '›').trim();

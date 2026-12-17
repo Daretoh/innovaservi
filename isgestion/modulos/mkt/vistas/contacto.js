@@ -1,14 +1,14 @@
 // Ficha del contacto: etapa (se cambia con un clic), datos, actividad (lo que se habló, cambios de etapa) y acciones:
 // escribir por WhatsApp con una respuesta guardada (abre WhatsApp y queda en la actividad), registrar actividad,
 // crear tarea de seguimiento, vincular o crear el cliente en Clientes y proveedores, editar y eliminar. ?id=
-import { el } from '../../../core/ui/dom.js?v=9708397';
-import { icono } from '../../../core/ui/iconos.js?v=9708397';
-import { boton } from '../../../core/ui/tabla.js?v=9708397';
-import { avisar } from '../../../core/ui/aviso.js?v=9708397';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=9708397';
-import { dinero, fechaLarga, fechaCorta, diaLocal, hhmm } from '../../../core/ui/formato.js?v=9708397';
-import { cargarBase, cargarCss, nombreOrigen, nombreEvento, enlaceWhatsapp, diasHasta, MOTIVOS, opcionesUsuarios } from '../datos.js?v=9708397';
-import { formContacto, formActividad } from '../formularios.js?v=9708397';
+import { el } from '../../../core/ui/dom.js?v=95e9cfc';
+import { icono } from '../../../core/ui/iconos.js?v=95e9cfc';
+import { boton } from '../../../core/ui/tabla.js?v=95e9cfc';
+import { avisar } from '../../../core/ui/aviso.js?v=95e9cfc';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=95e9cfc';
+import { dinero, fechaLarga, fechaCorta, diaLocal, hhmm } from '../../../core/ui/formato.js?v=95e9cfc';
+import { cargarBase, cargarCss, nombreOrigen, nombreEvento, enlaceWhatsapp, diasHasta, MOTIVOS, opcionesUsuarios } from '../datos.js?v=95e9cfc';
+import { formContacto, formActividad } from '../formularios.js?v=95e9cfc';
 
 export default async function vista(ctx) {
   cargarCss();

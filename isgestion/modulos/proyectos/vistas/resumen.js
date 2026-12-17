@@ -1,12 +1,12 @@
 // Proyectos → Resumen: documento formal (cabecera, indicadores, resumen por área, lista de compra consolidada, detalle
 // por área y pendientes), filtrable por zona, y su PDF con el membrete de la empresa.
 // Ruta: #/proyectos.resumen?p=<proyecto>
-import { el } from '../../../core/ui/dom.js?v=9708397';
-import { icono } from '../../../core/ui/iconos.js?v=9708397';
-import { boton } from '../../../core/ui/tabla.js?v=9708397';
-import { avisar } from '../../../core/ui/aviso.js?v=9708397';
-import { NOMBRE_ESTADO, clp, subtotal, tienePrecio, neto, fmtNum, hoyLargo, zonasDe, cargarTodo, cargarEstilos, selectorProyecto, sinProyectos, esArchivo } from '../datos.js?v=9708397';
-import { calcularResumen, pdfResumen } from '../exportar.js?v=9708397';
+import { el } from '../../../core/ui/dom.js?v=95e9cfc';
+import { icono } from '../../../core/ui/iconos.js?v=95e9cfc';
+import { boton } from '../../../core/ui/tabla.js?v=95e9cfc';
+import { avisar } from '../../../core/ui/aviso.js?v=95e9cfc';
+import { NOMBRE_ESTADO, clp, subtotal, tienePrecio, neto, fmtNum, hoyLargo, zonasDe, cargarTodo, cargarEstilos, selectorProyecto, sinProyectos, esArchivo } from '../datos.js?v=95e9cfc';
+import { calcularResumen, pdfResumen } from '../exportar.js?v=95e9cfc';
 
 const filtro = { zona: '', alt: false };
 const n = (v) => fmtNum(v, 'cantidad');

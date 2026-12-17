@@ -2,14 +2,14 @@
 // una: la carpeta a terreno (AST, permiso de trabajo, reporte) y la lista de carga (EPP, herramientas, maquinaria y
 // materiales) de la Preparación de Faenas; si la faena-día aún no se prepara, lo que pide su Matriz de trabajos.
 // Lee las tablas de Faenas (necesita ver Faenas, como la prevencionista).
-import { el } from '../../../core/ui/dom.js?v=9708397';
-import { icono } from '../../../core/ui/iconos.js?v=9708397';
-import { boton } from '../../../core/ui/tabla.js?v=9708397';
-import { avisar } from '../../../core/ui/aviso.js?v=9708397';
-import { hoyISO, lunesDe, sumarDias, fechaLarga, nombreDia, hhmm, numSemana } from '../../../core/ui/formato.js?v=9708397';
-import { plegable } from '../../../core/ui/plegable.js?v=9708397';
-import { navSemana, cabeceraDia } from '../../../core/ui/semana.js?v=9708397';
-import { cargarDocsTerreno, bloqueDocsTerreno, estadoCarpeta, chipsCarpeta, formatosParaImprimir, bloqueFormatosImprimir } from '../../ope/terreno-docs.js?v=9708397';
+import { el } from '../../../core/ui/dom.js?v=95e9cfc';
+import { icono } from '../../../core/ui/iconos.js?v=95e9cfc';
+import { boton } from '../../../core/ui/tabla.js?v=95e9cfc';
+import { avisar } from '../../../core/ui/aviso.js?v=95e9cfc';
+import { hoyISO, lunesDe, sumarDias, fechaLarga, nombreDia, hhmm, numSemana } from '../../../core/ui/formato.js?v=95e9cfc';
+import { plegable } from '../../../core/ui/plegable.js?v=95e9cfc';
+import { navSemana, cabeceraDia } from '../../../core/ui/semana.js?v=95e9cfc';
+import { cargarDocsTerreno, bloqueDocsTerreno, estadoCarpeta, chipsCarpeta, formatosParaImprimir, bloqueFormatosImprimir } from '../../ope/terreno-docs.js?v=95e9cfc';
 
 const estado = { lunes: null };
 const TIPOS = [['epp', 'EPP'], ['herramienta', 'Herramientas'], ['maquinaria', 'Maquinaria'], ['material', 'Materiales'], ['ropa', 'Ropa de trabajo']];
@@ -18,7 +18,7 @@ export default async function vista(ctx) {
   const titulo = el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, 'Faenas en terreno'),
     el('p', { class: 'texto-suave' }, 'Lo que lleva cada faena: la carpeta a terreno (AST, permiso de trabajo) y la carga (EPP, herramientas, maquinaria y materiales).')));
   if (!ctx.puede('ope', 'ver')) return el('section', { class: 'listado' }, titulo, el('p', { class: 'texto-suave' }, 'Necesitas permiso para ver Faenas y planificación.'));
-  const { cargarBase, cargarSemana, faenasDelDia, etiquetaFaena, carpetaTerreno, dotacionDe, dotTotal, horarioDe } = await import('../../ope/datos.js?v=9708397');
+  const { cargarBase, cargarSemana, faenasDelDia, etiquetaFaena, carpetaTerreno, dotacionDe, dotTotal, horarioDe } = await import('../../ope/datos.js?v=95e9cfc');
   const lunes = estado.lunes ?? lunesDe(hoyISO());
   const domingo = sumarDias(lunes, 6);
   const [base, semana, matrices, docs] = await Promise.all([
@@ -29,11 +29,11 @@ export default async function vista(ctx) {
   // Formatos del cliente (SST 009) y lo ya rellenado esta semana
   const [fmts, llen] = await Promise.all([
     ctx.api.from('sst_formatos').select('id, nombre, tipo, tercero_id, campos').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).eq('activo', true).order('nombre'),
-    ctx.api.from('sst_formato_llenados').select('id, formato_id, faena_id, fecha, archivo').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).gte('fecha', lunes).lte('fecha', domingo),
+    ctx.api.from('sst_formato_llenados').select('id, formato_id, faena_id, mas_faenas, fecha, archivo').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).gte('fecha', lunes).lte('fecha', domingo),
   ]);
   const nuestros = await formatosParaImprimir(ctx);
   const formatosDe = (f) => (fmts.data ?? []).filter((x) => !x.tercero_id || x.tercero_id === f.tercero_id);
-  const rellenado = (fm, f, d) => (llen.data ?? []).find((x) => x.formato_id === fm.id && x.faena_id === f.id && x.fecha === d);
+  const rellenado = (fm, f, d) => (llen.data ?? []).find((x) => x.formato_id === fm.id && (x.faena_id === f.id || x.mas_faenas?.includes(f.id)) && x.fecha === d);
   if (matrices.error) throw matrices.error;
   const planes = [...semana.plan.values()];
   const prep = planes.length ? await ctx.api.from('ope_prep_items').select('plan_id, tipo, item, cantidad, talla, cargado').in('plan_id', planes.map((p) => p.id)) : { data: [] };
@@ -95,10 +95,10 @@ export default async function vista(ctx) {
                 return ya
                   ? el('a', { class: 'boton boton-secundario boton-chico', href: ctx.ruta('sst.formatos', { id: fm.id, l: ya.id }) }, icono(ya.archivo ? 'check' : 'editar', { tam: 14 }), `${fm.nombre}${ya.archivo ? ' (listo)' : ' (borrador)'}`)
                   : ctx.puede('sst', 'crear') || ctx.puede('ope', 'crear') ? boton(`Rellenar ${fm.nombre}`, { icono: 'editar', onclick: async () => {
-                    try { const { abrirLlenado } = await import('./formatos.js?v=9708397'); await abrirLlenado(ctx, fm, { faenaId: f.id, fecha: d }); } catch (e) { avisar(e.message, 'error'); }
+                    try { const { abrirLlenado } = await import('./formatos.js?v=95e9cfc'); await abrirLlenado(ctx, fm, { faenaId: f.id, fecha: d }); } catch (e) { avisar(e.message, 'error'); }
                   } }) : null;
               })) : null,
-            bloqueFormatosImprimir(ctx, nuestros, etiquetaFaena(f, base).texto, { faenaId: f.id, fecha: d }),
+            bloqueFormatosImprimir(ctx, nuestros, etiquetaFaena(f, base).texto, { faenaId: f.id, fecha: d, terceroId: f.tercero_id }),
             bloqueDocsTerreno(ctx, { f, fecha: d, docs: lista, alCambiar: () => ctx.refrescar() }),
             el('h3', {}, 'Carga'),
             k.fuente ? el('p', { class: 'texto-suave texto-chico' }, k.fuente) : null,

@@ -1,12 +1,12 @@
 // Documentos de terreno de una faena-día (Faenas 007): la AST y el permiso de trabajo firmados en terreno (foto o PDF;
 // varias fotos se juntan en un PDF), adjuntados desde Prevención SST → En terreno o desde la faena. También muestra las
 // fotos que la cuadrilla subió al parte con la etapa "AST y permiso de trabajo" (Reportes 011).
-import { el } from '../../core/ui/dom.js?v=9708397';
-import { icono } from '../../core/ui/iconos.js?v=9708397';
-import { boton } from '../../core/ui/tabla.js?v=9708397';
-import { avisar } from '../../core/ui/aviso.js?v=9708397';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=9708397';
-import { prepararArchivos } from '../../core/imagenes.js?v=9708397';
+import { el } from '../../core/ui/dom.js?v=95e9cfc';
+import { icono } from '../../core/ui/iconos.js?v=95e9cfc';
+import { boton } from '../../core/ui/tabla.js?v=95e9cfc';
+import { avisar } from '../../core/ui/aviso.js?v=95e9cfc';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=95e9cfc';
+import { prepararArchivos } from '../../core/imagenes.js?v=95e9cfc';
 
 export const TIPOS_DOC = [['ast', 'AST'], ['permiso', 'Permiso de trabajo'], ['otro', 'Otro documento']];
 const nombreTipo = Object.fromEntries(TIPOS_DOC);
@@ -16,17 +16,27 @@ const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 export async function cargarDocsTerreno(ctx, desde, hasta) {
   const mapa = new Map();
   const poner = (k, x) => { if (!mapa.has(k)) mapa.set(k, []); mapa.get(k).push(x); };
-  const [docs, fotos] = await Promise.all([
+  const [docs, fotos, juntos] = await Promise.all([
     ctx.api.from('ope_terreno_docs').select('id, faena_id, fecha, tipo, nombre, archivo, created_at').eq('empresa_id', ctx.empresa.id)
       .is('deleted_at', null).gte('fecha', desde).lte('fecha', hasta).order('created_at'),
     ctx.puede('reportes', 'ver')
       ? ctx.api.from('rep_media').select('id, faena_id, ruta, nombre, rep_partes!inner(fecha, deleted_at)').eq('empresa_id', ctx.empresa.id).eq('etapa', 'terreno')
         .gte('rep_partes.fecha', desde).lte('rep_partes.fecha', hasta).then((r) => r, () => ({ data: [] }))
       : Promise.resolve({ data: [] }),
+    // Formatos que cubren varias faenas (SST 014): la AST o el permiso firmado de una vale para las otras
+    ctx.api.from('sst_formato_llenados').select('faena_id, mas_faenas, fecha, sst_formatos(tipo)').eq('empresa_id', ctx.empresa.id).is('deleted_at', null)
+      .neq('mas_faenas', '{}').gte('fecha', desde).lte('fecha', hasta).then((r) => r, () => ({ data: [] })),
   ]);
   if (docs.error) throw docs.error;
   for (const d of docs.data) poner(`${d.faena_id}|${d.fecha}`, { ...d, origen: 'terreno' });
   for (const m of fotos.data ?? []) if (m.faena_id && !m.rep_partes?.deleted_at) poner(`${m.faena_id}|${m.rep_partes.fecha}`, { id: m.id, tipo: 'parte', nombre: 'Foto del parte (cuadrilla)', archivo: m.ruta, origen: 'parte' });
+  for (const j of juntos.data ?? []) {
+    const todas = [j.faena_id, ...j.mas_faenas]; const tipo = j.sst_formatos?.tipo;
+    const firmados = docs.data.filter((d) => d.fecha === j.fecha && d.tipo === tipo && todas.includes(d.faena_id));
+    for (const id of todas) for (const d of firmados) {
+      if (!(mapa.get(`${id}|${j.fecha}`) ?? []).some((x) => x.id === d.id)) poner(`${id}|${j.fecha}`, { ...d, origen: 'junto' });
+    }
+  }
   return mapa;
 }
 
@@ -76,7 +86,7 @@ export function bloqueDocsTerreno(ctx, { f, fecha, docs = [], alCambiar }) {
   return el('div', { class: 'ter-docs' },
     docs.length ? docs.map((d) => el('div', { class: 'doc-fila' },
       el('div', { class: 'doc-nombre' }, el('strong', {}, d.origen === 'parte' ? d.nombre : nombreTipo[d.tipo] ?? d.tipo),
-        el('span', { class: 'texto-suave texto-chico' }, d.origen === 'parte' ? 'Subida desde el link de la cuadrilla' : d.nombre)),
+        el('span', { class: 'texto-suave texto-chico' }, d.origen === 'parte' ? 'Subida desde el link de la cuadrilla' : d.origen === 'junto' ? `${d.nombre} (adjunto en otra faena del mismo formato)` : d.nombre)),
       el('div', { class: 'doc-acciones' },
         boton('Ver', { icono: 'ojo', onclick: () => ver(d.archivo) }),
         d.origen === 'terreno' && puedeQuitar ? el('button', { type: 'button', class: 'boton-icono', title: 'Quitar', 'aria-label': `Quitar ${d.nombre}`, onclick: () => quitar(d) }, icono('basura', { tam: 15 })) : null)))
@@ -90,17 +100,27 @@ let formatosCache = null;
 export async function formatosParaImprimir(ctx) {
   if (!ctx.puede('sst', 'ver')) return [];
   if (formatosCache?.empresa === ctx.empresa.id && Date.now() - formatosCache.t < 60000) return formatosCache.lista;
-  const { data } = await ctx.api.from('sst_documentos').select('id, codigo, titulo, area, sst_doc_categorias!inner(nombre), sst_documento_versiones(version, archivo, fecha, created_at, contenido)')
-    .eq('empresa_id', ctx.empresa.id).is('deleted_at', null).eq('activo', true).ilike('sst_doc_categorias.nombre', 'Formatos de terreno%').order('codigo');
+  const [{ data }, { data: deClientes }] = await Promise.all([
+    ctx.api.from('sst_documentos').select('id, codigo, titulo, area, sst_doc_categorias!inner(nombre), sst_documento_versiones(version, archivo, fecha, created_at, contenido)')
+    .eq('empresa_id', ctx.empresa.id).is('deleted_at', null).eq('activo', true).ilike('sst_doc_categorias.nombre', 'Formatos de terreno%').order('codigo'),
+    ctx.api.from('sst_formatos').select('tipo, tercero_id').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).eq('activo', true),
+  ]);
   const lista = (data ?? []).map((d) => ({ ...d, vigente: [...(d.sst_documento_versiones ?? [])].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.created_at).localeCompare(String(a.created_at)))[0] ?? null }));
+  lista.deClientes = deClientes ?? [];   // PDF propios de cada cliente (sst_formatos): con uno, no se ofrece el nuestro general
   formatosCache = { empresa: ctx.empresa.id, t: Date.now(), lista };
   return lista;
 }
 // texto: cliente y lugar de la faena; se muestran los formatos cuyo nombre de categoría o área los menciona
 const normal = (x) => String(x ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-export function bloqueFormatosImprimir(ctx, todos, texto = '', { faenaId = null, fecha = null } = {}) {
+// Formatos generales (categoría "Formatos de terreno · Todos los clientes"): solo para el cliente que no tiene uno propio
+// del mismo tipo, sea un PDF suyo (Formatos del cliente) o uno nuestro para ese cliente o lugar.
+const esGeneral = (d) => /todos los clientes/.test(normal(d.sst_doc_categorias?.nombre));
+const claseDe = (d) => { const t = normal(`${d.codigo} ${d.titulo}`); return /\bast\b/.test(t) ? 'ast' : /permiso de trabajo/.test(t) ? 'permiso' : 'otro'; };
+export function bloqueFormatosImprimir(ctx, todos, texto = '', { faenaId = null, fecha = null, terceroId = null } = {}) {
   const palabras = normal(texto).split(/[^a-z0-9]+/).filter((x) => x.length > 3);
-  const lista = palabras.length ? todos.filter((d) => palabras.some((w) => normal(`${d.sst_doc_categorias?.nombre} ${d.area}`).includes(w))) : [];
+  const propios = palabras.length ? todos.filter((d) => !esGeneral(d) && palabras.some((w) => normal(`${d.sst_doc_categorias?.nombre} ${d.area}`).includes(w))) : [];
+  const tiene = new Set([...propios.map(claseDe), ...(todos.deClientes ?? []).filter((x) => !x.tercero_id || x.tercero_id === terceroId).map((x) => x.tipo)]);
+  const lista = [...propios, ...todos.filter((d) => esGeneral(d) && (claseDe(d) === 'otro' || !tiene.has(claseDe(d))))];
   if (!lista.length) return null;
   const ver = async (ruta) => {
     const v = window.open('', '_blank');
@@ -108,12 +128,12 @@ export function bloqueFormatosImprimir(ctx, todos, texto = '', { faenaId = null,
     catch (e) { v?.close(); avisar(e.message, 'error'); }
   };
   return el('div', { class: 'ter-docs' },
-    el('span', { class: 'texto-chico texto-suave' }, faenaId ? 'Formatos para imprimir y llevar: "Imprimir con la faena" pone la fecha, el supervisor, los trabajadores y quién ingresa; se firman en terreno.' : 'Formatos para imprimir y llevar (se firman en terreno):'),
+    el('span', { class: 'texto-chico texto-suave' }, faenaId ? 'Formatos para imprimir y llevar: "Imprimir con la faena" pone la fecha, el trabajo y el supervisor (y los trabajadores, si quieres); se firman en terreno.' : 'Formatos para imprimir y llevar (se firman en terreno):'),
     lista.map((d) => el('div', { class: 'doc-fila' },
       el('div', { class: 'doc-nombre' }, el('strong', {}, [d.codigo, d.titulo].filter(Boolean).join(' · ')), el('span', { class: 'texto-suave texto-chico' }, d.area ?? '')),
       el('div', { class: 'doc-acciones' },
         d.vigente?.contenido?.secciones?.length && faenaId && fecha ? boton('Imprimir con la faena', { icono: 'descargar', tipo: 'primario', onclick: async () => {
-          try { const { imprimirConFaena } = await import('../sst/formatos-propios.js?v=9708397'); await imprimirConFaena(ctx, d, { faenaId, fecha }); } catch (e) { avisar(e.message, 'error'); }
+          try { const { imprimirConFaena } = await import('../sst/formatos-propios.js?v=95e9cfc'); await imprimirConFaena(ctx, d, { faenaId, fecha }); } catch (e) { avisar(e.message, 'error'); }
         } }) : null,
         d.vigente ? boton(faenaId ? 'En blanco' : 'Imprimir', { icono: 'descargar', onclick: () => ver(d.vigente.archivo) }) : null,
         el('a', { class: 'boton boton-chico', href: ctx.ruta('sst.editar', { id: d.id }) }, icono('editar', { tam: 14 }), 'Editar')))));

@@ -3,16 +3,16 @@
 // estimado). Al entregarlo se genera el PDF (membrete de la empresa, firma de quien recibe), se descuenta de su cuenta, se anota
 // como Otros ingresos y, si la línea es un producto del inventario, sale del almacén del taller. Después se sube el vale firmado.
 // Rutas: #/costos.vale?t=<tercero> (nuevo) · #/costos.vale?id=<vale>
-import { el } from '../../../core/ui/dom.js?v=9708397';
-import { icono } from '../../../core/ui/iconos.js?v=9708397';
-import { boton } from '../../../core/ui/tabla.js?v=9708397';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=9708397';
-import { avisar } from '../../../core/ui/aviso.js?v=9708397';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=9708397';
-import { comprimirFoto, esPdf } from '../../../core/imagenes.js?v=9708397';
-import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=9708397';
-import { nuevoPdf } from '../../../core/pdf.js?v=9708397';
-import { nombreTercero } from '../datos.js?v=9708397';
+import { el } from '../../../core/ui/dom.js?v=95e9cfc';
+import { icono } from '../../../core/ui/iconos.js?v=95e9cfc';
+import { boton } from '../../../core/ui/tabla.js?v=95e9cfc';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=95e9cfc';
+import { avisar } from '../../../core/ui/aviso.js?v=95e9cfc';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=95e9cfc';
+import { comprimirFoto, esPdf } from '../../../core/imagenes.js?v=95e9cfc';
+import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=95e9cfc';
+import { nuevoPdf } from '../../../core/pdf.js?v=95e9cfc';
+import { nombreTercero } from '../datos.js?v=95e9cfc';
 
 const ORIGEN = { inventario: 'Costo del inventario', factura: 'Última factura', estimado: 'Estimado' };
 const totalLinea = (l) => Math.round(Number(l.cantidad || 0) * Number(l.precio || 0));

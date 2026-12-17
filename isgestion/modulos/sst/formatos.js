@@ -1,7 +1,7 @@
 // Formatos del cliente (SST 009): el PDF original del cliente (ej.: AST y permiso de trabajo crítico de Cermaq) con campos
 // para rellenar encima. Al imprimir se escribe sobre el original: queda el formato del cliente tal cual, sin nada de
 // ISgestión. pdf.js 3.11.174 (ver y detectar) y pdf-lib 1.17.1 (escribir), desde cdnjs, se cargan solo al usarlos.
-import { aISO } from '../../core/ui/formato.js?v=9708397';
+import { aISO } from '../../core/ui/formato.js?v=95e9cfc';
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -175,7 +175,7 @@ export async function datosDeFaena(ctx, faenaId, fecha) {
   d.prevencionista = gen.data?.prevencionista ?? '';
   if (!faenaId) return d;
   const [{ data: f }, { data: planes }] = await Promise.all([
-    ctx.api.from('ope_faenas').select('titulo, tareas, hora_inicio, hora_fin, tercero_id, sitio_id, ope_sitios(nombre)').eq('id', faenaId).maybeSingle(),
+    ctx.api.from('ope_faenas').select('titulo, tareas, hora_inicio, hora_fin, tercero_id, sitio_id, ope_sitios(nombre), terceros(razon_social, nombre_fantasia)').eq('id', faenaId).maybeSingle(),
     ctx.api.from('ope_plan').select('fecha, hora_inicio, hora_fin, ope_plan_personas(persona_id, rol)').eq('faena_id', faenaId),
   ]);
   if (!f) return d;
@@ -187,6 +187,7 @@ export async function datosDeFaena(ctx, faenaId, fecha) {
   if (pg && pg !== p) d.gente_de = pg.fecha;
   const hh = (t) => String(t ?? '').slice(0, 5);
   d.hora_inicio = hh(p?.hora_inicio ?? f.hora_inicio); d.hora_termino = hh(p?.hora_fin ?? f.hora_fin);
+  d.cliente = f.terceros?.nombre_fantasia || f.terceros?.razon_social || '';
   d.lugar = f.ope_sitios?.nombre ?? '';
   d.descripcion = [f.titulo, ...(f.tareas ?? [])].filter(Boolean).join('. ');
   d.personas = [];
@@ -209,6 +210,36 @@ export async function datosDeFaena(ctx, faenaId, fecha) {
     d.personas.forEach((q, i) => { d[`trab_nombre_${i + 1}`] = q.nombre; d[`trab_rut_${i + 1}`] = q.rut; });
   }
   return d;
+}
+
+// Un mismo formato para varias faenas del día (SST 014): junta trabajos, lugares, horario y gente. Sin conGente, los
+// trabajadores quedan en blanco para anotarlos en terreno (cambian a última hora).
+export async function datosDeFaenas(ctx, ids, fecha, { conGente = false } = {}) {
+  const lista = await Promise.all((ids.length ? ids : [null]).map((id) => datosDeFaena(ctx, id, fecha)));
+  const d = { ...lista[0] };
+  for (const k of Object.keys(d)) if (/^trab_/.test(k)) delete d[k];
+  if (ids.length) {
+    const unicos = (k) => [...new Set(lista.map((x) => x[k]).filter(Boolean))];
+    d.descripcion = unicos('descripcion').join(lista.length > 1 ? '; ' : '');
+    d.lugar = unicos('lugar').join(', ');
+    d.hora_inicio = unicos('hora_inicio').sort()[0] ?? '';
+    d.hora_termino = unicos('hora_termino').sort().at(-1) ?? '';
+    d.supervisor = unicos('supervisor')[0] ?? '';
+    d.gente_de = conGente ? unicos('gente_de')[0] : undefined;
+    d.personas = conGente ? [...new Map(lista.flatMap((x) => x.personas ?? []).map((p) => [p.id, p])).values()] : [];
+    d.personas.forEach((q, i) => { d[`trab_nombre_${i + 1}`] = q.nombre; d[`trab_rut_${i + 1}`] = q.rut; });
+  }
+  return d;
+}
+
+// Campos del formulario: qué faenas del mismo cliente y día cubre el formato y si se ponen los trabajadores
+export async function camposVariasFaenas(ctx, { faenaId, fecha, otras = [], gente = 'blanco', opcionesGente = null }) {
+  const { data: f } = await ctx.api.from('ope_faenas').select('titulo, tercero_id').eq('id', faenaId).maybeSingle();
+  const delDia = f?.tercero_id ? (await faenasCercanas(ctx, { desde: fecha, hasta: fecha, terceroId: f.tercero_id })).filter((x) => x.faenaId !== faenaId) : [];
+  return [
+    delDia.length ? { id: 'otras', etiqueta: `Además de "${f.titulo}", ¿qué otras faenas del día cubre?`, tipo: 'checks', valor: otras, opciones: delDia.map((x) => [x.faenaId, x.titulo]) } : null,
+    { id: 'gente', etiqueta: 'Trabajadores', valor: gente, opciones: opcionesGente ?? [['blanco', 'En blanco, se anotan en terreno'], ['planificados', 'Poner los planificados']] },
+  ].filter(Boolean);
 }
 
 // Faenas de unos días (para elegir a cuál va un formato): [{ faenaId, fecha, titulo, tercero_id }]

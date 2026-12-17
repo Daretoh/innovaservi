@@ -3,10 +3,10 @@
 // supervisor, trabajadores (nombre, RUT y cargo), quién ingresa al estanque, vigía, operador del medidor y rescate.
 // Las firmas y lo que se mide en terreno quedan en blanco. Se arma un PDF nuevo desde el contenido de la versión vigente;
 // la versión guardada no cambia.
-import { abrirFormulario } from '../../core/ui/modal.js?v=9708397';
-import { fechaLarga } from '../../core/ui/formato.js?v=9708397';
-import { datosDeFaena } from './formatos.js?v=9708397';
-import { exportarPdf } from './revisar-ia.js?v=9708397';
+import { abrirFormulario } from '../../core/ui/modal.js?v=95e9cfc';
+import { fechaLarga } from '../../core/ui/formato.js?v=95e9cfc';
+import { datosDeFaena, datosDeFaenas, camposVariasFaenas } from './formatos.js?v=95e9cfc';
+import { exportarPdf } from './revisar-ia.js?v=95e9cfc';
 
 const vacia = (cols) => cols.map(() => '');
 const idx = (cols, re) => cols.findIndex((c) => re.test(String(c)));
@@ -15,6 +15,7 @@ const idx = (cols, re) => cols.findIndex((c) => re.test(String(c)));
 export function rellenarContenido(doc, x) {
   const c = structuredClone(doc);
   const gente = x.personas ?? [];
+  const enBlanco = !!x.enBlanco;   // trabajadores en blanco: se borran también los nombres que traiga el formato
   for (const s of c.secciones ?? []) for (const b of s.bloques ?? []) {
     if (b.tipo !== 'tabla') continue;
     const cols = b.columnas ?? []; const filas = b.filas ?? [];
@@ -25,12 +26,15 @@ export function rellenarContenido(doc, x) {
         const v = /^fecha$/i.test(k) ? x.fecha : /^supervisor/i.test(k) ? x.supervisor : /^hora de inicio/i.test(k) ? x.hora
           : /^operador/i.test(k) ? x.operador : null;
         if (v) f[1] = v;
+        // Formato general: cliente, lugar y trabajo salen de la faena, solo si vienen en blanco
+        const g = /^(cliente|mandante)/i.test(k) ? x.cliente : /^(lugar|sector)/i.test(k) ? x.lugar : /^trabajo a realizar/i.test(k) ? x.trabajo : null;
+        if (g && !String(f[1] ?? '').trim()) f[1] = g;
       }
       continue;
     }
     // Lista de trabajadores con nombre y RUT (AST): una fila por persona y dos vacías para quien se sume
     const iNom = idx(cols, /^nombre/i), iRut = idx(cols, /^ru[tn]/i);
-    if (iNom >= 0 && iRut >= 0 && gente.length) {
+    if (iNom >= 0 && iRut >= 0 && (gente.length || enBlanco)) {
       const iN = idx(cols, /^n°/i), iCar = idx(cols, /^cargo/i);
       const nuevas = gente.map((p, i) => { const f = vacia(cols); if (iN >= 0) f[iN] = String(i + 1); f[iNom] = p.nombre; f[iRut] = p.rut; if (iCar >= 0) f[iCar] = p.cargo; return f; });
       while (nuevas.length < Math.max(filas.length, gente.length + 2)) { const f = vacia(cols); if (iN >= 0) f[iN] = String(nuevas.length + 1); nuevas.push(f); }
@@ -40,7 +44,7 @@ export function rellenarContenido(doc, x) {
     // Registro de ingreso y salida: quienes ingresan al estanque (o toda la cuadrilla)
     if (/^trabajador$/i.test(cols[0] ?? '')) {
       const nombres = x.entran?.length ? x.entran : gente.map((p) => p.nombre);
-      if (!nombres.length) continue;
+      if (!nombres.length && !enBlanco) continue;
       const nuevas = nombres.map((n) => { const f = vacia(cols); f[0] = n; return f; });
       while (nuevas.length < Math.max(filas.length, nombres.length + 3)) nuevas.push(vacia(cols));
       b.filas = nuevas;
@@ -83,12 +87,12 @@ export async function imprimirConFaena(ctx, doc, { faenaId, fecha }) {
   const registroIngreso = tablas.some((t) => /^trabajador$/i.test(t.columnas?.[0] ?? ''));
   return abrirFormulario({
       titulo: `Imprimir ${doc.titulo} con la faena`,
-      mensaje: [`Faena del ${fechaLarga(fecha)}. Se completan la fecha, la hora y los trabajadores; las firmas y las mediciones quedan en blanco.`,
-        d.gente_de ? `Ese día aún no tiene gente planificada: se usan los trabajadores del ${fechaLarga(d.gente_de)}.` : null,
-        d.personas.length ? null : 'La faena no tiene gente planificada: la lista de trabajadores queda en blanco.'].filter(Boolean).join(' '),
+      mensaje: [`Faena del ${fechaLarga(fecha)}. Se completan la fecha, la hora, el trabajo y el supervisor; las firmas y las mediciones quedan en blanco.`,
+        d.gente_de ? `Ese día aún no tiene gente planificada: si pones los planificados, serán los del ${fechaLarga(d.gente_de)}.` : null].filter(Boolean).join(' '),
       campos: [
+        ...await camposVariasFaenas(ctx, { faenaId, fecha }),
         { id: 'supervisor', etiqueta: 'Supervisor', opciones: ops.some(([k]) => k === supervisor) ? ops : [...ops, [supervisor, supervisor]], valor: supervisor },
-        (usa(/ingresa/i) || registroIngreso) && d.personas.length ? { id: 'entran', etiqueta: 'Quiénes ingresan al estanque', ayuda: 'Van en el permiso y en el registro de ingreso y salida. Sin marcar, el registro lleva a toda la cuadrilla.', tipo: 'checks', opciones: d.personas.map((p) => [p.nombre, p.nombre]), valor: [] } : null,
+        (usa(/ingresa/i) || registroIngreso) && d.personas.length ? { id: 'entran', etiqueta: 'Quiénes ingresan al estanque', ayuda: 'Van en el permiso y en el registro de ingreso y salida. Sin marcar, quedan en blanco (o toda la cuadrilla, si pones los planificados).', tipo: 'checks', opciones: d.personas.map((p) => [p.nombre, p.nombre]), valor: [] } : null,
         usa(/vig[ií]a/i) ? { id: 'vigia', etiqueta: 'Vigía en el exterior', opciones: ops } : null,
         usa(/^operador/i) ? { id: 'operador', etiqueta: 'Operador del medidor de gases', opciones: ops } : null,
         usa(/rescate/i) ? { id: 'rescate', etiqueta: 'Responsable del rescate', opciones: ops } : null,
@@ -96,7 +100,9 @@ export async function imprimirConFaena(ctx, doc, { faenaId, fecha }) {
       textoGuardar: 'Imprimir',
       alGuardar: async (r) => {
         const v = window.open('', '_blank');
-        const lleno = rellenarContenido(contenido, { fecha: fecha.split('-').reverse().join('-'), hora: d.hora_inicio, supervisor: r.supervisor, personas: d.personas,
+        const conGente = r.gente === 'planificados';
+        const j = await datosDeFaenas(ctx, [faenaId, ...(r.otras ?? [])], fecha, { conGente });
+        const lleno = rellenarContenido(contenido, { fecha: fecha.split('-').reverse().join('-'), hora: j.hora_inicio, cliente: j.cliente, lugar: j.lugar, trabajo: j.descripcion, supervisor: r.supervisor, personas: j.personas, enBlanco: !conGente,
           entran: r.entran ?? [], vigia: r.vigia, operador: r.operador, rescate: r.rescate });
         const blob = await exportarPdf(ctx, lleno);
         const u = URL.createObjectURL(blob);

@@ -3,20 +3,20 @@
 // Rellenar: se escribe sobre el PDF del cliente (los campos detectados, o tocando cualquier parte de la hoja para un
 // texto suelto). Lo no rellenado queda en blanco para completarlo en terreno. "Imprimir PDF" escribe sobre el original:
 // queda el formato del cliente tal cual, sin nada de ISgestión.
-import { el } from '../../../core/ui/dom.js?v=9708397';
-import { icono } from '../../../core/ui/iconos.js?v=9708397';
-import { boton } from '../../../core/ui/tabla.js?v=9708397';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=9708397';
-import { avisar } from '../../../core/ui/aviso.js?v=9708397';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=9708397';
-import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=9708397';
-import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaena, faenasCercanas, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=9708397';
+import { el } from '../../../core/ui/dom.js?v=95e9cfc';
+import { icono } from '../../../core/ui/iconos.js?v=95e9cfc';
+import { boton } from '../../../core/ui/tabla.js?v=95e9cfc';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=95e9cfc';
+import { avisar } from '../../../core/ui/aviso.js?v=95e9cfc';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=95e9cfc';
+import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=95e9cfc';
+import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaenas, camposVariasFaenas, faenasCercanas, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=95e9cfc';
 
 export const TIPOS_FORMATO = [['ast', 'AST (análisis seguro de trabajo)'], ['permiso', 'Permiso de trabajo'], ['otro', 'Otro formato']];
 const nombreTipo = { ast: 'AST', permiso: 'Permiso de trabajo', otro: 'Formato' };
 
 function css() {
-  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=9708397', import.meta.url).href }));
+  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=95e9cfc', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {
@@ -24,16 +24,27 @@ export default async function vista(ctx) {
   return ctx.params.id ? hoja(ctx) : lista(ctx);
 }
 
-// Abre (o crea) el llenado de un formato para una faena-día, con los datos de la faena propuestos
+// Abre (o crea) el llenado de un formato para una faena-día, con los datos propuestos. Antes de crearlo pregunta qué otras
+// faenas del cliente ese día cubre el mismo formato y si se ponen los trabajadores (SST 014; por omisión, en blanco).
 export async function abrirLlenado(ctx, formato, { faenaId = null, fecha = hoyISO(), titulo = null } = {}) {
   if (faenaId) {
-    const { data: ya } = await ctx.api.from('sst_formato_llenados').select('id').eq('formato_id', formato.id).eq('faena_id', faenaId).eq('fecha', fecha).is('deleted_at', null).maybeSingle();
+    const { data: ya } = await ctx.api.from('sst_formato_llenados').select('id').eq('formato_id', formato.id).or(`faena_id.eq.${faenaId},mas_faenas.cs.{${faenaId}}`).eq('fecha', fecha).is('deleted_at', null).order('created_at').limit(1).maybeSingle();
     if (ya) { location.hash = ctx.ruta('sst.formatos', { id: formato.id, l: ya.id }); return; }
+    const campos = await camposVariasFaenas(ctx, { faenaId, fecha });
+    return abrirFormulario({
+      titulo: `Rellenar ${formato.nombre}`,
+      mensaje: `Faena del ${fechaLarga(fecha)}. Un mismo formato puede cubrir varias faenas: se juntan sus trabajos en la descripción.`,
+      campos, textoGuardar: 'Rellenar',
+      alGuardar: (v) => crearLlenado(ctx, formato, { faenaId, fecha, titulo, otras: v.otras ?? [], conGente: v.gente === 'planificados' }),
+    });
   }
-  const d = await datosDeFaena(ctx, faenaId, fecha);
+  return crearLlenado(ctx, formato, { fecha, titulo });
+}
+async function crearLlenado(ctx, formato, { faenaId = null, fecha, titulo = null, otras = [], conGente = false }) {
+  const d = await datosDeFaenas(ctx, [faenaId, ...otras].filter(Boolean), fecha, { conGente });
   const valores = {};
   for (const c of formato.campos ?? []) if (c.dato && d[c.dato]) valores[c.id] = d[c.dato];
-  const { data, error } = await ctx.api.from('sst_formato_llenados').insert({ empresa_id: ctx.empresa.id, formato_id: formato.id, faena_id: faenaId, fecha, titulo, valores }).select('id').single();
+  const { data, error } = await ctx.api.from('sst_formato_llenados').insert({ empresa_id: ctx.empresa.id, formato_id: formato.id, faena_id: faenaId, mas_faenas: otras, fecha, titulo, valores }).select('id').single();
   if (error) throw new Error(error.message);
   if (d.gente_de) avisar(`Ese día aún no tiene gente planificada: se pusieron los trabajadores del ${fechaLarga(d.gente_de)}. Revísalos.`);
   location.hash = ctx.ruta('sst.formatos', { id: formato.id, l: data.id });
@@ -51,7 +62,7 @@ async function elegirFaena(ctx, formato) {
   const etiqueta = (x) => `${nombreDia(x.fecha)} ${fechaLarga(x.fecha)} · ${x.titulo}`;
   return abrirFormulario({
     titulo: `Rellenar ${formato.nombre}`,
-    mensaje: 'Elige la faena y el día: se completan solos los trabajadores (nombre y RUT), el supervisor, la fecha y la hora. Las firmas quedan en blanco.',
+    mensaje: 'Elige la faena y el día: se completan solos el trabajo, el supervisor, la fecha y la hora. Las firmas quedan en blanco.',
     campos: [
       { id: 'faena', etiqueta: 'Faena', valor: proxima ? `${proxima.faenaId}|${proxima.fecha}` : '',
         opciones: [['', 'Sin faena (se escribe todo a mano)'], ...lista.map((x) => [`${x.faenaId}|${x.fecha}`, etiqueta(x)])],
@@ -60,7 +71,8 @@ async function elegirFaena(ctx, formato) {
     textoGuardar: 'Rellenar',
     alGuardar: async (v) => {
       const [faenaId, fecha] = v.faena ? v.faena.split('|') : [null, hoy];
-      await abrirLlenado(ctx, formato, { faenaId, fecha });
+      // Se abre después de cerrar esta ventana (pregunta por las otras faenas del día)
+      setTimeout(() => abrirLlenado(ctx, formato, { faenaId, fecha }).catch((e) => avisar(e.message, 'error')), 50);
     },
   });
 }
@@ -285,12 +297,39 @@ async function hoja(ctx) {
     } catch (err) { avisar(err.message, 'error'); } finally { b.disabled = false; }
   };
   const reproponer = async () => {
-    const d = await datosDeFaena(ctx, ll.faena_id, ll.fecha);
-    let n = 0;
-    for (const c of campos) if (c.dato && d[c.dato] && !valores[c.id]) { valores[c.id] = d[c.dato]; n++; }
-    pintarCampos(); guardar();
-    avisar(n ? `${n} campos completados con los datos de la faena${d.gente_de ? ` (trabajadores del ${fechaLarga(d.gente_de)}, porque ese día aún no tiene gente planificada)` : ''}.` : 'No había campos vacíos con datos de la faena.');
+    const antes = ll.mas_faenas ?? [];
+    const previo = await datosDeFaenas(ctx, [ll.faena_id, ...antes], ll.fecha);
+    await abrirFormulario({
+      titulo: 'Faenas y trabajadores', textoGuardar: 'Aplicar',
+      mensaje: 'Lo que escribiste a mano se conserva.',
+      campos: await camposVariasFaenas(ctx, { faenaId: ll.faena_id, fecha: ll.fecha, otras: antes, gente: 'igual',
+        opcionesGente: [['igual', 'Dejar como están'], ['planificados', 'Poner los planificados'], ['blanco', 'En blanco, se anotan en terreno']] }),
+      alGuardar: async (v) => {
+        const otras = v.otras ?? [];
+        const d = await datosDeFaenas(ctx, [ll.faena_id, ...otras], ll.fecha, { conGente: v.gente === 'planificados' });
+        const r = await ctx.api.from('sst_formato_llenados').update({ mas_faenas: otras }).eq('id', ll.id).select('id');
+        if (r.error) throw new Error(r.error.message);
+        if (!r.data?.length) throw new Error('Sin permiso para cambiar este formato.');
+        ll.mas_faenas = otras;
+        for (const c of campos) {
+          if (!c.dato) continue;
+          if (/^trab_/.test(c.dato)) {
+            if (v.gente === 'igual') continue;
+            if (d[c.dato]) valores[c.id] = d[c.dato]; else delete valores[c.id];
+          } else if (d[c.dato] && (!valores[c.id] || valores[c.id] === previo[c.dato])) valores[c.id] = d[c.dato];   // solo lo vacío o lo que había puesto ISgestión
+        }
+        await guardar(true); pintarCampos(); pintarCubre();
+        avisar(d.gente_de ? `Listo. Ese día aún no tiene gente planificada: se pusieron los trabajadores del ${fechaLarga(d.gente_de)}.` : 'Listo.');
+      },
+    });
   };
+  const cubre = el('p', { class: 'texto-suave texto-chico', hidden: true });
+  const pintarCubre = async () => {
+    const ids = ll?.mas_faenas ?? [];
+    const { data } = ids.length ? await ctx.api.from('ope_faenas').select('titulo').in('id', ids) : { data: [] };
+    cubre.hidden = !data?.length; cubre.textContent = data?.length ? `También cubre: ${data.map((x) => x.titulo).join(', ')}.` : '';
+  };
+  pintarCubre();
   const redetectar = () => abrirFormulario({
     titulo: 'Buscar los campos de nuevo', mensaje: 'Se reemplazan los campos de este formato por los que se encuentren ahora (se pierden los ajustes hechos a mano).', campos: [], textoGuardar: 'Buscar',
     alGuardar: async () => { const r = await detectarCampos(bytes, (t) => avisar(t)); campos.splice(0, campos.length, ...r.campos); await guardar(true); pintarCampos(); },
@@ -313,7 +352,7 @@ async function hoja(ctx) {
   const acciones = ajustar
     ? [boton('Datos del formato', { icono: 'editar', onclick: datosFormato }), boton('Buscar campos de nuevo', { icono: 'revisar', onclick: redetectar }), boton('Quitar formato', { icono: 'basura', onclick: quitar }),
       boton('Listo', { icono: 'check', tipo: 'primario', onclick: async () => { await guardar(true); location.hash = ctx.ruta('sst.formatos'); } })]
-    : [ll?.faena_id ? boton('Completar con la faena', { icono: 'camion', onclick: reproponer }) : null,
+    : [ll?.faena_id ? boton('Faenas y trabajadores', { icono: 'camion', onclick: () => reproponer().catch((e) => avisar(e.message, 'error')) }) : null,
       ctx.puede('sst', 'editar') ? boton('Ajustar campos', { icono: 'ajustes', onclick: () => { location.hash = ctx.ruta('sst.formatos', { id: f.id, modo: 'ajustar' }); } }) : null,
       ll && puedeEscribir ? boton('Quitar', { icono: 'basura', onclick: quitar }) : null,
       boton('Imprimir PDF', { icono: 'descargar', tipo: 'primario', onclick: (ev) => imprimir(ev.currentTarget) })];
@@ -323,6 +362,7 @@ async function hoja(ctx) {
   const pantalla = el('section', { class: 'listado' }, volver,
     el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, titulo), el('p', { class: 'texto-suave' }, [ll ? fechaLarga(ll.fecha) : null, estado.textContent ? null : null].filter(Boolean).join(' · '))),
       el('div', { class: 'listado-acciones' }, estado, acciones)),
+    cubre,
     el('p', { class: 'texto-suave texto-chico' }, ayuda),
     !ajustar && !ll ? el('p', { class: 'aviso-bandeja' }, 'Vista del formato. Para rellenarlo, vuelve y toca Rellenar.') : null,
     el('div', { class: 'fm-grid' }, paginas, ajustar ? panel : null));
