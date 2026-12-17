@@ -7,9 +7,9 @@
 //   pregunta, opcion ('si' | 'no') → par de casillas SÍ / NO N/A de una misma pregunta; `sinNo`: solo SÍ / N/A
 //   condicional    → la sección entera se responde solo si ese trabajo se hace
 // Un formato sin pasos se rellena sobre la hoja, como siempre. Los valores son los mismos en las dos vistas.
-import { el } from '../../core/ui/dom.js?v=84b2f2a';
-import { icono } from '../../core/ui/iconos.js?v=84b2f2a';
-import { boton } from '../../core/ui/tabla.js?v=84b2f2a';
+import { el } from '../../core/ui/dom.js?v=9288798';
+import { icono } from '../../core/ui/iconos.js?v=9288798';
+import { boton } from '../../core/ui/tabla.js?v=9288798';
 
 export const tienePasos = (campos) => (campos ?? []).some((c) => c.paso);
 const visibles = (campos) => campos.filter((c) => c.paso && !c.aMano);

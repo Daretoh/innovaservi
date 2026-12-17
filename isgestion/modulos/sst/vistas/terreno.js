@@ -2,14 +2,15 @@
 // una: la carpeta a terreno (AST, permiso de trabajo, reporte) y la lista de carga (EPP, herramientas, maquinaria y
 // materiales) de la Preparación de Faenas; si la faena-día aún no se prepara, lo que pide su Matriz de trabajos.
 // Lee las tablas de Faenas (necesita ver Faenas, como la prevencionista).
-import { el } from '../../../core/ui/dom.js?v=84b2f2a';
-import { icono } from '../../../core/ui/iconos.js?v=84b2f2a';
-import { boton } from '../../../core/ui/tabla.js?v=84b2f2a';
-import { avisar } from '../../../core/ui/aviso.js?v=84b2f2a';
-import { hoyISO, lunesDe, sumarDias, fechaLarga, nombreDia, hhmm, numSemana } from '../../../core/ui/formato.js?v=84b2f2a';
-import { plegable } from '../../../core/ui/plegable.js?v=84b2f2a';
-import { navSemana, cabeceraDia } from '../../../core/ui/semana.js?v=84b2f2a';
-import { cargarDocsTerreno, bloqueDocsTerreno, estadoCarpeta, chipsCarpeta, formatosParaImprimir, bloqueFormatosImprimir } from '../../ope/terreno-docs.js?v=84b2f2a';
+import { el } from '../../../core/ui/dom.js?v=9288798';
+import { icono } from '../../../core/ui/iconos.js?v=9288798';
+import { boton } from '../../../core/ui/tabla.js?v=9288798';
+import { avisar } from '../../../core/ui/aviso.js?v=9288798';
+import { hoyISO, lunesDe, sumarDias, fechaLarga, nombreDia, hhmm, numSemana } from '../../../core/ui/formato.js?v=9288798';
+import { plegable } from '../../../core/ui/plegable.js?v=9288798';
+import { navSemana, cabeceraDia } from '../../../core/ui/semana.js?v=9288798';
+import { cargarDocsTerreno, bloqueDocsTerreno, estadoCarpeta, chipsCarpeta, formatosParaImprimir, bloqueFormatosImprimir } from '../../ope/terreno-docs.js?v=9288798';
+import { rutaFormatos, puedeRellenar } from '../../terreno/datos.js?v=9288798';
 
 const estado = { lunes: null };
 const TIPOS = [['epp', 'EPP'], ['herramienta', 'Herramientas'], ['maquinaria', 'Maquinaria'], ['material', 'Materiales'], ['ropa', 'Ropa de trabajo']];
@@ -17,9 +18,9 @@ const TIPOS = [['epp', 'EPP'], ['herramienta', 'Herramientas'], ['maquinaria', '
 export default async function vista(ctx) {
   const titulo = el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, 'Faenas en terreno'),
     el('p', { class: 'texto-suave' }, 'Lo que lleva cada faena: la carpeta a terreno (AST, permiso de trabajo) y la carga (EPP, herramientas, maquinaria y materiales).')));
-  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=84b2f2a', import.meta.url).href }));
+  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=9288798', import.meta.url).href }));
   if (!ctx.puede('ope', 'ver')) return el('section', { class: 'listado' }, titulo, el('p', { class: 'texto-suave' }, 'Necesitas permiso para ver Faenas y planificación.'));
-  const { cargarBase, cargarSemana, faenasDelDia, etiquetaFaena, carpetaTerreno, dotacionDe, dotTotal, horarioDe } = await import('../../ope/datos.js?v=84b2f2a');
+  const { cargarBase, cargarSemana, faenasDelDia, etiquetaFaena, carpetaTerreno, dotacionDe, dotTotal, horarioDe } = await import('../../ope/datos.js?v=9288798');
   const lunes = estado.lunes ?? lunesDe(hoyISO());
   const domingo = sumarDias(lunes, 6);
   const [base, semana, matrices, docs] = await Promise.all([
@@ -94,9 +95,9 @@ export default async function vista(ctx) {
               formatosDe(f).map((fm) => {
                 const ya = rellenado(fm, f, d);
                 return ya
-                  ? el('a', { class: 'boton boton-secundario boton-chico', href: ctx.ruta('sst.formatos', { id: fm.id, l: ya.id }) }, icono(ya.archivo ? 'check' : 'editar', { tam: 14 }), `${fm.nombre}${ya.archivo ? ' (listo)' : ' (borrador)'}`)
-                  : ctx.puede('sst', 'crear') || ctx.puede('ope', 'crear') ? boton(`Rellenar ${fm.nombre}`, { icono: 'editar', onclick: async () => {
-                    try { const { abrirLlenado } = await import('./formatos.js?v=84b2f2a'); await abrirLlenado(ctx, fm, { faenaId: f.id, fecha: d }); } catch (e) { avisar(e.message, 'error'); }
+                  ? el('a', { class: 'boton boton-secundario boton-chico', href: rutaFormatos(ctx, { id: fm.id, l: ya.id }) }, icono(ya.archivo ? 'check' : 'editar', { tam: 14 }), `${fm.nombre}${ya.archivo ? ' (listo)' : ' (borrador)'}`)
+                  : puedeRellenar(ctx) ? boton(`Rellenar ${fm.nombre}`, { icono: 'editar', onclick: async () => {
+                    try { const { abrirLlenado } = await import('./formatos.js?v=9288798'); await abrirLlenado(ctx, fm, { faenaId: f.id, fecha: d }); } catch (e) { avisar(e.message, 'error'); }
                   } }) : null;
               })) : null,
             bloqueFormatosImprimir(ctx, nuestros, etiquetaFaena(f, base).texto, { faenaId: f.id, fecha: d, terceroId: f.tercero_id }),

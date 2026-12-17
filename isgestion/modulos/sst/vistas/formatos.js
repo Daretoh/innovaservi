@@ -4,21 +4,22 @@
 // texto suelto). En el teléfono, si el formato tiene pasos, se rellena con un formulario (formulario-pasos.js) y la hoja
 // queda a un toque. Lo no rellenado queda en blanco para completarlo en terreno. "Imprimir PDF" escribe sobre el original:
 // queda el formato del cliente tal cual, sin nada de ISgestión.
-import { el } from '../../../core/ui/dom.js?v=84b2f2a';
-import { icono } from '../../../core/ui/iconos.js?v=84b2f2a';
-import { boton } from '../../../core/ui/tabla.js?v=84b2f2a';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=84b2f2a';
-import { avisar } from '../../../core/ui/aviso.js?v=84b2f2a';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=84b2f2a';
-import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=84b2f2a';
-import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaenas, camposVariasFaenas, faenasCercanas, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=84b2f2a';
-import { tienePasos, formularioPasos, copiarDe } from '../formulario-pasos.js?v=84b2f2a';
+import { el } from '../../../core/ui/dom.js?v=9288798';
+import { icono } from '../../../core/ui/iconos.js?v=9288798';
+import { boton } from '../../../core/ui/tabla.js?v=9288798';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=9288798';
+import { avisar } from '../../../core/ui/aviso.js?v=9288798';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=9288798';
+import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=9288798';
+import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaenas, camposVariasFaenas, faenasCercanas, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=9288798';
+import { rutaFormatos, puedeRellenar, moduloArchivo, clientesTerreno, vinculosTerreno } from '../../terreno/datos.js?v=9288798';
+import { tienePasos, formularioPasos, copiarDe } from '../formulario-pasos.js?v=9288798';
 
 export const TIPOS_FORMATO = [['ast', 'AST (análisis seguro de trabajo)'], ['permiso', 'Permiso de trabajo'], ['otro', 'Otro formato']];
 const nombreTipo = { ast: 'AST', permiso: 'Permiso de trabajo', otro: 'Formato' };
 
 function css() {
-  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=84b2f2a', import.meta.url).href }));
+  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=9288798', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {
@@ -31,7 +32,7 @@ export default async function vista(ctx) {
 export async function abrirLlenado(ctx, formato, { faenaId = null, fecha = hoyISO(), titulo = null } = {}) {
   if (faenaId) {
     const { data: ya } = await ctx.api.from('sst_formato_llenados').select('id').eq('formato_id', formato.id).or(`faena_id.eq.${faenaId},mas_faenas.cs.{${faenaId}}`).eq('fecha', fecha).is('deleted_at', null).order('created_at').limit(1).maybeSingle();
-    if (ya) { location.hash = ctx.ruta('sst.formatos', { id: formato.id, l: ya.id }); return; }
+    if (ya) { location.hash = rutaFormatos(ctx, { id: formato.id, l: ya.id }); return; }
     const campos = await camposVariasFaenas(ctx, { faenaId, fecha });
     return abrirFormulario({
       titulo: `Rellenar ${formato.nombre}`,
@@ -49,7 +50,7 @@ async function crearLlenado(ctx, formato, { faenaId = null, fecha, titulo = null
   const { data, error } = await ctx.api.from('sst_formato_llenados').insert({ empresa_id: ctx.empresa.id, formato_id: formato.id, faena_id: faenaId, mas_faenas: otras, fecha, titulo, valores }).select('id').single();
   if (error) throw new Error(error.message);
   if (d.gente_de) avisar(`Ese día aún no tiene gente planificada: se pusieron los trabajadores del ${fechaLarga(d.gente_de)}. Revísalos.`);
-  location.hash = ctx.ruta('sst.formatos', { id: formato.id, l: data.id });
+  location.hash = rutaFormatos(ctx, { id: formato.id, l: data.id });
 }
 
 // Rellenar desde la lista: a qué faena-día va (así se completan solos los trabajadores, el supervisor y los horarios)
@@ -83,7 +84,7 @@ async function lista(ctx) {
   const [fs, ls, cli] = await Promise.all([
     ctx.api.from('sst_formatos').select('id, nombre, tipo, tercero_id, campos, activo, created_at').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).order('nombre'),
     ctx.api.from('sst_formato_llenados').select('id, formato_id, faena_id, fecha, titulo, archivo, updated_at, created_at, ope_faenas(titulo)').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(40),
-    ctx.api.from('terceros').select('id, razon_social, nombre_fantasia').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).contains('tipo', ['cliente']).order('razon_social'),
+    clientesTerreno(ctx).then((c) => (c ? { data: c } : ctx.api.from('terceros').select('id, razon_social, nombre_fantasia').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).contains('tipo', ['cliente']).order('razon_social'))),
   ]);
   if (fs.error) throw fs.error;
   const clientes = cli.data ?? [];
@@ -106,7 +107,7 @@ async function lista(ctx) {
       const { data, error } = await ctx.api.from('sst_formatos').insert({ empresa_id: ctx.empresa.id, tercero_id: v.cliente || null, nombre: v.nombre.trim(), tipo: v.tipo, archivo: ruta, paginas, campos }).select('id').single();
       if (error) { await eliminarArchivo(ctx.api, ruta).catch(() => {}); throw new Error(error.message); }
       avisar(`Formato subido: ${campos.length} campos encontrados. Revisa y ajusta los que falten.`);
-      location.hash = ctx.ruta('sst.formatos', { id: data.id, modo: 'ajustar' });
+      location.hash = rutaFormatos(ctx, { id: data.id, modo: 'ajustar' });
     },
   });
   const porCliente = new Map();
@@ -121,11 +122,11 @@ async function lista(ctx) {
       lista.map((f) => el('div', { class: 'doc-fila' },
         el('div', { class: 'doc-nombre' }, el('strong', {}, f.nombre), el('span', { class: 'texto-suave texto-chico' }, `${nombreTipo[f.tipo]} · ${(f.campos ?? []).length} campos`)),
         el('div', { class: 'doc-acciones' },
-          ctx.puede('sst', 'crear') || ctx.puede('ope', 'crear') ? boton('Rellenar', { icono: 'editar', tipo: 'primario', onclick: () => elegirFaena(ctx, f).catch((e) => avisar(e.message, 'error')) }) : null,
-          ctx.puede('sst', 'editar') ? boton('Ajustar campos', { icono: 'ajustes', onclick: () => { location.hash = ctx.ruta('sst.formatos', { id: f.id, modo: 'ajustar' }); } }) : null)))))
+          puedeRellenar(ctx) ? boton('Rellenar', { icono: 'editar', tipo: 'primario', onclick: () => elegirFaena(ctx, f).catch((e) => avisar(e.message, 'error')) }) : null,
+          ctx.puede('sst', 'editar') ? boton('Ajustar campos', { icono: 'ajustes', onclick: () => { location.hash = rutaFormatos(ctx, { id: f.id, modo: 'ajustar' }); } }) : null)))))
       : el('p', { class: 'texto-suave' }, 'Aún no hay formatos. Sube la AST o el permiso de trabajo del cliente en PDF.'),
     ls.data?.length ? el('div', { class: 'ficha doc-grupo' }, el('h2', {}, 'Rellenados recientes'),
-      ls.data.map((x) => el('a', { class: 'doc-fila', href: ctx.ruta('sst.formatos', { id: x.formato_id, l: x.id }) },
+      ls.data.map((x) => el('a', { class: 'doc-fila', href: rutaFormatos(ctx, { id: x.formato_id, l: x.id }) },
         el('div', { class: 'doc-nombre' }, el('strong', {}, `${nomFormato(x.formato_id)}${x.ope_faenas?.titulo ? ` · ${x.ope_faenas.titulo}` : x.titulo ? ` · ${x.titulo}` : ''}`),
           el('span', { class: 'texto-suave texto-chico' }, fechaLarga(x.fecha))),
         el('span', { class: `chip ${x.archivo ? 'chip-ok' : 'chip-prox'}` }, x.archivo ? 'PDF listo' : 'Borrador')))) : null);
@@ -134,7 +135,7 @@ async function lista(ctx) {
 async function hoja(ctx) {
   const { data: f, error } = await ctx.api.from('sst_formatos').select('*').eq('id', ctx.params.id).maybeSingle();
   if (error) throw error;
-  const volver = el('a', { class: 'volver', href: ctx.ruta('sst.formatos') }, icono('volver', { tam: 16 }), 'Formatos del cliente');
+  const volver = el('a', { class: 'volver', href: rutaFormatos(ctx) }, icono('volver', { tam: 16 }), 'Formatos del cliente');
   if (!f || f.deleted_at) return el('section', { class: 'listado' }, volver, el('h1', {}, 'Formato no encontrado'));
   let ll = null;
   if (ctx.params.l) {
@@ -143,7 +144,7 @@ async function hoja(ctx) {
     if (!ll || ll.deleted_at) return el('section', { class: 'listado' }, volver, el('h1', {}, 'No se encontró el formato rellenado'));
   }
   const ajustar = ctx.params.modo === 'ajustar' && ctx.puede('sst', 'editar');
-  const puedeEscribir = ctx.puede('sst', 'crear') || ctx.puede('sst', 'editar') || ctx.puede('ope', 'crear') || ctx.puede('ope', 'editar');
+  const puedeEscribir = puedeRellenar(ctx) || ctx.puede('sst', 'editar') || ctx.puede('ope', 'editar');
   const campos = structuredClone(f.campos ?? []);
   const valores = { ...(ll?.valores ?? {}) };
   const extras = structuredClone(ll?.extras ?? []);
@@ -299,7 +300,7 @@ async function hoja(ctx) {
       alTener(archivo, URL.createObjectURL(archivo));
       if (!ll) return;   // vista del formato: solo se abre el PDF
       // Se guarda una copia del PDF generado (reemplaza la anterior)
-      const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: ctx.puede('sst', 'crear') ? 'sst' : 'ope', archivo, tabla: 'sst_formato_llenados', registroId: ll.id, tipos: ['application/pdf'] });
+      const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: moduloArchivo(ctx), archivo, tabla: 'sst_formato_llenados', registroId: ll.id, tipos: ['application/pdf'] });
       const anterior = ll.archivo;
       const { error: e } = await ctx.api.from('sst_formato_llenados').update({ archivo: ruta }).eq('id', ll.id);
       if (e) throw new Error(e.message);
@@ -334,7 +335,8 @@ async function hoja(ctx) {
     });
   };
   const cargarPersonas = async () => {
-    const { data } = await ctx.api.from('persona_empresa').select('personas(id, nombres, apellido_paterno, apellido_materno, rut)').eq('empresa_id', ctx.empresa.id).eq('estado', 'activo').is('deleted_at', null);
+    const deTerreno = await vinculosTerreno(ctx);
+    const { data } = deTerreno ? { data: deTerreno.filter((x) => x.estado === 'activo') } : await ctx.api.from('persona_empresa').select('personas(id, nombres, apellido_paterno, apellido_materno, rut)').eq('empresa_id', ctx.empresa.id).eq('estado', 'activo').is('deleted_at', null);
     return (data ?? []).map((x) => x.personas).filter(Boolean).map((p) => ({ nombre: [p.nombres, p.apellido_paterno, p.apellido_materno].filter(Boolean).join(' '), rut: p.rut ?? '' })).sort((a, b) => a.nombre.localeCompare(b.nombre));
   };
   const reproponer = async () => {
@@ -381,7 +383,7 @@ async function hoja(ctx) {
     alGuardar: async () => {
       const r = ajustar ? await ctx.api.from('sst_formatos').update({ deleted_at: new Date().toISOString() }).eq('id', f.id) : await ctx.api.from('sst_formato_llenados').update({ deleted_at: new Date().toISOString() }).eq('id', ll.id);
       if (r.error) throw new Error(r.error.message);
-      location.hash = ctx.ruta('sst.formatos');
+      location.hash = rutaFormatos(ctx);
     },
   });
   const datosFormato = () => abrirFormulario({
@@ -410,9 +412,9 @@ async function hoja(ctx) {
   const titulo = ajustar ? `Ajustar campos · ${f.nombre}` : `${f.nombre}${ll?.ope_faenas?.titulo ? ` · ${ll.ope_faenas.titulo}` : ''}`;
   const acciones = ajustar
     ? [boton('Datos del formato', { icono: 'editar', onclick: datosFormato }), boton('Buscar campos de nuevo', { icono: 'revisar', onclick: redetectar }), boton('Quitar formato', { icono: 'basura', onclick: quitar }),
-      boton('Listo', { icono: 'check', tipo: 'primario', onclick: async () => { await guardar(true); location.hash = ctx.ruta('sst.formatos'); } })]
+      boton('Listo', { icono: 'check', tipo: 'primario', onclick: async () => { await guardar(true); location.hash = rutaFormatos(ctx); } })]
     : [cambiarVista, ll?.faena_id ? boton('Faenas y trabajadores', { icono: 'camion', onclick: () => reproponer().catch((e) => avisar(e.message, 'error')) }) : null,
-      ctx.puede('sst', 'editar') ? boton('Ajustar campos', { icono: 'ajustes', class: 'boton boton-secundario fm-solo-pc', onclick: () => { location.hash = ctx.ruta('sst.formatos', { id: f.id, modo: 'ajustar' }); } }) : null,
+      ctx.puede('sst', 'editar') ? boton('Ajustar campos', { icono: 'ajustes', class: 'boton boton-secundario fm-solo-pc', onclick: () => { location.hash = rutaFormatos(ctx, { id: f.id, modo: 'ajustar' }); } }) : null,
       ll && puedeEscribir ? boton('Quitar', { icono: 'basura', onclick: quitar }) : null,
       botonPdf = boton('Imprimir PDF', { icono: 'descargar', tipo: 'primario', onclick: (ev) => (window.innerWidth < 760 ? compartir : imprimir)(ev.currentTarget) })];
   const ayuda = ajustar

@@ -1,12 +1,13 @@
 // Documentos de terreno de una faena-día (Faenas 007): la AST y el permiso de trabajo firmados en terreno (foto o PDF;
 // varias fotos se juntan en un PDF), adjuntados desde Prevención SST → En terreno o desde la faena. También muestra las
 // fotos que la cuadrilla subió al parte con la etapa "AST y permiso de trabajo" (Reportes 011).
-import { el } from '../../core/ui/dom.js?v=84b2f2a';
-import { icono } from '../../core/ui/iconos.js?v=84b2f2a';
-import { boton } from '../../core/ui/tabla.js?v=84b2f2a';
-import { avisar } from '../../core/ui/aviso.js?v=84b2f2a';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=84b2f2a';
-import { prepararArchivos } from '../../core/imagenes.js?v=84b2f2a';
+import { el } from '../../core/ui/dom.js?v=9288798';
+import { icono } from '../../core/ui/iconos.js?v=9288798';
+import { boton } from '../../core/ui/tabla.js?v=9288798';
+import { avisar } from '../../core/ui/aviso.js?v=9288798';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=9288798';
+import { prepararArchivos } from '../../core/imagenes.js?v=9288798';
+import { puedeRellenar, moduloArchivo } from '../terreno/datos.js?v=9288798';
 
 export const TIPOS_DOC = [['ast', 'AST'], ['permiso', 'Permiso de trabajo'], ['otro', 'Otro documento']];
 const nombreTipo = Object.fromEntries(TIPOS_DOC);
@@ -17,7 +18,7 @@ export async function cargarDocsTerreno(ctx, desde, hasta) {
   const mapa = new Map();
   const poner = (k, x) => { if (!mapa.has(k)) mapa.set(k, []); mapa.get(k).push(x); };
   const [docs, fotos, juntos] = await Promise.all([
-    ctx.api.from('ope_terreno_docs').select('id, faena_id, fecha, tipo, nombre, archivo, created_at').eq('empresa_id', ctx.empresa.id)
+    ctx.api.from('ope_terreno_docs').select('id, faena_id, fecha, tipo, nombre, archivo, created_at, created_by').eq('empresa_id', ctx.empresa.id)
       .is('deleted_at', null).gte('fecha', desde).lte('fecha', hasta).order('created_at'),
     ctx.puede('reportes', 'ver')
       ? ctx.api.from('rep_media').select('id, faena_id, ruta, nombre, rep_partes!inner(fecha, deleted_at)').eq('empresa_id', ctx.empresa.id).eq('etapa', 'terreno')
@@ -54,8 +55,9 @@ export const chipsCarpeta = (estado) => estado.map((x) => el('span', { class: `c
 
 // Lista de documentos y botones para adjuntar (AST, permiso u otro)
 export function bloqueDocsTerreno(ctx, { f, fecha, docs = [], alCambiar }) {
-  const puedeSubir = ctx.puede('sst', 'crear') || ctx.puede('ope', 'crear');
-  const puedeQuitar = ctx.puede('sst', 'editar') || ctx.puede('ope', 'editar');
+  const puedeSubir = puedeRellenar(ctx);
+  // Con el permiso de terreno se quita solo lo que adjuntó uno mismo
+  const puedeQuitar = (d) => ctx.puede('sst', 'editar') || ctx.puede('ope', 'editar') || (ctx.puede('terreno', 'crear') && d.created_by === ctx.usuario?.id);
   const ver = async (ruta) => {
     const v = window.open('', '_blank');
     try { const u = await urlFirmada(ctx.api, ruta, 300); if (v) v.location = u; else window.open(u, '_blank', 'noopener'); }
@@ -68,7 +70,7 @@ export function bloqueDocsTerreno(ctx, { f, fecha, docs = [], alCambiar }) {
         const archivo = await prepararArchivos(inp.files);
         if (!archivo) return;
         avisar('Subiendo…');
-        const modulo = ctx.puede('sst', 'crear') ? 'sst' : 'ope';
+        const modulo = moduloArchivo(ctx);
         const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo, archivo, tabla: 'ope_terreno_docs', tipos: ARCHIVOS });
         const { error } = await ctx.api.from('ope_terreno_docs').insert({ empresa_id: ctx.empresa.id, faena_id: f.id, fecha, tipo, nombre: `${nombreTipo[tipo]} · ${archivo.name}`.slice(0, 200), archivo: ruta });
         if (error) throw new Error(error.message);
@@ -89,16 +91,16 @@ export function bloqueDocsTerreno(ctx, { f, fecha, docs = [], alCambiar }) {
         el('span', { class: 'texto-suave texto-chico' }, d.origen === 'parte' ? 'Subida desde el link de la cuadrilla' : d.origen === 'junto' ? `${d.nombre} (adjunto en otra faena del mismo formato)` : d.nombre)),
       el('div', { class: 'doc-acciones' },
         boton('Ver', { icono: 'ojo', onclick: () => ver(d.archivo) }),
-        d.origen === 'terreno' && puedeQuitar ? el('button', { type: 'button', class: 'boton-icono', title: 'Quitar', 'aria-label': `Quitar ${d.nombre}`, onclick: () => quitar(d) }, icono('basura', { tam: 15 })) : null)))
+        d.origen === 'terreno' && puedeQuitar(d) ? el('button', { type: 'button', class: 'boton-icono', title: 'Quitar', 'aria-label': `Quitar ${d.nombre}`, onclick: () => quitar(d) }, icono('basura', { tam: 15 })) : null)))
       : el('p', { class: 'texto-suave texto-chico' }, 'Sin documentos adjuntos.'),
     puedeSubir ? el('div', { class: 'listado-acciones' }, TIPOS_DOC.map(([t, n]) => boton(`Adjuntar ${t === 'otro' ? 'otro' : n}`, { icono: 'mas', onclick: () => subir(t) }))) : null);
 }
 
 // Formatos nuestros para imprimir (Documentos preventivos en una categoría "Formatos de terreno…"): ver o imprimir la
-// versión vigente y abrir el editor. Solo con permiso para ver Prevención SST.
+// versión vigente y, en Prevención SST, abrir el editor. También los ve quien tiene AST y permisos en terreno.
 let formatosCache = null;
 export async function formatosParaImprimir(ctx) {
-  if (!ctx.puede('sst', 'ver')) return [];
+  if (!ctx.puede('sst', 'ver') && !ctx.puede('terreno', 'ver')) return [];
   if (formatosCache?.empresa === ctx.empresa.id && Date.now() - formatosCache.t < 60000) return formatosCache.lista;
   const [{ data }, { data: deClientes }] = await Promise.all([
     ctx.api.from('sst_documentos').select('id, codigo, titulo, area, sst_doc_categorias!inner(nombre), sst_documento_versiones(version, archivo, fecha, created_at, contenido)')
@@ -133,8 +135,8 @@ export function bloqueFormatosImprimir(ctx, todos, texto = '', { faenaId = null,
       el('div', { class: 'doc-nombre' }, el('strong', {}, [d.codigo, d.titulo].filter(Boolean).join(' · ')), el('span', { class: 'texto-suave texto-chico' }, d.area ?? '')),
       el('div', { class: 'doc-acciones' },
         d.vigente?.contenido?.secciones?.length && faenaId && fecha ? boton('Imprimir con la faena', { icono: 'descargar', tipo: 'primario', onclick: async () => {
-          try { const { imprimirConFaena } = await import('../sst/formatos-propios.js?v=84b2f2a'); await imprimirConFaena(ctx, d, { faenaId, fecha }); } catch (e) { avisar(e.message, 'error'); }
+          try { const { imprimirConFaena } = await import('../sst/formatos-propios.js?v=9288798'); await imprimirConFaena(ctx, d, { faenaId, fecha }); } catch (e) { avisar(e.message, 'error'); }
         } }) : null,
         d.vigente ? boton(faenaId ? 'En blanco' : 'Imprimir', { icono: 'descargar', onclick: () => ver(d.vigente.archivo) }) : null,
-        el('a', { class: 'boton boton-chico', href: ctx.ruta('sst.editar', { id: d.id }) }, icono('editar', { tam: 14 }), 'Editar')))));
+        ctx.puede('sst', 'ver') ? el('a', { class: 'boton boton-chico', href: ctx.ruta('sst.editar', { id: d.id }) }, icono('editar', { tam: 14 }), 'Editar') : null))));
 }

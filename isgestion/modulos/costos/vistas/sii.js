@@ -3,15 +3,15 @@
 // - Documento a documento: facturas en el SII que no están en ISgestión, al revés y con montos distintos.
 // "Sincronizar con el SII" pide a OpenFactura actualizar el RCV desde el SII (tarda unos minutos; el SII limita
 // cuántas veces). Las boletas (de la TUU) se comparan solo por totales. Solo con costos.aprobar.
-import { el } from '../../../core/ui/dom.js?v=84b2f2a';
-import { icono } from '../../../core/ui/iconos.js?v=84b2f2a';
-import { boton } from '../../../core/ui/tabla.js?v=84b2f2a';
-import { avisar } from '../../../core/ui/aviso.js?v=84b2f2a';
-import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=84b2f2a';
-import { unirPartes } from '../datos.js?v=84b2f2a';
-import { llamarDte, estadoDte, avisoPrueba, NOMBRE_DTE } from '../../../core/dte.js?v=84b2f2a';
-import { sinPermiso } from './flujo.js?v=84b2f2a';
-import { formRegistrar } from '../../cotizaciones/emitidas.js?v=84b2f2a';
+import { el } from '../../../core/ui/dom.js?v=9288798';
+import { icono } from '../../../core/ui/iconos.js?v=9288798';
+import { boton } from '../../../core/ui/tabla.js?v=9288798';
+import { avisar } from '../../../core/ui/aviso.js?v=9288798';
+import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=9288798';
+import { unirPartes } from '../datos.js?v=9288798';
+import { llamarDte, estadoDte, avisoPrueba, NOMBRE_DTE } from '../../../core/dte.js?v=9288798';
+import { sinPermiso } from './flujo.js?v=9288798';
+import { formRegistrar } from '../../cotizaciones/emitidas.js?v=9288798';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const nombreMes = (p) => `${MESES[(p % 100) - 1]} ${Math.floor(p / 100)}`;

@@ -1,5 +1,6 @@
 // Datos y reglas compartidas de Faenas y planificación.
-import { aMin, hhmm, sumarDias, numSemana, fechaCorta } from '../../core/ui/formato.js?v=84b2f2a';
+import { clientesTerreno, vinculosTerreno } from '../terreno/datos.js?v=9288798';
+import { aMin, hhmm, sumarDias, numSemana, fechaCorta } from '../../core/ui/formato.js?v=9288798';
 
 // Roles operativos (Faenas 008, 2026-11-27: Capataz es rol propio; antes contaba como supervisor)
 export const ROLES = [['op', 'Operario', 'Operarios'], ['cap', 'Capataz', 'Capataces'], ['sup', 'Supervisor', 'Supervisores'], ['prev', 'Prevencionista', 'Prevencionistas']];
@@ -62,10 +63,10 @@ export function cargarBase(ctx) {
 async function leerBase(ctx) {
   const e = ctx.empresa.id;
   const [clientes, colores, sitios, vinculos, roles] = await Promise.all([
-    ctx.api.from('terceros').select('id, razon_social, nombre_fantasia, tipo').eq('empresa_id', e).is('deleted_at', null).contains('tipo', ['cliente']).order('razon_social'),
+    clientesTerreno(ctx).then((c) => (c ? { data: c } : ctx.api.from('terceros').select('id, razon_social, nombre_fantasia, tipo').eq('empresa_id', e).is('deleted_at', null).contains('tipo', ['cliente']).order('razon_social'))),
     ctx.api.from('ope_clientes').select('tercero_id, color, pide_informe, pide_ast, pide_permiso').eq('empresa_id', e),
     ctx.api.from('ope_sitios').select('*').eq('empresa_id', e).order('nombre'),
-    ctx.api.from('persona_empresa').select('id, persona_id, cargo, estado, personas(nombres, apellido_paterno, apellido_materno, rut, tallas)').eq('empresa_id', e).is('deleted_at', null),
+    vinculosTerreno(ctx).then((v) => (v ? { data: v } : ctx.api.from('persona_empresa').select('id, persona_id, cargo, estado, personas(nombres, apellido_paterno, apellido_materno, rut, tallas)').eq('empresa_id', e).is('deleted_at', null))),
     ctx.api.from('ope_roles').select('vinculo_id, rol').eq('empresa_id', e),
   ]);
   for (const r of [clientes, colores, sitios, vinculos, roles]) if (r.error) throw r.error;

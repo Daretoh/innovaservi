@@ -1,8 +1,8 @@
 // Buscador de la isla: encuentra pantallas del menú (por nombre o grupo) y, si se le pasa buscarDatos, también clientes
 // y patentes de la empresa (core/app.js). Lee el menú en el momento de buscar. Atajo: "/" fuera de un campo.
 //   buscadorPantallas(() => menu, { buscarDatos: async (texto) => [{ href, nombre, grupo, icono }] })
-import { el } from './dom.js?v=84b2f2a';
-import { icono } from './iconos.js?v=84b2f2a';
+import { el } from './dom.js?v=9288798';
+import { icono } from './iconos.js?v=9288798';
 
 const normal = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 

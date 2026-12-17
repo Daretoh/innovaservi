@@ -1,7 +1,8 @@
 // Formatos del cliente (SST 009): el PDF original del cliente (ej.: AST y permiso de trabajo crítico de Cermaq) con campos
 // para rellenar encima. Al imprimir se escribe sobre el original: queda el formato del cliente tal cual, sin nada de
 // ISgestión. pdf.js 3.11.174 (ver y detectar) y pdf-lib 1.17.1 (escribir), desde cdnjs, se cargan solo al usarlos.
-import { aISO } from '../../core/ui/formato.js?v=84b2f2a';
+import { aISO } from '../../core/ui/formato.js?v=9288798';
+import { clientesTerreno, vinculosTerreno } from '../terreno/datos.js?v=9288798';
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -187,13 +188,15 @@ export async function datosDeFaena(ctx, faenaId, fecha) {
   if (pg && pg !== p) d.gente_de = pg.fecha;
   const hh = (t) => String(t ?? '').slice(0, 5);
   d.hora_inicio = hh(p?.hora_inicio ?? f.hora_inicio); d.hora_termino = hh(p?.hora_fin ?? f.hora_fin);
-  d.cliente = f.terceros?.nombre_fantasia || f.terceros?.razon_social || '';
+  const cli = f.terceros ?? (await clientesTerreno(ctx))?.find((c) => c.id === f.tercero_id);
+  d.cliente = cli?.nombre_fantasia || cli?.razon_social || '';
   d.lugar = f.ope_sitios?.nombre ?? '';
   d.descripcion = [f.titulo, ...(f.tareas ?? [])].filter(Boolean).join('. ');
   d.personas = [];
   const ids = (pg?.ope_plan_personas ?? []).map((x) => x.persona_id);
   if (ids.length) {
-    const [{ data: ps }, { data: vs }] = await Promise.all([
+    const deTerreno = await vinculosTerreno(ctx);
+    const [{ data: ps }, { data: vs }] = deTerreno ? [{ data: deTerreno.map((x) => x.personas) }, { data: deTerreno }] : await Promise.all([
       ctx.api.from('personas').select('id, nombres, apellido_paterno, apellido_materno, rut').in('id', ids),
       ctx.api.from('persona_empresa').select('persona_id, cargo').eq('empresa_id', ctx.empresa.id).in('persona_id', ids).is('deleted_at', null),
     ]);
