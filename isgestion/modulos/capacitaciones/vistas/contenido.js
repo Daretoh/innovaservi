@@ -2,15 +2,15 @@
 // la imagen o la guía paso a paso; "Marcar como visto" (cuenta propia o RUT en la tablet) y, para quien edita o evalúa,
 // quién lo vio, con aprobar / no aprobado.
 // Ruta: #/capacitaciones.contenido?id=<id>
-import { el } from '../../../core/ui/dom.js?v=95e9cfc';
-import { icono } from '../../../core/ui/iconos.js?v=95e9cfc';
-import { boton } from '../../../core/ui/tabla.js?v=95e9cfc';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=95e9cfc';
-import { avisar } from '../../../core/ui/aviso.js?v=95e9cfc';
-import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=95e9cfc';
-import { megas } from '../../../core/adjuntos.js?v=95e9cfc';
-import { cargarBiblioteca, miPersona, miAvance, urlsDe, red, marcarVisto, cargarPersonas, cargarEstilos, conCarga, TIPO_CORTO, ICONO_TIPO, duracion } from '../datos.js?v=95e9cfc';
-import { editarContenido } from './biblioteca.js?v=95e9cfc';
+import { el } from '../../../core/ui/dom.js?v=f744b9b';
+import { icono } from '../../../core/ui/iconos.js?v=f744b9b';
+import { boton } from '../../../core/ui/tabla.js?v=f744b9b';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=f744b9b';
+import { avisar } from '../../../core/ui/aviso.js?v=f744b9b';
+import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=f744b9b';
+import { megas } from '../../../core/adjuntos.js?v=f744b9b';
+import { cargarBiblioteca, miPersona, miAvance, urlsDe, red, marcarVisto, cargarPersonas, cargarEstilos, conCarga, TIPO_CORTO, ICONO_TIPO, duracion } from '../datos.js?v=f744b9b';
+import { editarContenido } from './biblioteca.js?v=f744b9b';
 
 const ORIGEN = { propio: 'su cuenta', tablet: 'la tablet', encargado: 'el encargado', sesion: 'una sesión' };
 

@@ -2,14 +2,14 @@
 // con el margen y el precio de venta que sale de ellos. Es solo interno: nunca sale en el PDF ni lo ve el cliente.
 // Cada costo se guarda en cot_lineas.costos (jsonb): { tipo, desc, proveedor, monto, archivo_ruta?, archivo_nombre?, registro_id? }.
 // Los antiguos ({ desc, monto }) se leen igual y reciben un tipo al guardarlos.
-import { el } from '../../core/ui/dom.js?v=95e9cfc';
-import { icono } from '../../core/ui/iconos.js?v=95e9cfc';
-import { boton } from '../../core/ui/tabla.js?v=95e9cfc';
-import { avisar } from '../../core/ui/aviso.js?v=95e9cfc';
-import { dinero } from '../../core/ui/formato.js?v=95e9cfc';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=95e9cfc';
-import { totalLinea } from './datos.js?v=95e9cfc';
-import { leerArchivosConIA, numIA } from '../../core/lector-ia.js?v=95e9cfc';
+import { el } from '../../core/ui/dom.js?v=f744b9b';
+import { icono } from '../../core/ui/iconos.js?v=f744b9b';
+import { boton } from '../../core/ui/tabla.js?v=f744b9b';
+import { avisar } from '../../core/ui/aviso.js?v=f744b9b';
+import { dinero } from '../../core/ui/formato.js?v=f744b9b';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=f744b9b';
+import { totalLinea } from './datos.js?v=f744b9b';
+import { leerArchivosConIA, numIA } from '../../core/lector-ia.js?v=f744b9b';
 
 export const TIPOS_COSTO = [
   ['producto', 'Producto'],
@@ -40,7 +40,7 @@ const redondear = (n, paso) => (paso > 1 ? Math.ceil(n / paso) * paso : Math.rou
 // Carga la hoja de estilos del módulo una vez
 function estilos() {
   if (document.getElementById('cot-costos-css')) return;
-  document.head.append(el('link', { id: 'cot-costos-css', rel: 'stylesheet', href: new URL('./costos.css?v=95e9cfc', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-costos-css', rel: 'stylesheet', href: new URL('./costos.css?v=f744b9b', import.meta.url).href }));
 }
 
 const claveMargen = (ctx) => `isg.cot.margen.${ctx.empresa.id}`;
@@ -174,7 +174,7 @@ export function abrirCostos({ ctx, linea, items, costoItems = 0, proveedores = [
   // clic llenan producto, envío e instalación (por la cantidad de la línea) y el margen objetivo de su categoría
   const zonaCatalogo = el('div', {});
   if (!esSeccion && editable && ctx.puede('catalogo', 'aprobar') && linea.descripcion) {
-    import('../catalogo/datos.js?v=95e9cfc').then((m) => m.costeoParaLinea(ctx, linea.descripcion)).then((cat) => {
+    import('../catalogo/datos.js?v=f744b9b').then((m) => m.costeoParaLinea(ctx, linea.descripcion)).then((cat) => {
       if (!cat?.precios.length) return;
       const cant = Math.max(1, Number(linea.cantidad) || 1);
       const usar = (x) => {

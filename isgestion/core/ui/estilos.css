@@ -1962,13 +1962,16 @@ body:has(.barra-movil) .subida-panel { bottom: calc(150px + env(safe-area-inset-
 .bal-total { border-bottom: 0; font-size: 16px; }
 @media (max-width: 640px) { .flujo-mov { grid-template-columns: 1fr auto; } .flujo-mov > :first-child { grid-column: 1 / -1; } }
 /* Franja para activar las notificaciones (fija abajo hasta activarlas) */
-.franja-push { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 800; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px);
-  padding: 10px 14px; border-radius: 12px; background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); box-shadow: 0 6px 24px rgb(0 0 0 / .18); font-size: 14px; }
-.franja-push[hidden] { display: none; }
-/* Con la franja abierta, los avisos salen sobre ella (no debajo); la franja se puede cerrar */
-body:has(.franja-push:not([hidden])) .aviso { bottom: calc(16px + 76px); }
-.franja-push .boton-icono { flex: none; }
-.franja-push > svg { color: var(--empresa); flex: none; }
+.franja-push { position: fixed; left: 0; right: 0; bottom: 20px; z-index: 800; margin: 0 auto; width: min(560px, calc(100% - 32px)); display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px; border-radius: 16px; background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); box-shadow: 0 10px 32px rgb(0 0 0 / .18); font-size: .92rem; }
+.franja-push[hidden], body:has(.ver-como-franja) .franja-push { display: none; }
+.franja-push-ic { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--empresa); background: color-mix(in srgb, var(--empresa) 12%, transparent); }
+.franja-push-texto { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.4; }
+.franja-push-texto strong { font-size: 1rem; }
+.franja-push-texto span { color: var(--texto-suave); }
+.franja-push-acc { flex: none; display: flex; gap: 8px; }
+/* Con la tarjeta abierta, los avisos salen sobre ella */
+body:has(.franja-push:not([hidden])) .aviso { bottom: calc(20px + 96px); }
 /* Inicio: alertas como tablero e indicadores del día */
 .ind-cab-acciones { display: flex; gap: 10px; align-items: center; }
 .alertas-contadores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
@@ -2195,9 +2198,8 @@ html.bm-sin-seleccion, html.bm-sin-seleccion * { -webkit-user-select: none !impo
     box-shadow: 0 8px 24px color-mix(in srgb, var(--empresa) 40%, transparent); transition: transform 120ms ease;
   }
   .bm-accion:active { transform: scale(.94); }
-  .franja-push { bottom: calc(90px + env(safe-area-inset-bottom)); }
   body:has(.barra-movil) .aviso { bottom: calc(92px + env(safe-area-inset-bottom)); }
-  body:has(.franja-push:not([hidden])):has(.barra-movil) .aviso { bottom: calc(168px + env(safe-area-inset-bottom)); }
+  body:has(.franja-push:not([hidden])):has(.barra-movil) .aviso { bottom: calc(250px + env(safe-area-inset-bottom)); }
 }
 /* El taller usa texto oscuro sobre el naranja (contraste) */
 [data-tema="taller"] { --sobre-empresa: #17191c; }
@@ -2508,7 +2510,11 @@ html { transition: background-color 220ms ease; }
   .contenido { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   .om-pie { left: 12px; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom)); border: 1px solid var(--borde); border-radius: 22px; box-shadow: var(--sombra-suave); }
   .orden-movil:has(.om-pie) { padding-bottom: 96px; }
-  .franja-push { bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .franja-push { bottom: calc(86px + env(safe-area-inset-bottom)); width: calc(100% - 24px); flex-wrap: wrap; align-items: flex-start; border-radius: 22px; }
+  .franja-push-texto { flex: 1 1 calc(100% - 58px); }
+  .franja-push-acc { flex: 1 1 100%; }
+  .franja-push-acc .boton { flex: 1; min-height: 46px; justify-content: center; }
+  body:has(.franja-push:not([hidden])) .sop-boton { visibility: hidden; }   /* la tarjeta ocupa su lugar */
 }
 @keyframes bm-onda { from { opacity: .5; transform: scale(1); } to { opacity: 0; transform: scale(2.1); } }
 

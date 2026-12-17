@@ -1,15 +1,15 @@
 // Campañas: presupuesto y gasto, contactos y clientes que trajo cada una, costo por contacto y por cliente, publicaciones
 // ligadas y el enlace con UTM por red (para medir cuántos llegan desde cada publicación o anuncio).
-import { el } from '../../../core/ui/dom.js?v=95e9cfc';
-import { icono } from '../../../core/ui/iconos.js?v=95e9cfc';
-import { boton } from '../../../core/ui/tabla.js?v=95e9cfc';
-import { avisar } from '../../../core/ui/aviso.js?v=95e9cfc';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=95e9cfc';
-import { dinero, fechaCorta } from '../../../core/ui/formato.js?v=95e9cfc';
-import { exportarExcel } from '../../../core/excel.js?v=95e9cfc';
-import { cargarBase, cargarCss, nombreCanal, nombreEstadoCampana, CHIP_CAMPANA, enlaceUtm, REDES, CANALES } from '../datos.js?v=95e9cfc';
-import { formCampana } from '../formularios.js?v=95e9cfc';
-import { cargarFormulario, enlaceFormulario, descargarQr } from '../formulario-web.js?v=95e9cfc';
+import { el } from '../../../core/ui/dom.js?v=f744b9b';
+import { icono } from '../../../core/ui/iconos.js?v=f744b9b';
+import { boton } from '../../../core/ui/tabla.js?v=f744b9b';
+import { avisar } from '../../../core/ui/aviso.js?v=f744b9b';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=f744b9b';
+import { dinero, fechaCorta } from '../../../core/ui/formato.js?v=f744b9b';
+import { exportarExcel } from '../../../core/excel.js?v=f744b9b';
+import { cargarBase, cargarCss, nombreCanal, nombreEstadoCampana, CHIP_CAMPANA, enlaceUtm, REDES, CANALES } from '../datos.js?v=f744b9b';
+import { formCampana } from '../formularios.js?v=f744b9b';
+import { cargarFormulario, enlaceFormulario, descargarQr } from '../formulario-web.js?v=f744b9b';
 
 const estado = { ver: 'vigentes' };
 

@@ -1,12 +1,12 @@
 // Grupo → Alertas y pendientes: lo que requiere atención en cada empresa (las alertas de todos sus módulos, las mismas del
 // Inicio de cada empresa) y el cierre de remuneraciones del mes anterior si aún no se marcó como enviado.
 // Cada alerta abre su pantalla en la empresa que corresponde.
-import { el } from '../../../core/ui/dom.js?v=95e9cfc';
-import { icono } from '../../../core/ui/iconos.js?v=95e9cfc';
-import { boton } from '../../../core/ui/tabla.js?v=95e9cfc';
-import { hoyISO, moverMes, nombreMes } from '../../../core/ui/formato.js?v=95e9cfc';
-import { cargarAlertas } from '../../gerencia/alertas.js?v=95e9cfc';
-import { ctxDe, marcaEmpresa, enlaceEmpresa } from '../empresas.js?v=95e9cfc';
+import { el } from '../../../core/ui/dom.js?v=f744b9b';
+import { icono } from '../../../core/ui/iconos.js?v=f744b9b';
+import { boton } from '../../../core/ui/tabla.js?v=f744b9b';
+import { hoyISO, moverMes, nombreMes } from '../../../core/ui/formato.js?v=f744b9b';
+import { cargarAlertas } from '../../gerencia/alertas.js?v=f744b9b';
+import { ctxDe, marcaEmpresa, enlaceEmpresa } from '../empresas.js?v=f744b9b';
 
 // Fila de alerta que abre su pantalla en la empresa
 const fila = (...x) => { const a = enlaceEmpresa(...x); a.className = 'doc-fila ger-alerta'; return a; };

@@ -1,10 +1,10 @@
 // PDF del catálogo (horizontal, como el catálogo de Canva): banda con el logo y los contactos de la empresa,
 // una o más páginas por categoría con sus secciones y tarjetas (foto, nombre, descripción, material, procedencia,
 // marca y precio si corresponde), página de marcas y página de cierre. Color de la empresa en los acentos.
-import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=95e9cfc';
-import { nombreEmpresa } from '../../core/empresas.js?v=95e9cfc';
-import { dinero } from '../../core/ui/formato.js?v=95e9cfc';
-import { urlsFotos, agrupar } from './datos.js?v=95e9cfc';
+import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=f744b9b';
+import { nombreEmpresa } from '../../core/empresas.js?v=f744b9b';
+import { dinero } from '../../core/ui/formato.js?v=f744b9b';
+import { urlsFotos, agrupar } from './datos.js?v=f744b9b';
 
 const M = 12;                 // margen
 const OSCURO = [24, 26, 31];

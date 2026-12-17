@@ -1,14 +1,14 @@
 // Una entrega (lote, SST 006). Con ?doc=<clave>: un documento de la entrega (ej.: INV-PREV-08) con cada trabajador que lo
 // recibió, si lo firmó, su PDF y el ZIP de ese documento. Sin doc: la entrega completa, con una fila por documento.
 // Ruta: #/sst.lote?id=<lote_id>[&doc=<clave>]
-import { el } from '../../../core/ui/dom.js?v=95e9cfc';
-import { icono } from '../../../core/ui/iconos.js?v=95e9cfc';
-import { boton } from '../../../core/ui/tabla.js?v=95e9cfc';
-import { avisar } from '../../../core/ui/aviso.js?v=95e9cfc';
-import { urlFirmada } from '../../../core/adjuntos.js?v=95e9cfc';
-import { fechaLarga } from '../../../core/ui/formato.js?v=95e9cfc';
-import { cargarPersonas } from '../datos.js?v=95e9cfc';
-import { cargarDestinos, agrupar, barraAvance, elegirAcreditacion, claveDoc } from '../acreditacion.js?v=95e9cfc';
+import { el } from '../../../core/ui/dom.js?v=f744b9b';
+import { icono } from '../../../core/ui/iconos.js?v=f744b9b';
+import { boton } from '../../../core/ui/tabla.js?v=f744b9b';
+import { avisar } from '../../../core/ui/aviso.js?v=f744b9b';
+import { urlFirmada } from '../../../core/adjuntos.js?v=f744b9b';
+import { fechaLarga } from '../../../core/ui/formato.js?v=f744b9b';
+import { cargarPersonas } from '../datos.js?v=f744b9b';
+import { cargarDestinos, agrupar, barraAvance, elegirAcreditacion, claveDoc } from '../acreditacion.js?v=f744b9b';
 
 const chip = (ok, faltan = 0) => el('span', { class: `chip ${ok ? 'chip-ok' : 'chip-prox'}` }, ok ? 'Firmado' : faltan ? `Faltan ${faltan}` : 'Por firmar');
 
@@ -34,13 +34,13 @@ export default async function vista(ctx) {
 
   const zip = (nombre, soloDoc = null, regs = ids) => boton('Descargar ZIP', { icono: 'descargar', title: 'Una carpeta por trabajador (firmado si ya firmó), en partes de hasta 19 MB', onclick: async (ev) => {
     const b = ev.currentTarget;
-    const { descargarEntregasZip } = await import('../zip.js?v=95e9cfc');
+    const { descargarEntregasZip } = await import('../zip.js?v=f744b9b');
     await descargarEntregasZip(ctx, regs, { nombre, soloDoc, boton: b });
   } });
   const enviar = (regs) => regs.length && ctx.puede('sst', 'editar') ? boton(`Enviar a firmar (${regs.length})`, { icono: 'chat', tipo: 'primario', title: 'Cada uno firma una vez y su sello queda en todos sus documentos de esta entrega', onclick: async (ev) => {
     const b = ev.currentTarget; b.disabled = true;
     try {
-      const { enviarVarios } = await import('../../../core/firmas.js?v=95e9cfc');
+      const { enviarVarios } = await import('../../../core/firmas.js?v=f744b9b');
       await enviarVarios(ctx, regs.map((r) => ({ origen: 'sst_entrega', id: r.id, personas: [persona(r)], titulo: r.tema })), () => ctx.refrescar());
     } catch (e) { avisar(e.message, 'error'); } finally { b.disabled = false; }
   } }) : null;
@@ -95,7 +95,7 @@ export default async function vista(ctx) {
       el('div', { class: 'listado-acciones' }, zip(`Entrega ${fechaLarga(g.fecha)}${para ? ` ${para}` : ''}`), enviar(pendientes),
         // Alguien que faltó (ej.: el supervisor): se agrega a esta misma entrega, con los documentos de su cargo
         ctx.puede('sst', 'crear') && g.documentos.length ? boton('Agregar trabajadores', { icono: 'mas', onclick: async () => {
-          try { const { abrirEntregaIndividual } = await import('../individual.js?v=95e9cfc'); await abrirEntregaIndividual(ctx, { lote: ctx.params.id, destino: g.acr === 'varias' ? '' : g.acr || '', alGuardado: () => ctx.refrescar() }); }
+          try { const { abrirEntregaIndividual } = await import('../individual.js?v=f744b9b'); await abrirEntregaIndividual(ctx, { lote: ctx.params.id, destino: g.acr === 'varias' ? '' : g.acr || '', alGuardado: () => ctx.refrescar() }); }
           catch (e) { avisar(e.message, 'error'); }
         } }) : null)),
     el('div', { class: 'ficha doc-grupo' },
