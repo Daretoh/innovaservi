@@ -2,9 +2,9 @@
 // Shift + flechas o arrastrar para seleccionar, Ctrl + C / V para copiar y pegar (también desde Excel) y Supr para
 // borrar la selección. Cada cambio se guarda solo (por fila, medio segundo después); la base recalcula neto e IVA.
 // No crea registros nuevos: si se pegan más filas de las que hay, las que sobran se ignoran.
-import { el } from '../../core/ui/dom.js?v=0dbf217';
-import { avisar } from '../../core/ui/aviso.js?v=0dbf217';
-import { DOCS, esRepartido } from './datos.js?v=0dbf217';
+import { el } from '../../core/ui/dom.js?v=ccf8fd5';
+import { avisar } from '../../core/ui/aviso.js?v=ccf8fd5';
+import { DOCS, esRepartido } from './datos.js?v=ccf8fd5';
 
 const miles = (n) => (Number(n) || 0).toLocaleString('es-CL');
 const numero = (t) => Math.round(Number(String(t ?? '').replace(/[^\d,-]/g, '').replace(',', '.')) || 0);

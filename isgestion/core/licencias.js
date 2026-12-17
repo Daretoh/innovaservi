@@ -4,13 +4,13 @@
 // (común) o la mutual (laboral), no la empresa.
 // Archivos en `adjuntos` (tabla 'licencias'): van a la carpeta de RRHH si quien sube puede crear en RRHH (así RRHH los
 // abre), si no a la de SST.
-import { el } from './ui/dom.js?v=0dbf217';
-import { icono } from './ui/iconos.js?v=0dbf217';
-import { boton } from './ui/tabla.js?v=0dbf217';
-import { abrirFormulario } from './ui/modal.js?v=0dbf217';
-import { avisar } from './ui/aviso.js?v=0dbf217';
-import { fechaLarga, hoyISO, sumarDias } from './ui/formato.js?v=0dbf217';
-import { subirArchivo, urlFirmada } from './adjuntos.js?v=0dbf217';
+import { el } from './ui/dom.js?v=ccf8fd5';
+import { icono } from './ui/iconos.js?v=ccf8fd5';
+import { boton } from './ui/tabla.js?v=ccf8fd5';
+import { abrirFormulario } from './ui/modal.js?v=ccf8fd5';
+import { avisar } from './ui/aviso.js?v=ccf8fd5';
+import { fechaLarga, hoyISO, sumarDias } from './ui/formato.js?v=ccf8fd5';
+import { subirArchivo, urlFirmada } from './adjuntos.js?v=ccf8fd5';
 
 export const TIPOS_LICENCIA = [
   ['comun', 'Enfermedad común', 'Paga la ISAPRE o FONASA (si es de 10 días o menos, los 3 primeros no se pagan)'],
