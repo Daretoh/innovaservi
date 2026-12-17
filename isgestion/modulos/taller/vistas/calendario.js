@@ -2,13 +2,13 @@
 // (cita, o ingreso si no tiene cita), color según el estado, marca + modelo + patente y servicios, y el flujo de los
 // "por cotizar": P.C (servicio a convenir) → COTIZADO (tiene cotización) → PAGADO (cobrado). También las tareas del
 // equipo con fecha. Hasta 4 por día ("+N más" abre el día); tocar uno abre su detalle. Clic en un día vacío: agendar.
-import { el } from '../../../core/ui/dom.js?v=f744b9b';
-import { icono } from '../../../core/ui/iconos.js?v=f744b9b';
-import { boton } from '../../../core/ui/tabla.js?v=f744b9b';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=f744b9b';
-import { dinero, hoyISO, rangoMes, moverMes, nombreMes, sumarDias, lunesDe, diaLocal, hhmm, fechaLarga } from '../../../core/ui/formato.js?v=f744b9b';
-import { nombreEstado, verPatente, nombreVehiculo, nombreTercero, totales } from '../datos.js?v=f744b9b';
-import { recepcion } from '../recepcion.js?v=f744b9b';
+import { el } from '../../../core/ui/dom.js?v=b79a00c';
+import { icono } from '../../../core/ui/iconos.js?v=b79a00c';
+import { boton } from '../../../core/ui/tabla.js?v=b79a00c';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b79a00c';
+import { dinero, hoyISO, rangoMes, moverMes, nombreMes, sumarDias, lunesDe, diaLocal, hhmm, fechaLarga } from '../../../core/ui/formato.js?v=b79a00c';
+import { nombreEstado, verPatente, nombreVehiculo, nombreTercero, totales } from '../datos.js?v=b79a00c';
+import { recepcion } from '../recepcion.js?v=b79a00c';
 
 const estado = { mes: hoyISO().slice(0, 7), ver: 'detalle' };   // ver: detalle (cada vehículo) o resumen (por cliente)
 const CLASE = { agendado: 'agendado', espera: 'espera', proceso: 'proc', terminado: 'term', entregado: 'entreg' };

@@ -4,11 +4,11 @@
 // Más compacto (2026-12-14, aprobado por Enzo): sin las pantallas de computador (`movil: false` o `ajustes: true` en el
 // manifiesto, ver core/modulos.js), sin repetir lo que ya está en la barra de abajo, "Lo que más usas" arriba (aprende de
 // lo que se abre en ese teléfono) y el resto por área en grupos plegables. Al final, "Ver también lo de computador".
-import { el } from '../ui/dom.js?v=f744b9b';
-import { icono } from '../ui/iconos.js?v=f744b9b';
-import { nombreEmpresa } from '../empresas.js?v=f744b9b';
-import { itemsTelefono, verTodoEnTelefono } from '../modulos.js?v=f744b9b';
-import { CORTE_TELEFONO } from '../movil.js?v=f744b9b';
+import { el } from '../ui/dom.js?v=b79a00c';
+import { icono } from '../ui/iconos.js?v=b79a00c';
+import { nombreEmpresa } from '../empresas.js?v=b79a00c';
+import { itemsTelefono, verTodoEnTelefono } from '../modulos.js?v=b79a00c';
+import { CORTE_TELEFONO } from '../movil.js?v=b79a00c';
 
 const TEMAS = [['claro', 'Claro', 'sol'], ['oscuro', 'Oscuro', 'luna'], ['sistema', 'Sistema', 'pantalla']];
 const AYUDA = { claro: 'Fondo claro: mejor a pleno sol.', oscuro: 'Fondo oscuro: descansa la vista y ahorra batería.', sistema: 'Sigue el modo del teléfono o del computador.' };

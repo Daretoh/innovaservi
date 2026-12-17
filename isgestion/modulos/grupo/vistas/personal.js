@@ -1,11 +1,11 @@
 // Grupo → Personal del grupo: cada persona una vez (por RUT), con su vínculo en cada empresa: fijo o spot, cargo,
 // sueldo base (si se ven Remuneraciones), socio o inactivo. El estado en cada empresa abre su ficha allí.
-import { el } from '../../../core/ui/dom.js?v=f744b9b';
-import { icono } from '../../../core/ui/iconos.js?v=f744b9b';
-import { dinero } from '../../../core/ui/formato.js?v=f744b9b';
-import { nombreEmpresa } from '../../../core/empresas.js?v=f744b9b';
-import { nombreCompleto } from '../../remu/datos.js?v=f744b9b';
-import { empresasCon, marcaEmpresa, enlaceEmpresa } from '../empresas.js?v=f744b9b';
+import { el } from '../../../core/ui/dom.js?v=b79a00c';
+import { icono } from '../../../core/ui/iconos.js?v=b79a00c';
+import { dinero } from '../../../core/ui/formato.js?v=b79a00c';
+import { nombreEmpresa } from '../../../core/empresas.js?v=b79a00c';
+import { nombreCompleto } from '../../remu/datos.js?v=b79a00c';
+import { empresasCon, marcaEmpresa, enlaceEmpresa } from '../empresas.js?v=b79a00c';
 
 const filtro = { ver: 'activos', texto: '' };
 

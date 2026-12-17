@@ -8,8 +8,8 @@
 // Mes en curso: el sueldo base se cuenta devengado a hoy (días transcurridos del mes). Sin leyes sociales.
 // Externos que facturan (Remuneraciones 010): sus horas × valor hora van en "Horas trabajadas" de cada faena (lo
 // esperado, no su factura); no están en el total de Remuneraciones porque su costo entra por Costos.
-import { hoyISO, rangoMes, moverMes, sumarDias, lunesDe } from '../../core/ui/formato.js?v=f744b9b';
-import { resumenMes, calcularRango } from './datos.js?v=f744b9b';
+import { hoyISO, rangoMes, moverMes, sumarDias, lunesDe } from '../../core/ui/formato.js?v=b79a00c';
+import { resumenMes, calcularRango } from './datos.js?v=b79a00c';
 
 export const COMPONENTES = [
   ['tr', 'Horas trabajadas', 'tratos y valor hora'],
