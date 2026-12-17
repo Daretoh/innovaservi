@@ -1,10 +1,10 @@
 // Stock: productos con su stock por almacén (calculado de los movimientos), mínimo y valorización.
-import { el } from '../../../core/ui/dom.js?v=ccf8fd5';
-import { listado, boton } from '../../../core/ui/tabla.js?v=ccf8fd5';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=ccf8fd5';
-import { avisar } from '../../../core/ui/aviso.js?v=ccf8fd5';
-import { dinero } from '../../../core/ui/formato.js?v=ccf8fd5';
-import { cargarBase, cargarProductos, cargarStock, CATEGORIAS, cant } from '../datos.js?v=ccf8fd5';
+import { el } from '../../../core/ui/dom.js?v=9708397';
+import { listado, boton } from '../../../core/ui/tabla.js?v=9708397';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=9708397';
+import { avisar } from '../../../core/ui/aviso.js?v=9708397';
+import { dinero } from '../../../core/ui/formato.js?v=9708397';
+import { cargarBase, cargarProductos, cargarStock, CATEGORIAS, cant } from '../datos.js?v=9708397';
 
 const filtro = { categoria: 'todas', buscar: '', bajo: false };
 
@@ -81,7 +81,7 @@ export function nuevoProducto(ctx, base) {
 }
 
 async function exportar(ctx, filas, almacenes, de, base) {
-  const { exportarExcel } = await import('../../../core/excel.js?v=ccf8fd5');
+  const { exportarExcel } = await import('../../../core/excel.js?v=9708397');
   await exportarExcel(ctx, { titulo: 'Stock', subtitulo: `Al ${new Date().toLocaleDateString('es-CL')}`, nombre: 'stock',
     columnas: ['SKU', 'Producto', 'Categoría', 'Tipo', 'Marca', 'Unidad', ...almacenes.map((a) => ({ t: a.nombre, tipo: 'numero' })), { t: 'Total', tipo: 'numero' }, { t: 'Mínimo', tipo: 'numero' }, { t: 'Costo', tipo: 'dinero' }, { t: 'Precio', tipo: 'dinero' }],
     filas: filas.map((p) => [p.sku, p.nombre, p.categoria === 'venta' ? 'En venta' : 'Insumo', base.tipoDe.get(p.tipo_id)?.nombre ?? '', p.marca ?? '', p.udm,

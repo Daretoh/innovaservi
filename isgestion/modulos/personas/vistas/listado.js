@@ -1,8 +1,8 @@
 // Personas con vínculo en la empresa activa.
-import { el } from '../../../core/ui/dom.js?v=ccf8fd5';
-import { listado, boton } from '../../../core/ui/tabla.js?v=ccf8fd5';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=ccf8fd5';
-import { avisar } from '../../../core/ui/aviso.js?v=ccf8fd5';
+import { el } from '../../../core/ui/dom.js?v=9708397';
+import { listado, boton } from '../../../core/ui/tabla.js?v=9708397';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=9708397';
+import { avisar } from '../../../core/ui/aviso.js?v=9708397';
 
 const VINCULOS = [['contrato', 'Contrato'], ['spot', 'Spot'], ['honorarios', 'Honorarios'], ['practica', 'Práctica']];
 const nombreVinculo = Object.fromEntries(VINCULOS);
@@ -43,7 +43,7 @@ export default async function vista(ctx) {
 async function exportarPdf(ctx, filas, boton) {
   boton.disabled = true;
   try {
-    const { nuevoPdf } = await import('../../../core/pdf.js?v=ccf8fd5');
+    const { nuevoPdf } = await import('../../../core/pdf.js?v=9708397');
     const pdf = await nuevoPdf(ctx, { titulo: 'Nómina de personas' });
     pdf.tabla({
       columnas: ['RUT', 'Nombre', 'Cargo', 'Vínculo', 'Ingreso', 'Estado'],

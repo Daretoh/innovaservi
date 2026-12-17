@@ -3,15 +3,15 @@
 // sumado). Los conjuntos se despliegan con sus piezas y lo que no tiene conjunto va en "Sueltos". Cada fila tiene 3D y
 // "Agregar", que crea una partida ligada a ese objeto. Aquí se sube la exportación de SketchUp y el respaldo del prototipo.
 // Ruta: #/proyectos.modelo?p=<proyecto>
-import { el } from '../../../core/ui/dom.js?v=ccf8fd5';
-import { icono } from '../../../core/ui/iconos.js?v=ccf8fd5';
-import { boton } from '../../../core/ui/tabla.js?v=ccf8fd5';
+import { el } from '../../../core/ui/dom.js?v=9708397';
+import { icono } from '../../../core/ui/iconos.js?v=9708397';
+import { boton } from '../../../core/ui/tabla.js?v=9708397';
 import {
   plegado, cargarTodo, cargarEstilos, selectorProyecto, llave2, mapasInv, medTxt, zonasDe, fichaPartida, subirExportacion, traerRespaldo, guardarProyecto,
-} from '../datos.js?v=ccf8fd5';
-import { avisar } from '../../../core/ui/aviso.js?v=ccf8fd5';
-import { ventana3d, olvidarMallas, vistaModelo } from '../visor3d.js?v=ccf8fd5';
-import { conectarSketchup } from '../sketchup.js?v=ccf8fd5';
+} from '../datos.js?v=9708397';
+import { avisar } from '../../../core/ui/aviso.js?v=9708397';
+import { ventana3d, olvidarMallas, vistaModelo } from '../visor3d.js?v=9708397';
+import { conectarSketchup } from '../sketchup.js?v=9708397';
 
 const filtro = { texto: '', agrupar: 'recinto', recinto: '', tipo: '', falta: false };
 const TIPO = { componente: 'Mueble', conjunto: 'Conjunto', pieza: 'Pieza' };

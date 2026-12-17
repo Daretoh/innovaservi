@@ -3,15 +3,15 @@
 // - Documento a documento: facturas en el SII que no están en ISgestión, al revés y con montos distintos.
 // "Sincronizar con el SII" pide a OpenFactura actualizar el RCV desde el SII (tarda unos minutos; el SII limita
 // cuántas veces). Las boletas (de la TUU) se comparan solo por totales. Solo con costos.aprobar.
-import { el } from '../../../core/ui/dom.js?v=ccf8fd5';
-import { icono } from '../../../core/ui/iconos.js?v=ccf8fd5';
-import { boton } from '../../../core/ui/tabla.js?v=ccf8fd5';
-import { avisar } from '../../../core/ui/aviso.js?v=ccf8fd5';
-import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=ccf8fd5';
-import { unirPartes } from '../datos.js?v=ccf8fd5';
-import { llamarDte, estadoDte, avisoPrueba, NOMBRE_DTE } from '../../../core/dte.js?v=ccf8fd5';
-import { sinPermiso } from './flujo.js?v=ccf8fd5';
-import { formRegistrar } from '../../cotizaciones/emitidas.js?v=ccf8fd5';
+import { el } from '../../../core/ui/dom.js?v=9708397';
+import { icono } from '../../../core/ui/iconos.js?v=9708397';
+import { boton } from '../../../core/ui/tabla.js?v=9708397';
+import { avisar } from '../../../core/ui/aviso.js?v=9708397';
+import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=9708397';
+import { unirPartes } from '../datos.js?v=9708397';
+import { llamarDte, estadoDte, avisoPrueba, NOMBRE_DTE } from '../../../core/dte.js?v=9708397';
+import { sinPermiso } from './flujo.js?v=9708397';
+import { formRegistrar } from '../../cotizaciones/emitidas.js?v=9708397';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const nombreMes = (p) => `${MESES[(p % 100) - 1]} ${Math.floor(p / 100)}`;
@@ -117,7 +117,8 @@ export default async function vista(ctx) {
     // Los totales de arriba, sin lo que no hay que revisar
     const restar = (m, d) => { const x = m.get(Number(d.tipo)); if (x) m.set(Number(d.tipo), { cant: x.cant - 1, total: x.total - Number(d.total || 0) }); };
     const tcR = new Map(tc); const tvR = new Map(tv);
-    r.compras.propias.forEach((d) => restar(tcR, d)); r.ventas.anuladas.forEach((d) => restar(tvR, d));
+    const noCargar = r.compras.anuladas ?? [];
+    [...r.compras.propias, ...noCargar].forEach((d) => restar(tcR, d)); r.ventas.anuladas.forEach((d) => restar(tvR, d));
     const sync = (reg) => r.sync.find((s) => s.registro === reg);
     const aPorCargar = (ev, d) => {
       const b = ev.currentTarget; b.disabled = true; b.classList.add('cargando');
@@ -127,6 +128,7 @@ export default async function vista(ctx) {
     };
     const linkGasto = { titulo: '', celda: (d) => (d.registro_id ? el('span', {}, el('a', { href: ctx.ruta('costos.registro', { id: d.registro_id }) }, 'Ver gasto'),
         d.sugerencia ? el('span', { class: 'texto-chico sii-sugerencia' }, ` · ¿Folio mal anotado? En el SII es ${nombreTipo(d.sugerencia.tipo).toLowerCase()} N° ${d.sugerencia.folio} por el mismo monto.`) : null)
+      : d.referencia ? el('span', { class: 'texto-chico sii-sugerencia' }, d.referencia, d.registro_ref ? [': ', el('a', { href: ctx.ruta('costos.registro', { id: d.registro_ref }) }, 'ver gasto')] : null)
       : d.sugerido ? el('span', { class: 'texto-chico sii-sugerencia' }, 'Parece estar en Costos con otro folio: ', el('a', { href: ctx.ruta('costos.registro', { id: d.sugerido }) }, 'ver gasto'))
       : d.en_bandeja ? el('a', { href: ctx.ruta('costos.bandeja') }, 'En la Bandeja')
       : !r.prueba && [33, 34, 46].includes(Number(d.tipo)) && ctx.puede('costos', 'editar') ? boton('A la Bandeja', { icono: 'descargar', class: 'boton boton-secundario boton-chico', onclick: (ev) => aPorCargar(ev, d) }) : '') };
@@ -169,6 +171,7 @@ export default async function vista(ctx) {
     const avisoOtro = [
       otro.entran.length ? `El SII incluye ${nFacturas(otro.entran.length)} de un mes anterior por ${dinero(totalDe(otro.entran))} (más abajo).` : null,
       otro.salen.length ? `El SII cuenta ${nFacturas(otro.salen.length)} de este mes por ${dinero(totalDe(otro.salen))} en ${siguiente} (más abajo).` : null,
+      noCargar.length ? `Sin contar ${noCargar.length === 1 ? '1 documento que no hay' : `${noCargar.length} documentos que no hay`} que cargar (anulados y guías): están en el detalle.` : null,
       ...otro.sin_identificar.map((x) => `En ${nombreTipo(x.tipo).toLowerCase()}, los totales del SII y sus documentos difieren en ${dinero(Math.abs(x.total))}: puede haber facturas de otro mes o totales sin actualizar, y no se pudo identificar cuáles.`),
     ].filter(Boolean);
     const linkOtro = { titulo: '', celda: (d) => (d.registro_id ? el('span', {}, 'Ya en Gastos · ', el('a', { href: ctx.ruta('costos.registro', { id: d.registro_id }) }, 'Ver gasto')) : linkGasto.celda(d)) };
@@ -206,6 +209,7 @@ export default async function vista(ctx) {
         sync('purchase')?.sync_at ? el('p', { class: 'texto-suave texto-chico' }, `Última sincronización pedida: ${new Date(sync('purchase').sync_at).toLocaleString('es-CL')}. ${sync('purchase').sync_mensaje ?? ''}`) : null,
         tablaTotales(tc, r.isg.compras, true),
         el('p', { class: 'texto-suave texto-chico' }, `Cuadran documento a documento: ${r.compras.cuadran}.${r.completo.compras ? '' : ' Solo se revisaron los primeros 300 documentos del mes.'}`),
+        noCargar.length ? tablaDocs('Compras que no hay que cargar', noCargar, { vacio: '', extra: { titulo: 'Por qué', celda: (d) => d.motivo } }) : null,
         el('h3', {}, 'Ventas'),
         r.totales.sales?.error ? el('p', { class: 'texto-suave' }, `Registro de ventas: ${r.totales.sales.error}`) : null,
         tablaTotales(tv, r.isg.ventas, false),
