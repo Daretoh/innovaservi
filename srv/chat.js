@@ -9,7 +9,7 @@ let datos={};
 const SERV=document.body.dataset.servicio;
 function inicio(){if(!SERV){preguntar(0);return}datos={servicio:SERV};bot('Hola, soy Nova. Veo que le interesa '+SERV.toLowerCase()+'. Le pido unos datos y dejo su solicitud en nuestro sistema.').then(()=>preguntar(1))}
 const PASOS=[
- {k:'servicio',t:'Hola, soy Nova, la asistente de InnovaServi. Le pido unos datos y dejo su solicitud en nuestro sistema. ¿Qué tipo de trabajo necesita?',op:['Higiene y sanitización','Estanques y riles','Obras menores','Servicios generales','Otro']},
+ {k:'servicio',t:'Hola, soy Nova, la asistente de InnovaServi. Le pido unos datos y dejo su solicitud en nuestro sistema. ¿Qué tipo de trabajo necesita?',op:['Limpieza industrial','Estanques y riles','Obras menores','Servicios generales','Otro']},
  {k:'lugar',t:'¿Dónde sería el trabajo?',op:['Puerto Montt','Puerto Varas','Chiloé','Calbuco'],libre:'Otra comuna'},
  {k:'cuando',t:'¿Para cuándo lo necesita?',op:['Esta semana','Este mes','Más adelante','Solo estoy cotizando']},
  {k:'detalle',t:'Cuéntenos en pocas palabras qué hay que hacer.',texto:'Ej.: limpiar un estanque de 20 m³ un fin de semana',largo:true},

@@ -747,6 +747,7 @@ a.via{text-decoration:none;color:inherit}
 @media (max-width:700px){.wa-flota{display:none}}
 
 
+.servs .bajada{margin:0;font-size:17px;color:#555b80;text-wrap:balance}
 /* ---------- Dónde trabajamos: franja de cobertura (2026-12-14) ---------- */
 .zona{background:var(--marino);color:#fff;padding:72px 0;position:relative;overflow:hidden}
 .zona::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 50% 80% at 90% 50%,rgba(255,107,0,.18),transparent 70%);pointer-events:none}
