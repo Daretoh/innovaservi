@@ -14,7 +14,7 @@ const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tbs=Q('.tb'),fil=Q('.tb-filtros button');
 function filtrar(c){fil.forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===c));const v=tbs.filter(t=>{t.hidden=!!c&&t.dataset.c!==c;return !t.hidden});
   /* las dos primeras grandes y el resto de a tres; si sobran, cierran la fila en grande */
-  const sobra=(v.length-2)%3;v.forEach((t,i)=>t.classList.toggle('gr',i<2||(sobra===2&&i>=v.length-2)||(sobra===1&&i>=v.length-4)))}
+  const sobra=(v.length-2)%3;v.forEach((t,i)=>t.classList.toggle('tg',i<2||(sobra===2&&i>=v.length-2)||(sobra===1&&i>=v.length-4)))}
 fil.forEach(b=>b.onclick=()=>filtrar(b.dataset.f));filtrar('');
 /* Visor a pantalla completa */
 const D=JSON.parse($('tb-datos').textContent),vi=$('visor'),pi=$('vi-pista');let n=0,total=0;
