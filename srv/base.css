@@ -86,7 +86,7 @@ body[data-portada="bruma"] .barra:not(.solida) .menu-btn{color:var(--marino)}
 
 /* ---------- Confianza ---------- */
 .confianza{border-bottom:1px solid var(--linea)}
-.confianza .cont{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-block:34px}
+.confianza .cont{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-block:34px}
 .dato{padding:4px 26px;border-left:1px solid var(--linea)}
 .dato:first-child{border-left:0;padding-left:0}
 .dato b{display:block;font-family:var(--f-tit);font-size:36px;font-weight:800;letter-spacing:-.03em;color:var(--marino);line-height:1.1;font-variant-numeric:tabular-nums}
@@ -248,7 +248,8 @@ a.via{text-decoration:none;color:inherit}
   .escena .btn{align-self:flex-start}
   .tramos i{flex:1;width:auto}
   .confianza .cont{grid-template-columns:1fr 1fr;row-gap:22px}
-  .dato:nth-child(3){border-left:0;padding-left:0}
+  .dato:nth-child(odd){border-left:0;padding-left:0}
+  .dato:last-child{grid-column:1/-1}
   .dato{padding:2px 16px}
   .dato b{font-size:28px}
   .areas,.galeria{grid-template-columns:1fr}
