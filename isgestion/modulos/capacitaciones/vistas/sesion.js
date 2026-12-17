@@ -2,16 +2,16 @@
 // resultado (se guardan al cambiar), registro para firmar en Prevención SST (si la empresa lo tiene) o respaldo subido,
 // acta en PDF y cerrar (los asistentes quedan con "visto" y su resultado en los contenidos) o reabrir.
 // Ruta: #/capacitaciones.sesion?id=<id>
-import { el } from '../../../core/ui/dom.js?v=b79a00c';
-import { icono } from '../../../core/ui/iconos.js?v=b79a00c';
-import { boton } from '../../../core/ui/tabla.js?v=b79a00c';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b79a00c';
-import { avisar } from '../../../core/ui/aviso.js?v=b79a00c';
-import { fechaLarga } from '../../../core/ui/formato.js?v=b79a00c';
-import { nuevoPdf } from '../../../core/pdf.js?v=b79a00c';
-import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=b79a00c';
-import { cargarBiblioteca, cargarPersonas, cargarEstilos, conCarga, duracion, ICONO_TIPO } from '../datos.js?v=b79a00c';
-import { formularioSesion } from './sesiones.js?v=b79a00c';
+import { el } from '../../../core/ui/dom.js?v=84b2f2a';
+import { icono } from '../../../core/ui/iconos.js?v=84b2f2a';
+import { boton } from '../../../core/ui/tabla.js?v=84b2f2a';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=84b2f2a';
+import { avisar } from '../../../core/ui/aviso.js?v=84b2f2a';
+import { fechaLarga } from '../../../core/ui/formato.js?v=84b2f2a';
+import { nuevoPdf } from '../../../core/pdf.js?v=84b2f2a';
+import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=84b2f2a';
+import { cargarBiblioteca, cargarPersonas, cargarEstilos, conCarga, duracion, ICONO_TIPO } from '../datos.js?v=84b2f2a';
+import { formularioSesion } from './sesiones.js?v=84b2f2a';
 
 export default async function vista(ctx) {
   cargarEstilos();

@@ -1,25 +1,25 @@
 // Arranque de ISgestión: sesión → empresas y permisos → barra con selector → menú → vista.
-import { iniciarApi, db, urlApp } from './api.js?v=b79a00c';
-import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=b79a00c';
-import { cargarPermisos, crearPuede } from './permisos.js?v=b79a00c';
-import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, empresaGuardada, recordarEmpresa, nombreEmpresa } from './empresas.js?v=b79a00c';
-import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo, itemsTelefono } from './modulos.js?v=b79a00c';
-import { el } from './ui/dom.js?v=b79a00c';
-import { activarCombos } from './ui/combo.js?v=b79a00c';
-import { icono } from './ui/iconos.js?v=b79a00c';
-import { logo } from './ui/logo.js?v=b79a00c';
-import { urlFirmada } from './adjuntos.js?v=b79a00c';
-import { botonSonido } from './ui/ok.js?v=b79a00c';
-import { buscadorPantallas } from './ui/buscador.js?v=b79a00c';
-import { boton } from './ui/tabla.js?v=b79a00c';
-import inicio from './vistas/inicio.js?v=b79a00c';
-import mas from './vistas/mas.js?v=b79a00c';
-import { franja, botonNotificaciones, desactivar } from './push.js?v=b79a00c';
-import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, logoChico, CORTE_TELEFONO } from './movil.js?v=b79a00c';
-import { botonSoporte } from './soporte.js?v=b79a00c';
-import { contarNoLeidas, alCambiarContador } from './novedades.js?v=b79a00c';
-import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=b79a00c';
-import { iniciarNavidad } from './navidad.js?v=b79a00c';
+import { iniciarApi, db, urlApp } from './api.js?v=84b2f2a';
+import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=84b2f2a';
+import { cargarPermisos, crearPuede } from './permisos.js?v=84b2f2a';
+import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, empresaGuardada, recordarEmpresa, nombreEmpresa } from './empresas.js?v=84b2f2a';
+import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo, itemsTelefono } from './modulos.js?v=84b2f2a';
+import { el } from './ui/dom.js?v=84b2f2a';
+import { activarCombos } from './ui/combo.js?v=84b2f2a';
+import { icono } from './ui/iconos.js?v=84b2f2a';
+import { logo } from './ui/logo.js?v=84b2f2a';
+import { urlFirmada } from './adjuntos.js?v=84b2f2a';
+import { botonSonido } from './ui/ok.js?v=84b2f2a';
+import { buscadorPantallas } from './ui/buscador.js?v=84b2f2a';
+import { boton } from './ui/tabla.js?v=84b2f2a';
+import inicio from './vistas/inicio.js?v=84b2f2a';
+import mas from './vistas/mas.js?v=84b2f2a';
+import { franja, botonNotificaciones, desactivar } from './push.js?v=84b2f2a';
+import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, logoChico, CORTE_TELEFONO } from './movil.js?v=84b2f2a';
+import { botonSoporte } from './soporte.js?v=84b2f2a';
+import { contarNoLeidas, alCambiarContador } from './novedades.js?v=84b2f2a';
+import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=84b2f2a';
+import { iniciarNavidad } from './navidad.js?v=84b2f2a';
 
 const COLOR_BASE = '#1f4e8c';
 const COLOR_MARCA = '#ff6b00';   // naranja de ISgestión: ingreso y pantallas sin empresa (manual de marca)
@@ -353,7 +353,7 @@ function pintarApp() {
         el('div', { class: 'barra-espacio' }),
         el('div', { class: 'usuario' },
           (estado.consola = el('a', { class: 'boton boton-secundario boton-chico solo-escritorio', href: 'consola/', hidden: true, title: 'Consola de la plataforma (equipo ISgestión)' }, icono('ajustes', { tam: 14 }), 'Consola')),
-          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=b79a00c').then((m) => m.miPin(db())) }, estado.usuario.email),
+          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=84b2f2a').then((m) => m.miPin(db())) }, estado.usuario.email),
           (estado.botonNotif = botonNotificaciones(estado.usuario.id, () => (estado.empresa?.grupo ? estado.empresas[0]?.id : estado.empresa?.id))),
           botonModo(),
           botonSonido(),
@@ -683,7 +683,7 @@ async function navegar() {
   const ctx = contexto(query);
 
   if (id === 'novedades') {
-    const nodo = await import('./novedades.js?v=b79a00c').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
+    const nodo = await import('./novedades.js?v=84b2f2a').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
     if (turno !== estado.render) return;
     if (estado.vistaActual !== location.hash) nodo.classList.add('vista-entra');
     estado.contenido.replaceChildren(nodo); estado.vistaActual = location.hash; contadoresAlNavegar(); return;

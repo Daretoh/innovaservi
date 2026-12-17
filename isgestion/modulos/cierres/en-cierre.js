@@ -1,7 +1,7 @@
 // Para Taller: en qué cierre mensual está cada orden (2026-12-01, pedido de Enzo: ver en el historial del cliente y del
 // vehículo si una orden ya va en un cierre emitido o en uno pendiente). Sin permiso de ver Cierres devuelve null.
-import { el } from '../../core/ui/dom.js?v=b79a00c';
-import { nombreMesLargo } from './datos.js?v=b79a00c';
+import { el } from '../../core/ui/dom.js?v=84b2f2a';
+import { nombreMesLargo } from './datos.js?v=84b2f2a';
 
 // Map orden_id → { id, mes, estado } (sin los cierres anulados ni las líneas excluidas)
 export async function cierresDeOrdenes(ctx, ids = null) {

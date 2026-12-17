@@ -1,22 +1,24 @@
 // Formatos del cliente (SST 009): lista, subir un formato nuevo, ajustar sus campos y rellenarlo.
 // Rutas: #/sst.formatos · #/sst.formatos?id=<formato>[&l=<llenado>][&modo=ajustar]
 // Rellenar: se escribe sobre el PDF del cliente (los campos detectados, o tocando cualquier parte de la hoja para un
-// texto suelto). Lo no rellenado queda en blanco para completarlo en terreno. "Imprimir PDF" escribe sobre el original:
+// texto suelto). En el teléfono, si el formato tiene pasos, se rellena con un formulario (formulario-pasos.js) y la hoja
+// queda a un toque. Lo no rellenado queda en blanco para completarlo en terreno. "Imprimir PDF" escribe sobre el original:
 // queda el formato del cliente tal cual, sin nada de ISgestión.
-import { el } from '../../../core/ui/dom.js?v=b79a00c';
-import { icono } from '../../../core/ui/iconos.js?v=b79a00c';
-import { boton } from '../../../core/ui/tabla.js?v=b79a00c';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b79a00c';
-import { avisar } from '../../../core/ui/aviso.js?v=b79a00c';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=b79a00c';
-import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=b79a00c';
-import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaenas, camposVariasFaenas, faenasCercanas, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=b79a00c';
+import { el } from '../../../core/ui/dom.js?v=84b2f2a';
+import { icono } from '../../../core/ui/iconos.js?v=84b2f2a';
+import { boton } from '../../../core/ui/tabla.js?v=84b2f2a';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=84b2f2a';
+import { avisar } from '../../../core/ui/aviso.js?v=84b2f2a';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=84b2f2a';
+import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=84b2f2a';
+import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaenas, camposVariasFaenas, faenasCercanas, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=84b2f2a';
+import { tienePasos, formularioPasos, copiarDe } from '../formulario-pasos.js?v=84b2f2a';
 
 export const TIPOS_FORMATO = [['ast', 'AST (análisis seguro de trabajo)'], ['permiso', 'Permiso de trabajo'], ['otro', 'Otro formato']];
 const nombreTipo = { ast: 'AST', permiso: 'Permiso de trabajo', otro: 'Formato' };
 
 function css() {
-  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=b79a00c', import.meta.url).href }));
+  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=84b2f2a', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {
@@ -152,6 +154,7 @@ async function hoja(ctx) {
   // ---------- Guardado (rellenar: valores y textos sueltos; ajustar: campos) ----------
   const estado = el('span', { class: 'texto-suave texto-chico' }, ajustar ? `${campos.length} campos` : ll?.updated_at ? `Guardado ${new Date(ll.updated_at).toLocaleString('es-CL')}` : '');
   let reloj = null;
+  let listo = null;
   const guardar = (ya = false) => {
     clearTimeout(reloj);
     if (!ajustar && !ll) return Promise.resolve();   // vista del formato sin rellenado: no hay dónde guardar
@@ -162,9 +165,15 @@ async function hoja(ctx) {
       if (r.error) avisar(r.error.message, 'error');
     };
     if (ya) return hacer();
+    if (listo) listo.hidden = true;   // cambió algo: el PDF generado ya no sirve
     reloj = setTimeout(hacer, 1200);
   };
-  if (!ajustar && ll) window.addEventListener('hashchange', () => { if (reloj) guardar(true); }, { once: true });
+  if (!ajustar && ll) {
+    // También al cambiar de aplicación: en el teléfono se pasa a WhatsApp sin cerrar la pantalla
+    const alOcultar = () => { if (document.hidden && reloj) guardar(true); };
+    document.addEventListener('visibilitychange', alOcultar);
+    window.addEventListener('hashchange', () => { document.removeEventListener('visibilitychange', alOcultar); if (reloj) guardar(true); }, { once: true });
+  }
 
   // ---------- Páginas con su capa de campos ----------
   const paginas = el('div', { class: 'fm-paginas' });
@@ -280,13 +289,14 @@ async function hoja(ctx) {
   }
 
   // ---------- Acciones ----------
-  const imprimir = async (b) => {
+  // Genera el PDF, guarda la copia y devuelve el archivo. `alTener` lo recibe apenas está listo (antes de subirlo).
+  const generar = async (b, alTener) => {
     b.disabled = true;
     try {
       await guardar(true);
       const salida = await pdfRellenado(bytes, { campos }, { valores, extras });
-      const archivo = new File([salida], `${f.nombre}${ll?.fecha ? ` ${ll.fecha}` : ''}.pdf`.replace(/[^\w .-]+/g, ' '), { type: 'application/pdf' });
-      const u = URL.createObjectURL(archivo); window.open(u, '_blank', 'noopener');
+      const archivo = new File([salida], `${f.nombre}${ll?.fecha ? ` ${ll.fecha}` : ''}.pdf`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w .-]+/g, ' '), { type: 'application/pdf' });
+      alTener(archivo, URL.createObjectURL(archivo));
       if (!ll) return;   // vista del formato: solo se abre el PDF
       // Se guarda una copia del PDF generado (reemplaza la anterior)
       const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: ctx.puede('sst', 'crear') ? 'sst' : 'ope', archivo, tabla: 'sst_formato_llenados', registroId: ll.id, tipos: ['application/pdf'] });
@@ -295,6 +305,37 @@ async function hoja(ctx) {
       if (e) throw new Error(e.message);
       ll.archivo = ruta; if (anterior) eliminarArchivo(ctx.api, anterior).catch(() => {});
     } catch (err) { avisar(err.message, 'error'); } finally { b.disabled = false; }
+  };
+  const imprimir = (b) => generar(b, (_, u) => window.open(u, '_blank', 'noopener'));
+  // En el teléfono el PDF se comparte con un segundo toque: el navegador solo deja compartir justo después de tocar
+  const compartir = (b) => generar(b, (archivo, u) => {
+    const puedeCompartir = navigator.canShare?.({ files: [archivo] });
+    listo.hidden = false;
+    listo.replaceChildren(...[el('strong', {}, 'PDF listo'),
+      el('p', { class: 'texto-suave texto-chico' }, puedeCompartir ? 'Compártelo por WhatsApp o ábrelo para revisarlo. Si cambias algo, genéralo de nuevo.' : 'Ábrelo para revisarlo o descárgalo. Si cambias algo, genéralo de nuevo.'),
+      puedeCompartir ? boton('Compartir por WhatsApp', { icono: 'chat', tipo: 'primario', onclick: () => navigator.share({ files: [archivo], title: f.nombre }).catch((e) => { if (e.name !== 'AbortError') avisar('No se pudo compartir. Abre el PDF y compártelo desde ahí.', 'error'); }) }) : null,
+      el('a', { class: 'boton', href: u, target: '_blank', rel: 'noopener' }, 'Ver PDF'),
+      el('a', { class: 'boton', href: u, download: archivo.name }, 'Descargar')].filter(Boolean));
+    listo.scrollIntoView({ block: 'center' });
+  });
+  // Traer etapas, peligros y EPP de otro llenado del mismo formato
+  const copiarAnterior = async (repintar) => {
+    const { data, error: e } = await ctx.api.from('sst_formato_llenados').select('id, fecha, titulo, valores, ope_faenas(titulo)').eq('formato_id', f.id).neq('id', ll.id).is('deleted_at', null).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(40);
+    if (e) return avisar(e.message, 'error');
+    const copiables = campos.filter((c) => c.copia);
+    const otros = (data ?? []).filter((x) => copiables.some((c) => x.valores?.[c.id]));
+    if (!otros.length) return avisar('Aún no hay otro formato rellenado para copiar.');
+    const resumen = (x) => String(x.valores[campos.find((c) => c.dato === 'descripcion')?.id] || x.ope_faenas?.titulo || x.titulo || 'Sin nombre').slice(0, 70);
+    return abrirFormulario({
+      titulo: 'Copiar de una anterior', textoGuardar: 'Copiar',
+      mensaje: `Trae ${f.tipo === 'ast' ? 'las etapas, los peligros, los equipos y los EPP' : 'los EPP y las medidas adicionales'}. Reemplaza lo que tengas en esa parte. Revisa que sirva para el trabajo de hoy.`,
+      campos: [{ id: 'cual', etiqueta: 'De cuál', requerido: true, valor: otros[0].id, opciones: otros.map((x) => [x.id, `${fechaLarga(x.fecha)} · ${resumen(x)}`]) }],
+      alGuardar: async (v) => { copiarDe(campos, otros.find((x) => x.id === v.cual).valores, valores); await guardar(true); repintar(); },
+    });
+  };
+  const cargarPersonas = async () => {
+    const { data } = await ctx.api.from('persona_empresa').select('personas(id, nombres, apellido_paterno, apellido_materno, rut)').eq('empresa_id', ctx.empresa.id).eq('estado', 'activo').is('deleted_at', null);
+    return (data ?? []).map((x) => x.personas).filter(Boolean).map((p) => ({ nombre: [p.nombres, p.apellido_paterno, p.apellido_materno].filter(Boolean).join(' '), rut: p.rut ?? '' })).sort((a, b) => a.nombre.localeCompare(b.nombre));
   };
   const reproponer = async () => {
     const antes = ll.mas_faenas ?? [];
@@ -318,7 +359,7 @@ async function hoja(ctx) {
             if (d[c.dato]) valores[c.id] = d[c.dato]; else delete valores[c.id];
           } else if (d[c.dato] && (!valores[c.id] || valores[c.id] === previo[c.dato])) valores[c.id] = d[c.dato];   // solo lo vacío o lo que había puesto ISgestión
         }
-        await guardar(true); pintarCampos(); pintarCubre();
+        await guardar(true); pintarCampos(); pasosEl?.repintar(); pintarCubre();
         avisar(d.gente_de ? `Listo. Ese día aún no tiene gente planificada: se pusieron los trabajadores del ${fechaLarga(d.gente_de)}.` : 'Listo.');
       },
     });
@@ -348,25 +389,44 @@ async function hoja(ctx) {
     alGuardar: async (v) => { const { error: e } = await ctx.api.from('sst_formatos').update({ nombre: v.nombre.trim(), tipo: v.tipo }).eq('id', f.id); if (e) throw new Error(e.message); ctx.refrescar(); },
   });
 
+  // Vista por pasos (por omisión en el teléfono) u hoja
+  listo = el('div', { class: 'ficha fp-seccion fp-listo', hidden: true });
+  const conPasos = !ajustar && !!ll && tienePasos(campos);
+  let enPasos = conPasos && window.innerWidth < 760;
+  let pasosEl = null;
+  const zona = el('div', { class: 'fm-grid' }, paginas, ajustar ? panel : null);
+  const cambiarVista = conPasos ? boton('Por pasos', { icono: 'lista', onclick: () => { enPasos = !enPasos; mostrarVista(); } }) : null;
+  const mostrarVista = () => {
+    if (cambiarVista) cambiarVista.lastChild.textContent = enPasos ? 'Ver la hoja' : 'Por pasos';
+    ayudaEl.hidden = enPasos;
+    if (botonPdf) botonPdf.hidden = enPasos;   // en los pasos se genera al final
+    if (enPasos) {
+      pasosEl = formularioPasos({ campos, valores, puede: puedeEscribir, guardar, cargarPersonas, copiar: copiarAnterior, terminar: compartir });
+      zona.replaceChildren(pasosEl);
+    } else { pasosEl = null; zona.replaceChildren(...[paginas, ajustar ? panel : null].filter(Boolean)); requestAnimationFrame(() => pintarPaginas().catch((e) => avisar(e.message, 'error'))); }
+  };
+
+  let botonPdf = null;
   const titulo = ajustar ? `Ajustar campos · ${f.nombre}` : `${f.nombre}${ll?.ope_faenas?.titulo ? ` · ${ll.ope_faenas.titulo}` : ''}`;
   const acciones = ajustar
     ? [boton('Datos del formato', { icono: 'editar', onclick: datosFormato }), boton('Buscar campos de nuevo', { icono: 'revisar', onclick: redetectar }), boton('Quitar formato', { icono: 'basura', onclick: quitar }),
       boton('Listo', { icono: 'check', tipo: 'primario', onclick: async () => { await guardar(true); location.hash = ctx.ruta('sst.formatos'); } })]
-    : [ll?.faena_id ? boton('Faenas y trabajadores', { icono: 'camion', onclick: () => reproponer().catch((e) => avisar(e.message, 'error')) }) : null,
-      ctx.puede('sst', 'editar') ? boton('Ajustar campos', { icono: 'ajustes', onclick: () => { location.hash = ctx.ruta('sst.formatos', { id: f.id, modo: 'ajustar' }); } }) : null,
+    : [cambiarVista, ll?.faena_id ? boton('Faenas y trabajadores', { icono: 'camion', onclick: () => reproponer().catch((e) => avisar(e.message, 'error')) }) : null,
+      ctx.puede('sst', 'editar') ? boton('Ajustar campos', { icono: 'ajustes', class: 'boton boton-secundario fm-solo-pc', onclick: () => { location.hash = ctx.ruta('sst.formatos', { id: f.id, modo: 'ajustar' }); } }) : null,
       ll && puedeEscribir ? boton('Quitar', { icono: 'basura', onclick: quitar }) : null,
-      boton('Imprimir PDF', { icono: 'descargar', tipo: 'primario', onclick: (ev) => imprimir(ev.currentTarget) })];
+      botonPdf = boton('Imprimir PDF', { icono: 'descargar', tipo: 'primario', onclick: (ev) => (window.innerWidth < 760 ? compartir : imprimir)(ev.currentTarget) })];
   const ayuda = ajustar
     ? 'Arrastra sobre la hoja para crear un campo (un toque crea uno de texto). Toca un campo para cambiar su tipo, decir con qué dato se rellena solo, moverlo o eliminarlo. Los cambios se guardan solos.'
     : 'Escribe en los espacios y toca las casillas (✓ cumple, x no cumple, N no aplica). Para escribir donde no hay campo, toca esa parte de la hoja. Lo que quede vacío se completa en terreno. "Imprimir PDF" deja el formato del cliente tal cual, con lo escrito.';
+  const ayudaEl = el('p', { class: 'texto-suave texto-chico' }, ayuda);
   const pantalla = el('section', { class: 'listado' }, volver,
     el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, titulo), el('p', { class: 'texto-suave' }, [ll ? fechaLarga(ll.fecha) : null, estado.textContent ? null : null].filter(Boolean).join(' · '))),
       el('div', { class: 'listado-acciones' }, estado, acciones)),
     cubre,
-    el('p', { class: 'texto-suave texto-chico' }, ayuda),
+    ayudaEl,
     !ajustar && !ll ? el('p', { class: 'aviso-bandeja' }, 'Vista del formato. Para rellenarlo, vuelve y toca Rellenar.') : null,
-    el('div', { class: 'fm-grid' }, paginas, ajustar ? panel : null));
+    zona, listo);
   pantallaEl = pantalla;
-  requestAnimationFrame(() => pintarPaginas().catch((e) => avisar(e.message, 'error')));
+  mostrarVista();
   return pantalla;
 }
