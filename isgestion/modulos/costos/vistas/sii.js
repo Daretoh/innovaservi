@@ -3,15 +3,15 @@
 // - Documento a documento: facturas en el SII que no están en ISgestión, al revés y con montos distintos.
 // "Sincronizar con el SII" pide a OpenFactura actualizar el RCV desde el SII (tarda unos minutos; el SII limita
 // cuántas veces). Las boletas (de la TUU) se comparan solo por totales. Solo con costos.aprobar.
-import { el } from '../../../core/ui/dom.js?v=4cd0196';
-import { icono } from '../../../core/ui/iconos.js?v=4cd0196';
-import { boton } from '../../../core/ui/tabla.js?v=4cd0196';
-import { avisar } from '../../../core/ui/aviso.js?v=4cd0196';
-import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=4cd0196';
-import { unirPartes } from '../datos.js?v=4cd0196';
-import { llamarDte, estadoDte, avisoPrueba, NOMBRE_DTE } from '../../../core/dte.js?v=4cd0196';
-import { sinPermiso } from './flujo.js?v=4cd0196';
-import { formRegistrar } from '../../cotizaciones/emitidas.js?v=4cd0196';
+import { el } from '../../../core/ui/dom.js?v=0dbf217';
+import { icono } from '../../../core/ui/iconos.js?v=0dbf217';
+import { boton } from '../../../core/ui/tabla.js?v=0dbf217';
+import { avisar } from '../../../core/ui/aviso.js?v=0dbf217';
+import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=0dbf217';
+import { unirPartes } from '../datos.js?v=0dbf217';
+import { llamarDte, estadoDte, avisoPrueba, NOMBRE_DTE } from '../../../core/dte.js?v=0dbf217';
+import { sinPermiso } from './flujo.js?v=0dbf217';
+import { formRegistrar } from '../../cotizaciones/emitidas.js?v=0dbf217';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const nombreMes = (p) => `${MESES[(p % 100) - 1]} ${Math.floor(p / 100)}`;
@@ -31,6 +31,33 @@ function totalesRcv(datos, compras) {
   return m;
 }
 
+// Lo que no hay que revisar (2026-12-17, pedido de Enzo: las anuladas salían por registrar):
+// - Ventas anuladas: la nota de crédito dice qué factura anula (su referencia). Se buscan notas desde ese mes hasta hoy,
+//   porque una factura se puede anular el mes siguiente. Pasan de ventas.solo_sii a ventas.anuladas [{ ...doc, nc }].
+// - Compras emitidas por la propia empresa a su mismo RUT (un error de emisión y su nota): no son compras.
+async function apartarAnuladas(ctx, r) {
+  const limpio = (x) => String(x ?? '').replace(/[^0-9kK]/g, '').toUpperCase();
+  const propio = limpio(ctx.empresa.rut);
+  const esPropio = (d) => propio && limpio(d.rut) === propio;
+  r.compras.propias = r.compras.solo_sii.filter(esPropio);
+  r.compras.solo_sii = r.compras.solo_sii.filter((d) => !esPropio(d));
+  r.ventas.anuladas = [];
+  if (!r.ventas.solo_sii.length || !ctx.puede('cotizaciones', 'ver')) return r;
+  try {
+    const { documentos } = await llamarDte(ctx, 'emitidas', { desde: r.desde });
+    const totales = new Set(r.ventas.solo_sii.map((d) => Number(d.total)));
+    const anula = new Map();   // "tipo|folio" de la factura -> su nota
+    for (const n of documentos.filter((d) => d.tipo === 61 && totales.has(Number(d.total)))) {
+      const { referencias } = await llamarDte(ctx, 'ver_emitida', { token: n.token, pdf: false });
+      for (const ref of referencias) anula.set(`${Number(ref.tipo)}|${Number(ref.folio)}`, n);
+    }
+    const notaDe = (d) => { const n = anula.get(`${Number(d.tipo)}|${Number(d.folio)}`); return n && Number(n.total) === Number(d.total) ? n : null; };
+    r.ventas.anuladas = r.ventas.solo_sii.filter(notaDe).map((d) => ({ ...d, nc: notaDe(d) }));
+    r.ventas.solo_sii = r.ventas.solo_sii.filter((d) => !notaDe(d));
+  } catch { /* sin las notas, quedan por revisar como antes */ }
+  return r;
+}
+
 export default async function vista(ctx) {
   if (!ctx.puede('costos', 'aprobar')) return sinPermiso();
   const hoy = hoyISO();
@@ -43,11 +70,12 @@ export default async function vista(ctx) {
   const estado = el('div', {});
 
   const est = await estadoDte(ctx, { forzar: true });
-  estado.replaceChildren(...[est.conectado
+  estado.replaceChildren(...[est.prueba ? null : est.conectado
     ? el('p', { class: 'texto-suave' }, icono('check', { tam: 16 }), ` Conectado a OpenFactura como ${est.emisor?.razon ?? ''} (${est.emisor?.rut ?? ''}).`)
     : el('p', { class: 'aviso-bandeja lec-mal' }, icono('alerta', { tam: 16 }), ` OpenFactura no está conectado: ${est.error ?? `falta la clave (${est.falta_clave})`}.`),
   // (2026-11-24) Sin la clave de producción, OpenFactura responde con su empresa de pruebas (HOSTY SPA): se explica en palabras
-  est.prueba ? avisoPrueba(`${ctx.empresa.nombre_fantasia || ctx.empresa.razon_social} todavía no está conectada al SII real: falta cargar su clave de producción de OpenFactura (Haulmer). Mientras tanto se ven los datos de la empresa de pruebas de Haulmer (${est.emisor?.razon ?? 'HOSTY SPA'}), que no tienen nada que ver con los nuestros. Toca "Revisar con los datos de prueba" solo para probar la pantalla.`)
+  // (2026-12-17) Y no se cuadra: todos los gastos salían como "N° mal anotado" aunque estuvieran bien
+  est.prueba ? avisoPrueba(`${ctx.empresa.nombre_fantasia || ctx.empresa.razon_social} todavía no está conectada al SII, así que no se puede cuadrar. Las facturas anotadas en Gastos quedan como están: no hay nada que corregir por esta pantalla. Falta cargar la clave de OpenFactura (Haulmer) de la empresa.`)
     : est.ambiente === 'lectura' ? avisoPrueba('Modo lectura: datos reales del SII; registrar y enlazar sí guarda en ISgestión, pero emitir es de prueba.') : null].filter(Boolean));
 
   const sincronizar = async (ev) => {
@@ -86,6 +114,10 @@ export default async function vista(ctx) {
 
   const pintar = (r) => {
     const tc = totalesRcv(r.totales.purchase, true); const tv = totalesRcv(r.totales.sales, false);
+    // Los totales de arriba, sin lo que no hay que revisar
+    const restar = (m, d) => { const x = m.get(Number(d.tipo)); if (x) m.set(Number(d.tipo), { cant: x.cant - 1, total: x.total - Number(d.total || 0) }); };
+    const tcR = new Map(tc); const tvR = new Map(tv);
+    r.compras.propias.forEach((d) => restar(tcR, d)); r.ventas.anuladas.forEach((d) => restar(tvR, d));
     const sync = (reg) => r.sync.find((s) => s.registro === reg);
     const aPorCargar = (ev, d) => {
       const b = ev.currentTarget; b.disabled = true; b.classList.add('cargando');
@@ -129,9 +161,10 @@ export default async function vista(ctx) {
       el('span', { class: 'texto-chico' }, `El SII tiene ${siiCant === 1 ? '1 factura' : `${siiCant} facturas`} por ${dinero(siiTotal)}; en ${isgDonde} hay ${dinero(isgTotal)}.`),
       extra);
     const respuestas = el('div', { class: 'sii-respuestas' },
-      tarjeta(`¿Cuadran las compras de ${nombreMes(r.periodo)}?`, probCompras, suma(tc, TC), cuenta(tc, TC), suma(r.isg.compras, TC), 'Gastos',
+      tarjeta(`¿Cuadran las compras de ${nombreMes(r.periodo)}?`, probCompras, suma(tcR, TC), cuenta(tcR, TC), suma(r.isg.compras, TC), 'Gastos',
         enBandeja ? el('span', { class: 'texto-chico texto-suave' }, `${enBandeja} ya ${enBandeja === 1 ? 'está' : 'están'} en la Bandeja: falta cargarlas.`) : null),
-      tarjeta(`¿Cuadran las ventas con factura de ${nombreMes(r.periodo)}?`, probVentas, suma(tv, TV), cuenta(tv, TV), suma(r.isg.ventas, TV), 'Facturas', null),
+      tarjeta(`¿Cuadran las ventas con factura de ${nombreMes(r.periodo)}?`, probVentas, suma(tvR, TV), cuenta(tvR, TV), suma(r.isg.ventas, TV), 'Facturas',
+        r.ventas.anuladas.length ? el('span', { class: 'texto-chico texto-suave' }, `Sin contar ${r.ventas.anuladas.length === 1 ? '1 anulada' : `${r.ventas.anuladas.length} anuladas`} con nota de crédito (${r.ventas.anuladas.map((d) => `N° ${d.folio}`).join(', ')}).`) : null),
       boletasSii ? el('div', { class: 'ficha doc-grupo sii-respuesta' },
         el('span', { class: 'texto-suave texto-chico' }, 'Ventas con boleta (máquina TUU)'),
         el('strong', {}, dinero(boletasSii)),
@@ -158,13 +191,14 @@ export default async function vista(ctx) {
         r.totales.sales?.error ? el('p', { class: 'texto-suave' }, `Registro de ventas: ${r.totales.sales.error}`) : null,
         tablaTotales(tv, r.isg.ventas, false),
         el('p', { class: 'texto-suave texto-chico' }, `Facturas que cuadran: ${r.ventas.cuadran}. "Solo SII" = documentos que ISgestión no compara uno a uno (boletas, guías).${r.completo.ventas ? '' : ' Solo se revisaron los primeros 300 documentos del mes.'}`),
+        r.ventas.anuladas.length ? tablaDocs('Facturas anuladas', r.ventas.anuladas, { vacio: '', extra: { titulo: 'Anulada con', celda: (d) => `Nota de crédito N° ${d.nc.folio}` } }) : null,
         r.ventas.otros.length ? tablaDocs('Notas de crédito, guías y otros emitidos', r.ventas.otros, { vacio: '' }) : null),
     ].filter(Boolean));
   };
   const cuadrar = async (ev) => {
     const b = ev?.currentTarget; if (b) { b.disabled = true; b.classList.add('cargando'); }
     zona.replaceChildren(el('p', { class: 'texto-suave' }, `Consultando el SII (${nombreMes(periodo())})… puede tardar un minuto.`));
-    try { pintar(await unirPartes(ctx, await llamarDte(ctx, 'cuadre', { periodo: periodo() }))); }
+    try { pintar(await apartarAnuladas(ctx, await unirPartes(ctx, await llamarDte(ctx, 'cuadre', { periodo: periodo() })))); }
     catch (err) {
       // OpenFactura limita las consultas por minuto: se reintenta solo una vez pasado el minuto
       if (/límite|esperar|429/i.test(err.message) && !reintento) {
@@ -178,17 +212,15 @@ export default async function vista(ctx) {
   // Se cuadra solo al abrir y al cambiar el mes
   let reintento = null;
   mes.addEventListener('change', () => cuadrar());
-  // En pruebas no se consulta solo (son datos de Haulmer y gastan el límite de consultas)
   if (est.conectado && !est.prueba) cuadrar();
-  else if (est.prueba) zona.replaceChildren(boton('Revisar con los datos de prueba', { icono: 'check', onclick: cuadrar }));
   return el('section', { class: 'listado' },
     el('header', { class: 'listado-cabecera' },
       el('div', {}, el('h1', {}, 'Cuadre con el SII'),
         el('p', { class: 'texto-suave' }, 'Revisa que lo que el SII tiene del mes (Registro de Compras y Ventas) esté en ISgestión: las compras en Gastos y las ventas en Facturas.'))),
     estado,
-    est.conectado ? el('div', { class: 'listado-acciones' }, mes,
+    est.conectado && !est.prueba ? el('div', { class: 'listado-acciones' }, mes,
       boton('Volver a revisar', { icono: 'check', onclick: cuadrar }),
       boton('Pedir datos nuevos al SII', { icono: 'descargar', title: 'Pide al SII el registro de compras y ventas actualizado (tarda unos minutos; el SII limita cuántas veces)', onclick: sincronizar })) : null,
-    est.conectado ? el('p', { class: 'texto-suave texto-chico' }, 'Si algo reciente del SII no aparece, toca "Pedir datos nuevos al SII", espera unos minutos y vuelve a revisar.') : null,
+    est.conectado && !est.prueba ? el('p', { class: 'texto-suave texto-chico' }, 'Si algo reciente del SII no aparece, toca "Pedir datos nuevos al SII", espera unos minutos y vuelve a revisar.') : null,
     zona);
 }
