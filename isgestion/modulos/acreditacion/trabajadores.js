@@ -2,15 +2,15 @@
 // cada trabajador (general o por lugar), estado de cada uno (Validado, Por vencer, Listo para enviar, Enviado, Faltan
 // documentos), marca de validación con vigencia, "a quién validar" (faenas de los próximos 14 días y validaciones por
 // vencer) y ZIP con lo que pide el cliente (LEEME con faltantes y lo que va desde Buk; fotos achicadas; partes de 20 MB).
-import { el } from '../../core/ui/dom.js?v=3952e43';
-import { icono } from '../../core/ui/iconos.js?v=3952e43';
-import { boton } from '../../core/ui/tabla.js?v=3952e43';
-import { abrirFormulario } from '../../core/ui/modal.js?v=3952e43';
-import { avisar } from '../../core/ui/aviso.js?v=3952e43';
-import { urlsFirmadas } from '../../core/adjuntos.js?v=3952e43';
-import { comprimirFoto } from '../../core/imagenes.js?v=3952e43';
-import { cargarScript } from '../../core/cargar-script.js?v=3952e43';
-import { fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../core/ui/formato.js?v=3952e43';
+import { el } from '../../core/ui/dom.js?v=03d11af';
+import { icono } from '../../core/ui/iconos.js?v=03d11af';
+import { boton } from '../../core/ui/tabla.js?v=03d11af';
+import { abrirFormulario } from '../../core/ui/modal.js?v=03d11af';
+import { avisar } from '../../core/ui/aviso.js?v=03d11af';
+import { urlsFirmadas } from '../../core/adjuntos.js?v=03d11af';
+import { comprimirFoto } from '../../core/imagenes.js?v=03d11af';
+import { cargarScript } from '../../core/cargar-script.js?v=03d11af';
+import { fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../core/ui/formato.js?v=03d11af';
 
 const CHIP_DOC = { ok: 'chip-ok', prox: 'chip-prox', venc: 'chip-venc', pend: 'chip-venc', na: 'chip-na' };
 export const ESTADOS = { validado: ['Validado', 'chip-ok'], por_vencer: ['Por vencer', 'chip-prox'], listo: ['Listo para enviar', 'chip-pend'], enviado: ['Enviado', 'chip-pend'], rechazado: ['Rechazado', 'chip-venc'], faltan: ['Faltan documentos', 'chip-venc'] };
@@ -21,7 +21,7 @@ const MAX_PARTE = 20 * 1024 * 1024;
 // Datos de acreditación de trabajadores de la empresa (todos los clientes)
 export async function cargarAcreditacion(ctx) {
   const e = ctx.empresa.id;
-  const m = await import('../rrhh/datos.js?v=3952e43');
+  const m = await import('../rrhh/datos.js?v=03d11af');
   const [rrhh, req, val, sit] = await Promise.all([
     m.cargarRrhh(ctx),
     ctx.api.from('acr_req_trabajador').select('*').eq('empresa_id', e).order('orden'),
@@ -60,7 +60,7 @@ export function estadoTrabajador(d, terceroId, sitioId, personaId) {
 
 // Sección en la ficha del mandante
 export async function seccionTrabajadores(ctx, cliente) {
-  const [d, firmados] = await Promise.all([cargarAcreditacion(ctx), import('./papeles.js?v=3952e43').then((m) => m.firmadosSst(ctx).then((f) => ({ ...m, f })))]);
+  const [d, firmados] = await Promise.all([cargarAcreditacion(ctx), import('./papeles.js?v=03d11af').then((m) => m.firmadosSst(ctx).then((f) => ({ ...m, f })))]);
   const editable = ctx.puede('acreditacion', 'editar');
   const sitios = d.sitios.filter((s) => s.tercero_id === cliente.id);
   const reqs = d.req.filter((r) => r.tercero_id === cliente.id);
@@ -143,6 +143,8 @@ export async function seccionTrabajadores(ctx, cliente) {
         }))),
       el('span', { class: `chip ${est.clase}` }, est.texto),
       el('div', { class: 'doc-acciones' },
+        (firmados.f.get(v.persona_id) ?? []).length ? el('button', { type: 'button', class: 'boton boton-secundario boton-chico', title: 'Lo que firmó en Prevención SST (RC, PTS, IRL, EPP…)',
+          onclick: () => firmados.verFirmados(ctx, d.m.nombreCompleto(v.personas), firmados.f.get(v.persona_id)) }, icono('documento', { tam: 14 }), `Firmados (${firmados.f.get(v.persona_id).length})`) : null,
         editable ? el('button', { type: 'button', class: 'boton boton-secundario boton-chico', onclick: () => marcar(v, est) }, est.v ? 'Cambiar' : 'Marcar') : null,
         el('button', { type: 'button', class: 'boton-icono', title: 'Descargar ZIP de este trabajador', 'aria-label': 'Descargar ZIP', onclick: (ev) => descargarZip(ctx, d, cliente, [v], ev.currentTarget) }, icono('descargar', { tam: 14 }))))) : null);
 }

@@ -4,12 +4,12 @@
 //     calza (p. ej. "Registro de capacitación · Primeros auxilios" con "Primeros auxilios"), se ofrece y con
 //     "Pasar a la ficha" queda como su documento de RRHH (copia del PDF firmado). Nunca se marca solo: alguien lo revisa.
 // Los exámenes, la cédula, la licencia y los antecedentes no se sacan de Prevención (no son algo que se firme ahí).
-import { el } from '../../core/ui/dom.js?v=3952e43';
-import { icono } from '../../core/ui/iconos.js?v=3952e43';
-import { abrirFormulario } from '../../core/ui/modal.js?v=3952e43';
-import { avisar } from '../../core/ui/aviso.js?v=3952e43';
-import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=3952e43';
-import { fechaLarga, fechaCorta } from '../../core/ui/formato.js?v=3952e43';
+import { el } from '../../core/ui/dom.js?v=03d11af';
+import { icono } from '../../core/ui/iconos.js?v=03d11af';
+import { abrirFormulario } from '../../core/ui/modal.js?v=03d11af';
+import { avisar } from '../../core/ui/aviso.js?v=03d11af';
+import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=03d11af';
+import { fechaLarga, fechaCorta } from '../../core/ui/formato.js?v=03d11af';
 
 const normal = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const VACIAS = new Set(['registro', 'capacitacion', 'trabajo', 'trabajos', 'seguro', 'segura', 'acorde', 'sobre', 'para', 'manejo', 'procedimiento']);
@@ -22,6 +22,11 @@ if (!document.getElementById('acr-papeles-css')) document.head.append(el('style'
 .chip-ver:hover { text-decoration: underline; }
 .chip-par { display: inline-flex; gap: 2px; align-items: center; }
 .chip-sst { cursor: pointer; font: inherit; display: inline-flex; align-items: center; gap: 4px; border: 1px dashed var(--empresa); background: color-mix(in srgb, var(--empresa) 10%, var(--superficie)); color: var(--empresa); }
+.acr-firmados { display: grid; gap: 6px; }
+.acr-firmado { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; text-align: left; font: inherit; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--superficie); color: var(--texto); cursor: pointer; }
+.acr-firmado:hover { border-color: var(--empresa); background: var(--hover); }
+.acr-firmado > svg:first-child { color: var(--empresa); }
+.acr-firmado span { display: grid; gap: 2px; min-width: 0; }
 .chip-sst:hover { background: color-mix(in srgb, var(--empresa) 18%, var(--superficie)); }`));
 
 export async function verArchivo(ctx, ruta) {
@@ -137,4 +142,19 @@ export function pasarTodos(ctx, pendientes, alCambiar) {
       alCambiar?.();
     },
   });
+}
+
+// Todo lo que la persona firmó en Prevención SST (RC, PTS, IRL, EPP…), para verlo desde la acreditación
+// (2026-12-18, Jocelyn: "no puedo ver los documentos firmados dentro de acreditación")
+export function verFirmados(ctx, nombre, firmados = []) {
+  const cerrar = () => { d.close(); d.remove(); };
+  const d = el('dialog', { class: 'modal', 'aria-label': `Firmado por ${nombre}` },
+    el('header', { class: 'modal-cabecera' }, el('h2', {}, `Firmado en Prevención SST · ${nombre}`),
+      el('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Cerrar', onclick: cerrar }, icono('cerrar'))),
+    el('div', { class: 'modal-cuerpo' },
+      firmados.length ? el('div', { class: 'acr-firmados' }, firmados.map((f) => el('button', { type: 'button', class: 'acr-firmado', onclick: () => verArchivo(ctx, f.ruta) },
+        icono('documento', { tam: 18 }), el('span', {}, el('strong', {}, f.titulo), el('small', { class: 'texto-suave' }, fechaLarga(f.fecha))), icono('ojo', { tam: 16 }))))
+        : el('p', { class: 'texto-suave' }, 'No tiene nada firmado en Prevención SST.')));
+  document.body.append(d);
+  d.showModal();
 }
