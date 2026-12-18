@@ -3,13 +3,13 @@
 // y se envían a firmar por WhatsApp, y documentos de la empresa (PTS, IPER, programa…) que se guardan como versión.
 // generador(ctx) → { P, faltan, config, todos, elegibles, guardadaDe, formato, evaluaciones, abrirCharla, abrirChecklist, abrirCapacitacion,
 //   abrirEPP, abrirIRL, abrirEvaluacion, hayEvaluaciones, abrirCarta, firmarPdf, docEmpresa, lineaVersion, carpetasEmpresa }
-import { el } from '../../core/ui/dom.js?v=c48deee';
-import { avisar } from '../../core/ui/aviso.js?v=c48deee';
-import { hoyISO } from '../../core/ui/formato.js?v=c48deee';
-import { cargarPlantillas, trabajador, abrirDocumento, sueldosBase } from './editor.js?v=c48deee';
-import { leerPaginas, paginaFirmas, htmlFirmado } from './firmarpdf.js?v=c48deee';
-import { enviarAFirmar } from '../../core/firmas.js?v=c48deee';
-import { guardarEnSst, guardarRegistro, puedeGuardarSst } from './acciones.js?v=c48deee';
+import { el } from '../../core/ui/dom.js?v=3952e43';
+import { avisar } from '../../core/ui/aviso.js?v=3952e43';
+import { hoyISO } from '../../core/ui/formato.js?v=3952e43';
+import { cargarPlantillas, trabajador, abrirDocumento, sueldosBase } from './editor.js?v=3952e43';
+import { leerPaginas, paginaFirmas, htmlFirmado } from './firmarpdf.js?v=3952e43';
+import { enviarAFirmar } from '../../core/firmas.js?v=3952e43';
+import { guardarEnSst, guardarRegistro, puedeGuardarSst } from './acciones.js?v=3952e43';
 
 // alGuardado(id): al guardar un registro en terreno (p. ej. para abrirlo después)
 export async function generador(ctx, { alGuardado = null } = {}) {
@@ -127,7 +127,7 @@ export async function generador(ctx, { alGuardado = null } = {}) {
     guardar: puedeGuardarSst(ctx) ? { texto: 'Guardar y enviar a firmar', alGuardar: async (blob, x) => {
       if (!x.personas?.length) throw new Error('Elige a los trabajadores que firman.');
       const r = registro(x);
-      const id = await guardarRegistro(ctx, { ...r, tipo_doc: await tipoDocDe(r.tipo_doc), personas: x.personas, casillas: x.casillas }, blob, x.nombre);
+      const id = await guardarRegistro(ctx, { ...r, evaluacion: r.evaluacion ? { ...r.evaluacion, marcas: x.marcas ?? [] } : null, tipo_doc: await tipoDocDe(r.tipo_doc), personas: x.personas, casillas: x.casillas }, blob, x.nombre);
       avisar(aviso ?? `${titulo} guardado en Prevención SST → Registros de entrega.`);
       await firmarAhora(id, r.tema, x.personas);
       alGuardado?.(id);
@@ -162,7 +162,13 @@ export async function generador(ctx, { alGuardado = null } = {}) {
   const abrirEvaluacion = () => firmable('Evaluación de aprendizaje', {
     nombreArchivo: 'evaluacion', variantes: evaluables,
     construir: (v, PER) => P.porPersona(PER, (t) => P.docEvaluacion(v, t)),
-    registro: (x) => ({ tipo: 'capacitacion', tema: `Evaluación: ${P.CAP_DOC[x.variante]?.n ?? 'capacitación'}`, fecha: hoyISO(), relator: relatorPrev() }),
+    // Preguntas y pauta (SST 015): el trabajador responde V o F en el teléfono antes de firmar y la función la corrige
+    registro: (x) => {
+      const C = P.CAP_DOC[x.variante] ?? P.CAP_DOC.cap_herr;
+      return { tipo: 'capacitacion', tema: `Evaluación: ${C?.n ?? 'capacitación'}`, fecha: hoyISO(), relator: relatorPrev(),
+        evaluacion: { titulo: C.n, preguntas: C.vf.map((q) => q[0]), pauta: C.vf.map((q) => !!q[1]), minimo: Math.ceil(C.vf.length * 0.7) } };
+    },
+    aviso: 'Evaluación guardada en Prevención SST → Registros de entrega. Cada trabajador la responde en su teléfono antes de firmar.',
   });
   const abrirCarta = () => firmable('Carta de compromiso', {
     nombreArchivo: 'carta-compromiso', construir: (v, PER) => P.docCarta('compromiso', PER),

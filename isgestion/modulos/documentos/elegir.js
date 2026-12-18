@@ -1,11 +1,11 @@
 // Ventanas para abrir plantillas del generador desde donde corresponde cada documento:
 //   elegirRegistro(ctx, { libre }) → Prevención SST → Registros de entrega → Nuevo registro (charla, checklist o libre)
 //   elegirPlantillaEmpresa(ctx)    → Prevención SST → Documentos preventivos (PTS, IPER, programa, Ley Karin…)
-import { el } from '../../core/ui/dom.js?v=c48deee';
-import { icono } from '../../core/ui/iconos.js?v=c48deee';
-import { boton } from '../../core/ui/tabla.js?v=c48deee';
-import { avisar } from '../../core/ui/aviso.js?v=c48deee';
-import { generador } from './servicios.js?v=c48deee';
+import { el } from '../../core/ui/dom.js?v=3952e43';
+import { icono } from '../../core/ui/iconos.js?v=3952e43';
+import { boton } from '../../core/ui/tabla.js?v=3952e43';
+import { avisar } from '../../core/ui/aviso.js?v=3952e43';
+import { generador } from './servicios.js?v=3952e43';
 
 function ventana(titulo, contenido) {
   const cerrar = () => d.remove();
@@ -20,37 +20,52 @@ const opcion = (titulo, sub, alElegir, extra = null) => el('div', { class: 'doc-
   el('div', { class: 'doc-nombre' }, el('strong', {}, titulo), sub ? el('span', { class: 'texto-suave texto-chico' }, sub) : null),
   el('div', { class: 'doc-acciones' }, extra, boton('Abrir', { icono: 'documento', onclick: alElegir })));
 
-// Nuevo registro de entrega: con plantilla (se completa, se guarda y se envía a firmar por WhatsApp) o libre
+// Nuevo registro de entrega (2026-12-18, Enzo: "se ve desordenado y no se entiende la diferencia"): dos bloques según
+// quién firma qué (una hoja con lista de asistencia, o cada trabajador lo suyo), cada opción como tarjeta con su ícono,
+// para qué sirve y un ejemplo. Toda la tarjeta se toca.
+const CSS_REG = `
+.reg-intro { margin: 0 0 4px; }
+.reg-bloque { display: grid; gap: 8px; margin-top: 14px; }
+.reg-bloque > h3 { margin: 0; font-size: 1rem; }
+.reg-bloque > p { margin: -4px 0 2px; }
+.reg-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.reg-tarjeta { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; text-align: left; font: inherit; padding: 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--superficie); color: var(--texto); cursor: pointer; }
+.reg-tarjeta:hover, .reg-tarjeta:focus-visible { border-color: var(--empresa); background: color-mix(in srgb, var(--empresa) 6%, var(--superficie)); }
+.reg-texto { display: grid; gap: 3px; }
+.reg-tarjeta .reg-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: color-mix(in srgb, var(--empresa) 12%, var(--superficie)); color: var(--empresa); }
+.reg-tarjeta strong { line-height: 1.25; }
+.reg-tarjeta span.texto-suave { line-height: 1.3; }
+.reg-libre { margin-top: 12px; }`;
 export function elegirRegistro(ctx, { libre }) {
+  if (!document.getElementById('reg-elegir-css')) document.head.append(el('style', { id: 'reg-elegir-css' }, CSS_REG));
   ventana('Nuevo registro de entrega', (cerrar) => {
+    const alGuardado = (id) => { location.hash = ctx.ruta('sst.entrega', { id }); };
     const usar = (cual) => async () => {
       cerrar();
-      try {
-        const G = await generador(ctx, { alGuardado: (id) => { location.hash = ctx.ruta('sst.entrega', { id }); } });
-        await G[cual]();
-      } catch (e) { avisar(e.message, 'error'); }
+      try { const G = await generador(ctx, { alGuardado }); await G[cual](); } catch (e) { avisar(e.message, 'error'); }
     };
-    const grupo = (titulo, ...ops) => el('div', { class: 'doc-grupo' }, el('h3', { class: 'doc-sub' }, titulo), ops);
+    const individual = async () => {
+      cerrar();
+      try { const { abrirEntregaIndividual } = await import('../sst/individual.js?v=3952e43'); await abrirEntregaIndividual(ctx, { alGuardado }); }
+      catch (e) { avisar(e.message, 'error'); }
+    };
+    const tarjeta = (ico, titulo, para, alElegir) => el('button', { type: 'button', class: 'reg-tarjeta', onclick: alElegir },
+      el('span', { class: 'reg-ico' }, icono(ico, { tam: 18 })), el('span', { class: 'reg-texto' }, el('strong', {}, titulo), el('span', { class: 'texto-suave texto-chico' }, para)));
+    const bloque = (titulo, explica, ...tarjetas) => el('div', { class: 'reg-bloque' },
+      el('h3', {}, titulo), el('p', { class: 'texto-suave texto-chico' }, explica), el('div', { class: 'reg-tarjetas' }, tarjetas));
     return [
-      el('p', { class: 'texto-suave texto-chico' }, 'Con plantilla se completa en pantalla, eliges a los trabajadores y al guardar se envía a firmar por WhatsApp. Cada firma queda en la ficha de quien firma.'),
-      grupo('En terreno',
-        opcion('Charla diaria de autocuidado', 'Una de las 30 charlas, con lista de asistencia; propone la que sigue', usar('abrirCharla')),
-        opcion('Checklist de seguridad · diluidores de sal', 'Ítems marcables, medición de gases y firmas', usar('abrirChecklist'))),
-      grupo('Capacitación y procedimientos',
-        opcion('Registro de capacitación o entrega de PTS', 'Cada capacitación del catálogo o la entrega de cada PTS, con su temario y lista de asistencia', usar('abrirCapacitacion')),
-        opcion('Evaluación de aprendizaje', 'Una por trabajador, de la capacitación que elijas', usar('abrirEvaluacion'))),
-      grupo('Documentos con firma individual',
-        opcion('Entrega individual de documentos', 'Matriz IPER, Inventario de riesgos, cada PTS, PTS por cargo o la IRL: cada documento con la firma del trabajador abajo (nombre, RUT y cargo)', async () => {
-          cerrar();
-          try { const { abrirEntregaIndividual } = await import('../sst/individual.js?v=c48deee'); await abrirEntregaIndividual(ctx, { alGuardado: (id) => { location.hash = ctx.ruta('sst.entrega', { id }); } }); }
-          catch (e) { avisar(e.message, 'error'); }
-        })),
-      grupo('Del trabajador (una hoja por persona)',
-        opcion('Entrega de elementos de protección personal', 'Queda la entrega de EPP en la ficha de cada uno', usar('abrirEPP')),
-        opcion('Información de riesgos laborales (IRL)', 'Queda la IRL en la ficha de cada uno', usar('abrirIRL')),
-        opcion('Carta de compromiso', 'Sin examen de altura / espacios confinados, con la firma de cada trabajador', usar('abrirCarta'))),
-      grupo('Sin plantilla',
-        opcion('Registro libre', 'Tu propio tema y temario, con la lista de participantes', () => { cerrar(); libre(); })),
+      el('p', { class: 'texto-suave texto-chico reg-intro' }, 'Se completa en pantalla, eliges a los trabajadores y se envía a firmar por WhatsApp. Cada firma queda en la ficha de quien firma.'),
+      bloque('Cada trabajador firma lo suyo', 'Un PDF por persona, con su nombre, RUT y cargo junto a la firma. Es lo que pide una acreditación (Cermaq, Skretting…).',
+        tarjeta('documento', 'Entrega de PTS y documentos', 'PTS, matriz IPER, inventario de riesgos o IRL, completos, con el registro de capacitación', individual),
+        tarjeta('escudo', 'Entrega de EPP', 'Lo que recibe cada uno; queda en su ficha', usar('abrirEPP')),
+        tarjeta('alerta', 'IRL', 'Información de riesgos laborales; queda en su ficha', usar('abrirIRL')),
+        tarjeta('editar', 'Carta de compromiso', 'Para quien trabaja sin examen de altura o espacios confinados', usar('abrirCarta')),
+        tarjeta('check', 'Evaluación de aprendizaje', 'La prueba de una capacitación, una por trabajador', usar('abrirEvaluacion'))),
+      bloque('Una hoja con lista de asistencia', 'Un solo registro con el tema y la firma de todos los que participaron.',
+        tarjeta('birrete', 'Capacitación', 'Un tema del catálogo con su temario (también entrega grupal de un PTS)', usar('abrirCapacitacion')),
+        tarjeta('chat', 'Charla diaria de autocuidado', 'Una de las 30 charlas; propone la que sigue', usar('abrirCharla')),
+        tarjeta('lista', 'Checklist diluidores de sal', 'Ítems, medición de gases y firmas en terreno', usar('abrirChecklist'))),
+      el('div', { class: 'reg-libre' }, el('button', { type: 'button', class: 'enlace texto-chico', onclick: () => { cerrar(); libre(); } }, 'Otro tema sin plantilla (registro libre)')),
     ];
   });
 }

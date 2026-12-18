@@ -10,14 +10,14 @@
 //   abre en abanico las opciones que el usuario puede usar (mantener y arrastrar hacia una la elige; un toque abre y otro
 //   elige); si queda una sola, la abre directo. Con 3 son tres direcciones; con más, el arco se abre y luego suma otra vuelta.
 // Sin accesos declarados, la barra usa los primeros apartados del menú. Siempre: Inicio al principio y Más al final.
-import { el } from './ui/dom.js?v=c48deee';
-import { icono } from './ui/iconos.js?v=c48deee';
-import { urlFirmada } from './adjuntos.js?v=c48deee';
-import { nombreEmpresa } from './empresas.js?v=c48deee';
-import { avisar } from './ui/aviso.js?v=c48deee';
-import { guardarLogoAviso } from './push.js?v=c48deee';
-import { logo } from './ui/logo.js?v=c48deee';
-import { clic } from './ui/ok.js?v=c48deee';
+import { el } from './ui/dom.js?v=3952e43';
+import { icono } from './ui/iconos.js?v=3952e43';
+import { urlFirmada } from './adjuntos.js?v=3952e43';
+import { nombreEmpresa } from './empresas.js?v=3952e43';
+import { avisar } from './ui/aviso.js?v=3952e43';
+import { guardarLogoAviso } from './push.js?v=3952e43';
+import { logo } from './ui/logo.js?v=3952e43';
+import { clic } from './ui/ok.js?v=3952e43';
 
 const MAX_ACCESOS = 2;
 
@@ -37,7 +37,9 @@ export function barraMovil({ visibles, apartados, rutas, puede, ctx }) {
   let accion = visibles.map((m) => accionDe(m, { puede, rutas })).find(Boolean);
   // Opciones que otros módulos suman al abanico del "+" (movil.extra; p. ej. Escanear documentos de Costos, 2026-11-10).
   // Se suman a un "+" con abanico o hacen de "+" si no hay; un "+" de una sola acción (Taller) no cambia.
-  const extras = visibles.flatMap((m) => (m.movil?.extra ?? []).filter((o) => puede(...o.requiere) && (!o.ruta || rutas.has(o.ruta))));
+  // Dos módulos pueden ofrecer la misma opción (AST y permisos: Prevención SST y terreno): queda la primera
+  const extras = visibles.flatMap((m) => (m.movil?.extra ?? []).filter((o) => puede(...o.requiere) && (!o.ruta || rutas.has(o.ruta))))
+    .filter((o, i, todos) => todos.findIndex((x) => x.label === o.label) === i);
   if (extras.length && !accion) accion = extras.length === 1 ? { ...extras[0] } : { label: 'Agregar', icono: 'mas', opciones: extras };
   else if (extras.length && accion.opciones) accion = { ...accion, opciones: [...accion.opciones, ...extras] };
   else if (extras.some((o) => o.unir)) accion = { label: 'Agregar', icono: 'mas', opciones: [{ ...accion }, ...extras.filter((o) => o.unir)] };   // marcaje: "Marcar asistencia" 

@@ -3,7 +3,7 @@
 /* eslint-disable */
 const H2C = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
 function cargarH2C(){ if(window.html2canvas) return Promise.resolve(); return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=H2C; s.onload=function(){res();}; s.onerror=function(){rej(new Error('No se pudo cargar el generador de PDF. Revisa la conexión.'));}; document.head.appendChild(s); }); }
-import { pdfFirmado } from './firmarpdf.js?v=c48deee';
+import { pdfFirmado } from './firmarpdf.js?v=3952e43';
 // o: { escala, calidad } (por omisión 2 y 0.92; la entrega individual de SST usa menos para que el PDF pese poco)
 export function pdfDesde(el, jsPDF, o){
     var ESC=(o&&o.escala)||2, CAL=(o&&o.calidad)||0.92;
@@ -18,6 +18,10 @@ export function pdfDesde(el, jsPDF, o){
         function casillas(){ doc.__firmas=[]; Array.prototype.forEach.call(el.querySelectorAll('[data-firma]'),function(c){ var r=c.getBoundingClientRect(); if(!r.height) return;
           var y0=(r.top-R0.top)*kpx; for(var i=0;i<pags.length;i++){ var pg=pags[i]; if(y0>=pg.y0-1 && y0<pg.y0+pg.h){
             doc.__firmas.push({ persona_id:c.getAttribute('data-firma'), pagina:i, x:+((r.left-R0.left)*kx*mm).toFixed(2), y:+(((y0-pg.y0)*mm)+pg.top).toFixed(2), w:+(r.width*kx*mm).toFixed(2), h:+(r.height*kpx*mm).toFixed(2), encima:c.hasAttribute('data-encima') }); break; } } });
+          // Casillas de respuestas ([data-marca] = "persona|qué", evaluación de aprendizaje, SST 015)
+          doc.__marcas=[]; Array.prototype.forEach.call(el.querySelectorAll('[data-marca]'),function(c){ var r=c.getBoundingClientRect(); if(!r.height) return;
+            var y0=(r.top-R0.top)*kpx; for(var i=0;i<pags.length;i++){ var pg=pags[i]; if(y0>=pg.y0-1 && y0<pg.y0+pg.h){ var v=c.getAttribute('data-marca'), k=v.indexOf('|');
+              doc.__marcas.push({ persona_id:v.slice(0,k), que:v.slice(k+1), pagina:i, x:+((r.left-R0.left)*kx*mm).toFixed(2), y:+(((y0-pg.y0)*mm)+pg.top).toFixed(2), w:+(r.width*kx*mm).toFixed(2), h:+(r.height*kpx*mm).toFixed(2) }); break; } } });
           return doc; }
         var kpx=cv.height/R0.height;
         if(imgH<=A4H){ doc.addImage(cv.toDataURL('image/jpeg',CAL),'JPEG',0,0,A4W,imgH); pags.push({y0:0,h:cv.height,top:0}); return casillas(); }

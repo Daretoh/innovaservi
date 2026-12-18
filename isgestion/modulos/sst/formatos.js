@@ -1,8 +1,8 @@
 // Formatos del cliente (SST 009): el PDF original del cliente (ej.: AST y permiso de trabajo crítico de Cermaq) con campos
 // para rellenar encima. Al imprimir se escribe sobre el original: queda el formato del cliente tal cual, sin nada de
 // ISgestión. pdf.js 3.11.174 (ver y detectar) y pdf-lib 1.17.1 (escribir), desde cdnjs, se cargan solo al usarlos.
-import { aISO } from '../../core/ui/formato.js?v=c48deee';
-import { clientesTerreno, vinculosTerreno } from '../terreno/datos.js?v=c48deee';
+import { aISO } from '../../core/ui/formato.js?v=3952e43';
+import { clientesTerreno, vinculosTerreno } from '../terreno/datos.js?v=3952e43';
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -29,6 +29,13 @@ export const DATOS = [
   ...Array.from({ length: 12 }, (_, i) => [`trab_nombre_${i + 1}`, `Trabajador ${i + 1}: nombre`]),
   ...Array.from({ length: 12 }, (_, i) => [`trab_rut_${i + 1}`, `Trabajador ${i + 1}: RUT`]),
 ];
+// Estándar del texto rellenado (2026-12-18, Enzo: la descripción salía demasiado grande): todo lo que se escribe
+// en un formato va a 8 pt como máximo, como la letra de un formulario impreso; baja si no cabe en el alto o el ancho
+// del campo. La pantalla usa el mismo tamaño a la escala de la hoja, para que se vea como saldrá impreso.
+export const TEXTO_MAX = 8;
+export const TEXTO_MIN = 5;
+export const tamTexto = (h) => Math.min(TEXTO_MAX, Math.max(6, h * 0.62));
+export const tamPantalla = (h, s) => Math.max(9, tamTexto(h) * s);
 export const MARCAS = { si: '✓', no: 'x', na: 'N', x: 'X' };
 export const SIGUIENTE_MARCA = { '': 'si', si: 'no', no: 'na', na: '' };
 
@@ -124,7 +131,7 @@ export async function pdfRellenado(bytes, formato, llenado) {
   const ansi = (s) => String(s ?? '').normalize('NFC').replace(/[^\x20-\x7E -ÿ\n]/g, '');
   const escribir = (pg, x, y, w, h, texto, multilinea) => {
     const alto = pg.getHeight();
-    let tam = Math.min(10, Math.max(6, h * 0.62));
+    let tam = tamTexto(h);
     const lineas = () => {
       const out = [];
       for (const parrafo of ansi(texto).split('\n')) {
@@ -139,12 +146,12 @@ export async function pdfRellenado(bytes, formato, llenado) {
     };
     if (!multilinea) {
       const t = ansi(texto).replace(/\n/g, ' ');
-      while (f.widthOfTextAtSize(t, tam) > w - 3 && tam > 5) tam -= 0.25;
+      while (f.widthOfTextAtSize(t, tam) > w - 3 && tam > TEXTO_MIN) tam -= 0.25;
       pg.drawText(t, { x: x + 1.5, y: alto - y - h / 2 - tam * 0.35, size: tam, font: f, color: tinta });
       return;
     }
     let ls = lineas();
-    while (ls.length * tam * 1.15 > h - 2 && tam > 5) { tam -= 0.25; ls = lineas(); }
+    while (ls.length * tam * 1.15 > h - 2 && tam > TEXTO_MIN) { tam -= 0.25; ls = lineas(); }
     ls.forEach((l, i) => pg.drawText(l, { x: x + 2, y: alto - y - 2 - tam * (i + 1) * 1.15 + tam * 0.25, size: tam, font: f, color: tinta }));
   };
   const marca = (pg, c, v) => {

@@ -4,13 +4,13 @@
 // gasto queda ligado solo al recurrente si es de su proveedor (Costos 017, `recurrente_id` + `periodo`), o se elige a mano
 // en el gasto. Aquí se ve el estado del mes: falta cargar, cargado por pagar o pagado. Los avisos por push los manda la
 // base (`fin_rec_avisar`) a quien edita Costos.
-import { el } from '../../../core/ui/dom.js?v=c48deee';
-import { icono } from '../../../core/ui/iconos.js?v=c48deee';
-import { boton } from '../../../core/ui/tabla.js?v=c48deee';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=c48deee';
-import { avisar } from '../../../core/ui/aviso.js?v=c48deee';
-import { dinero, fechaLarga, hoyISO, nombreMes, sumarDias } from '../../../core/ui/formato.js?v=c48deee';
-import { cargarBase, nombreTercero, DOCS, proximoCobro, mensualCLP, tocaEnMes, fechaEnMes, CICLOS } from '../datos.js?v=c48deee';
+import { el } from '../../../core/ui/dom.js?v=3952e43';
+import { icono } from '../../../core/ui/iconos.js?v=3952e43';
+import { boton } from '../../../core/ui/tabla.js?v=3952e43';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=3952e43';
+import { avisar } from '../../../core/ui/aviso.js?v=3952e43';
+import { dinero, fechaLarga, hoyISO, nombreMes, sumarDias } from '../../../core/ui/formato.js?v=3952e43';
+import { cargarBase, nombreTercero, DOCS, proximoCobro, mensualCLP, tocaEnMes, fechaEnMes, CICLOS } from '../datos.js?v=3952e43';
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const TC_KEY = 'isg.costos.dolar';
@@ -46,7 +46,7 @@ export default async function vista(ctx) {
   // Pagos del mes por recurrente (Costos 019: puede haber varios, ej.: la contadora en dos transferencias)
   const delMes = new Map();
   for (const g of hechos.data ?? []) delMes.set(g.recurrente_id, [...(delMes.get(g.recurrente_id) ?? []), g]);
-  const tc = leerTc() || Math.round((await import('../../../core/economia.js?v=c48deee').then((m) => m.dolarDelDia()).catch(() => 0)) ?? 0);
+  const tc = leerTc() || Math.round((await import('../../../core/economia.js?v=3952e43').then((m) => m.dolarDelDia()).catch(() => 0)) ?? 0);
 
   // Estado de este mes: no toca · falta cargar · cargado por pagar · pagado
   const estadoMes = (r) => {

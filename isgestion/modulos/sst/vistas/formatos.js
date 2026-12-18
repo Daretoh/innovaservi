@@ -1,30 +1,30 @@
-// Formatos del cliente (SST 009): lista, subir un formato nuevo, ajustar sus campos y rellenarlo.
+// Formatos del cliente (SST 009): ajustar sus campos y rellenarlo. La lista vive en AST y permisos (vistas/ast.js, 2026-12-18).
 // Rutas: #/sst.formatos · #/sst.formatos?id=<formato>[&l=<llenado>][&modo=ajustar]
 // Rellenar: se escribe sobre el PDF del cliente (los campos detectados, o tocando cualquier parte de la hoja para un
 // texto suelto). En el teléfono, si el formato tiene pasos, se rellena con un formulario (formulario-pasos.js) y la hoja
 // queda a un toque. Lo no rellenado queda en blanco para completarlo en terreno. "Imprimir PDF" escribe sobre el original:
 // queda el formato del cliente tal cual, sin nada de ISgestión.
-import { el } from '../../../core/ui/dom.js?v=c48deee';
-import { icono } from '../../../core/ui/iconos.js?v=c48deee';
-import { boton } from '../../../core/ui/tabla.js?v=c48deee';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=c48deee';
-import { avisar } from '../../../core/ui/aviso.js?v=c48deee';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=c48deee';
-import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=c48deee';
-import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaenas, camposVariasFaenas, faenasCercanas, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=c48deee';
-import { rutaFormatos, puedeRellenar, moduloArchivo, clientesTerreno, vinculosTerreno } from '../../terreno/datos.js?v=c48deee';
-import { tienePasos, formularioPasos, copiarDe } from '../formulario-pasos.js?v=c48deee';
+import { el } from '../../../core/ui/dom.js?v=3952e43';
+import { icono } from '../../../core/ui/iconos.js?v=3952e43';
+import { boton } from '../../../core/ui/tabla.js?v=3952e43';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=3952e43';
+import { avisar } from '../../../core/ui/aviso.js?v=3952e43';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=3952e43';
+import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=3952e43';
+import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaenas, camposVariasFaenas, faenasCercanas, tamPantalla, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=3952e43';
+import { rutaFormatos, puedeRellenar, moduloArchivo, clientesTerreno, vinculosTerreno } from '../../terreno/datos.js?v=3952e43';
+import { tienePasos, formularioPasos, copiarDe } from '../formulario-pasos.js?v=3952e43';
 
 export const TIPOS_FORMATO = [['ast', 'AST (análisis seguro de trabajo)'], ['permiso', 'Permiso de trabajo'], ['otro', 'Otro formato']];
 const nombreTipo = { ast: 'AST', permiso: 'Permiso de trabajo', otro: 'Formato' };
 
 function css() {
-  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=c48deee', import.meta.url).href }));
+  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=3952e43', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {
   css();
-  return ctx.params.id ? hoja(ctx) : lista(ctx);
+  return ctx.params.id ? hoja(ctx) : (await import('./ast.js?v=3952e43')).default(ctx);
 }
 
 // Abre (o crea) el llenado de un formato para una faena-día, con los datos propuestos. Antes de crearlo pregunta qué otras
@@ -54,88 +54,67 @@ async function crearLlenado(ctx, formato, { faenaId = null, fecha, titulo = null
 }
 
 // Rellenar desde la lista: a qué faena-día va (así se completan solos los trabajadores, el supervisor y los horarios)
-async function elegirFaena(ctx, formato) {
+// alElegir(faenaId, fecha): qué hacer con la faena elegida (por omisión, rellenar el formato del cliente)
+// Elegir faena y día con un calendario chico (2026-12-18, pedido de Enzo: la lista larga era incómoda). Parte en hoy;
+// los días con faenas llevan un punto (del color de la empresa); al tocar un día salen sus faenas para elegir.
+export async function elegirFaena(ctx, formato, alElegir = null) {
   const hoy = hoyISO();
-  const [delCliente, todas] = await Promise.all([
-    formato.tercero_id ? faenasCercanas(ctx, { desde: sumarDias(hoy, -7), hasta: sumarDias(hoy, 21), terceroId: formato.tercero_id }) : [],
-    faenasCercanas(ctx, { desde: sumarDias(hoy, -7), hasta: sumarDias(hoy, 21) }),
-  ]);
-  const lista = delCliente.length ? delCliente : todas;
-  const proxima = lista.find((x) => x.fecha >= hoy);
-  const etiqueta = (x) => `${nombreDia(x.fecha)} ${fechaLarga(x.fecha)} · ${x.titulo}`;
-  return abrirFormulario({
-    titulo: `Rellenar ${formato.nombre}`,
-    mensaje: 'Elige la faena y el día: se completan solos el trabajo, el supervisor, la fecha y la hora. Las firmas quedan en blanco.',
-    campos: [
-      { id: 'faena', etiqueta: 'Faena', valor: proxima ? `${proxima.faenaId}|${proxima.fecha}` : '',
-        opciones: [['', 'Sin faena (se escribe todo a mano)'], ...lista.map((x) => [`${x.faenaId}|${x.fecha}`, etiqueta(x)])],
-        ayuda: delCliente.length ? 'Faenas de este cliente, de la semana pasada a tres semanas más.' : 'Faenas de la semana pasada a tres semanas más.' },
-    ],
-    textoGuardar: 'Rellenar',
-    alGuardar: async (v) => {
-      const [faenaId, fecha] = v.faena ? v.faena.split('|') : [null, hoy];
-      // Se abre después de cerrar esta ventana (pregunta por las otras faenas del día)
-      setTimeout(() => abrirLlenado(ctx, formato, { faenaId, fecha }).catch((e) => avisar(e.message, 'error')), 50);
-    },
-  });
-}
-
-async function lista(ctx) {
-  const [fs, ls, cli] = await Promise.all([
-    ctx.api.from('sst_formatos').select('id, nombre, tipo, tercero_id, campos, activo, created_at').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).order('nombre'),
-    ctx.api.from('sst_formato_llenados').select('id, formato_id, faena_id, fecha, titulo, archivo, updated_at, created_at, ope_faenas(titulo)').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(40),
-    clientesTerreno(ctx).then((c) => (c ? { data: c } : ctx.api.from('terceros').select('id, razon_social, nombre_fantasia').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).contains('tipo', ['cliente']).order('razon_social'))),
-  ]);
-  if (fs.error) throw fs.error;
-  const clientes = cli.data ?? [];
-  const nomCli = (id) => { const c = clientes.find((x) => x.id === id); return c ? c.nombre_fantasia || c.razon_social : 'General (todos los clientes)'; };
-  const subir = () => abrirFormulario({
-    titulo: 'Subir formato del cliente',
-    mensaje: 'El PDF tal como lo entrega el cliente (en blanco). ISgestión busca solo las casillas y espacios para rellenar; después puedes ajustarlos.',
-    campos: [
-      { id: 'nombre', etiqueta: 'Nombre', requerido: true, ayuda: 'Ej.: AST Cermaq, Permiso de trabajo crítico Cermaq.' },
-      { id: 'tipo', etiqueta: 'Tipo', opciones: TIPOS_FORMATO, valor: 'ast' },
-      { id: 'cliente', etiqueta: 'Cliente', opciones: [['', 'General (todos los clientes)'], ...clientes.map((c) => [c.id, c.nombre_fantasia || c.razon_social])] },
-      { id: 'archivo', etiqueta: 'PDF del formato', tipo: 'file', accept: 'application/pdf,.pdf', requerido: true, multiple: false },
-    ],
-    textoGuardar: 'Subir',
-    alGuardar: async (v) => {
-      if (!v.archivo?.size) throw new Error('Elige el PDF.');
-      const bytes = new Uint8Array(await v.archivo.arrayBuffer());
-      const { paginas, campos } = await detectarCampos(bytes, (t) => avisar(t));
-      const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'sst', archivo: v.archivo, tabla: 'sst_formatos', tipos: ['application/pdf'] });
-      const { data, error } = await ctx.api.from('sst_formatos').insert({ empresa_id: ctx.empresa.id, tercero_id: v.cliente || null, nombre: v.nombre.trim(), tipo: v.tipo, archivo: ruta, paginas, campos }).select('id').single();
-      if (error) { await eliminarArchivo(ctx.api, ruta).catch(() => {}); throw new Error(error.message); }
-      avisar(`Formato subido: ${campos.length} campos encontrados. Revisa y ajusta los que falten.`);
-      location.hash = rutaFormatos(ctx, { id: data.id, modo: 'ajustar' });
-    },
-  });
-  const porCliente = new Map();
-  for (const f of fs.data) { const k = f.tercero_id ?? ''; if (!porCliente.has(k)) porCliente.set(k, []); porCliente.get(k).push(f); }
-  const nomFormato = (id) => fs.data.find((f) => f.id === id)?.nombre ?? 'Formato';
-  return el('section', { class: 'listado' },
-    el('header', { class: 'listado-cabecera' },
-      el('div', {}, el('h1', {}, 'Formatos del cliente'), el('p', { class: 'texto-suave' }, 'AST, permisos de trabajo y otros formatos del cliente: se rellenan aquí y se imprimen tal cual el formato del cliente (sin nada de ISgestión). Lo que se completa en terreno se deja en blanco.')),
-      el('div', { class: 'listado-acciones' }, ctx.puede('sst', 'crear') ? boton('Subir formato', { icono: 'mas', tipo: 'primario', onclick: subir }) : null)),
-    fs.data.length ? [...porCliente.entries()].map(([k, lista]) => el('div', { class: 'ficha doc-grupo' },
-      el('h2', {}, nomCli(k)),
-      lista.map((f) => el('div', { class: 'doc-fila' },
-        el('div', { class: 'doc-nombre' }, el('strong', {}, f.nombre), el('span', { class: 'texto-suave texto-chico' }, `${nombreTipo[f.tipo]} · ${(f.campos ?? []).length} campos`)),
-        el('div', { class: 'doc-acciones' },
-          puedeRellenar(ctx) ? boton('Rellenar', { icono: 'editar', tipo: 'primario', onclick: () => elegirFaena(ctx, f).catch((e) => avisar(e.message, 'error')) }) : null,
-          ctx.puede('sst', 'editar') ? boton('Ajustar campos', { icono: 'ajustes', onclick: () => { location.hash = rutaFormatos(ctx, { id: f.id, modo: 'ajustar' }); } }) : null)))))
-      : el('p', { class: 'texto-suave' }, 'Aún no hay formatos. Sube la AST o el permiso de trabajo del cliente en PDF.'),
-    ls.data?.length ? el('div', { class: 'ficha doc-grupo' }, el('h2', {}, 'Rellenados recientes'),
-      ls.data.map((x) => el('a', { class: 'doc-fila', href: rutaFormatos(ctx, { id: x.formato_id, l: x.id }) },
-        el('div', { class: 'doc-nombre' }, el('strong', {}, `${nomFormato(x.formato_id)}${x.ope_faenas?.titulo ? ` · ${x.ope_faenas.titulo}` : x.titulo ? ` · ${x.titulo}` : ''}`),
-          el('span', { class: 'texto-suave texto-chico' }, fechaLarga(x.fecha))),
-        el('span', { class: `chip ${x.archivo ? 'chip-ok' : 'chip-prox'}` }, x.archivo ? 'PDF listo' : 'Borrador')))) : null);
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  let mes = hoy.slice(0, 7);
+  let dia = hoy;
+  const cache = new Map();   // mes → faenas del mes (del cliente si tiene, si no todas)
+  const delMes = async (m) => {
+    if (cache.has(m)) return cache.get(m);
+    const desde = `${m}-01`; const fin = new Date(`${desde}T12:00`); fin.setMonth(fin.getMonth() + 1); fin.setDate(0);
+    const hasta = fin.toISOString().slice(0, 10);
+    let l = formato.tercero_id ? await faenasCercanas(ctx, { desde, hasta, terceroId: formato.tercero_id }) : [];
+    if (!l.length) l = await faenasCercanas(ctx, { desde, hasta });
+    cache.set(m, l); return l;
+  };
+  const elegir = (faenaId, fecha) => {
+    cerrar();
+    setTimeout(() => (alElegir ? alElegir(faenaId, fecha) : abrirLlenado(ctx, formato, { faenaId, fecha })).catch((e) => avisar(e.message, 'error')), 50);
+  };
+  const cuerpo = el('div', { class: 'ecal' });
+  async function pintar() {
+    const lista = await delMes(mes);
+    const conFaena = new Set(lista.map((x) => x.fecha));
+    const primero = new Date(`${mes}-01T12:00`);
+    const vacios = (primero.getDay() + 6) % 7;   // semana parte el lunes
+    const dias = new Date(primero.getFullYear(), primero.getMonth() + 1, 0).getDate();
+    const mover = (n) => { const d = new Date(`${mes}-01T12:00`); d.setMonth(d.getMonth() + n); mes = d.toISOString().slice(0, 7); pintar(); };
+    const celdas = [...Array(vacios)].map(() => el('span'));
+    for (let n = 1; n <= dias; n += 1) {
+      const f = `${mes}-${String(n).padStart(2, '0')}`;
+      celdas.push(el('button', { type: 'button', class: `ecal-dia${f === dia ? ' elegido' : ''}${f === hoy ? ' hoy' : ''}${conFaena.has(f) ? ' con' : ''}`, onclick: () => { dia = f; pintar(); } }, String(n)));
+    }
+    const delDia = lista.filter((x) => x.fecha === dia);
+    cuerpo.replaceChildren(
+      el('div', { class: 'ecal-cab' },
+        el('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Mes anterior', onclick: () => mover(-1) }, icono('volver', { tam: 16 })),
+        el('strong', {}, `${MESES[primero.getMonth()]} ${primero.getFullYear()}`),
+        el('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Mes siguiente', onclick: () => mover(1) }, icono('derecha', { tam: 16 }))),
+      el('div', { class: 'ecal-grilla' }, ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((t) => el('span', { class: 'ecal-sem' }, t)), celdas),
+      el('h3', { class: 'ecal-titulo' }, `${nombreDia(dia)} ${fechaLarga(dia)}${dia === hoy ? ' (hoy)' : ''}`),
+      el('div', { class: 'ecal-faenas' },
+        delDia.length ? delDia.map((x) => el('button', { type: 'button', class: 'ecal-faena', onclick: () => elegir(x.faenaId, x.fecha) }, icono('calendario', { tam: 16 }), x.titulo))
+          : el('p', { class: 'texto-suave texto-chico' }, formato.tercero_id ? 'Sin faenas de este cliente este día.' : 'Sin faenas este día.'),
+        el('button', { type: 'button', class: 'enlace texto-chico', onclick: () => elegir(null, dia) }, 'Sin faena (se escribe todo a mano, con esta fecha)')));
+  }
+  const dialogo = el('dialog', { class: 'modal', 'aria-label': `Rellenar ${formato.nombre}` },
+    el('header', { class: 'modal-cabecera' }, el('h2', {}, `Rellenar ${formato.nombre}`),
+      el('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Cerrar', onclick: () => cerrar() }, icono('cerrar'))),
+    el('div', { class: 'modal-cuerpo' }, el('p', { class: 'modal-mensaje' }, 'Elige el día y la faena: se completan solos el trabajo, el supervisor, la fecha y la hora. Las firmas quedan en blanco.'), cuerpo));
+  function cerrar() { dialogo.close(); dialogo.remove(); }
+  document.body.append(dialogo);
+  dialogo.showModal();
+  await pintar();
 }
 
 async function hoja(ctx) {
   const { data: f, error } = await ctx.api.from('sst_formatos').select('*').eq('id', ctx.params.id).maybeSingle();
   if (error) throw error;
-  const volver = el('a', { class: 'volver', href: rutaFormatos(ctx) }, icono('volver', { tam: 16 }), 'Formatos del cliente');
+  const volver = el('a', { class: 'volver', href: rutaFormatos(ctx) }, icono('volver', { tam: 16 }), 'AST y permisos');
   if (!f || f.deleted_at) return el('section', { class: 'listado' }, volver, el('h1', {}, 'Formato no encontrado'));
   let ll = null;
   if (ctx.params.l) {
@@ -213,7 +192,7 @@ async function hoja(ctx) {
           capa.append(caja);
           continue;
         }
-        const tam = Math.max(8, Math.min(13, c.h * s * 0.6));
+        const tam = tamPantalla(c.h, s);
         if (c.tipo === 'marca') {
           const b = el('button', { type: 'button', class: `fm-campo fm-marca${valores[c.id] ? ' fm-lleno' : ''}`, style: `${pos(c, s)};font-size:${Math.min(c.h, c.w) * s * 0.7}px`, disabled: !puedeEscribir, title: 'Toca: ✓ cumple, x no cumple, N no aplica, vacío' }, MARCAS[valores[c.id]] ?? '');
           b.addEventListener('click', () => { const v = c.equis ? (valores[c.id] ? '' : 'x') : SIGUIENTE_MARCA[valores[c.id] ?? '']; if (v) valores[c.id] = v; else delete valores[c.id]; b.textContent = MARCAS[v] ?? ''; b.classList.toggle('fm-lleno', !!v); guardar(); });
@@ -230,7 +209,7 @@ async function hoja(ctx) {
   }
   // Texto suelto (tocar una parte de la hoja sin campo)
   function extraEl(x, s) {
-    const t = el('textarea', { class: 'fm-campo fm-texto fm-extra', style: `${pos(x, s)};font-size:${Math.max(8, Math.min(13, (x.h ?? 13) * s * 0.6))}px`, disabled: !puedeEscribir, placeholder: 'Escribe…' });
+    const t = el('textarea', { class: 'fm-campo fm-texto fm-extra', style: `${pos(x, s)};font-size:${tamPantalla(x.h ?? 13, s)}px`, disabled: !puedeEscribir, placeholder: 'Escribe…' });
     t.value = x.texto ?? '';
     t.addEventListener('input', () => { x.texto = t.value; guardar(); });
     t.addEventListener('blur', () => { if (!t.value.trim()) { extras.splice(extras.indexOf(x), 1); t.remove(); guardar(); } });

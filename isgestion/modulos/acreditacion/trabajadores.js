@@ -2,15 +2,15 @@
 // cada trabajador (general o por lugar), estado de cada uno (Validado, Por vencer, Listo para enviar, Enviado, Faltan
 // documentos), marca de validación con vigencia, "a quién validar" (faenas de los próximos 14 días y validaciones por
 // vencer) y ZIP con lo que pide el cliente (LEEME con faltantes y lo que va desde Buk; fotos achicadas; partes de 20 MB).
-import { el } from '../../core/ui/dom.js?v=c48deee';
-import { icono } from '../../core/ui/iconos.js?v=c48deee';
-import { boton } from '../../core/ui/tabla.js?v=c48deee';
-import { abrirFormulario } from '../../core/ui/modal.js?v=c48deee';
-import { avisar } from '../../core/ui/aviso.js?v=c48deee';
-import { urlsFirmadas } from '../../core/adjuntos.js?v=c48deee';
-import { comprimirFoto } from '../../core/imagenes.js?v=c48deee';
-import { cargarScript } from '../../core/cargar-script.js?v=c48deee';
-import { fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../core/ui/formato.js?v=c48deee';
+import { el } from '../../core/ui/dom.js?v=3952e43';
+import { icono } from '../../core/ui/iconos.js?v=3952e43';
+import { boton } from '../../core/ui/tabla.js?v=3952e43';
+import { abrirFormulario } from '../../core/ui/modal.js?v=3952e43';
+import { avisar } from '../../core/ui/aviso.js?v=3952e43';
+import { urlsFirmadas } from '../../core/adjuntos.js?v=3952e43';
+import { comprimirFoto } from '../../core/imagenes.js?v=3952e43';
+import { cargarScript } from '../../core/cargar-script.js?v=3952e43';
+import { fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../core/ui/formato.js?v=3952e43';
 
 const CHIP_DOC = { ok: 'chip-ok', prox: 'chip-prox', venc: 'chip-venc', pend: 'chip-venc', na: 'chip-na' };
 export const ESTADOS = { validado: ['Validado', 'chip-ok'], por_vencer: ['Por vencer', 'chip-prox'], listo: ['Listo para enviar', 'chip-pend'], enviado: ['Enviado', 'chip-pend'], rechazado: ['Rechazado', 'chip-venc'], faltan: ['Faltan documentos', 'chip-venc'] };
@@ -21,7 +21,7 @@ const MAX_PARTE = 20 * 1024 * 1024;
 // Datos de acreditación de trabajadores de la empresa (todos los clientes)
 export async function cargarAcreditacion(ctx) {
   const e = ctx.empresa.id;
-  const m = await import('../rrhh/datos.js?v=c48deee');
+  const m = await import('../rrhh/datos.js?v=3952e43');
   const [rrhh, req, val, sit] = await Promise.all([
     m.cargarRrhh(ctx),
     ctx.api.from('acr_req_trabajador').select('*').eq('empresa_id', e).order('orden'),
@@ -60,7 +60,7 @@ export function estadoTrabajador(d, terceroId, sitioId, personaId) {
 
 // Sección en la ficha del mandante
 export async function seccionTrabajadores(ctx, cliente) {
-  const d = await cargarAcreditacion(ctx);
+  const [d, firmados] = await Promise.all([cargarAcreditacion(ctx), import('./papeles.js?v=3952e43').then((m) => m.firmadosSst(ctx).then((f) => ({ ...m, f })))]);
   const editable = ctx.puede('acreditacion', 'editar');
   const sitios = d.sitios.filter((s) => s.tercero_id === cliente.id);
   const reqs = d.req.filter((r) => r.tercero_id === cliente.id);
@@ -107,6 +107,11 @@ export async function seccionTrabajadores(ctx, cliente) {
 
   const filas = activos.map((v) => ({ v, est: estadoTrabajador(d, cliente.id, null, v.persona_id) }));
   const listos = filas.filter((f) => f.est.k !== 'faltan');
+  // Lo que falta (sin vencimiento) y está firmado en Prevención SST, para pasarlo de una vez
+  const porPasar = filas.flatMap(({ v, est }) => est.faltan.filter((t) => !t.vence).map((t) => {
+    const f = firmados.firmadoPara(t, firmados.f.get(v.persona_id) ?? []);
+    return f ? { tipo: t, firmado: f, personaId: v.persona_id, nombre: d.m.nombreCompleto(v.personas), doc: d.rrhh.doc(v.persona_id, t.slug) } : null;
+  }).filter(Boolean));
   const orden = { faltan: 0, rechazado: 1, por_vencer: 2, listo: 3, enviado: 4, validado: 5 };
   filas.sort((a, b) => orden[a.est.k] - orden[b.est.k] || d.m.nombreCompleto(a.v.personas).localeCompare(d.m.nombreCompleto(b.v.personas)));
 
@@ -114,6 +119,7 @@ export async function seccionTrabajadores(ctx, cliente) {
     el('div', { class: 'listado-cabecera' }, el('h2', {}, 'Acreditación de trabajadores'),
       el('div', { class: 'listado-acciones' },
         editable ? boton('Qué pide', { icono: 'ajustes', onclick: configurar }) : null,
+        porPasar.length && ctx.puede('rrhh', 'editar') ? boton(`Pasar firmados de SST (${porPasar.length})`, { icono: 'documento', title: 'Lo que falta y la persona ya firmó en Prevención SST (RC, PTS…), a su ficha de RRHH', onclick: () => firmados.pasarTodos(ctx, porPasar, () => ctx.refrescar()) }) : null,
         reqs.length && listos.length ? boton(`ZIP (${listos.length})`, { icono: 'descargar', onclick: (ev) => descargarZip(ctx, d, cliente, listos.map((f) => f.v), ev.currentTarget) }) : null)),
     reqs.length ? el('div', { class: 'resumen-chips' }, reqs.map((r) => {
       const t = d.rrhh.tipos.find((x) => x.slug === r.tipo_slug);
@@ -130,10 +136,10 @@ export async function seccionTrabajadores(ctx, cliente) {
         el('div', { class: 'resumen-chips' }, est.reqs.map((r) => {
           const t = d.rrhh.tipos.find((x) => x.slug === r.tipo_slug);
           if (!t || t.fuente === 'buk') return null;
+          // Toca un documento para revisarlo; si falta y la persona lo firmó en Prevención SST, se ofrece pasarlo (papeles.js)
           const doc = d.rrhh.doc(v.persona_id, t.slug); const e = d.m.estadoDoc(t, doc);
-          const cargado = doc?.estado === 'entregado' ? diaLocal(doc.created_at) : null;
-          return el('span', { class: `chip ${CHIP_DOC[e.k] ?? 'chip-na'}`, title: `${t.nombre} · ${e.texto}${cargado ? ` · cargado el ${fechaLarga(cargado)}` : ''}` },
-            `${t.corto || t.nombre}${cargado ? ` · ${fechaCorta(cargado)}` : ''}`);
+          return firmados.chipRequisito(ctx, { tipo: t, doc, estado: e, clase: CHIP_DOC[e.k] ?? 'chip-na', firmados: firmados.f.get(v.persona_id) ?? [],
+            personaId: v.persona_id, nombre: d.m.nombreCompleto(v.personas), alCambiar: () => ctx.refrescar() });
         }))),
       el('span', { class: `chip ${est.clase}` }, est.texto),
       el('div', { class: 'doc-acciones' },

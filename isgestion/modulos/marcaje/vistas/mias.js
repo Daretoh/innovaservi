@@ -1,7 +1,7 @@
 // Mis horas: las marcas de la persona vinculada a la cuenta, por mes, con lo trabajado cada día.
-import { el } from '../../../core/ui/dom.js?v=c48deee';
-import { icono } from '../../../core/ui/iconos.js?v=c48deee';
-import { horas, hoyISO, rangoMes, moverMes, nombreMes, fechaLarga, nombreDia, diaLocal } from '../../../core/ui/formato.js?v=c48deee';
+import { el } from '../../../core/ui/dom.js?v=3952e43';
+import { icono } from '../../../core/ui/iconos.js?v=3952e43';
+import { horas, hoyISO, rangoMes, moverMes, nombreMes, fechaLarga, nombreDia, diaLocal } from '../../../core/ui/formato.js?v=3952e43';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const hora = (ts) => new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

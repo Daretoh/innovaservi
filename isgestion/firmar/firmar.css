@@ -20,3 +20,14 @@
 .fi-estado { flex: none; font-size: .78rem; font-weight: 700; color: var(--empresa); }
 .fi-doc.fi-leido { border-color: var(--exito, #16a34a); }
 .fi-doc.fi-leido .fi-estado { color: var(--exito, #16a34a); }
+/* Evaluación de aprendizaje (SST 015): V o F por pregunta antes de firmar */
+.fi-eval { display: grid; gap: 8px; margin: 4px 0 8px; }
+.fi-eval h3 { margin: 0; font-size: 1rem; }
+.fi-eval > p { margin: 0; }
+.fi-preg { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--fp-borde); border-radius: 10px; background: var(--superficie); }
+.fi-preg.fi-falta { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
+.fi-preg-n { font-weight: 700; color: var(--texto-suave); align-self: start; }
+.fi-preg-t { line-height: 1.35; }
+.fi-vf { display: flex; gap: 6px; }
+.fi-op { font: inherit; font-weight: 800; width: 42px; height: 42px; border-radius: 10px; border: 1.5px solid var(--fp-borde); background: var(--fondo-sutil); color: var(--texto); cursor: pointer; }
+.fi-op.on { background: var(--empresa); border-color: var(--empresa); color: var(--sobre-empresa, #fff); }

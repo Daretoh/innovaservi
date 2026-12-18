@@ -64,3 +64,23 @@ textarea.fp-texto { resize: vertical; line-height: 1.35; field-sizing: content; 
   .ter-dia .plegable-flecha { order: 1; }
   .ter-dia .plegable-cab .chip { order: 2; }
 }
+
+/* AST y permisos (vistas/ast.js) */
+.ast-seccion { display: grid; gap: 12px; margin-top: 8px; }
+.ast-seccion > h2 { margin: 0; }
+/* Calendario chico para elegir faena y día (elegirFaena) */
+.ecal { display: grid; gap: 8px; max-width: 340px; margin: 0 auto; width: 100%; }
+.ecal-cab { display: flex; justify-content: space-between; align-items: center; text-transform: capitalize; }
+.ecal-cab .boton-icono:last-child svg { transform: none; }
+.ecal-grilla { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.ecal-sem { font-size: .75rem; color: var(--texto-suave); padding: 2px 0; }
+.ecal-dia { position: relative; font: inherit; font-size: .88rem; height: 34px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--texto); cursor: pointer; }
+.ecal-dia:hover { background: var(--hover); }
+.ecal-dia.hoy { border-color: var(--borde); font-weight: 700; }
+.ecal-dia.con::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--empresa); }
+.ecal-dia.elegido { background: var(--empresa); color: var(--sobre-empresa); font-weight: 700; }
+.ecal-dia.elegido::after { background: var(--sobre-empresa); }
+.ecal-titulo { margin: 4px 0 0; font-size: .95rem; text-transform: capitalize; }
+.ecal-faenas { display: grid; gap: 6px; justify-items: start; }
+.ecal-faena { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; font: inherit; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--superficie); color: var(--texto); cursor: pointer; }
+.ecal-faena:hover { border-color: var(--empresa); background: var(--hover); }

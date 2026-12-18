@@ -2,21 +2,21 @@
 // a pantalla completa (como en InnovaGestión): los campos subrayados se escriben ahí mismo, los bloques opcionales se
 // quitan con la ×, se elige el formato (variante) y los trabajadores que firman; luego se imprime, se descarga en PDF
 // o se guarda donde corresponde (RRHH o Prevención SST), según lo que pase quien abre el documento.
-import { el } from '../../core/ui/dom.js?v=c48deee';
-import { icono } from '../../core/ui/iconos.js?v=c48deee';
-import { boton } from '../../core/ui/tabla.js?v=c48deee';
-import { avisar } from '../../core/ui/aviso.js?v=c48deee';
-import { cargarJsPdf, cargarLogo, sellar } from '../../core/pdf.js?v=c48deee';
-import { crearPlantillas } from './plantillas.js?v=c48deee';
-import { pdfDesde } from './pdf.js?v=c48deee';
-import { fmtRut } from '../../core/lector-dte.js?v=c48deee';
-import { activarCampos } from './campos.js?v=c48deee';
+import { el } from '../../core/ui/dom.js?v=3952e43';
+import { icono } from '../../core/ui/iconos.js?v=3952e43';
+import { boton } from '../../core/ui/tabla.js?v=3952e43';
+import { avisar } from '../../core/ui/aviso.js?v=3952e43';
+import { cargarJsPdf, cargarLogo, sellar } from '../../core/pdf.js?v=3952e43';
+import { crearPlantillas } from './plantillas.js?v=3952e43';
+import { pdfDesde } from './pdf.js?v=3952e43';
+import { fmtRut } from '../../core/lector-dte.js?v=3952e43';
+import { activarCampos } from './campos.js?v=3952e43';
 
 let estilos = null;
 function cargarEstilos() {
   estilos ??= new Promise((ok) => {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('./documentos.css?v=c48deee', import.meta.url).href;
+    l.rel = 'stylesheet'; l.href = new URL('./documentos.css?v=3952e43', import.meta.url).href;
     l.onload = ok; l.onerror = ok;
     document.head.append(l);
   });
@@ -250,13 +250,13 @@ export async function abrirDocumento(o) {
       boton('Descargar PDF', { icono: 'descargar', onclick: accion(async () => (await pdf()).save(nombre())) }),
       o.firmar ? boton(o.firmar.texto ?? 'Enviar a firmar', { icono: 'chat', onclick: accion(async () => {
         const d = await pdf();
-        await o.firmar.alFirmar(d.output('blob'), { variante, personas, nombre: nombre(), hoja, casillas: d.__firmas ?? [] });
+        await o.firmar.alFirmar(d.output('blob'), { variante, personas, nombre: nombre(), hoja, casillas: d.__firmas ?? [], marcas: d.__marcas ?? [] });
         cerrar();
       }) }) : null,
       o.guardar ? boton(o.guardar.texto ?? 'Guardar', { icono: 'check', tipo: 'primario', onclick: accion(async () => {
         if (o.guardar.validar && !o.guardar.validar(hoja)) return;
         const d = await pdf();
-        await o.guardar.alGuardar(d.output('blob'), { variante, personas, nombre: nombre(), hoja, casillas: d.__firmas ?? [] });
+        await o.guardar.alGuardar(d.output('blob'), { variante, personas, nombre: nombre(), hoja, casillas: d.__firmas ?? [], marcas: d.__marcas ?? [] });
         cerrar();
       }) }) : null));
   if (panelPersonas) botonPersonas.hidden = true;

@@ -1320,14 +1320,16 @@ export function crearPlantillas(D) {
       C.vf.map(function(q,i){ return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(q[0])+'</td><td style="text-align:center;font-weight:800;color:'+(q[1]?'#16794a':'#c2410c')+'">'+(q[1]?'V':'F')+'</td></tr>'; }).join('')+'</tbody></table>'+
       '<div class="dg-firmas"><div>'+firmaPrevHtml()+'Firma del relator<br>'+EMP_PREV.nombre+'</div></div>';
     function tr(a,b){ return '<tr><td class="dg-k">'+a+'</td><td>'+b+'</td></tr>'; }
+    // Casillas que se marcan con las respuestas del trabajador al firmar desde el teléfono (SST 015)
+    function M(q){ return t.id?' data-marca="'+esc(t.id)+'|'+q+'"':''; }
     return dgHead('EVALUACIÓN DE APRENDIZAJE','01')+
       '<div class="pts-tit">'+esc(C.n)+'</div>'+
       '<table class="dg-tbl">'+tr('Nombre del trabajador',ce(t.nombre||''))+tr('RUT',ce(t.rut||''))+tr('Cargo',ce(t.cargo||''))+tr('Fecha',ce(fLarga(todayISO())))+tr('Relator',ce(EMP_PREV.nombre))+'</table>'+
       '<h4 class="dg-h4">Verdadero o falso</h4><p style="margin:0 0 8px">Marque con una X la casilla <b>V</b> si la afirmación es verdadera o <b>F</b> si es falsa. Se aprueba con '+min+' o más respuestas correctas de '+N+'.</p>'+
       '<table class="dg-tbl pts-herr"><thead><tr><th style="width:30px">N°</th><th>Afirmación</th><th style="width:44px;text-align:center">V</th><th style="width:44px;text-align:center">F</th></tr></thead><tbody>'+
-      C.vf.map(function(q,i){ return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(q[0])+'</td><td class="pts-chk"><span></span></td><td class="pts-chk"><span></span></td></tr>'; }).join('')+'</tbody></table>'+
-      '<table class="dg-tbl" style="margin-top:16px">'+tr('Respuestas correctas','____ de '+N)+tr('Resultado',caja+' Aprobado &nbsp;&nbsp; '+caja+' Reprobado')+tr('Observaciones','')+'</table>'+
-      '<div class="dg-firmas"><div>Firma del trabajador</div><div>'+firmaPrevHtml()+'Firma del relator<br>'+EMP_PREV.nombre+'</div></div>';
+      C.vf.map(function(q,i){ return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(q[0])+'</td><td class="pts-chk"><span'+M(i+'|V')+'></span></td><td class="pts-chk"><span'+M(i+'|F')+'></span></td></tr>'; }).join('')+'</tbody></table>'+
+      '<table class="dg-tbl" style="margin-top:16px">'+tr('Respuestas correctas','<span'+M('correctas')+'>____</span> de '+N)+tr('Resultado','<span'+M('aprobado')+'>'+caja+'</span> Aprobado &nbsp;&nbsp; <span'+M('reprobado')+'>'+caja+'</span> Reprobado')+tr('Observaciones','')+'</table>'+
+      '<div class="dg-firmas"><div'+(t.id?' data-firma="'+esc(t.id)+'" data-encima':'')+'>Firma del trabajador</div><div>'+firmaPrevHtml()+'Firma del relator<br>'+EMP_PREV.nombre+'</div></div>';
   }
   // ====== Procedimiento en caso de accidente del trabajo o enfermedad profesional (versión 02, formato corporativo) ======
   function flujoAccidente(){

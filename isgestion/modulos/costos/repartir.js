@@ -1,12 +1,12 @@
 // Reparto de un gasto ya cargado (Costos 025, 2026-12-15): en la ficha del gasto muestra sus destinos y permite
 // repartirlo, cambiar el reparto o juntarlo en uno solo, con las mismas posiciones del lector (posiciones.js).
 // fin_repartir revisa permiso, montos, inventario, servicios del taller y meses cerrados.
-import { el } from '../../core/ui/dom.js?v=c48deee';
-import { boton } from '../../core/ui/tabla.js?v=c48deee';
-import { avisar } from '../../core/ui/aviso.js?v=c48deee';
-import { dinero } from '../../core/ui/formato.js?v=c48deee';
-import { esRepartido } from './datos.js?v=c48deee';
-import { CON_POSICIONES, bloquePosiciones, cargarDestinos, destinoDeFila } from './posiciones.js?v=c48deee';
+import { el } from '../../core/ui/dom.js?v=3952e43';
+import { boton } from '../../core/ui/tabla.js?v=3952e43';
+import { avisar } from '../../core/ui/aviso.js?v=3952e43';
+import { dinero } from '../../core/ui/formato.js?v=3952e43';
+import { esRepartido } from './datos.js?v=3952e43';
+import { CON_POSICIONES, bloquePosiciones, cargarDestinos, destinoDeFila } from './posiciones.js?v=3952e43';
 
 export async function seccionReparto(ctx, r, base, puedeGuardar) {
   if (!r || r.tipo !== 'gasto' || r.remu_ref || (!CON_POSICIONES && !esRepartido(r))) return null;
