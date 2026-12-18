@@ -1,14 +1,14 @@
 // Cotizador interno de equipamiento (Catálogo 005): piezas de pantalla que usan la pestaña Precios y proveedores
 // y la ficha del producto. Todo solo con el permiso aprobar (costos y márgenes).
-import { el } from '../../core/ui/dom.js?v=9288798';
-import { icono } from '../../core/ui/iconos.js?v=9288798';
-import { boton } from '../../core/ui/tabla.js?v=9288798';
-import { abrirFormulario } from '../../core/ui/modal.js?v=9288798';
-import { avisar } from '../../core/ui/aviso.js?v=9288798';
-import { dinero, fechaLarga, hoyISO } from '../../core/ui/formato.js?v=9288798';
-import { aNeto, conIva, costearOferta, resolverReglas, instalacion, MODOS, NIVELES, fmtPct, fmtNum } from './costeo.js?v=9288798';
-import { nombreVersion, guardarRegla, preciosPara } from './datos.js?v=9288798';
-import { enlaceWhatsapp } from '../../core/firmas.js?v=9288798';
+import { el } from '../../core/ui/dom.js?v=c48deee';
+import { icono } from '../../core/ui/iconos.js?v=c48deee';
+import { boton } from '../../core/ui/tabla.js?v=c48deee';
+import { abrirFormulario } from '../../core/ui/modal.js?v=c48deee';
+import { avisar } from '../../core/ui/aviso.js?v=c48deee';
+import { dinero, fechaLarga, hoyISO } from '../../core/ui/formato.js?v=c48deee';
+import { aNeto, conIva, costearOferta, resolverReglas, instalacion, MODOS, NIVELES, fmtPct, fmtNum } from './costeo.js?v=c48deee';
+import { nombreVersion, guardarRegla, preciosPara } from './datos.js?v=c48deee';
+import { enlaceWhatsapp } from '../../core/firmas.js?v=c48deee';
 
 // ---------------------------------------------------------------- Explicación corta (tres tarjetas)
 export function explicacion() {

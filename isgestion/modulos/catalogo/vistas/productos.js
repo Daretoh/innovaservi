@@ -2,14 +2,14 @@
 // de Canva), con filtros (también por camioneta), PDF del catálogo, Excel y traer un producto desde el enlace de otra
 // página. Cada tarjeta abre la ficha del producto (vistas/producto.js).
 // Ruta: #/catalogo.productos
-import { el } from '../../../core/ui/dom.js?v=9288798';
-import { icono } from '../../../core/ui/iconos.js?v=9288798';
-import { boton } from '../../../core/ui/tabla.js?v=9288798';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=9288798';
-import { avisar } from '../../../core/ui/aviso.js?v=9288798';
-import { dinero } from '../../../core/ui/formato.js?v=9288798';
-import { cargarCatalogo, chipTipo, urlsFotos, subirFoto, agrupar, cargarEstilos, nombreVersion, disponible, traerDesdeEnlace, MARCAS_VEHICULO, CABINAS } from '../datos.js?v=9288798';
-import { elegirFotos } from './producto.js?v=9288798';
+import { el } from '../../../core/ui/dom.js?v=c48deee';
+import { icono } from '../../../core/ui/iconos.js?v=c48deee';
+import { boton } from '../../../core/ui/tabla.js?v=c48deee';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=c48deee';
+import { avisar } from '../../../core/ui/aviso.js?v=c48deee';
+import { dinero } from '../../../core/ui/formato.js?v=c48deee';
+import { cargarCatalogo, chipTipo, urlsFotos, subirFoto, agrupar, cargarEstilos, nombreVersion, disponible, traerDesdeEnlace, MARCAS_VEHICULO, CABINAS } from '../datos.js?v=c48deee';
+import { elegirFotos } from './producto.js?v=c48deee';
 
 const filtro = { categoria: '', marca: '', tipo: '', texto: '', inactivos: false };   // se mantiene al refrescar
 
@@ -226,7 +226,7 @@ function elegirPdf(ctx, datos) {
     textoGuardar: 'Descargar PDF',
     alGuardar: async (v) => {
       if (!v.categorias.length) throw new Error('Elige al menos una categoría.');
-      const { pdfCatalogo } = await import('../pdf.js?v=9288798');
+      const { pdfCatalogo } = await import('../pdf.js?v=c48deee');
       await pdfCatalogo(ctx, datos, { categorias: v.categorias, precios: v.precios === 'si', marcas: v.marcas === 'si' });
       avisar('PDF descargado.');
     },
@@ -234,7 +234,7 @@ function elegirPdf(ctx, datos) {
 }
 
 async function excel(ctx, datos) {
-  const { exportarExcel } = await import('../../../core/excel.js?v=9288798');
+  const { exportarExcel } = await import('../../../core/excel.js?v=c48deee');
   const filas = agrupar(datos, datos.productos).flatMap((g) => g.secciones.flatMap((s) => s.productos.map((p) => [
     g.categoria.nombre, s.nombre, p.nombre, datos.marcaDe.get(p.marca_id)?.nombre ?? '', p.descripcion ?? '', p.material ?? '', p.procedencia ?? '',
     p.precio, disponible(p, datos.stock).hay ? 'En stock' : 'A pedido', disponible(p, datos.stock).cantidad ?? '', p.activo ? 'Sí' : 'No'])));

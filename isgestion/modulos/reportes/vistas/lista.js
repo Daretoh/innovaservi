@@ -1,13 +1,13 @@
 // Partes de trabajo: listado, pendientes de clientes que piden informe y creación desde las faenas.
-import { el } from '../../../core/ui/dom.js?v=9288798';
-import { icono } from '../../../core/ui/iconos.js?v=9288798';
-import { listado, boton } from '../../../core/ui/tabla.js?v=9288798';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=9288798';
-import { avisar } from '../../../core/ui/aviso.js?v=9288798';
-import { hoyISO, sumarDias, fechaLarga } from '../../../core/ui/formato.js?v=9288798';
-import { faenasSinParte, nombreTercero, cargarClientes, cargarFaenas } from '../datos.js?v=9288798';
-import { esTelefono } from '../../../core/movil.js?v=9288798';
-import { calendario } from './calendario.js?v=9288798';
+import { el } from '../../../core/ui/dom.js?v=c48deee';
+import { icono } from '../../../core/ui/iconos.js?v=c48deee';
+import { listado, boton } from '../../../core/ui/tabla.js?v=c48deee';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=c48deee';
+import { avisar } from '../../../core/ui/aviso.js?v=c48deee';
+import { hoyISO, sumarDias, fechaLarga } from '../../../core/ui/formato.js?v=c48deee';
+import { faenasSinParte, nombreTercero, cargarClientes, cargarFaenas } from '../datos.js?v=c48deee';
+import { esTelefono } from '../../../core/movil.js?v=c48deee';
+import { calendario } from './calendario.js?v=c48deee';
 
 let estado = 'todos';
 // El filtro Todos / Borradores / Confirmados repinta con lo ya cargado (antes volvía a pedir todo y tardaba 2–3 s sin

@@ -1,8 +1,8 @@
 // Formatos del cliente (SST 009): el PDF original del cliente (ej.: AST y permiso de trabajo crítico de Cermaq) con campos
 // para rellenar encima. Al imprimir se escribe sobre el original: queda el formato del cliente tal cual, sin nada de
 // ISgestión. pdf.js 3.11.174 (ver y detectar) y pdf-lib 1.17.1 (escribir), desde cdnjs, se cargan solo al usarlos.
-import { aISO } from '../../core/ui/formato.js?v=9288798';
-import { clientesTerreno, vinculosTerreno } from '../terreno/datos.js?v=9288798';
+import { aISO } from '../../core/ui/formato.js?v=c48deee';
+import { clientesTerreno, vinculosTerreno } from '../terreno/datos.js?v=c48deee';
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -29,7 +29,7 @@ export const DATOS = [
   ...Array.from({ length: 12 }, (_, i) => [`trab_nombre_${i + 1}`, `Trabajador ${i + 1}: nombre`]),
   ...Array.from({ length: 12 }, (_, i) => [`trab_rut_${i + 1}`, `Trabajador ${i + 1}: RUT`]),
 ];
-export const MARCAS = { si: '✓', no: 'x', na: 'N' };
+export const MARCAS = { si: '✓', no: 'x', na: 'N', x: 'X' };
 export const SIGUIENTE_MARCA = { '': 'si', si: 'no', no: 'na', na: '' };
 
 // ---------- Detección de campos (como el análisis de los formatos de Cermaq) ----------
@@ -152,7 +152,7 @@ export async function pdfRellenado(bytes, formato, llenado) {
     const s = Math.min(c.w, c.h) * 0.6; const cx = c.x + c.w / 2, cy = alto - (c.y + c.h / 2);
     const g = { thickness: Math.max(0.9, s / 8), color: tinta };
     if (v === 'si') { pg.drawLine({ start: { x: cx - s / 2, y: cy }, end: { x: cx - s / 8, y: cy - s / 2.4 }, ...g }); pg.drawLine({ start: { x: cx - s / 8, y: cy - s / 2.4 }, end: { x: cx + s / 2, y: cy + s / 2 }, ...g }); }
-    else if (v === 'no') { pg.drawLine({ start: { x: cx - s / 2.5, y: cy - s / 2.5 }, end: { x: cx + s / 2.5, y: cy + s / 2.5 }, ...g }); pg.drawLine({ start: { x: cx - s / 2.5, y: cy + s / 2.5 }, end: { x: cx + s / 2.5, y: cy - s / 2.5 }, ...g }); }
+    else if (v === 'no' || v === 'x') { pg.drawLine({ start: { x: cx - s / 2.5, y: cy - s / 2.5 }, end: { x: cx + s / 2.5, y: cy + s / 2.5 }, ...g }); pg.drawLine({ start: { x: cx - s / 2.5, y: cy + s / 2.5 }, end: { x: cx + s / 2.5, y: cy - s / 2.5 }, ...g }); }
     else if (v === 'na') { const t = Math.min(10, s * 1.2); pg.drawText('N', { x: cx - f.widthOfTextAtSize('N', t) / 2, y: cy - t * 0.35, size: t, font: f, color: tinta }); }
   };
   for (const c of formato.campos ?? []) {

@@ -4,22 +4,22 @@
 // texto suelto). En el teléfono, si el formato tiene pasos, se rellena con un formulario (formulario-pasos.js) y la hoja
 // queda a un toque. Lo no rellenado queda en blanco para completarlo en terreno. "Imprimir PDF" escribe sobre el original:
 // queda el formato del cliente tal cual, sin nada de ISgestión.
-import { el } from '../../../core/ui/dom.js?v=9288798';
-import { icono } from '../../../core/ui/iconos.js?v=9288798';
-import { boton } from '../../../core/ui/tabla.js?v=9288798';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=9288798';
-import { avisar } from '../../../core/ui/aviso.js?v=9288798';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=9288798';
-import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=9288798';
-import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaenas, camposVariasFaenas, faenasCercanas, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=9288798';
-import { rutaFormatos, puedeRellenar, moduloArchivo, clientesTerreno, vinculosTerreno } from '../../terreno/datos.js?v=9288798';
-import { tienePasos, formularioPasos, copiarDe } from '../formulario-pasos.js?v=9288798';
+import { el } from '../../../core/ui/dom.js?v=c48deee';
+import { icono } from '../../../core/ui/iconos.js?v=c48deee';
+import { boton } from '../../../core/ui/tabla.js?v=c48deee';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=c48deee';
+import { avisar } from '../../../core/ui/aviso.js?v=c48deee';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=c48deee';
+import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=c48deee';
+import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaenas, camposVariasFaenas, faenasCercanas, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=c48deee';
+import { rutaFormatos, puedeRellenar, moduloArchivo, clientesTerreno, vinculosTerreno } from '../../terreno/datos.js?v=c48deee';
+import { tienePasos, formularioPasos, copiarDe } from '../formulario-pasos.js?v=c48deee';
 
 export const TIPOS_FORMATO = [['ast', 'AST (análisis seguro de trabajo)'], ['permiso', 'Permiso de trabajo'], ['otro', 'Otro formato']];
 const nombreTipo = { ast: 'AST', permiso: 'Permiso de trabajo', otro: 'Formato' };
 
 function css() {
-  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=9288798', import.meta.url).href }));
+  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=c48deee', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {
@@ -216,7 +216,7 @@ async function hoja(ctx) {
         const tam = Math.max(8, Math.min(13, c.h * s * 0.6));
         if (c.tipo === 'marca') {
           const b = el('button', { type: 'button', class: `fm-campo fm-marca${valores[c.id] ? ' fm-lleno' : ''}`, style: `${pos(c, s)};font-size:${Math.min(c.h, c.w) * s * 0.7}px`, disabled: !puedeEscribir, title: 'Toca: ✓ cumple, x no cumple, N no aplica, vacío' }, MARCAS[valores[c.id]] ?? '');
-          b.addEventListener('click', () => { const v = SIGUIENTE_MARCA[valores[c.id] ?? '']; if (v) valores[c.id] = v; else delete valores[c.id]; b.textContent = MARCAS[v] ?? ''; b.classList.toggle('fm-lleno', !!v); guardar(); });
+          b.addEventListener('click', () => { const v = c.equis ? (valores[c.id] ? '' : 'x') : SIGUIENTE_MARCA[valores[c.id] ?? '']; if (v) valores[c.id] = v; else delete valores[c.id]; b.textContent = MARCAS[v] ?? ''; b.classList.toggle('fm-lleno', !!v); guardar(); });
           capa.append(b);
         } else {
           const t = el(c.tipo === 'multilinea' ? 'textarea' : 'input', { class: 'fm-campo fm-texto', style: `${pos(c, s)};font-size:${tam}px`, disabled: !puedeEscribir, 'aria-label': c.etiqueta || 'Campo', placeholder: c.dato ? (DATOS.find(([k]) => k === c.dato)?.[1] ?? '') : '' });

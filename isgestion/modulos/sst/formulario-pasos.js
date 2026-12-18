@@ -6,10 +6,11 @@
 //   unica          → casillas donde va una sola (ej.: Personal interno / contratista)
 //   pregunta, opcion ('si' | 'no') → par de casillas SÍ / NO N/A de una misma pregunta; `sinNo`: solo SÍ / N/A
 //   condicional    → la sección entera se responde solo si ese trabajo se hace
+//   equis          → casilla que el cliente pide marcar con una X (ej.: Trabajos por realizar): un solo botón "Se hace"
 // Un formato sin pasos se rellena sobre la hoja, como siempre. Los valores son los mismos en las dos vistas.
-import { el } from '../../core/ui/dom.js?v=9288798';
-import { icono } from '../../core/ui/iconos.js?v=9288798';
-import { boton } from '../../core/ui/tabla.js?v=9288798';
+import { el } from '../../core/ui/dom.js?v=c48deee';
+import { icono } from '../../core/ui/iconos.js?v=c48deee';
+import { boton } from '../../core/ui/tabla.js?v=c48deee';
 
 export const tienePasos = (campos) => (campos ?? []).some((c) => c.paso);
 const visibles = (campos) => campos.filter((c) => c.paso && !c.aMano);
@@ -65,7 +66,7 @@ export function formularioPasos({ campos, valores, puede, guardar, cargarPersona
   }
 
   const casilla = (c) => el('div', { class: 'fp-pregunta' }, el('span', {}, c.etiqueta),
-    botonesOpcion([['si', 'Sí'], ['no', 'No'], ['na', 'N/A']], valores[c.id] ?? '', (v) => poner(c, v), !puede));
+    botonesOpcion(c.equis ? [['x', 'Se hace']] : [['si', 'Sí'], ['no', 'No'], ['na', 'N/A']], valores[c.id] ?? '', (v) => poner(c, v), !puede));
 
   function parDe(id, cs) { const p = cs.filter((x) => x.pregunta === id); return { si: p.find((x) => x.opcion === 'si'), no: p.find((x) => x.opcion === 'no') }; }
   const pregunta = (par) => el('div', { class: 'fp-pregunta' }, el('span', {}, par.si.etiqueta),
