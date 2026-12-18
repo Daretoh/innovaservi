@@ -1,10 +1,10 @@
 // Roles de la empresa y matriz rol × módulo × acción.
 // Las plantillas (Administrador, Solo lectura…) se ven pero no se editan: se copian.
-import { el } from '../../../core/ui/dom.js?v=03d11af';
-import { icono } from '../../../core/ui/iconos.js?v=03d11af';
-import { boton } from '../../../core/ui/tabla.js?v=03d11af';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=03d11af';
-import { avisar } from '../../../core/ui/aviso.js?v=03d11af';
+import { el } from '../../../core/ui/dom.js?v=8dd0b03';
+import { icono } from '../../../core/ui/iconos.js?v=8dd0b03';
+import { boton } from '../../../core/ui/tabla.js?v=8dd0b03';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=8dd0b03';
+import { avisar } from '../../../core/ui/aviso.js?v=8dd0b03';
 
 const ACCIONES = [
   ['ver', 'Ver'], ['crear', 'Crear'], ['editar', 'Editar'],

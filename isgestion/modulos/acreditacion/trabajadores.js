@@ -2,15 +2,15 @@
 // cada trabajador (general o por lugar), estado de cada uno (Validado, Por vencer, Listo para enviar, Enviado, Faltan
 // documentos), marca de validación con vigencia, "a quién validar" (faenas de los próximos 14 días y validaciones por
 // vencer) y ZIP con lo que pide el cliente (LEEME con faltantes y lo que va desde Buk; fotos achicadas; partes de 20 MB).
-import { el } from '../../core/ui/dom.js?v=03d11af';
-import { icono } from '../../core/ui/iconos.js?v=03d11af';
-import { boton } from '../../core/ui/tabla.js?v=03d11af';
-import { abrirFormulario } from '../../core/ui/modal.js?v=03d11af';
-import { avisar } from '../../core/ui/aviso.js?v=03d11af';
-import { urlsFirmadas } from '../../core/adjuntos.js?v=03d11af';
-import { comprimirFoto } from '../../core/imagenes.js?v=03d11af';
-import { cargarScript } from '../../core/cargar-script.js?v=03d11af';
-import { fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../core/ui/formato.js?v=03d11af';
+import { el } from '../../core/ui/dom.js?v=8dd0b03';
+import { icono } from '../../core/ui/iconos.js?v=8dd0b03';
+import { boton } from '../../core/ui/tabla.js?v=8dd0b03';
+import { abrirFormulario } from '../../core/ui/modal.js?v=8dd0b03';
+import { avisar } from '../../core/ui/aviso.js?v=8dd0b03';
+import { urlsFirmadas } from '../../core/adjuntos.js?v=8dd0b03';
+import { comprimirFoto } from '../../core/imagenes.js?v=8dd0b03';
+import { cargarScript } from '../../core/cargar-script.js?v=8dd0b03';
+import { fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../core/ui/formato.js?v=8dd0b03';
 
 const CHIP_DOC = { ok: 'chip-ok', prox: 'chip-prox', venc: 'chip-venc', pend: 'chip-venc', na: 'chip-na' };
 export const ESTADOS = { validado: ['Validado', 'chip-ok'], por_vencer: ['Por vencer', 'chip-prox'], listo: ['Listo para enviar', 'chip-pend'], enviado: ['Enviado', 'chip-pend'], rechazado: ['Rechazado', 'chip-venc'], faltan: ['Faltan documentos', 'chip-venc'] };
@@ -21,7 +21,7 @@ const MAX_PARTE = 20 * 1024 * 1024;
 // Datos de acreditación de trabajadores de la empresa (todos los clientes)
 export async function cargarAcreditacion(ctx) {
   const e = ctx.empresa.id;
-  const m = await import('../rrhh/datos.js?v=03d11af');
+  const m = await import('../rrhh/datos.js?v=8dd0b03');
   const [rrhh, req, val, sit] = await Promise.all([
     m.cargarRrhh(ctx),
     ctx.api.from('acr_req_trabajador').select('*').eq('empresa_id', e).order('orden'),
@@ -60,7 +60,7 @@ export function estadoTrabajador(d, terceroId, sitioId, personaId) {
 
 // Sección en la ficha del mandante
 export async function seccionTrabajadores(ctx, cliente) {
-  const [d, firmados] = await Promise.all([cargarAcreditacion(ctx), import('./papeles.js?v=03d11af').then((m) => m.firmadosSst(ctx).then((f) => ({ ...m, f })))]);
+  const [d, firmados] = await Promise.all([cargarAcreditacion(ctx), import('./papeles.js?v=8dd0b03').then((m) => m.firmadosSst(ctx).then((f) => ({ ...m, f })))]);
   const editable = ctx.puede('acreditacion', 'editar');
   const sitios = d.sitios.filter((s) => s.tercero_id === cliente.id);
   const reqs = d.req.filter((r) => r.tercero_id === cliente.id);
@@ -189,6 +189,8 @@ export async function descargarZip(ctx, d, cliente, vinculos, b) {
     const nombreCli = limpio(cliente.nombre_fantasia || cliente.razon_social);
     const leeme = [`Acreditación para ${cliente.nombre_fantasia || cliente.razon_social} · ${fechaLarga(hoyISO())}`, ''];
     const archivos = [];   // { carpeta, nombre, ruta }
+    // Todo lo firmado en Prevención SST (RC, PTS, IRL, EPP…) va también, en su subcarpeta (2026-12-18, pedido de Enzo)
+    const firmadosSst = await (await import('./papeles.js?v=8dd0b03')).firmadosSst(ctx);
     for (const v of vinculos) {
       const est = estadoTrabajador(d, cliente.id, null, v.persona_id);
       const carpeta = limpio(`${v.personas.apellido_paterno ?? ''} ${v.personas.nombres ?? ''} (${v.personas.rut ?? ''})`);
@@ -202,6 +204,15 @@ export async function descargarZip(ctx, d, cliente, vinculos, b) {
         if (!doc || doc.estado !== 'entregado') continue;
         [doc.archivo, doc.archivo2].filter(Boolean).forEach((ruta, i) => archivos.push({ carpeta, nombre: `${limpio(t.nombre)}${i ? ' (reverso)' : ''}`, ruta }));
       }
+      const vistos = new Set(archivos.map((a) => a.ruta)); const nombres = new Set();
+      const sst = (firmadosSst.get(v.persona_id) ?? []).filter((f) => !vistos.has(f.ruta) && vistos.add(f.ruta));
+      for (const f of sst) {
+        let n = limpio(`${f.fecha} ${f.titulo.replace(/\s·\s\d{2}-\d{2}-\d{4}$/, '')}`).replace(/\s+/g, ' ').slice(0, 110); let k = 2;
+        while (nombres.has(n)) n = `${n.replace(/ \(\d+\)$/, '')} (${k++})`;
+        nombres.add(n);
+        archivos.push({ carpeta: `${carpeta}/Firmados Prevencion SST`, nombre: n, ruta: f.ruta });
+      }
+      if (sst.length) leeme.push(`  Firmados en Prevención SST: ${sst.length}`);
     }
     leeme.push('', 'Generado con ISgestión.');
     const urls = await urlsFirmadas(ctx.api, archivos.map((a) => a.ruta), 600);
