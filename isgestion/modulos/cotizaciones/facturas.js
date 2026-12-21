@@ -3,14 +3,15 @@
 // Si la factura está ligada a una cotización, la base copia en ella la factura y el pago; al pagar, las órdenes del
 // taller ligadas quedan cobradas (cobrarOrdenes) y al anular el pago vuelven a quedar por cobrar.
 // Con una orden del taller ligada directo (008, orden_id), lo hace la base: ver db/008_factura_orden.sql.
-import { el } from '../../core/ui/dom.js?v=2546581';
-import { abrirFormulario } from '../../core/ui/modal.js?v=2546581';
-import { avisar } from '../../core/ui/aviso.js?v=2546581';
-import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=2546581';
-import { subirArchivo } from '../../core/adjuntos.js?v=2546581';
-import { cobrarOrdenes, descobrarOrdenes } from './acciones.js?v=2546581';
-import { totales, numeroTexto, verPatente, nombreTercero, cargarCotizacion, IVA } from './datos.js?v=2546581';
-import { MEDIOS } from './seguimiento.js?v=2546581';
+import { el } from '../../core/ui/dom.js?v=85c709d';
+import { abrirFormulario } from '../../core/ui/modal.js?v=85c709d';
+import { avisar } from '../../core/ui/aviso.js?v=85c709d';
+import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=85c709d';
+import { subirArchivo } from '../../core/adjuntos.js?v=85c709d';
+import { cobrarOrdenes, descobrarOrdenes } from './acciones.js?v=85c709d';
+import { totales, numeroTexto, nombreTercero, cargarCotizacion, IVA } from './datos.js?v=85c709d';
+import { detalleCot } from './factura-lineas.js?v=85c709d';
+import { MEDIOS } from './seguimiento.js?v=85c709d';
 
 export const PLAZO_PAGO = 30;   // días entre la emisión y el pago estimado (como en la planilla de Performance)
 export const TIPOS_ARCHIVO = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -24,7 +25,6 @@ export function estadoPago(f, hoy = hoyISO()) {
 }
 export const ESTADOS_PAGO = [['pendiente', 'Pendiente', 'chip-prox'], ['vencida', 'Vencida', 'chip-venc'], ['pagada', 'Pagada', 'chip-ok']];
 
-const detalleCot = (c) => c.cot_grupos.map((g) => [g.titulo, verPatente(g.patente)].filter(Boolean).join(' · ')).join(', ');
 const subir = async (ctx, archivo, id) => (archivo?.size
   ? (await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'cotizaciones', archivo, tabla: 'cot_facturas', registroId: id, tipos: TIPOS_ARCHIVO })).ruta : null);
 

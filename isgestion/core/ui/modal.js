@@ -7,11 +7,11 @@
 // sugerencias (en un campo de texto): lista que aparece al escribir (datalist).
 // alCambiar({ valor, valores, poner(id, valor), opciones(id, [[v, t]]) }) en un campo: se llama al cambiarlo (ej.: elegir un
 // cliente llena su teléfono y sus vehículos). poner en un campo 'checks' marca los valores dados.
-import { el } from './dom.js?v=2546581';
-import { icono } from './iconos.js?v=2546581';
-import { ok } from './ok.js?v=2546581';
-import { boton } from './tabla.js?v=2546581';
-import { prepararArchivos } from '../imagenes.js?v=2546581';
+import { el } from './dom.js?v=85c709d';
+import { icono } from './iconos.js?v=85c709d';
+import { ok } from './ok.js?v=85c709d';
+import { boton } from './tabla.js?v=85c709d';
+import { prepararArchivos } from '../imagenes.js?v=85c709d';
 
 // Si acepta JPEG, también fotos de iPhone (HEIC): se convierten a JPEG al guardar
 const aceptar = (a) => (a && /image\/(jpeg|\*)/.test(a) ? `${a},.heic,.heif,image/heic,image/heif` : a);

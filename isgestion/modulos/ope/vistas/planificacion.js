@@ -2,15 +2,15 @@
 // Como InnovaGestión: "Disponibles" de cada día se arrastran a una faena (o se toca la persona y luego la faena);
 // un asignado arrastrado a Disponibles se quita; "Copiar día" replica el personal, vehículos, horario y preparador
 // a otros días; los días se pueden plegar (se recuerda en este equipo).
-import { el } from '../../../core/ui/dom.js?v=2546581';
-import { icono } from '../../../core/ui/iconos.js?v=2546581';
-import { boton } from '../../../core/ui/tabla.js?v=2546581';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=2546581';
-import { avisar } from '../../../core/ui/aviso.js?v=2546581';
-import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, hhmm, esFinde } from '../../../core/ui/formato.js?v=2546581';
-import { cargarBase, cargarSemana, faenasDelDia, etiquetaFaena, horarioDe, dotacionDe, dotTotal, turno, ocupacion, resumenWhatsApp, nombreCorto, partesDeRango, estadoParte } from '../datos.js?v=2546581';
-import { navSemana } from '../../../core/ui/semana.js?v=2546581';
-import { hojaSemana } from '../hoja.js?v=2546581';
+import { el } from '../../../core/ui/dom.js?v=85c709d';
+import { icono } from '../../../core/ui/iconos.js?v=85c709d';
+import { boton } from '../../../core/ui/tabla.js?v=85c709d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=85c709d';
+import { avisar } from '../../../core/ui/aviso.js?v=85c709d';
+import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, hhmm, esFinde } from '../../../core/ui/formato.js?v=85c709d';
+import { cargarBase, cargarSemana, faenasDelDia, etiquetaFaena, horarioDe, dotacionDe, dotTotal, turno, ocupacion, resumenWhatsApp, nombreCorto, partesDeRango, estadoParte } from '../datos.js?v=85c709d';
+import { navSemana } from '../../../core/ui/semana.js?v=85c709d';
+import { hojaSemana } from '../hoja.js?v=85c709d';
 
 const estado = { lunes: lunesDe(hoyISO()), sel: null };   // sel: { persona_id, fecha } elegido para asignar tocando
 const PLEGADOS = 'isg.plan.plegados';
@@ -50,7 +50,7 @@ async function cargarDatos(ctx, lunes, domingo) {
     fresco && cache.obsAnt ? cache.obsAnt : ctx.api.from('ope_faena_obs').select('faena_id, ope_faenas(tercero_id, sitio_id, titulo, fecha_inicio)').eq('empresa_id', e).limit(3000),
     // Acreditación: asignados sin validar en el cliente de la faena (si el cliente pide documentos a los trabajadores)
     fresco && 'acr' in cache ? cache.acr : ctx.puede('acreditacion', 'ver') && ctx.puede('rrhh', 'ver')
-      ? import('../../acreditacion/trabajadores.js?v=2546581').then(async (m) => ({ m, d: await m.cargarAcreditacion(ctx) })).catch(() => null) : null,
+      ? import('../../acreditacion/trabajadores.js?v=85c709d').then(async (m) => ({ m, d: await m.cargarAcreditacion(ctx) })).catch(() => null) : null,
   ]);
   cache = { empresa: e, lunes, base, semana, partes, obsAnt, acr, hora: fresco ? cache.hora : Date.now() };
   return cache;
@@ -60,6 +60,8 @@ export default async function vista(ctx) {
   const lunes = estado.lunes;
   const domingo = sumarDias(lunes, 6);
   const { base, semana, partes, obsAnt: obsTodas, acr } = await cargarDatos(ctx, lunes, domingo);
+  // Persona elegida de otra empresa u otra semana: se olvida (antes la vista se caía al cambiar de empresa)
+  if (estado.sel && (!base.personas.has(estado.sel.persona_id) || estado.sel.fecha < lunes || estado.sel.fecha > domingo)) estado.sel = null;
   const obsAnt = { data: (obsTodas.data ?? []).filter((o) => !o.ope_faenas || o.ope_faenas.fecha_inicio <= domingo) };
   const sinValidar = (f, p) => (acr && f.tercero_id && acr.d.req.some((r) => r.tercero_id === f.tercero_id)
     ? (p?.ope_plan_personas ?? []).filter((x) => !['validado', 'por_vencer'].includes(acr.m.estadoTrabajador(acr.d, f.tercero_id, f.sitio_id, x.persona_id).k)).length : 0);
@@ -85,8 +87,10 @@ export default async function vista(ctx) {
     if (p?.ope_plan_personas?.some((x) => x.persona_id === persona_id)) { pintar(ctx); return; }
     if (!p) {
       const { data, error } = await ctx.api.from('ope_plan').insert({ empresa_id: ctx.empresa.id, faena_id: f.id, fecha }).select('id').single();
-      if (error) { avisar(error.message, 'error'); return; }
-      p = { id: data.id };
+      // Dos personas soltadas seguido: la segunda encuentra la planificación que creó la primera
+      const ya = error ? (await ctx.api.from('ope_plan').select('id').eq('faena_id', f.id).eq('fecha', fecha).maybeSingle()).data : null;
+      if (error && !ya) { avisar(error.message, 'error'); return; }
+      p = { id: data?.id ?? ya.id };
     }
     const v = base.activos.find((x) => x.persona_id === persona_id);
     const { error } = await ctx.api.from('ope_plan_personas').insert({ plan_id: p.id, empresa_id: ctx.empresa.id, persona_id, rol: v?.rol ?? 'op' });

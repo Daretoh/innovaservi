@@ -1,6 +1,6 @@
 // Visitas a la página web (Cotizaciones 017): panel de los últimos 30 días bajo las Solicitudes. Solo sumas por día,
 // página y medio que anota la web (srv/medir.js → Edge Function cot-solicitud); no hay datos de las personas.
-import { el } from '../../core/ui/dom.js?v=2546581';
+import { el } from '../../core/ui/dom.js?v=85c709d';
 
 const PAGINAS = { '/': 'Inicio', '/trabajos/': 'Trabajos', '/equipo/': 'Equipo', '/limpieza-y-sanitizacion/': 'Limpieza y sanitización',
   '/limpieza-de-estanques/': 'Limpieza de estanques', '/obras-menores/': 'Obras menores', '/servicios-generales/': 'Servicios generales', '/otra': 'Otra página' };
@@ -13,11 +13,23 @@ const sumar = (filas, clave) => {
   return [...m].sort((a, b) => b[1] - a[1]);
 };
 
+// La API entrega como máximo 1.000 filas por consulta: se piden por tandas (si no, el panel sumaría de menos)
+async function contar(ctx, dia) {
+  const filas = [];
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await ctx.api.from('cot_web_conteo').select('dia, evento, pagina, medio, n').eq('empresa_id', ctx.empresa.id)
+      .gte('dia', dia).order('dia').order('evento').order('pagina').order('medio').range(desde, desde + 999);
+    if (error) return { error };
+    filas.push(...data);
+    if (data.length < 1000) return { data: filas };
+  }
+}
+
 export async function panelVisitas(ctx) {
   const inicio = new Date(Date.now() - (DIAS - 1) * 86400000);
   const dia = inicio.toLocaleDateString('en-CA');
   const [v, s] = await Promise.all([
-    ctx.api.from('cot_web_conteo').select('dia, evento, pagina, medio, n').eq('empresa_id', ctx.empresa.id).gte('dia', dia).limit(10000),
+    contar(ctx, dia),
     ctx.api.from('cot_solicitudes').select('id', { count: 'exact', head: true }).eq('empresa_id', ctx.empresa.id).gte('created_at', new Date(`${dia}T00:00:00`).toISOString())]);
   if (v.error) return null;   // sin la migración: la lista sigue igual
   return pintarVisitas(v.data ?? [], s.count ?? 0);

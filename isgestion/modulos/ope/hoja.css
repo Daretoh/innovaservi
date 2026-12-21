@@ -28,6 +28,8 @@
 .hs-juntar { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--texto-suave); cursor: pointer; opacity: 0; }
 .hs-faena:hover .hs-juntar, .hs-juntar:focus-visible, .hs-junta .hs-juntar { opacity: 1; }
 .hs-juntar:hover { background: var(--hover); color: var(--texto); }
+@media (hover: none) { .hs-juntar { opacity: 1; } }   /* tablet: sin mouse no hay :hover */
+@media (pointer: coarse) { .hs-rol { min-height: 32px; padding: 6px 4px; font-size: 12px; } }
 .hs-cab-faena th.hs-junta { padding: 2px 26px 2px 6px; }
 .hs-junta-chip { position: absolute; top: 2px; left: 4px; display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border-radius: 999px; background: var(--c); color: var(--sobre-empresa); font-size: 10px; font-weight: 700; line-height: 15px; }
 .hs-junta { overflow: hidden; }

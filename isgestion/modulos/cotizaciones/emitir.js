@@ -5,80 +5,27 @@
 // En producción la factura queda registrada en Facturas con el PDF del SII como respaldo y la OC como referencia.
 // En pruebas se emite en el ambiente de desarrollo de Haulmer y solo se muestra el PDF de prueba.
 // Anular: nota de crédito (anularConNota), que quita la factura de Facturas (la cotización queda libre).
-import { el } from '../../core/ui/dom.js?v=2546581';
-import { icono } from '../../core/ui/iconos.js?v=2546581';
-import { abrirFormulario } from '../../core/ui/modal.js?v=2546581';
-import { avisar } from '../../core/ui/aviso.js?v=2546581';
-import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=2546581';
-import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=2546581';
-import { totales, totalLinea, numeroTexto, verPatente, nombreTercero, IVA } from './datos.js?v=2546581';
-import { PLAZO_PAGO } from './facturas.js?v=2546581';
-import { nombreFactura, conNombre } from './descargar.js?v=2546581';
-// El SII no acepta rayas largas, comillas tipográficas ni otros signos fuera de Latin-1 (OpenFactura los cambiaba y avisaba)
-const textoSii = (t) => String(t ?? '').replace(/[\u2012-\u2015]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...')
-  .replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '').replace(/\s+/g, ' ').trim();
-
-const detalleCot = (c) => c.cot_grupos.map((g) => [g.titulo, verPatente(g.patente)].filter(Boolean).join(' · ')).join(', ');
-const miles = (n) => Math.round(n).toLocaleString('es-CL');
-
-// Líneas de una cotización: una por grupo (vehículo); el descuento adicional se reparte entre ellas
-export function lineasCotizacion(c) {
-  const t = totales(c, c.cot_grupos, c.cot_lineas);
-  const grupos = c.cot_grupos.filter((g) => (t.porGrupo.get(g.id) ?? 0) > 0);
-  if (!grupos.length) return [];
-  let resto = t.neto;
-  return grupos.map((g, i) => {
-    const bruto = t.porGrupo.get(g.id);
-    const monto = i === grupos.length - 1 ? resto : Math.round(bruto * (t.sub ? t.neto / t.sub : 1));
-    resto -= monto;
-    const nombre = [g.titulo || `Grupo ${i + 1}`, verPatente(g.patente)].filter(Boolean).join(' · ');
-    return { nombre: `${nombre}${c.cot_grupos.length === 1 ? ` (cotización N° ${numeroTexto(c.numero)})` : ''}`.slice(0, 80), monto };
-  });
-}
-// Ítems de la cotización tal cual (pedido de Enzo, 2026-11-12): cantidad, precio unitario y descuento de cada línea; con
-// vehículo, cada ítem lleva su patente. El descuento adicional va aparte (descuento global de la factura).
-export function itemsCotizacion(c) {
-  const clave = (g) => verPatente(g.patente) || g.titulo || g.id;
-  const ordenados = [...c.cot_grupos].sort((a, b) => a.orden - b.orden);
-  const primero = new Map();
-  ordenados.forEach((g, i) => { if (!primero.has(clave(g))) primero.set(clave(g), { i, g }); });
-  const grupos = ordenados.map((g, i) => ({ g, i })).sort((a, b) => primero.get(clave(a.g)).i - primero.get(clave(b.g)).i || a.i - b.i).map((x) => x.g);
-  const varios = primero.size > 1 || ordenados.some((g) => verPatente(g.patente));   // con un solo vehículo también va su patente (2026-12-07, pedido de Enzo)
-  return grupos.flatMap((g) => c.cot_lineas.filter((l) => l.grupo_id === g.id && l.tipo !== 'seccion').sort((a, b) => a.orden - b.orden)
-    .map((l) => ({ l, monto: totalLinea(l) })).filter(({ monto }) => monto > 0)
-    .map(({ l, monto }) => {
-      const grupo = varios ? verPatente(g.patente) || g.titulo || 'Vehículo' : null;
-      const desc = (l.descripcion || 'Ítem').replace(/\s+/g, ' ').trim();
-      // En el SII cada ítem lleva la patente al inicio (la factura no tiene grupos); en pantalla se agrupan
-      return { nombre: `${grupo ? `${grupo} · ` : ''}${desc}`.slice(0, 80), desc, grupo,
-        grupoTitulo: varios ? (() => { const p = primero.get(clave(g)).g; return [verPatente(p.patente), p.titulo].filter(Boolean).join(' · ') || 'Vehículo'; })() : null,
-        cant: Number(l.cantidad) || 1, precio: Number(l.precio) || 0, monto };
-    }));
-}
-const textoLineas = (ls) => ls.map((l) => `${l.nombre} ${miles(l.monto)}`).join('\n');
-// Vista previa de los ítems (no se edita: para escribir otro detalle se elige "Escribir el detalle")
-const textoItems = (ls) => ls.map((l) => `${l.nombre}  ·  ${l.cant} × ${miles(l.precio)} = ${miles(l.monto)}`).join('\n');
-// "Mantención 10.000 km 120.000" → { nombre: 'Mantención 10.000 km', monto: 120000 }
-export function leerLineas(texto) {
-  return String(texto ?? '').split('\n').map((s) => s.trim()).filter(Boolean).map((s) => {
-    const m = s.match(/^(.*?)[\s:;|=$-]+\$?\s*(\d{1,3}(?:\.\d{3})+|\d+)\s*$/);
-    return m ? { nombre: m[1].trim(), monto: Number(m[2].replace(/\./g, '')) } : { nombre: s, monto: NaN };
-  });
-}
+import { el } from '../../core/ui/dom.js?v=85c709d';
+import { icono } from '../../core/ui/iconos.js?v=85c709d';
+import { abrirFormulario } from '../../core/ui/modal.js?v=85c709d';
+import { avisar } from '../../core/ui/aviso.js?v=85c709d';
+import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=85c709d';
+import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=85c709d';
+import { totales, numeroTexto, nombreTercero, IVA } from './datos.js?v=85c709d';
+import { textoSii, detalleCot, miles, lineasCotizacion, itemsCotizacion, textoLineas, textoItems, leerLineas, lineasOrden, montosFactura } from './factura-lineas.js?v=85c709d';
+import { PLAZO_PAGO } from './facturas.js?v=85c709d';
+import { nombreFactura, conNombre } from './descargar.js?v=85c709d';
 
 // Borrador (2026-11-17, pedido de Enzo): PDF local con el mismo diseño de la factura de Haulmer y lo mismo que se
 // enviará al SII, marcado BORRADOR, sin folio ni timbre. No llama al SII.
 async function verBorrador(ctx, v, lineas, descuentoPct, { emisor = null, ocFecha = null } = {}) {
-  const { cargarJsPdf, cargarLogo, rgb } = await import('../../core/pdf.js?v=2546581');
+  const { cargarJsPdf, cargarLogo, rgb } = await import('../../core/pdf.js?v=85c709d');
   const jsPDF = await cargarJsPdf();
   const e = ctx.empresa;
   const em = { razon: emisor?.razon ?? e.razon_social, rut: emisor?.rut ?? e.rut, giro: emisor?.giro ?? e.giro ?? '',
     direccion: [emisor?.direccion ?? e.direccion, emisor?.comuna].filter(Boolean).join(', '), comuna: emisor?.comuna ?? '' };
-  const suma = lineas.reduce((s, l) => s + l.monto, 0);
-  const desc = Math.round(suma * descuentoPct / 100);
-  const neto = suma - desc;
   const exenta = v.iva === 'no';
-  const iva = exenta ? 0 : Math.round(neto * IVA);
+  const { suma, desc, neto, iva, total } = montosFactura(lineas, descuentoPct, exenta);
   const pesos = (n) => `$ ${miles(n)}`;
   const rutPuntos = (r) => { const [c, dv] = String(r ?? '').split('-'); return c ? `${Number(c).toLocaleString('es-CL')}-${dv ?? ''}` : ''; };
   const ROJO = [226, 0, 26];
@@ -157,7 +104,7 @@ async function verBorrador(ctx, v, lineas, descuentoPct, { emisor = null, ocFech
   doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(120);
   doc.text(['Timbre electrónico S.I.I.', 'se genera al emitir la factura'], 60, yp + 9.5, { align: 'center' });
   const tot = [...(desc ? [['SUBTOTAL', suma], [`DESCUENTO ${descuentoPct} %`, -desc]] : []),
-    [exenta ? 'MONTO EXENTO' : 'MONTO NETO', neto], ...(exenta ? [] : [['IVA 19%', iva]]), ['MONTO TOTAL', neto + iva]];
+    [exenta ? 'MONTO EXENTO' : 'MONTO NETO', neto], ...(exenta ? [] : [['IVA 19%', iva]]), ['MONTO TOTAL', total]];
   punteado(137, yp, 69, 4 + tot.length * 4.6);
   doc.setTextColor(...NEGRO).setFontSize(9);
   tot.forEach(([k, n], i) => {
@@ -177,20 +124,6 @@ async function verBorrador(ctx, v, lineas, descuentoPct, { emisor = null, ocFech
   doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(150);
   doc.text('Borrador sin validez tributaria: el folio y el timbre los da el SII al emitir.', W / 2, H - 8, { align: 'center' });
   window.open(URL.createObjectURL(doc.output('blob')), '_blank', 'noopener');
-}
-
-// Líneas de una orden sin cotización (2026-12-04, pedido de Enzo): un ítem por servicio de la OT, con el vehículo y la OT;
-// con descuento, un solo ítem por el neto con los servicios en el nombre (el SII no lleva descuentos por línea aquí)
-export function lineasOrden(o) {
-  const cola = [o.detalle, `OT N° ${o.numero}`].filter(Boolean).join(' · ');
-  const servicios = (o.servicios ?? []).filter((s) => s.nombre);
-  if (!servicios.length) return [{ nombre: `${o.detalle || 'Servicio de taller'} · OT N° ${o.numero}`.slice(0, 80), monto: o.neto }];
-  const sinDescuento = servicios.reduce((t, s) => t + s.precio, 0) === o.neto;
-  // Los servicios sin costo (precio 0) no van como línea: el SII y la validación del formulario piden monto mayor a 0
-  const conPrecio = servicios.filter((s) => s.precio > 0);
-  if (sinDescuento && conPrecio.length) return conPrecio.map((s) => ({ nombre: `${s.nombre} · ${cola}`.slice(0, 80), monto: s.precio }));
-  if (!conPrecio.length) return [{ nombre: `${o.detalle || 'Servicio de taller'} · OT N° ${o.numero}`.slice(0, 80), monto: o.neto }];
-  return [{ nombre: `${servicios.map((s) => s.nombre).join(' + ')} · ${cola}`.slice(0, 80), monto: o.neto }];
 }
 
 // Formulario. Igual que formFactura: cotizacion (desde el editor), cotizaciones y clientes (pestaña Facturas),
@@ -234,8 +167,8 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
     const ls = leerLineas(texto);
     if (!ls.length) return 'Sin líneas.';
     if (ls.some((l) => !l.nombre || !(l.monto > 0))) return 'Cada línea debe terminar en su monto neto (ej.: Mantención 120.000).';
-    const neto = ls.reduce((s, l) => s + l.monto, 0);
-    return `Neto ${dinero(neto)} · IVA ${dinero(Math.round(neto * IVA))} · Total ${dinero(neto + Math.round(neto * IVA))}`;
+    const { neto, iva, total } = montosFactura(ls);
+    return `Neto ${dinero(neto)} · IVA ${dinero(iva)} · Total ${dinero(total)}`;
   };
 
   // Líneas escritas a mano (modo "Escribir el detalle"): se editan en la tabla de la pantalla
@@ -323,8 +256,7 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
       const calc = calcular(v);
       const lineas = calc.lineas.map((l) => ({ nombre: textoSii(l.nombre).slice(0, 80), cant: l.cant, precio: l.precio, monto: l.monto }));
       const { descuentoPct } = calc;
-      const suma = lineas.reduce((s, l) => s + l.monto, 0);
-      const neto = suma - Math.round(suma * descuentoPct / 100);
+      const { total } = montosFactura(lineas, descuentoPct, v.iva === 'no');
       const tercero = clientes.find((t) => t.id === v.cliente);
       const r = await llamarDte(ctx, 'emitir_factura', {
         idempotencia: llave, exenta: v.iva === 'no', forma_pago: Number(v.forma),
@@ -333,7 +265,6 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
         factura: { cotizacion_id: v.cotizacion || null, orden_id: v.orden || orden?.id || null, tercero_id: tercero?.id ?? null, oc_numero: v.oc.trim() || null,
           detalle: v.detalle.trim() || null, fecha_emision: v.emision, fecha_pago_estimada: v.estimada || null, fecha_ejecucion: v.ejecucion || null, notas: v.notas.trim() || null },
       });
-      const total = v.iva === 'no' ? neto : neto + Math.round(neto * IVA);
       if (r.aviso) avisar(r.aviso, 'error');
       else avisar(r.prueba ? `Factura de prueba N° ${r.folio} emitida (${dinero(total)}). No se guardó en Facturas.` : `Factura N° ${r.folio} emitida en el SII y registrada (${dinero(total)}).`);
       ofrecerPdf(conNombre(r.pdf, nombreFactura({ numero: r.folio, cliente_nombre: v.razon }, { cot: cotActual })), { titulo: r.prueba ? `Factura de prueba N° ${r.folio}` : `Factura N° ${r.folio}`, texto: r.prueba ? 'Emitida en el ambiente de pruebas de Haulmer (timbre simulado): no vale en el SII y no queda en Facturas.' : 'Emitida en el SII y registrada en Facturas.' });
@@ -532,7 +463,7 @@ const ANCHOS = new Set(['orden', 'cotizacion', 'detalle', 'cliente', 'razon', 'g
 
 function cargarCss() {
   if (document.getElementById('cot-factura-css')) return;
-  document.head.append(el('link', { id: 'cot-factura-css', rel: 'stylesheet', href: new URL('./factura.css?v=2546581', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-factura-css', rel: 'stylesheet', href: new URL('./factura.css?v=85c709d', import.meta.url).href }));
 }
 
 function armarPantalla(ctx, est, leer) {
@@ -580,18 +511,15 @@ function armarPantalla(ctx, est, leer) {
   form.addEventListener('input', repintar);
   form.addEventListener('change', repintar);
   pintar();
-  import('../../core/pdf.js?v=2546581').then(({ cargarLogo }) => cargarLogo(ctx.api, ctx.empresa.logo_url)).then((l) => { logo = l; repintar(); }).catch(() => {});
+  import('../../core/pdf.js?v=85c709d').then(({ cargarLogo }) => cargarLogo(ctx.api, ctx.empresa.logo_url)).then((l) => { logo = l; repintar(); }).catch(() => {});
 }
 
 function vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo) {
   const e = ctx.empresa;
   const em = est.emisor ?? {};
   const validas = lineas.filter((l) => l.nombre && l.monto > 0);
-  const suma = validas.reduce((s, l) => s + l.monto, 0);
-  const desc = Math.round(suma * descuentoPct / 100);
-  const neto = suma - desc;
   const exenta = v.iva === 'no';
-  const iva = exenta ? 0 : Math.round(neto * IVA);
+  const { suma, desc, neto, iva, total } = montosFactura(validas, descuentoPct, exenta);
   const rutPuntos = (r) => { const [c, dv] = String(r ?? '').replace(/\./g, '').split('-'); return c && /^\d+$/.test(c) ? `${Number(c).toLocaleString('es-CL')}-${dv ?? ''}` : (r ?? ''); };
   const falta = (t) => (t ? t : el('span', { class: 'fe-falta' }, 'Falta'));
   const fecha = v.emision ? new Date(`${v.emision}T12:00:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
@@ -635,8 +563,8 @@ function vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo) {
         ...(desc ? [el('dt', {}, 'Subtotal'), el('dd', {}, dinero(suma)), el('dt', {}, `Descuento ${descuentoPct} %`), el('dd', {}, `− ${dinero(desc)}`)] : []),
         el('dt', {}, exenta ? 'Monto exento' : 'Monto neto'), el('dd', {}, dinero(neto)),
         ...(exenta ? [] : [el('dt', {}, 'IVA 19 %'), el('dd', {}, dinero(iva))]),
-        el('dt', { class: 'fe-gran' }, 'Total'), el('dd', { class: 'fe-gran' }, dinero(neto + iva)))));
-  return { nodo, total: neto + iva };
+        el('dt', { class: 'fe-gran' }, 'Total'), el('dd', { class: 'fe-gran' }, dinero(total)))));
+  return { nodo, total };
 }
 
 // Anular una factura emitida con una nota de crédito (documento de dte_documentos)

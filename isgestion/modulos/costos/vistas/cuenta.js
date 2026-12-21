@@ -4,15 +4,15 @@
 // Pestañas: Resumen mensual (solo lectura, como la planilla "Resumen D&P": por mes sus trabajos, compras y pagos con
 // saldo acumulado) y Movimientos (registrar pago, dejar al día). Se abre desde Pagos (sin opción nueva en el menú).
 // Ruta: #/costos.cuenta?t=<tercero>
-import { el } from '../../../core/ui/dom.js?v=2546581';
-import { icono } from '../../../core/ui/iconos.js?v=2546581';
-import { boton } from '../../../core/ui/tabla.js?v=2546581';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=2546581';
-import { avisar } from '../../../core/ui/aviso.js?v=2546581';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=2546581';
-import { comprimirFoto, esPdf } from '../../../core/imagenes.js?v=2546581';
-import { dinero, fechaLarga, hoyISO, nombreMes } from '../../../core/ui/formato.js?v=2546581';
-import { nombreTercero, nombreMedio, MEDIOS } from '../datos.js?v=2546581';
+import { el } from '../../../core/ui/dom.js?v=85c709d';
+import { icono } from '../../../core/ui/iconos.js?v=85c709d';
+import { boton } from '../../../core/ui/tabla.js?v=85c709d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=85c709d';
+import { avisar } from '../../../core/ui/aviso.js?v=85c709d';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=85c709d';
+import { comprimirFoto, esPdf } from '../../../core/imagenes.js?v=85c709d';
+import { dinero, fechaLarga, hoyISO, nombreMes } from '../../../core/ui/formato.js?v=85c709d';
+import { nombreTercero, nombreMedio, MEDIOS } from '../datos.js?v=85c709d';
 
 let pestana = 'resumen', tercero = null, mesFiltro = '', buscar = '';   // vuelve al resumen (todos los meses) al abrir otra cuenta
 const TIPO = { trabajo: ['Factura o trabajo', 'chip-ok'], compra: ['Compra a su cuenta', 'chip-prox'], abono: ['Pago', 'chip-pend'] };
@@ -35,17 +35,20 @@ export default async function vista(ctx) {
   // Columnas de la planilla (solo lectura): cliente, vehículo y estado salen de la orden del taller; piezas, cliente
   // migrado, ubicación y destino de la compra, del registro (las compras migradas traen "Local: producto · destino").
   const ids = (k) => movs.filter((m) => m.tipo === k).map((m) => m.id);
+  // (Costos 026) Un pago anotado en el gasto mismo llega como abono con el id del gasto: no es una fila de fin_pagos
   const ordenes = [...new Set(movs.map((m) => m.orden_id).filter(Boolean))];
   const [regs, pags, ords] = await Promise.all([
-    ids('trabajo').length + ids('compra').length ? ctx.api.from('fin_registros').select('id, notas, terceros:tercero_id(razon_social, nombre_fantasia), fin_categorias(nombre)').in('id', [...ids('trabajo'), ...ids('compra')]) : { data: [] },
+    movs.length ? ctx.api.from('fin_registros').select('id, notas, medio_pago, terceros:tercero_id(razon_social, nombre_fantasia), fin_categorias(nombre)').in('id', [...new Set(movs.map((m) => m.id))]) : { data: [] },
     ids('abono').length ? ctx.api.from('fin_pagos').select('id, medio, archivo, adjuntos').in('id', ids('abono')) : { data: [] },
     ordenes.length ? ctx.api.from('tal_ordenes').select('id, estado, terceros:tercero_id(razon_social, nombre_fantasia), tal_vehiculos:vehiculo_id(marca, modelo, patente)').in('id', ordenes) : { data: [] },
   ]);
   const porId = (r) => new Map((r.error ? [] : r.data ?? []).map((x) => [x.id, x]));   // sin Taller instalado, la orden no viene
   const reg = porId(regs), pag = porId(pags), ord = porId(ords);
+  const enElGasto = (m) => m.tipo === 'abono' && !pag.has(m.id) && reg.has(m.id);
+  const clave = (m) => `${m.tipo}|${m.id}`;   // el trabajo y su pago anotado en el gasto comparten id
   const cache = new Map();
   const info = (m) => {
-    if (cache.has(m.id)) return cache.get(m.id);
+    if (cache.has(clave(m))) return cache.get(clave(m));
     const r = reg.get(m.id) ?? {}, o = m.orden_id ? ord.get(m.orden_id) : null;
     const nota = (k) => r.notas?.match(new RegExp(`${k}:\\s*([^·]+)`))?.[1].trim() ?? '';
     let x;
@@ -61,8 +64,8 @@ export default async function vista(ctx) {
       const resto = dos >= 0 ? m.concepto.slice(dos + 2) : m.concepto;
       const [producto, ...destino] = local ? [resto] : resto.split(' · ');
       x = { producto, ubicacion: local || (dos >= 0 ? m.concepto.slice(0, dos) : ''), destino: destino.join(' · ') || m.patente || '', categoria: r.fin_categorias?.nombre ?? '' };
-    } else x = { medio: nombreMedio[pag.get(m.id)?.medio] ?? '' };
-    cache.set(m.id, x);
+    } else x = { medio: nombreMedio[enElGasto(m) ? r.medio_pago : pag.get(m.id)?.medio] ?? '' };
+    cache.set(clave(m), x);
     return x;
   };
   const suma =(k, l = movs) => l.filter((m) => m.tipo === k).reduce((s, m) => s + Number(m.monto), 0);
@@ -112,7 +115,7 @@ export default async function vista(ctx) {
       avisar('Cuenta al día.'); ctx.refrescar();
     },
   });
-  const excel = () => import('../../../core/excel.js?v=2546581').then(({ nuevoExcel }) => nuevoExcel(ctx, { titulo: `Cuenta de ${nombreTercero(ter)}`, subtitulo: `Saldo ${saldo >= 0 ? 'a pagarle' : 'a favor de la empresa'}: ${dinero(Math.abs(saldo))}` }))
+  const excel = () => import('../../../core/excel.js?v=85c709d').then(({ nuevoExcel }) => nuevoExcel(ctx, { titulo: `Cuenta de ${nombreTercero(ter)}`, subtitulo: `Saldo ${saldo >= 0 ? 'a pagarle' : 'a favor de la empresa'}: ${dinero(Math.abs(saldo))}` }))
     .then(async (x) => {
       x.tabla({ titulo: 'Resumen mensual (saldo)', columnas: ['Mes', { t: 'Saldo inicial', tipo: 'dinero' }, { t: 'Trabajos', tipo: 'dinero' }, { t: 'Compras a su cuenta', tipo: 'dinero' }, { t: 'Pagos', tipo: 'dinero' }, { t: 'Saldo final', tipo: 'dinero' }],
         filas: resumen.map((r) => [nombreMes(r.m), r.saldo - r.neto, r.trabajos, -r.compras, -r.abonos, r.saldo]) });
@@ -131,7 +134,8 @@ export default async function vista(ctx) {
 
   const tarjeta = (titulo, valor, nota, clase = '') => el('div', { class: `ficha doc-grupo fin-tarjeta ${clase}` },
     el('span', { class: 'texto-suave texto-chico' }, titulo), el('strong', {}, dinero(valor)), nota ? el('span', { class: 'texto-suave texto-chico' }, nota) : null);
-  const fila = (m) => el(m.tipo === 'abono' ? 'div' : 'a', { class: 'doc-fila', ...(m.tipo === 'abono' ? {} : { href: ctx.ruta('costos.registro', { id: m.id }) }) },
+  const conEnlace = (m) => m.tipo !== 'abono' || enElGasto(m);
+  const fila = (m) => el(conEnlace(m) ? 'a' : 'div', { class: 'doc-fila', ...(!conEnlace(m) ? {} : { href: ctx.ruta('costos.registro', { id: m.id }) }) },
     el('span', { class: `chip ${TIPO[m.tipo][1]}` }, TIPO[m.tipo][0]),
     el('span', { class: 'doc-nombre' }, el('strong', {}, m.concepto), el('span', { class: 'texto-suave texto-chico' }, [fechaLarga(m.fecha), m.patente,
       m.tipo === 'trabajo' && m.estado !== 'pagado' ? 'por pagar' : null, m.tipo === 'abono' && m.estado === 'por_validar' ? 'por validar' : null].filter(Boolean).join(' · '))),
@@ -145,11 +149,11 @@ export default async function vista(ctx) {
   // Buscador: patente (con o sin puntos), vehículo, cliente, detalle del trabajo, producto, local, monto o fecha
   const plano = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const sinSignos = (s) => s.replace(/[.\-\s]/g, '');
-  const textoDe = new Map(movs.map((m) => [m.id, plano([m.concepto, m.patente, fechaLarga(m.fecha), String(m.monto), dinero(m.monto), ...Object.values(info(m))].filter(Boolean).join(' '))]));
+  const textoDe = new Map(movs.map((m) => [clave(m), plano([m.concepto, m.patente, fechaLarga(m.fecha), String(m.monto), dinero(m.monto), ...Object.values(info(m))].filter(Boolean).join(' '))]));
   const coincide = (m) => {
     const q = plano(buscar.trim());
     if (!q) return true;
-    const h = textoDe.get(m.id);
+    const h = textoDe.get(clave(m));
     return q.split(/\s+/).every((p) => h.includes(p) || sinSignos(h).includes(sinSignos(p)));
   };
   const enFiltro = (k) => movs.filter((m) => m.tipo === k && (!mesFiltro || m.fecha.startsWith(mesFiltro)) && coincide(m));
@@ -189,6 +193,7 @@ export default async function vista(ctx) {
     entrada.click();
   };
   const comprobante = (m) => {
+    if (enElGasto(m)) return el('a', { href: ctx.ruta('costos.registro', { id: m.id }) }, 'Ver el gasto');
     const p = pag.get(m.id) ?? {};
     const rutas = [p.archivo, ...(p.adjuntos ?? [])].filter(Boolean);
     if (rutas.length) return el('span', {}, rutas.map((ruta, i) => el('button', { type: 'button', class: 'boton-icono', title: i ? 'Ver otro respaldo' : 'Ver comprobante', 'aria-label': 'Ver comprobante', onclick: () => verArchivo(ruta) }, icono('ojo', { tam: 16 }))));

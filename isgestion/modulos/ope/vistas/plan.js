@@ -1,14 +1,14 @@
 // Planificar una faena en un día: horario, dotación del día, cuadrilla, vehículos, notas,
 // enviar / reabrir y generar las horas en Asistencia.
 // Ruta: #/ope.plan?f=<faena_id>&d=<fecha>
-import { el } from '../../../core/ui/dom.js?v=2546581';
-import { icono } from '../../../core/ui/iconos.js?v=2546581';
-import { boton } from '../../../core/ui/tabla.js?v=2546581';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=2546581';
-import { avisar } from '../../../core/ui/aviso.js?v=2546581';
-import { hhmm, nombreDia, fechaLarga, hoyISO, sumarDias } from '../../../core/ui/formato.js?v=2546581';
-import { seccionPreparacion } from './preparacion.js?v=2546581';
-import { cargarBase, cargarSemana, etiquetaFaena, horarioDe, dotacionDe, dotTotal, dotTexto, ocupacion, ROLES, nombreRol, nombreCompleto, partesDeRango, estadoParte, pideInformeFaena, carpetaTerreno } from '../datos.js?v=2546581';
+import { el } from '../../../core/ui/dom.js?v=85c709d';
+import { icono } from '../../../core/ui/iconos.js?v=85c709d';
+import { boton } from '../../../core/ui/tabla.js?v=85c709d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=85c709d';
+import { avisar } from '../../../core/ui/aviso.js?v=85c709d';
+import { hhmm, nombreDia, fechaLarga, hoyISO, sumarDias, diaLocal } from '../../../core/ui/formato.js?v=85c709d';
+import { seccionPreparacion } from './preparacion.js?v=85c709d';
+import { cargarBase, cargarSemana, etiquetaFaena, horarioDe, dotacionDe, dotTotal, dotTexto, ocupacion, ROLES, nombreRol, nombreCompleto, partesDeRango, estadoParte, pideInformeFaena, carpetaTerreno } from '../datos.js?v=85c709d';
 
 export default async function vista(ctx) {
   const { f: faenaId, d: fecha } = ctx.params;
@@ -30,13 +30,20 @@ export default async function vista(ctx) {
   const generadasJunta = p?.horas_generadas_at ?? juntas.map((x) => semana.planDe(x, fecha)?.horas_generadas_at).find(Boolean);
 
   // Crea la planificación del día la primera vez que se cambia algo
-  const asegurarPlan = async () => {
-    if (p) return p.id;
-    const { data, error } = await ctx.api.from('ope_plan').insert({
-      empresa_id: ctx.empresa.id, faena_id: f.id, fecha,   // sin copiar el horario: rige el de la faena (Calendario), Faenas 010
-    }).select('id').single();
-    if (error) throw new Error(error.message);
-    return data.id;
+  // Una sola vez aunque se hagan dos cambios seguidos antes del refresco (antes el segundo chocaba con unique (faena_id, fecha))
+  let planProm = null;
+  const asegurarPlan = () => {
+    if (p) return Promise.resolve(p.id);
+    planProm ??= (async () => {
+      const { data, error } = await ctx.api.from('ope_plan').insert({
+        empresa_id: ctx.empresa.id, faena_id: f.id, fecha,   // sin copiar el horario: rige el de la faena (Calendario), Faenas 010
+      }).select('id').single();
+      if (!error) return data.id;
+      const r = await ctx.api.from('ope_plan').select('id').eq('faena_id', f.id).eq('fecha', fecha).maybeSingle();
+      if (r.data) return r.data.id;
+      planProm = null; throw new Error(error.message);
+    })();
+    return planProm;
   };
   const accion = (fn, ok) => async (...a) => {
     try { await fn(...a); if (ok) avisar(ok); ctx.refrescar(); } catch (err) { avisar(err.message, 'error'); }
@@ -181,7 +188,7 @@ export default async function vista(ctx) {
 
 // Carpeta a terreno (Faenas 006): AST y permiso de trabajo que hay que imprimir y llevar. Por omisión, lo del cliente.
 async function seccionCarpeta(ctx, f, base, fecha) {
-  const { cargarDocsTerreno, bloqueDocsTerreno, formatosParaImprimir, bloqueFormatosImprimir } = await import('../terreno-docs.js?v=2546581');
+  const { cargarDocsTerreno, bloqueDocsTerreno, formatosParaImprimir, bloqueFormatosImprimir } = await import('../terreno-docs.js?v=85c709d');
   const nuestros = await formatosParaImprimir(ctx).catch(() => []);
   const docs = (await cargarDocsTerreno(ctx, fecha, fecha).catch(() => new Map())).get(`${f.id}|${fecha}`) ?? [];
   const cli = base.clientes.find((c) => c.id === f.tercero_id) ?? {};
@@ -338,14 +345,14 @@ async function observaciones(ctx, f) {
   const [{ data: propias }, { data: iguales }, us] = await Promise.all([
     ctx.api.from('ope_faena_obs').select('*').eq('faena_id', f.id).order('created_at'),
     ctx.api.from('ope_faenas').select('id, fecha_inicio').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).neq('id', f.id).lt('fecha_inicio', f.fecha_inicio)
-      .ilike('titulo', f.titulo.replace(/[%_]/g, '')).order('fecha_inicio', { ascending: false }).limit(10)
+      .ilike('titulo', f.titulo.replace(/[\\%_]/g, '\\$&')).order('fecha_inicio', { ascending: false }).limit(10)
       .filter('tercero_id', f.tercero_id ? 'eq' : 'is', f.tercero_id ?? null).filter('sitio_id', f.sitio_id ? 'eq' : 'is', f.sitio_id ?? null),
     ctx.api.rpc('nombres_usuarios', { p_empresa: ctx.empresa.id }),
   ]);
   const quien = new Map((us.data ?? []).map((u) => [u.user_id, u.nombre]));
   const ids = (iguales ?? []).map((x) => x.id);
   const anteriores = ids.length ? (await ctx.api.from('ope_faena_obs').select('*').in('faena_id', ids).order('created_at', { ascending: false }).limit(10)).data ?? [] : [];
-  const fila = (o) => el('div', { class: 'faena-obs' }, el('span', { class: 'texto-chico texto-suave' }, `${quien.get(o.autor) ?? 'Sin autor'} · ${fechaLarga(o.created_at.slice(0, 10))}`), el('span', {}, o.texto));
+  const fila = (o) => el('div', { class: 'faena-obs' }, el('span', { class: 'texto-chico texto-suave' }, `${quien.get(o.autor) ?? 'Sin autor'} · ${fechaLarga(diaLocal(o.created_at))}`), el('span', {}, o.texto));
   const lista = el('div', { class: 'faena-obs-lista' }, (propias ?? []).length ? (propias ?? []).map(fila) : el('p', { class: 'texto-suave texto-chico sin-obs' }, 'Sin observaciones.'));
   const nueva = el('textarea', { class: 'campo', rows: 2, placeholder: 'Agregar observación (queda con tu nombre y la fecha)' });
   return el('div', {},
@@ -353,8 +360,10 @@ async function observaciones(ctx, f) {
     anteriores.length ? el('details', { class: 'aviso-bandeja' }, el('summary', {}, icono('alerta', { tam: 14 }), ` Observaciones anteriores (${anteriores.length}) de faenas iguales`), anteriores.map(fila)) : null,
     lista,
     ctx.puede('ope', 'ver') ? el('div', { class: 'faena-obs-nueva' }, nueva, boton('Agregar', { icono: 'mas', onclick: async () => {
-      if (!nueva.value.trim()) return;
+      if (!nueva.value.trim() || nueva.disabled) return;
+      nueva.disabled = true;   // doble toque no deja dos observaciones
       const { data, error } = await ctx.api.from('ope_faena_obs').insert({ empresa_id: ctx.empresa.id, faena_id: f.id, texto: nueva.value.trim() }).select('*').single();
+      nueva.disabled = false;
       if (error) { avisar(error.message, 'error'); return; }
       lista.querySelector('.sin-obs')?.remove(); lista.append(fila(data)); nueva.value = '';
     } })) : null);

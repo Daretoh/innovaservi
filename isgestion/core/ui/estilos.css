@@ -1585,6 +1585,10 @@ body.hz-arrastrando, body.hz-arrastrando * { cursor: ns-resize !important; user-
 .plan-persona.elegido { background: var(--empresa); color: var(--sobre-empresa); border-color: var(--empresa); }
 .plan-disponibles { display: grid; gap: 4px; padding: 6px; border: 1.5px dashed var(--borde); border-radius: 8px; }
 .plan-soltar { outline: 2px dashed var(--empresa); outline-offset: 2px; }
+@media (pointer: coarse) {   /* Tablero en teléfono y tablet: fichas y botones del día que se puedan tocar */
+  .plan-persona { min-height: 34px; padding: 6px 10px; font-size: .85rem; }
+  .plan-dia-acciones .boton-icono { width: 36px; height: 36px; }
+}
 .plan-destino { box-shadow: 0 0 0 2px var(--empresa); cursor: copy; }
 @media (max-width: 1100px) { .ope-semana > .tal-dia { flex: 0 0 min(250px, 74vw); } }
 

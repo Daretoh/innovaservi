@@ -3,12 +3,12 @@
 // varios días (⟶), ventana del día, detalle, formulario de trabajo (cliente, sitio sugerido, descripción, tareas,
 // fechas, horario con atajos, personas necesarias por rol, repetir) y borrar uno o toda la serie.
 // Los datos son las faenas (ope_faenas): lo que se pone aquí aparece en Planificación al armar la faena.
-import { el } from '../../../core/ui/dom.js?v=2546581';
-import { avisar } from '../../../core/ui/aviso.js?v=2546581';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=2546581';
-import { hhmm, aISO as iso, hoyISO as hoy } from '../../../core/ui/formato.js?v=2546581';
-import { cargarBase, turno3, textoTurno, TURNOS } from '../datos.js?v=2546581';
-import { icono } from '../../../core/ui/iconos.js?v=2546581';
+import { el } from '../../../core/ui/dom.js?v=85c709d';
+import { avisar } from '../../../core/ui/aviso.js?v=85c709d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=85c709d';
+import { hhmm, aISO as iso, hoyISO as hoy } from '../../../core/ui/formato.js?v=85c709d';
+import { cargarBase, turno3, textoTurno, TURNOS } from '../datos.js?v=85c709d';
+import { icono } from '../../../core/ui/iconos.js?v=85c709d';
 
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -53,7 +53,7 @@ const SVG = {
 function cargarEstilos() {
   if (document.getElementById('igcal-css')) return;
   const l = document.createElement('link');
-  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=2546581', import.meta.url).href;
+  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=85c709d', import.meta.url).href;
   document.head.append(l);
 }
 
@@ -109,7 +109,7 @@ export default async function vista(ctx) {
   const seg = el('div', { class: 'igcal-seg' }, [['mes', 'Mes'], ['semana', 'Semana'], ['proximos', 'Próximos']].map(([v, t]) =>
     el('button', { type: 'button', 'data-v': v, class: estado.vista === v ? 'on' : '', onclick: () => { estado.vista = v; marcarSeg(); render(); } }, t)));
   const marcarSeg = () => seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === estado.vista));
-  const mover = (n) => { const r = estado.ref; if (estado.vista === 'mes') r.setMonth(r.getMonth() + n); else r.setDate(r.getDate() + 7 * n); render(); };
+  const mover = (n) => { const r = estado.ref; if (estado.vista === 'mes') { r.setDate(1); r.setMonth(r.getMonth() + n); } else r.setDate(r.getDate() + 7 * n); render(); };   // mes: desde el día 1, así el 31 no salta un mes
 
   const raiz = el('section', { class: 'igcal' },
     el('div', { class: 'igcal-bar' },
@@ -134,7 +134,8 @@ export default async function vista(ctx) {
     evs.forEach((e) => { const k = e.ubic ? `${e.ubic.toUpperCase()}${e.sitio.toUpperCase()}` : `#${e.id}`; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(e); });
     return [...grupos.values()];
   }
-  const md = (e, f = e.fecha) => { const sig = iso(new Date(fecha(f).getTime() + 864e5)); return e.fin && e.fin > e.fecha && enDia(e, sig) ? '<span class="igcal-md" title="Sigue al día siguiente">⟶</span>' : ''; };
+  // setDate y no + 24 h: el día del cambio de hora sumar 24 h da el mismo día
+  const md = (e, f = e.fecha) => { const d1 = fecha(f); d1.setDate(d1.getDate() + 1); const sig = iso(d1); return e.fin && e.fin > e.fecha && enDia(e, sig) ? '<span class="igcal-md" title="Sigue al día siguiente">⟶</span>' : ''; };
 
   // ---------- Mes y semana
   function render() {
@@ -265,7 +266,7 @@ export default async function vista(ctx) {
         <div><b>${res.length ? corto(primero.fecha) : '—'}</b><span>el primero${res.length ? ` · ${esc(largo(primero.fecha))}` : ''}</span></div>
         <div><b>${res.length ? corto(ultimo.fecha) : '—'}</b><span>el último</span></div>
       </div>
-      <div class="igcal-banios">${anioChips}<button type="button" class="igcal-hoy igcal-bexcel">Exportar a Excel</button></div>
+      <div class="igcal-banios">${anioChips}${ctx.puede('ope', 'exportar') ? '<button type="button" class="igcal-hoy igcal-bexcel">Exportar a Excel</button>' : ''}</div>
       <div class="tabla-contenedor"><table class="tabla igcal-btabla"><thead><tr><th>Fecha</th><th class="num">Días</th><th>Cliente</th><th>Sitio</th><th>Trabajo</th></tr></thead><tbody>
       ${res.map((e) => `<tr data-id="${e.id}" class="${e.fecha > t ? 'igcal-futuro' : ''}"><td>${corto(e.fecha)}${evFin(e) > e.fecha ? ` <span class="texto-suave">→ ${corto(evFin(e))}</span>` : ''}</td>
         <td class="num">${dias(e)}</td><td><span class="igcal-bcli"><i style="background:${esc(e.color)}"></i>${esc(e.ubic || '—')}</span></td><td>${esc(e.sitio)}</td>
@@ -273,9 +274,9 @@ export default async function vista(ctx) {
       </tbody></table></div></div>`;
     grid.querySelectorAll('tr[data-id]').forEach((r) => r.addEventListener('click', () => abrir(r.dataset.id)));
     grid.querySelectorAll('[data-anio]').forEach((b) => b.addEventListener('click', () => { estado.anio = b.dataset.anio; render(); }));
-    grid.querySelector('.igcal-bexcel').addEventListener('click', async () => {
+    grid.querySelector('.igcal-bexcel')?.addEventListener('click', async () => {
       try {
-        const { nuevoExcel } = await import('../../../core/excel.js?v=2546581');
+        const { nuevoExcel } = await import('../../../core/excel.js?v=85c709d');
         const x = await nuevoExcel(ctx, { titulo: 'Trabajos', subtitulo: `Búsqueda: "${buscador.value.trim()}"${estado.anio ? ` · ${estado.anio}` : ''} · ${res.length} trabajos` });
         x.tabla({ columnas: [{ t: 'Fecha', tipo: 'fecha' }, { t: 'Hasta', tipo: 'fecha' }, { t: 'Días', tipo: 'numero' }, 'Cliente', 'Sitio', 'Trabajo', 'Descripción'],
           filas: [...res].reverse().map((e) => [e.fecha, evFin(e), dias(e), e.ubic, e.sitio, e.titulo, e.desc]) });
@@ -360,8 +361,10 @@ export default async function vista(ctx) {
       const t = el('textarea', { rows: 2, placeholder: 'Agregar observación (queda con tu nombre y la fecha)…' });
       const b = el('button', { type: 'button', class: 'igcal-mini' }, 'Agregar');
       b.addEventListener('click', async () => {
-        if (!t.value.trim()) return;
+        if (!t.value.trim() || b.disabled) return;
+        b.disabled = true;   // doble toque no deja dos observaciones
         const { data, error } = await ctx.api.from('ope_faena_obs').insert({ empresa_id: ctx.empresa.id, faena_id: e.id, texto: t.value.trim() }).select('*').single();
+        b.disabled = false;
         if (error) { avisar(error.message, 'error'); return; }
         pintarO([...l, data]);
       });
@@ -443,12 +446,13 @@ export default async function vista(ctx) {
     $v('[data-a="hasta"]').addEventListener('input', resumen); $v('[data-a="desde"]')?.addEventListener('change', resumen); resumen();
     $v('[data-a="no"]').addEventListener('click', v.cerrar);
     $v('[data-a="si"]').addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;   // después del await currentTarget vale null
       const h = $v('[data-a="hasta"]').value; const d = desde();
       if (!h || !fechaValida(h)) { avisar('Elige la nueva fecha.', 'error'); return; }
       if (h === d) { v.cerrar(); return; }
-      ev.currentTarget.disabled = true;
+      btn.disabled = true;
       const { data, error } = await ctx.api.rpc('ope_mover_dia', { p_faena: e.id, p_desde: d, p_hasta: h });
-      if (error) { avisar(error.message, 'error'); ev.currentTarget.disabled = false; return; }
+      if (error) { avisar(error.message, 'error'); btn.disabled = false; return; }
       avisar(`Movido al ${etiquetaDia(h)}${data?.plan ? ', con su planificación' : ''}.`);
       v.cerrar(); recargar();
     });
@@ -541,7 +545,7 @@ export default async function vista(ctx) {
     const $ = (s) => box.querySelector(s);
     const campo = (n) => box.querySelector(`[name="${n}"]`);
     const cerrar = () => { fondo.remove(); document.removeEventListener('keydown', tecla); };
-    const tecla = (ev) => { if (ev.key === 'Escape') cerrar(); else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); guardar(); } };
+    const tecla = (ev) => { if (ev.key === 'Escape') cerrar(); else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); if (!ev.repeat) guardar(); } };
     document.addEventListener('keydown', tecla);
     $('[data-a="x"]').addEventListener('click', cerrar);
     $('[data-a="cancel"]').addEventListener('click', cerrar);
@@ -668,7 +672,10 @@ export default async function vista(ctx) {
       for (let i = 0; i < veces; i++) {
         const d = new Date(b);
         if (rep === 'dia') d.setDate(d.getDate() + cada * i); else if (rep === 'semana') d.setDate(d.getDate() + 7 * cada * i);
-        else if (rep === 'quincena') d.setDate(d.getDate() + 14 * i); else if (rep === 'mes') d.setMonth(d.getMonth() + cada * i);
+        else if (rep === 'quincena') d.setDate(d.getDate() + 14 * i); else if (rep === 'mes') {   // el 31 queda el último día del mes (no salta al siguiente)
+          d.setDate(1); d.setMonth(d.getMonth() + cada * i);
+          d.setDate(Math.min(b.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+        }
         out.push(d);
       }
       return out;
@@ -693,6 +700,7 @@ export default async function vista(ctx) {
     // Guardar
     const btnGuardar = $('[data-a="save"]');
     async function guardar() {
+      if (btnGuardar.disabled) return;   // Ctrl + Enter mientras guarda no crea otra faena
       const dias = modo === 'eleccion' ? [...elegidos].sort() : null;
       const fi = dias ? dias[0] : campo('fecha').value; const ff = dias ? dias[dias.length - 1] : campo('fin').value;
       if (dias && !dias.length) { avisar('Marca al menos un día.', 'error'); return; }
@@ -736,9 +744,18 @@ export default async function vista(ctx) {
             const { error } = await ctx.api.from('ope_faenas').update(primera).eq('id', e.id);
             if (error) throw new Error(error.message);
             if (resto.length) { const { error: e2 } = await ctx.api.from('ope_faenas').insert(resto); if (e2) throw new Error(`Se guardó el trabajo, pero no las repeticiones: ${e2.message}`); }
-          } else {
-            const { error } = await ctx.api.from('ope_faenas').insert(filas);
+          }
+          let primeraId = e?.id;
+          if (!e) {
+            const { data, error } = await ctx.api.from('ope_faenas').insert(filas).select('id, fecha_inicio');
             if (error) throw new Error(error.message);
+            primeraId = (data ?? []).sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio))[0]?.id;
+          }
+          // La observación escrita va en el primero de la serie (antes se perdía al repetir)
+          const obsSerie = campo('desc').value.trim();
+          if (obsSerie && primeraId) {
+            const { error: e3 } = await ctx.api.from('ope_faena_obs').insert({ empresa_id: ctx.empresa.id, faena_id: primeraId, texto: obsSerie });
+            if (e3) avisar(`Los trabajos quedaron guardados, pero no la observación: ${e3.message}`, 'error');
           }
           avisar(`Se guardaron ${filas.length} trabajos.`);
         } else {

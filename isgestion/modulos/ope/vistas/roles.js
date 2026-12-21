@@ -1,8 +1,8 @@
 // Rol operativo de cada trabajador (para la dotación de las faenas).
-import { el } from '../../../core/ui/dom.js?v=2546581';
-import { listado } from '../../../core/ui/tabla.js?v=2546581';
-import { avisar } from '../../../core/ui/aviso.js?v=2546581';
-import { cargarBase, olvidarBase, ROLES, nombreCompleto } from '../datos.js?v=2546581';
+import { el } from '../../../core/ui/dom.js?v=85c709d';
+import { listado } from '../../../core/ui/tabla.js?v=85c709d';
+import { avisar } from '../../../core/ui/aviso.js?v=85c709d';
+import { cargarBase, olvidarBase, ROLES, nombreCompleto } from '../datos.js?v=85c709d';
 
 export default async function vista(ctx) {
   const base = await cargarBase(ctx);
@@ -34,6 +34,6 @@ export default async function vista(ctx) {
       },
     ],
   });
-  lista.append(el('p', { class: 'texto-suave texto-chico' }, 'Si no se elige, el rol se deduce del cargo: prevencionista, supervisor (capataz, encargado, jefe…) u operario.'));
+  lista.append(el('p', { class: 'texto-suave texto-chico' }, 'Si no se elige, el rol se deduce del cargo: prevencionista, capataz, supervisor (encargado, jefe, gerente…) u operario.'));
   return lista;
 }

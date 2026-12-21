@@ -1,14 +1,14 @@
 // Documento de inventario.
 // - Ver:       #/inventario.documento?id=<id>   (líneas, archivo y anular)
 // - Registrar: #/inventario.documento?tipo=entrada|salida|ajuste|traslado[&producto=<id>][&solicitud=<id>]
-import { el } from '../../../core/ui/dom.js?v=2546581';
-import { icono } from '../../../core/ui/iconos.js?v=2546581';
-import { boton } from '../../../core/ui/tabla.js?v=2546581';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=2546581';
-import { avisar } from '../../../core/ui/aviso.js?v=2546581';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=2546581';
-import { dinero, fechaLarga, hoyISO, diaLocal } from '../../../core/ui/formato.js?v=2546581';
-import { nombreDoc, DOCS_COMPRA, cargarBase, cargarProductos, cargarStock, registrar, anular, nombreTercero, cant } from '../datos.js?v=2546581';
+import { el } from '../../../core/ui/dom.js?v=85c709d';
+import { icono } from '../../../core/ui/iconos.js?v=85c709d';
+import { boton } from '../../../core/ui/tabla.js?v=85c709d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=85c709d';
+import { avisar } from '../../../core/ui/aviso.js?v=85c709d';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=85c709d';
+import { dinero, fechaLarga, hoyISO, diaLocal } from '../../../core/ui/formato.js?v=85c709d';
+import { nombreDoc, DOCS_COMPRA, cargarBase, cargarProductos, cargarStock, registrar, anular, nombreTercero, cant } from '../datos.js?v=85c709d';
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png'];
 const MASCULINO = new Set(['ajuste', 'traslado']);
@@ -46,7 +46,7 @@ async function ver(ctx) {
     el('header', { class: 'listado-cabecera' },
       el('div', {}, el('h1', {}, `${nombreDoc[d.tipo]} N° ${d.numero}`),
         el('p', { class: 'texto-suave' }, [fechaLarga(d.fecha), base.almacenDe.get(d.almacen_id)?.nombre + (d.almacen_destino_id ? ` → ${base.almacenDe.get(d.almacen_destino_id)?.nombre}` : ''),
-          d.origen === 'taller' ? 'insumos de una orden de trabajo' : d.origen === 'pos' ? 'venta en mesón' : d.origen === 'costos' && d.tipo === 'entrada' ? 'compra cargada en Costos' : null].filter(Boolean).join(' · '))),
+          d.origen === 'taller' ? 'insumos de una orden de trabajo' : d.origen === 'pos' ? 'venta en mesón' : d.origen === 'taller_venta' ? 'producto vendido en una orden de trabajo' : d.origen === 'costos' && d.tipo === 'entrada' ? 'compra cargada en Costos' : null].filter(Boolean).join(' · '))),
       el('div', { class: 'listado-acciones' }, el('span', { class: `chip ${anulado ? 'chip-na' : 'chip-ok'}` }, anulado ? 'Anulado' : 'Vigente'), acciones)),
     anulado ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), `Anulado el ${fechaLarga(diaLocal(d.anulado_at))}: ${d.anulado_motivo}`) : null,
     el('div', { class: 'ficha doc-grupo' },
