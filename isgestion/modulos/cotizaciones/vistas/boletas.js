@@ -3,15 +3,15 @@
 // orden, ni en un abono o cobro de una cotización) se ligan aquí: Luisa las registra y, si al subirlas no quedaron
 // ligadas, las pone donde van. Un abono no reemplaza a otro: cada boleta queda en su propio abono.
 // Las facturas de la TUU por registrar están en Facturas (arriba, "Traer del SII").
-import { el } from '../../../core/ui/dom.js?v=b4dae78';
-import { icono } from '../../../core/ui/iconos.js?v=b4dae78';
-import { boton } from '../../../core/ui/tabla.js?v=b4dae78';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b4dae78';
-import { avisar } from '../../../core/ui/aviso.js?v=b4dae78';
-import { dinero, fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../../core/ui/formato.js?v=b4dae78';
-import { llamarDte, estadoDte, ofrecerPdf } from '../../../core/dte.js?v=b4dae78';
-import { numeroTexto, verPatente, totales } from '../datos.js?v=b4dae78';
-import { totales as totalesOrden } from '../../taller/datos.js?v=b4dae78';
+import { el } from '../../../core/ui/dom.js?v=4aa5747';
+import { icono } from '../../../core/ui/iconos.js?v=4aa5747';
+import { boton } from '../../../core/ui/tabla.js?v=4aa5747';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=4aa5747';
+import { avisar } from '../../../core/ui/aviso.js?v=4aa5747';
+import { dinero, fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../../core/ui/formato.js?v=4aa5747';
+import { llamarDte, estadoDte, ofrecerPdf } from '../../../core/dte.js?v=4aa5747';
+import { numeroTexto, verPatente, totales } from '../datos.js?v=4aa5747';
+import { totales as totalesOrden } from '../../taller/datos.js?v=4aa5747';
 
 const rango = { desde: null, hasta: null, solo: 'libres' };
 const estadoVacio = ({ icono: ic, titulo, texto }) => el('div', { class: 'estado-vacio' }, el('span', { class: 'estado-vacio-icono' }, icono(ic, { tam: 28 })), el('h2', {}, titulo), texto ? el('p', { class: 'texto-suave' }, texto) : null);

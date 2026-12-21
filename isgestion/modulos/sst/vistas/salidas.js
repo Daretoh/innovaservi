@@ -1,13 +1,13 @@
 // Salidas a atención médica por malestar (no laboral): registro y documento con membrete para firmar. Desde aquí se
 // registra la licencia médica con sus archivos (core/licencias.js), que queda también en la ficha del trabajador.
-import { el } from '../../../core/ui/dom.js?v=b4dae78';
-import { listado, boton } from '../../../core/ui/tabla.js?v=b4dae78';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b4dae78';
-import { avisar } from '../../../core/ui/aviso.js?v=b4dae78';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=b4dae78';
-import { hoyISO, fechaLarga, hhmm } from '../../../core/ui/formato.js?v=b4dae78';
-import { SINTOMAS, TRASLADOS, cargarPersonas } from '../datos.js?v=b4dae78';
-import { cargarLicencias, ventanaLicencias, formularioLicencia, diasLicencia, puedeLicencias } from '../../../core/licencias.js?v=b4dae78';
+import { el } from '../../../core/ui/dom.js?v=4aa5747';
+import { listado, boton } from '../../../core/ui/tabla.js?v=4aa5747';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=4aa5747';
+import { avisar } from '../../../core/ui/aviso.js?v=4aa5747';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=4aa5747';
+import { hoyISO, fechaLarga, hhmm } from '../../../core/ui/formato.js?v=4aa5747';
+import { SINTOMAS, TRASLADOS, cargarPersonas } from '../datos.js?v=4aa5747';
+import { cargarLicencias, ventanaLicencias, formularioLicencia, diasLicencia, puedeLicencias } from '../../../core/licencias.js?v=4aa5747';
 
 const ahora = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(Math.floor(d.getMinutes() / 5) * 5).padStart(2, '0')}`; };
 
@@ -61,7 +61,7 @@ async function abrirPdf(ctx, ruta) {
 async function generar(ctx, s, personas, b) {
   if (b) b.disabled = true;
   try {
-    const { pdfSalida } = await import('../documentos.js?v=b4dae78');
+    const { pdfSalida } = await import('../documentos.js?v=4aa5747');
     const doc = await pdfSalida(ctx, s, personas.de.get(s.persona_id));
     const archivo = new File([doc.output('blob')], `salida-medica-${s.fecha}.pdf`, { type: 'application/pdf' });
     const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'sst', archivo, tabla: 'sst_salidas', registroId: s.id });

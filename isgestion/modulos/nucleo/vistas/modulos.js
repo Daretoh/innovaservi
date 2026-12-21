@@ -1,11 +1,11 @@
 // Módulos de la empresa (Administración): qué módulos tiene contratados, sus opciones (las del manifiesto, guardadas
 // en empresa_modulos.config) y acceso directo a las pantallas de ajustes de cada uno (ítems con `ajustes: true`).
 // Activar o quitar módulos y ocultar pantallas lo hace el equipo ISgestión desde la Consola.
-import { el } from '../../../core/ui/dom.js?v=b4dae78';
-import { icono } from '../../../core/ui/iconos.js?v=b4dae78';
-import { boton } from '../../../core/ui/tabla.js?v=b4dae78';
-import { avisar } from '../../../core/ui/aviso.js?v=b4dae78';
-import { cargarManifiestos, configModulo } from '../../../core/modulos.js?v=b4dae78';
+import { el } from '../../../core/ui/dom.js?v=4aa5747';
+import { icono } from '../../../core/ui/iconos.js?v=4aa5747';
+import { boton } from '../../../core/ui/tabla.js?v=4aa5747';
+import { avisar } from '../../../core/ui/aviso.js?v=4aa5747';
+import { cargarManifiestos, configModulo } from '../../../core/modulos.js?v=4aa5747';
 
 export default async function vista(ctx) {
   const [manifiestos, { data, error }] = await Promise.all([

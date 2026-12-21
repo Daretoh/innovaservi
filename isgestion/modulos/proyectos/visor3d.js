@@ -3,11 +3,11 @@
 // Modos: órbita, Recorrer (como D5: teclado o joystick en pantalla), Mirar con la tablet (giroscopio) y realidad
 // aumentada en Android (WebXR). three.js 0.147.0 (jsDelivr, versión fija) se carga solo al abrir un 3D.
 // SketchUp (cm, Z arriba) → visor (m, Y arriba): (x, y, z) → (x/100, z/100, -y/100).
-import { el } from '../../core/ui/dom.js?v=b4dae78';
-import { icono } from '../../core/ui/iconos.js?v=b4dae78';
-import { boton } from '../../core/ui/tabla.js?v=b4dae78';
-import { urlsFirmadas } from '../../core/adjuntos.js?v=b4dae78';
-import { instanciasDe, subtotal, tienePrecio, clp, fmtNum } from './datos.js?v=b4dae78';
+import { el } from '../../core/ui/dom.js?v=4aa5747';
+import { icono } from '../../core/ui/iconos.js?v=4aa5747';
+import { boton } from '../../core/ui/tabla.js?v=4aa5747';
+import { urlsFirmadas } from '../../core/adjuntos.js?v=4aa5747';
+import { instanciasDe, subtotal, tienePrecio, clp, fmtNum } from './datos.js?v=4aa5747';
 
 const CDN3 = 'https://cdn.jsdelivr.net/npm/three@0.147.0/';
 const cargarScript = (src) => new Promise((ok, mal) => {

@@ -1,11 +1,11 @@
 // Seguimiento de las cotizaciones enviadas (Cotizaciones 016): cada enviada tiene un próximo contacto (a los 3 días de
 // enviada y luego el que se elija al anotar). La lista lo muestra y "Anotar contacto" deja el registro; WhatsApp abre
 // la conversación con el cliente y un texto listo. "Aceptó" o "No le interesa" cambian el estado de la cotización.
-import { el } from '../../core/ui/dom.js?v=b4dae78';
-import { abrirFormulario } from '../../core/ui/modal.js?v=b4dae78';
-import { avisar } from '../../core/ui/aviso.js?v=b4dae78';
-import { fechaCorta, hoyISO, diaLocal } from '../../core/ui/formato.js?v=b4dae78';
-import { numeroTexto } from './datos.js?v=b4dae78';
+import { el } from '../../core/ui/dom.js?v=4aa5747';
+import { abrirFormulario } from '../../core/ui/modal.js?v=4aa5747';
+import { avisar } from '../../core/ui/aviso.js?v=4aa5747';
+import { fechaCorta, hoyISO, diaLocal } from '../../core/ui/formato.js?v=4aa5747';
+import { numeroTexto } from './datos.js?v=4aa5747';
 
 export const RESULTADOS = [['sin_respuesta', 'No respondió'], ['lo_piensa', 'Lo está pensando'], ['pide_cambios', 'Pide cambios'], ['acepta', 'Aceptó'], ['no_le_interesa', 'No le interesa']];
 const MEDIOS = [['whatsapp', 'WhatsApp'], ['llamada', 'Llamada'], ['correo', 'Correo'], ['presencial', 'En persona'], ['otro', 'Otro']];
@@ -43,31 +43,93 @@ export function waSeguimiento(ctx, c) {
   return `https://wa.me/${d}?text=${encodeURIComponent(texto)}`;
 }
 
-// Anotar un contacto. alListo() refresca la pantalla.
-export function anotarContacto(ctx, c, alListo) {
+// Motivos de pérdida (Cotizaciones 018): los mismos que acepta la base
+export const MOTIVOS_PERDIDA = [
+  ['precio', 'Precio alto'], ['otro_proveedor', 'Se fue con otro taller o proveedor'], ['sin_respuesta', 'No respondió nunca'],
+  ['no_necesita', 'Ya no lo necesita o lo postergó'], ['plazo', 'Plazo de entrega'], ['sin_producto', 'No tenemos el producto'], ['otro', 'Otro'],
+];
+export const nombreMotivo = Object.fromEntries(MOTIVOS_PERDIDA);
+// Pasos típicos para sugerir al escribir
+const PASOS = ['Preguntar si la revisó', 'Llamar por teléfono', 'Mandar fotos de trabajos parecidos', 'Mandar versión con cambios',
+  'Ofrecer otra fecha', 'Confirmar fecha de instalación', 'Último intento antes de darla por perdida'];
+
+// Quiénes pueden ser responsables (ven Cotizaciones en la empresa)
+export async function cargarResponsables(ctx) {
+  const { data } = await ctx.api.rpc('cot_responsables', { p_empresa: ctx.empresa.id });
+  return data ?? [];
+}
+
+// Rechazar o dar por perdida con su motivo (la base no deja sin él)
+export function darPorPerdida(ctx, c, alListo, { titulo } = {}) {
+  abrirFormulario({
+    titulo: titulo ?? `Dar por perdida la N° ${numeroTexto(c.numero)}`,
+    mensaje: c.cliente_nombre ?? '',
+    campos: [
+      { id: 'motivo', etiqueta: 'Por qué se perdió', opciones: [['', 'Elegir…'], ...MOTIVOS_PERDIDA], valor: '' },
+      { id: 'nota', etiqueta: 'Nota', tipo: 'textarea', ayuda: 'Obligatoria si el motivo es Otro. Ej.: lo cotizó en otro lado a $2,9 M.' },
+    ],
+    textoGuardar: 'Dar por perdida',
+    alGuardar: async (v) => {
+      if (!v.motivo) throw new Error('Elige por qué se perdió.');
+      if (v.motivo === 'otro' && !v.nota?.trim()) throw new Error('Con "Otro" escribe el motivo en la nota.');
+      const { error } = await ctx.api.rpc('cot_dar_por_perdida', { p_cotizacion: c.id, p_motivo: v.motivo, p_nota: v.nota?.trim() || null });
+      if (error) throw new Error(error.message);
+      avisar('Cotización dada por perdida.');
+      alListo?.();
+    },
+  });
+}
+
+// Anotar un contacto: qué pasó, el próximo paso, cuándo y quién (Cotizaciones 018). seg = fila de cot_por_seguir.
+// "Aceptó" deja la cotización aceptada; "No le interesa" pide el motivo y la deja perdida. alListo() refresca.
+export async function anotarContacto(ctx, c, alListo, seg = null) {
+  const responsables = await cargarResponsables(ctx);
+  const actual = seg?.responsable ?? ctx.usuario?.id ?? '';
+  const opcionesResp = responsables.map((u) => [u.user_id, u.nombre]);
+  if (!opcionesResp.some(([id]) => id === actual)) opcionesResp.unshift(['', 'Dejar como está']);
   abrirFormulario({
     titulo: `Seguimiento de la N° ${numeroTexto(c.numero)}`,
     campos: [
       { id: 'medio', etiqueta: 'Cómo lo contactaste', opciones: MEDIOS, valor: 'whatsapp' },
-      { id: 'resultado', etiqueta: 'Qué pasó', opciones: RESULTADOS, valor: 'sin_respuesta',
-        ayuda: '"Aceptó" deja la cotización aceptada y "No le interesa" la deja rechazada.' },
+      { id: 'resultado', etiqueta: 'Qué pasó', opciones: RESULTADOS, valor: 'sin_respuesta', alCambiar: ({ valor }) => mostrarSegun(valor),
+        ayuda: '"Aceptó" deja la cotización aceptada. "No le interesa" la da por perdida y pide el motivo.' },
       { id: 'nota', etiqueta: 'Nota (opcional)', tipo: 'textarea' },
-      { id: 'proximo', etiqueta: 'Volver a contactar', opciones: [['4', 'En 4 días'], ['8', 'En 8 días'], ['15', 'En 15 días'], ['30', 'En un mes'], ['', 'No seguir más']], valor: '4' },
+      { id: 'paso', etiqueta: 'Próximo paso', sugerencias: PASOS, valor: '', ayuda: 'Qué hay que hacer la próxima vez. Ej.: Llamar por teléfono.' },
+      { id: 'proximo', etiqueta: 'Cuándo', opciones: [['1', 'Mañana'], ['4', 'En 4 días'], ['8', 'En 8 días'], ['15', 'En 15 días'], ['30', 'En un mes'], ['', 'No seguir más']], valor: '4' },
+      { id: 'responsable', etiqueta: 'Responsable', opciones: opcionesResp, valor: opcionesResp.some(([id]) => id === actual) ? actual : '' },
+      { id: 'motivo', etiqueta: 'Por qué no le interesa', opciones: [['', 'Elegir…'], ...MOTIVOS_PERDIDA], valor: '' },
     ],
     textoGuardar: 'Anotar',
     alGuardar: async (v) => {
       const cierra = v.resultado === 'acepta' || v.resultado === 'no_le_interesa';
+      if (v.resultado === 'no_le_interesa' && !v.motivo) throw new Error('Elige por qué no le interesa.');
+      if (v.resultado === 'no_le_interesa' && v.motivo === 'otro' && !v.nota?.trim()) throw new Error('Con "Otro" escribe el motivo en la nota.');
+      if (!cierra && v.proximo && !v.paso?.trim()) throw new Error('Escribe el próximo paso.');
       const { error } = await ctx.api.from('cot_contactos').insert({
         empresa_id: ctx.empresa.id, cotizacion_id: c.id, medio: v.medio, resultado: v.resultado,
         nota: v.nota?.trim() || null, proximo: cierra || !v.proximo ? null : masDias(Number(v.proximo)),
+        paso: cierra ? null : v.paso?.trim() || null, responsable: cierra ? null : v.responsable || null,
       });
       if (error) throw new Error(error.message);
-      if (cierra) {
-        const { error: e2 } = await ctx.api.from('cot_cotizaciones').update({ estado: v.resultado === 'acepta' ? 'aceptada' : 'rechazada', respondida_at: new Date().toISOString() }).eq('id', c.id);
+      if (v.resultado === 'acepta') {
+        const { error: e2 } = await ctx.api.from('cot_cotizaciones').update({ estado: 'aceptada', respondida_at: new Date().toISOString() }).eq('id', c.id);
+        if (e2) throw new Error(e2.message);
+      } else if (v.resultado === 'no_le_interesa') {
+        const { error: e2 } = await ctx.api.rpc('cot_dar_por_perdida', { p_cotizacion: c.id, p_motivo: v.motivo, p_nota: v.nota?.trim() || null });
         if (e2) throw new Error(e2.message);
       }
-      avisar(cierra ? (v.resultado === 'acepta' ? 'Cotización aceptada.' : 'Cotización rechazada.') : 'Contacto anotado.');
+      avisar(cierra ? (v.resultado === 'acepta' ? 'Cotización aceptada.' : 'Cotización dada por perdida.') : 'Contacto anotado.');
       alListo?.();
     },
   });
+  // Solo lo que corresponde a lo que pasó: si aceptó o no le interesa ya no hay próximo paso; el motivo, solo si no le interesa
+  function mostrarSegun(resultado) {
+    const cierra = resultado === 'acepta' || resultado === 'no_le_interesa';
+    const fila = (id) => document.getElementById(`f-${id}`)?.closest('.form-fila');
+    for (const id of ['paso', 'proximo', 'responsable']) { const f = fila(id); if (f) f.hidden = cierra; }
+    const m = fila('motivo'); if (m) m.hidden = resultado !== 'no_le_interesa';
+    const g = fila('resultado')?.closest('form')?.querySelector('button[type=submit]');
+    if (g) g.textContent = resultado === 'acepta' ? 'Aceptó' : resultado === 'no_le_interesa' ? 'Dar por perdida' : 'Anotar';
+  }
+  mostrarSegun('sin_respuesta');
 }

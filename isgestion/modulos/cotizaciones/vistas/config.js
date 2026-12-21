@@ -1,14 +1,18 @@
 // Diseño de la cotización: validez, información de pago, nota, firma y contactos del pie.
 // Logo y color salen de los datos de la empresa.
-import { el } from '../../../core/ui/dom.js?v=b4dae78';
-import { boton } from '../../../core/ui/tabla.js?v=b4dae78';
-import { avisar } from '../../../core/ui/aviso.js?v=b4dae78';
-import { cargarConfig } from '../datos.js?v=b4dae78';
+import { el } from '../../../core/ui/dom.js?v=4aa5747';
+import { boton } from '../../../core/ui/tabla.js?v=4aa5747';
+import { avisar } from '../../../core/ui/aviso.js?v=4aa5747';
+import { cargarConfig } from '../datos.js?v=4aa5747';
+import { cargarResponsables } from '../seguir.js?v=4aa5747';
 
 const lineas = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
 
 export default async function vista(ctx) {
   const cfg = await cargarConfig(ctx);
+  // Seguimiento de las enviadas (Cotizaciones 018): responsable por omisión, supervisor y avisos al teléfono
+  const con018 = 'seg_avisos' in cfg;
+  const responsables = con018 ? await cargarResponsables(ctx) : [];
   const editable = ctx.puede('cotizaciones', 'editar') && ctx.puede('cotizaciones', 'crear');
   const fila = (id, etiqueta, valor, { largo = false, tipo = 'text', ayuda } = {}) => {
     const c = largo
@@ -28,12 +32,29 @@ export default async function vista(ctx) {
   const filaAgrupar = el('div', { class: 'form-fila' },
     el('label', { class: 'casilla' }, agrupar, 'Agrupar las secciones en el PDF'),
     el('span', { class: 'texto-suave texto-chico' }, 'Cada sección sale en una sola línea con su total, sin sus ítems; la sección "Extras" se detalla. Solo se aplica con un cliente "siempre por cotizar"; el valor de cada línea y sección sale si la cotización tiene marcado "Mostrar el valor de cada ítem".'));
+  const selUsuario = (id, valor, vacio) => {
+    const s = el('select', { class: 'campo', id: `k-${id}`, disabled: !editable },
+      el('option', { value: '' }, vacio), responsables.map((u) => el('option', { value: u.user_id, selected: u.user_id === valor }, u.nombre)));
+    return s;
+  };
+  const segResp = selUsuario('seg_responsable', cfg.seg_responsable, 'Quien creó la cotización');
+  const segSup = selUsuario('seg_supervisor', cfg.seg_supervisor, 'Nadie');
+  const segAvisos = el('input', { type: 'checkbox', class: 'interruptor', id: 'k-seg_avisos', checked: !!cfg.seg_avisos, disabled: !editable });
+  const fichaSeguimiento = con018 ? el('div', { class: 'ficha doc-grupo' },
+    el('h3', {}, 'Seguimiento de las enviadas'),
+    el('div', { class: 'form-fila' }, el('label', { for: 'k-seg_responsable' }, 'Responsable por omisión'), segResp,
+      el('span', { class: 'texto-suave texto-chico' }, 'Quien sigue cada cotización enviada mientras no se elija otro al anotar un contacto.')),
+    el('div', { class: 'form-fila' }, el('label', { for: 'k-seg_supervisor' }, 'Supervisor'), segSup,
+      el('span', { class: 'texto-suave texto-chico' }, 'Recibe un aviso cuando una cotización lleva 15 días sin respuesta.')),
+    el('div', { class: 'form-fila' }, el('label', { class: 'casilla' }, segAvisos, 'Avisos al teléfono'),
+      el('span', { class: 'texto-suave texto-chico' }, 'A los 3, 7 y 15 días de enviada sin respuesta y el día del próximo paso: un aviso por persona al día con el resumen.'))) : null;
   const guardar = async (ev) => {
     const b = ev.currentTarget; b.disabled = true;
     const v = {
       validez_dias: Math.min(365, Math.max(1, Number(f.validez_dias.c.value) || 7)),
       pago: lineas(f.pago.c.value), nota: f.nota.c.value.trim() || null, firma: f.firma.c.value.trim() || null, contactos: lineas(f.contactos.c.value),
       agrupar_secciones: agrupar.checked,
+      ...(con018 ? { seg_responsable: segResp.value || null, seg_supervisor: segSup.value || null, seg_avisos: segAvisos.checked } : {}),
     };
     // Actualizar o crear (la empresa del registro no se puede cambiar, por eso no se usa upsert)
     const u = await ctx.api.from('cot_config').update(v).eq('empresa_id', ctx.empresa.id).select('empresa_id');
@@ -47,5 +68,6 @@ export default async function vista(ctx) {
       editable ? el('div', { class: 'listado-acciones' }, boton('Guardar', { icono: 'check', tipo: 'primario', onclick: guardar })) : null),
     el('div', { class: 'plan-editor' },
       el('div', { class: 'ficha doc-grupo' }, f.validez_dias.nodo, f.pago.nodo, f.firma.nodo),
-      el('div', { class: 'ficha doc-grupo' }, f.nota.nodo, f.contactos.nodo, filaAgrupar)));
+      el('div', { class: 'ficha doc-grupo' }, f.nota.nodo, f.contactos.nodo, filaAgrupar),
+      fichaSeguimiento));
 }
