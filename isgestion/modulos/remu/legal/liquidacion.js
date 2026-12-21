@@ -5,7 +5,7 @@
 // Supuestos (se muestran en pantalla): todo lo que paga Remuneraciones es imponible y tributable; la gratificación se
 // paga cada mes con el 25 % y tope mensual de 4,75 ingresos mínimos ÷ 12; la salud es 7 % (no hay plan de Isapre en la
 // ficha); el Seguro de Cesantía sigue el tipo de contrato de la ficha.
-import { claveAfp } from './parametros.js?v=9241bbc';
+import { claveAfp } from './parametros.js?v=4009e7e';
 
 const r = (n) => Math.round(n);
 
@@ -40,7 +40,7 @@ function liquidarBruto({ fila, persona, vinculo, P, sinAsignacion = false }) {
   add(fijo ? 'Horas extra' : 'Sueldo por horas', fila.baseContable, fijo ? 'como las calcula hoy Remuneraciones (valor del trato)' : `${(fila.pagoMin / 60).toFixed(1)} h × ${Math.round(fila.vh)}`);
   add('Vueltas', fila.montoVueltas);
   add('Bono por autos', fila.bonoAutos);
-  add('Extras y bonos', (fila.extra || 0) + (fila.movHab || 0));
+  add('Extras y bonos', (fila.extra || 0) - (fila.rendiciones || 0) + (fila.movHab || 0));   // rendiciones (Costos 027): devolución de gastos, no remuneración
   const baseGrat = haberes.reduce((s, h) => s + h.monto, 0);
   const topeGrat = (P.gratificacion.topeIngresosMinimos * P.ingresoMinimo) / 12;
   const grat = r(Math.min(baseGrat * P.gratificacion.tasa / 100, topeGrat));

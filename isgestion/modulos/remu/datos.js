@@ -1,6 +1,6 @@
 // Carga lo necesario para calcular pagos de la empresa activa en un rango.
-import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=9241bbc';
-import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=9241bbc';
+import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=4009e7e';
+import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=4009e7e';
 
 // Externo: trabaja como cualquiera (horas, faenas) pero cobra con factura, no por planilla (Remuneraciones 010)
 // Modo cuando no hay condiciones guardadas: contrato = fijo, "Servicio externo (factura)" en RRHH = externo, el resto por hora
@@ -110,6 +110,10 @@ export const MOVIMIENTOS = {
 // plata del mismo sueldo pagada antes, no una rebaja del costo (en Innova se anotan así: "Adelanto", "Anticipo 24/09",
 // "Abono pago"). El pago semanal lo sigue descontando; el costo del mes (Cierre, Mano de obra, Estado de resultados) no.
 export const esAdelanto = (it) => it?.tipo === 'descuento' && !it.clase && /\b(adelanto|anticipo|abono)/i.test(it.concepto ?? '');
+// Rendición de gastos (Costos 027): devolución de un gasto que pagó el trabajador (remu_items.gasto_id). Se le paga con
+// su sueldo (pago semanal o del mes, A pagar), pero no es costo de personal: el gasto ya está en Costos con su faena.
+export const esRendicion = (it) => !!it?.gasto_id;
+export const rendicionesDe = (items) => (items ?? []).filter(esRendicion).reduce((s, it) => s + (Number(it.monto) || 0), 0);
 export const adelantosDe = (items) => (items ?? []).filter(esAdelanto).reduce((s, it) => s + (Number(it.monto) || 0), 0);
 
 // Movimientos del mes: persona → { hab, des, pag, aguinaldo, anticipo, items }
@@ -160,10 +164,12 @@ export async function resumenMes(ctx, base, mes) {
     // Adelantos anotados como descuento de la semana (Innova): rebajan el pago de esa semana, pero no el costo. Se sacan
     // de Descuentos y van con los anticipos (ya pagados): el costo del mes los incluye y A pagar queda igual.
     const adel = adelantosDe(f.items);
-    const total = f.totalMes + adel + x.hab - x.des;
-    return { ...f, descuento: (f.descuento || 0) - adel, adelantos: adel, aguinaldo: x.aguinaldo, anticipo: x.pag + adel,
+    // Rendiciones (Costos 027): van en A pagar, no en el costo del mes
+    const rend = rendicionesDe(f.items);
+    const total = f.totalMes + adel - rend + x.hab - x.des;
+    return { ...f, descuento: (f.descuento || 0) - adel, adelantos: adel, rendiciones: rend, aguinaldo: x.aguinaldo, anticipo: x.pag + adel,
       movHab: x.hab, movDes: x.des, movPag: x.pag + adel, itemsFijos: x.items,
-      totalMes: total, realMes: f.realMes + adel + x.hab - x.des, aPagar: total - x.pag - adel };
+      totalMes: total, realMes: f.realMes + adel - rend + x.hab - x.des, aPagar: total + rend - x.pag - adel };
   });
   return { ...P, filas, total: filas.reduce((s, f) => s + f.totalMes, 0) };
 }

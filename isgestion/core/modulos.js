@@ -1,12 +1,12 @@
 // Carga los manifiestos y arma el menú según la empresa activa.
-import ids from './config/modulos.js?v=9241bbc';
+import ids from './config/modulos.js?v=4009e7e';
 
 let manifiestos = null;
 
 // Se guarda la promesa (no el resultado): core/app.js la empieza al abrir, en paralelo con la sesión y las empresas,
 // y quien la pida después recibe la misma carga en curso (2026-12-10, velocidad: antes se pedían recién al tener la empresa)
 export function cargarManifiestos() {
-  manifiestos ??= Promise.all(ids.map((id) => import(`../modulos/${id}/manifest.js?v=9241bbc`).then((m) => m.default)))
+  manifiestos ??= Promise.all(ids.map((id) => import(`../modulos/${id}/manifest.js?v=4009e7e`).then((m) => m.default)))
     .catch((e) => { manifiestos = null; throw e; });
   return manifiestos;
 }
@@ -15,10 +15,13 @@ export function cargarManifiestos() {
 // para esta empresa en la Consola (y sin sus vistas hijas, ej.: la ficha de una lista oculta, salvo las que usan
 // varias pantallas: `compartida: true` en el ítem, ej.: el detalle de pago de Remuneraciones). Un ítem con `requiere: 'editar'`
 // (u otra acción) solo se muestra a quien tiene ese permiso en el módulo (ej.: Cobros del taller, no para el operador).
+// Cargar sin ver (2026-12-21, Costos 028): un módulo con `cargaSinVer: [ids]` también se muestra a quien tiene 'crear' sin
+// 'ver', solo con esas pantallas (ej.: Ignacio escanea sus boletas en Costos y ve solo lo suyo, sin los gastos de la empresa).
+export const soloCarga = (m, puede) => !!m.cargaSinVer && !puede(m.id, 'ver') && puede(m.id, 'crear');
 export function modulosVisibles(lista, modulosEmpresa, puede) {
   const ocultas = modulosEmpresa.ocultas ?? new Set();
-  return lista.filter((m) => modulosEmpresa.has(m.id) && puede(m.id, 'ver'))
-    .map((m) => ({ ...m, menu: m.menu.filter((it) => !ocultas.has(it.id) && (it.compartida || !ocultas.has(it.padre)) && (!it.requiere || puede(m.id, it.requiere))) }))
+  return lista.filter((m) => modulosEmpresa.has(m.id) && (puede(m.id, 'ver') || soloCarga(m, puede)))
+    .map((m) => ({ ...m, menu: m.menu.filter((it) => (!soloCarga(m, puede) || m.cargaSinVer.includes(it.id)) && !ocultas.has(it.id) && (it.compartida || !ocultas.has(it.padre)) && (!it.requiere || puede(m.id, it.requiere))) }))
     .filter((m) => m.menu.some((it) => !it.oculto));
 }
 

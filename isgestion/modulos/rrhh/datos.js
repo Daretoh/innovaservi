@@ -1,6 +1,6 @@
 // Datos y reglas compartidas por las vistas de RRHH.
-import { el } from '../../core/ui/dom.js?v=9241bbc';
-import { icono } from '../../core/ui/iconos.js?v=9241bbc';
+import { el } from '../../core/ui/dom.js?v=4009e7e';
+import { icono } from '../../core/ui/iconos.js?v=4009e7e';
 
 export const VINCULOS = [['contrato', 'Contrato'], ['spot', 'Spot'], ['honorarios', 'Honorarios'], ['practica', 'Práctica'], ['externo', 'Servicio externo (factura)']];
 export const nombreVinculo = Object.fromEntries(VINCULOS);

@@ -58,3 +58,14 @@
   .pos-todas .pos-dest { grid-column: 1 / -1; }
   .pos-todas .boton { grid-column: 1 / -1; justify-content: center; }
 }
+
+/* Cargar documento (lector en modo corto, 2026-12-21): foto chica arriba y Guardar grande, cómodo en el teléfono */
+.lec-corto .lec-fotos { grid-template-columns: repeat(auto-fill, minmax(72px, 96px)); }
+.lec-corto .lec-fotos img { max-height: 110px; object-fit: cover; }
+.lec-corto #lec-total { font-size: 1.25rem; font-weight: 700; }
+.lec-corto-acciones { margin-top: 12px; }
+@media (max-width: 640px) {
+  .lec-corto .rejilla-campos { grid-template-columns: 1fr 1fr; }
+  .lec-corto-acciones { position: sticky; bottom: calc(var(--alto-barra-movil, 64px) + 8px); background: var(--superficie); padding: 8px 0; flex-wrap: nowrap; }
+  .lec-corto-acciones .boton-primario { flex: 1; min-height: 48px; font-size: 1.05rem; }
+}

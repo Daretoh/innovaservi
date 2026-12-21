@@ -11,20 +11,20 @@
 // Posiciones (Costos 025, 2026-12-15): cada ítem con su destino; el documento se guarda de una vez, entero o repartido, con
 // fin_registrar_repartido (posiciones.js). En prueba solo en el servidor local hasta el VB de Enzo (CON_POSICIONES).
 // Ruta: #/costos.lector · #/costos.lector?bandeja=<id>
-import { el } from '../../../core/ui/dom.js?v=9241bbc';
-import { icono } from '../../../core/ui/iconos.js?v=9241bbc';
-import { boton } from '../../../core/ui/tabla.js?v=9241bbc';
-import { avisar } from '../../../core/ui/aviso.js?v=9241bbc';
-import { subirArchivo, almacen, urlFirmada } from '../../../core/adjuntos.js?v=9241bbc';
-import { pendientesBandeja, descartarDeBandeja } from './bandeja.js?v=9241bbc';
-import { dinero, hoyISO, sumarDias, fechaLarga, lunesDe } from '../../../core/ui/formato.js?v=9241bbc';
-import { TIPOS_DTE, docTipoDe, CAMPOS_DTE, leerParte, combinar, validar, escanearCamara, aJPEG, fmtRut, limpioRut, rutValido, num } from '../../../core/lector-dte.js?v=9241bbc';
-import { cargarBase, nombreTercero, opcionesACuenta } from '../datos.js?v=9241bbc';
-import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=9241bbc';
-import { bloquePosiciones, destinosPosiciones, tercerosConCuenta, CON_POSICIONES } from '../posiciones.js?v=9241bbc';
-import { leerArchivosConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=9241bbc';
-import { esImagen } from '../../../core/imagenes.js?v=9241bbc';
-import { tomarFotos } from '../../../core/ui/camara.js?v=9241bbc';
+import { el } from '../../../core/ui/dom.js?v=4009e7e';
+import { icono } from '../../../core/ui/iconos.js?v=4009e7e';
+import { boton } from '../../../core/ui/tabla.js?v=4009e7e';
+import { avisar } from '../../../core/ui/aviso.js?v=4009e7e';
+import { subirArchivo, almacen, urlFirmada } from '../../../core/adjuntos.js?v=4009e7e';
+import { pendientesBandeja, descartarDeBandeja } from './bandeja.js?v=4009e7e';
+import { dinero, hoyISO, sumarDias, fechaLarga, lunesDe } from '../../../core/ui/formato.js?v=4009e7e';
+import { TIPOS_DTE, docTipoDe, CAMPOS_DTE, leerParte, combinar, validar, escanearCamara, aJPEG, fmtRut, limpioRut, rutValido, num } from '../../../core/lector-dte.js?v=4009e7e';
+import { cargarBase, nombreTercero, opcionesACuenta } from '../datos.js?v=4009e7e';
+import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=4009e7e';
+import { bloquePosiciones, destinosPosiciones, tercerosConCuenta, CON_POSICIONES } from '../posiciones.js?v=4009e7e';
+import { leerArchivosConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=4009e7e';
+import { esImagen } from '../../../core/imagenes.js?v=4009e7e';
+import { tomarFotos } from '../../../core/ui/camara.js?v=4009e7e';
 
 const esPdf = (a) => a.type === 'application/pdf' || /\.pdf$/i.test(a.name || '');
 const ETIQUETA = { timbre: ['Timbre SII', 'chip-ok'], xml: ['XML', 'chip-ok'], ia: ['IA', 'chip-ok'], ocr: ['Revisar', 'chip-prox'], calc: ['Calculado', 'chip-pend'] };
@@ -38,12 +38,12 @@ export default async function vista(ctx) {
   const conCot = ctx.puede('cotizaciones', 'ver');
   // (Inventario 005) La compra que es stock entra al almacén en el mismo paso, ligada al gasto
   const conInv = ctx.puede('inventario', 'crear');
-  const invMod = conInv ? await import('../../inventario/entrada-gasto.js?v=9241bbc') : null;
+  const invMod = conInv ? await import('../../inventario/entrada-gasto.js?v=4009e7e') : null;
   const invDatos = conInv ? await invMod.datosEntrada(ctx) : null;
-  const [base, ruts, faenas, personas, remuCfg, vehiculos, ordenes, cotGrupos, recs] = await Promise.all([
+  const [base, ruts, faenas, personas, remuCfg, vehiculos, ordenes, cotGrupos, recs, rinden] = await Promise.all([
     cargarBase(ctx),
     ctx.api.from('terceros').select('id, rut, razon_social, nombre_fantasia, tipo').eq('empresa_id', e).is('deleted_at', null).not('rut', 'is', null),
-    conFaenas ? ctx.api.from('ope_faenas').select('id, titulo, fecha_inicio, fecha_fin').eq('empresa_id', e).is('deleted_at', null).neq('estado', 'cancelada')
+    conFaenas ? ctx.api.from('ope_faenas').select('id, titulo, fecha_inicio, fecha_fin, dias, terceros(razon_social, nombre_fantasia)').eq('empresa_id', e).is('deleted_at', null).neq('estado', 'cancelada')
       .gte('fecha_fin', sumarDias(hoyISO(), -60)).lte('fecha_inicio', sumarDias(hoyISO(), 14)).order('fecha_inicio', { ascending: false }) : Promise.resolve({ data: [] }),
     conDescuento ? ctx.api.from('persona_empresa').select('persona_id, personas(nombres, apellido_paterno, apellido_materno, rut)').eq('empresa_id', e).eq('estado', 'activo').is('deleted_at', null) : Promise.resolve({ data: [] }),
     conDescuento ? ctx.api.from('remu_config').select('periodo').eq('empresa_id', e).maybeSingle() : Promise.resolve({ data: null }),
@@ -53,10 +53,12 @@ export default async function vista(ctx) {
       .eq('empresa_id', e).in('cot_cotizaciones.estado', ['borrador', 'enviada', 'aceptada']).is('cot_cotizaciones.deleted_at', null)
       .is('cot_cotizaciones.madre_id', null).gte('cot_cotizaciones.fecha', sumarDias(hoyISO(), -180)) : Promise.resolve({ data: [] }),
     ctx.api.from('fin_recurrentes').select('id, concepto, tercero_id').eq('empresa_id', e).eq('activo', true).order('concepto'),
+    // Rendiciones (Costos 027): quiénes pueden rendir (vacío si la empresa no usa Remuneraciones)
+    ctx.api.rpc('fin_rinden', { p_empresa: e }),
   ]);
   const gruposCot = (cotGrupos.data ?? []).sort((a, b) => b.cot_cotizaciones.numero - a.cot_cotizaciones.numero);
   const mensual = remuCfg.data?.periodo === 'mensual';
-  const volver = el('a', { class: 'volver', href: ctx.ruta('costos.registros') }, icono('volver', { tam: 16 }), 'Gastos');
+  const volver = el('a', { class: 'volver', href: ctx.ruta(ctx.puede('costos', 'ver') ? 'costos.registros' : 'costos.bandeja') }, icono('volver', { tam: 16 }), ctx.puede('costos', 'ver') ? 'Gastos' : 'Bandeja');
   const categorias = base.categorias.filter((c) => c.activo && c.clase !== 'ingreso');
   if (!categorias.length) return el('section', { class: 'listado' }, volver, el('h1', {}, 'Primero crea una categoría de gasto en Categorías y centros'));
   const terceroPorRut = new Map((ruts.data ?? []).map((t) => [limpioRut(t.rut), t]));
@@ -65,6 +67,11 @@ export default async function vista(ctx) {
   // Bandeja "Por cargar" (Costos 008): ?bandeja=<id> abre el documento ya subido; su archivo pasa a ser el del gasto
   // (no se sube de nuevo) y al registrar sigue con el siguiente pendiente.
   const idBandeja = ctx.params.bandeja ?? null;
+  // Modo corto (2026-12-21, pedido de Enzo: ya no está Luisa para cargar la Bandeja): "Escanear documento" sube la foto y
+  // abre esto con ?corto=1: lo leído ya puesto y solo lo necesario (quién lo pagó, faena, categoría). "Ver todo el detalle"
+  // abre el lector completo con lo mismo (?rinde=, ?faena=). Los escaneados de esa vez van seguidos (sessionStorage isg.escaneo).
+  const corto = ctx.params.corto === '1' && !!idBandeja;
+  const escaneo = (() => { try { return JSON.parse(sessionStorage.getItem('isg.escaneo') || '[]'); } catch { return []; } })();
   // Compra de una orden del taller (2026-11-12, desde Cobro de la orden): ?orden=<id> deja el gasto con la patente y
   // ligado a esa orden (Costos de este vehículo y margen) y al guardar vuelve a la orden
   const { data: deOrden } = conTaller && ctx.params.orden
@@ -74,12 +81,17 @@ export default async function vista(ctx) {
   const deGrupo = ctx.params.grupo ? gruposCot.find((g) => g.id === ctx.params.grupo) ?? null : null;
   const pendientes = idBandeja ? (await pendientesBandeja(ctx)).data ?? [] : [];
   const deBandeja = pendientes.find((x) => x.id === idBandeja) ?? null;
-  const otroPendiente = () => { const i = pendientes.indexOf(deBandeja); return pendientes[i + 1] ?? pendientes.find((x) => x !== deBandeja) ?? null; };
+  const otroPendiente = () => {
+    // Modo corto: solo los documentos que se escanearon esa vez
+    if (corto) return escaneo.map((id) => pendientes.find((x) => x.id === id)).find((x) => x && x !== deBandeja) ?? null;
+    const i = pendientes.indexOf(deBandeja); return pendientes[i + 1] ?? pendientes.find((x) => x !== deBandeja) ?? null;
+  };
   const irA = (registroId, siguiente) => {
     location.hash = deGrupo ? ctx.ruta('cotizaciones.editor', { id: deGrupo.cot_cotizaciones.id })
       : deOrden ? `${ctx.ruta('taller.orden', { id: deOrden.id })}`
       : !idBandeja ? ctx.ruta('costos.registro', { id: registroId })
-      : siguiente ? ctx.ruta('costos.lector', { bandeja: siguiente.id }) : ctx.ruta('costos.bandeja');
+      : siguiente ? ctx.ruta('costos.lector', { bandeja: siguiente.id, ...(corto ? { corto: '1' } : {}) })
+      : corto && ctx.puede('costos', 'ver') ? ctx.ruta('costos.registros') : ctx.ruta('costos.bandeja');
   };
   if (idBandeja) { volver.replaceChildren(icono('volver', { tam: 16 }), 'Bandeja'); volver.setAttribute('href', ctx.ruta('costos.bandeja')); }
   if (deOrden) { volver.replaceChildren(icono('volver', { tam: 16 }), `Orden N° ${deOrden.numero}`); volver.setAttribute('href', ctx.ruta('taller.orden', { id: deOrden.id })); }
@@ -224,8 +236,41 @@ export default async function vista(ctx) {
     ['tercero', 'Un tercero, a su cuenta (ej.: D&P)'],
     ...(conFaenas ? [['faena', 'Una faena']] : []),
     ['general', 'Gasto general de la empresa']].map(([v, t]) => el('option', { value: v }, t)));
-  const faena = el('select', { class: 'campo', id: 'lec-fae' }, el('option', { value: '' }, 'Sin faena (gasto general)'),
-    (faenas.data ?? []).map((f) => el('option', { value: f.id, selected: f.fecha_inicio <= hoy && f.fecha_fin >= hoy && (faenas.data ?? []).filter((x) => x.fecha_inicio <= hoy && x.fecha_fin >= hoy).length === 1 }, `${fechaLarga(f.fecha_inicio)} · ${f.titulo}`)));
+  // Faenas ordenadas por la fecha del documento: primero las de ese día (con días a elección, solo sus días), después
+  // las de esa semana y al final las demás. Con una sola faena ese día, se propone sola (si nadie eligió otra).
+  const faena = el('select', { class: 'campo', id: 'lec-fae' });
+  let faenaTocada = !!ctx.params.faena;
+  faena.addEventListener('change', () => { faenaTocada = true; });
+  const enDia = (f, d) => f.fecha_inicio <= d && f.fecha_fin >= d && (!f.dias?.length || f.dias.includes(d));
+  const textoFaena = (f) => [`${fechaLarga(f.fecha_inicio)}${f.fecha_fin > f.fecha_inicio ? ` al ${fechaLarga(f.fecha_fin)}` : ''}`, f.titulo,
+    f.terceros?.nombre_fantasia || f.terceros?.razon_social].filter(Boolean).join(' · ');
+  const ordenarFaenas = (fecha) => {
+    const d = fecha || hoy; const valor = faena.value;
+    const lun = lunesDe(d); const dom = sumarDias(lun, 6);
+    const todas = faenas.data ?? [];
+    const delDia = todas.filter((f) => enDia(f, d));
+    const semana = todas.filter((f) => !delDia.includes(f) && f.fecha_inicio <= dom && f.fecha_fin >= lun);
+    const otras = todas.filter((f) => !delDia.includes(f) && !semana.includes(f));
+    const grupo = (t, l) => (l.length ? el('optgroup', { label: t }, l.map((f) => el('option', { value: f.id }, textoFaena(f)))) : null);
+    faena.replaceChildren(el('option', { value: '' }, 'Sin faena (gasto general)'),
+      ...[grupo(`Faenas del ${fechaLarga(d)}`, delDia), grupo('Esa semana', semana), grupo('Otras', otras)].filter(Boolean));
+    faena.value = faenaTocada ? valor : delDia.length === 1 ? delDia[0].id : '';
+  };
+  ordenarFaenas(hoy);
+  if (ctx.params.faena) faena.value = ctx.params.faena;
+  // ¿Quién lo pagó? (Costos 027): la empresa o un trabajador con su plata, que lo rinde: la base le carga la devolución
+  // en Remuneraciones (semana o mes de la boleta)
+  const listaRinden = rinden.data ?? [];
+  const nombreCorto = (n) => { const p = n.split(' '); return p.length > 2 ? `${p[0]} ${p[p.length - 2]}` : n; };
+  const quien = el('select', { class: 'campo', id: 'lec-quien' }, el('option', { value: '' }, 'La empresa'),
+    [...listaRinden].sort((a, b) => Number(b.soy_yo) - Number(a.soy_yo)).map((x) => el('option', { value: x.persona_id },
+      `${x.soy_yo ? 'Yo, ' : ''}${nombreCorto(x.nombre)} (lo rinde)${x.cargo ? ` · ${x.cargo}` : ''}`)));
+  if (ctx.params.rinde && listaRinden.some((x) => x.persona_id === ctx.params.rinde)) quien.value = ctx.params.rinde;
+  const notaQuien = el('p', { class: 'texto-suave texto-chico' });
+  const pintarQuien = () => {
+    const x = listaRinden.find((r) => r.persona_id === quien.value);
+    notaQuien.textContent = x ? `Se le devuelve a ${nombreCorto(x.nombre)} con su pago en Remuneraciones (${conDescuento ? (mensual ? 'mes' : 'semana') : 'período'} de la boleta). El gasto queda pagado y en su faena.` : '';
+  };
   // Vehículo del taller: el gasto queda con su patente y, si tiene una sola orden abierta, ligado a esa orden
   const vehiculo = el('select', { class: 'campo', id: 'lec-veh' }, el('option', { value: '' }, 'Sin vehículo'),
     (vehiculos.data ?? []).map((x) => el('option', { value: x.id }, [x.patente, [x.marca, x.modelo].filter(Boolean).join(' '), x.terceros?.nombre_fantasia || x.terceros?.razon_social].filter(Boolean).join(' · '))));
@@ -247,14 +292,17 @@ export default async function vista(ctx) {
   const cuadre = el('div', {});
 
   // ---- Posiciones: cada ítem con su destino
-  let bloque = null; let pos = null; let provCat = null;
+  let bloque = null; let pos = null; let provCat = null; let catTocada = false;
+  categoria.addEventListener('change', () => { catTocada = true; });
   // Categoría propuesta: la del último gasto de ese proveedor
   const proponerCategoria = async (id) => {
-    if (!pos || !id || id === provCat || deGrupo) return;
+    if ((!pos && !corto) || !id || id === provCat || deGrupo) return;
     provCat = id;
     const { data } = await ctx.api.from('fin_registros').select('categoria_id, fin_categorias!inner(clase)').eq('empresa_id', e).eq('tercero_id', id).eq('tipo', 'gasto')
       .is('deleted_at', null).neq('fin_categorias.clase', 'inventario').order('created_at', { ascending: false }).limit(1);
-    if (provCat === id && data?.[0]) pos.proponerCategoria(data[0].categoria_id);
+    if (provCat !== id || !data?.[0]) return;
+    if (pos && !corto) pos.proponerCategoria(data[0].categoria_id);
+    else if (!catTocada && categorias.some((c) => c.id === data[0].categoria_id)) categoria.value = data[0].categoria_id;
   };
   if (CON_POSICIONES) {
     const lista = destinosPosiciones({ almacenes: invDatos?.almacenes ?? [], vehiculos: vehiculos.data ?? [], ordenes: ordenes.data ?? [], gruposCot, faenas: faenas.data ?? [], terceros: base.terceros, conCuenta: await tercerosConCuenta(ctx), deOrden });
@@ -327,9 +375,11 @@ export default async function vista(ctx) {
     ivaCalculado = true; const neto = Math.round(x.total / 1.19);
     for (const [k, n] of [['neto', neto], ['iva', x.total - neto]]) { campos[k].value = String(n); tags[k].hidden = false; tags[k].textContent = ETIQUETA.calc[0]; tags[k].className = `chip ${ETIQUETA.calc[1]}`; }
   };
+  let fechaFaenas = hoy;
   const revisar = async () => {
     calcularIva();
     const v = valores();
+    if (conFaenas && (v.fecha || hoy) !== fechaFaenas) { fechaFaenas = v.fecha || hoy; ordenarFaenas(fechaFaenas); }
     pos?.montos(v, docTipoDe(v.td) === 'factura');
     const t = v.rut ? terceroPorRut.get(limpioRut(v.rut)) : null;
     elegirRecurrente(t); proponerCategoria(otroProv.value || t?.id);
@@ -371,9 +421,10 @@ export default async function vista(ctx) {
     }
     if (!concepto.value.trim()) { avisar('Escribe el concepto.', 'error'); return; }
     let reparto = null;
-    if (bloque) { try { reparto = bloque.partes(concepto.value.trim()); } catch (err) { avisar(err.message, 'error'); return; } }
+    const usarBloque = !!bloque && !corto;   // modo corto: un solo destino (faena o el que pida exigir_destino)
+    if (usarBloque) { try { reparto = bloque.partes(concepto.value.trim()); } catch (err) { avisar(err.message, 'error'); return; } }
     // Lo que entra a inventario va al almacén: no se pide a qué va
-    if (!bloque && exigirDestino && !(edInv && entraInv.checked)) {
+    if (!usarBloque && exigirDestino && !(edInv && entraInv.checked)) {
       const d = destino.value;
       const falta = !d ? 'Elige a qué va este gasto.' : d === 'vehiculo' && !vehiculo.value ? 'Elige el vehículo (patente).'
         : d === 'tercero' && !aCuenta.value ? 'Elige el tercero.' : d === 'faena' && !faena.value ? 'Elige la faena.'
@@ -382,7 +433,8 @@ export default async function vista(ctx) {
     }
     // Lo que cobra el mismo proveedor no es una compra a su cuenta (se le descontaría en vez de sumarse)
     const provElegido = otroProv.value || (v.rut ? terceroPorRut.get(limpioRut(v.rut))?.id : null);
-    if (provElegido && (bloque ? reparto.some((x) => x.a_cuenta_de === provElegido) : aCuenta.value === provElegido)) { avisar('El tercero es el mismo proveedor que cobra. "A cuenta de un tercero" es para lo que compramos nosotros y le descontamos: elige otro destino.', 'error'); if (!bloque) destino.focus(); return; }
+    if (provElegido && (usarBloque ? reparto.some((x) => x.a_cuenta_de === provElegido) : aCuenta.value === provElegido)) { avisar('El tercero es el mismo proveedor que cobra. "A cuenta de un tercero" es para lo que compramos nosotros y le descontamos: elige otro destino.', 'error'); if (!usarBloque) destino.focus(); return; }
+    if (quien.value && descontar.checked && trabajador.value === quien.value) { avisar('No se puede rendir y descontar a la misma persona.', 'error'); return; }
     if (descontar.checked && !trabajador.value) { avisar('Elige a qué trabajador se le descuenta.', 'error'); return; }
     let aInventario = null;
     if (edInv && entraInv.checked) { try { aInventario = edInv.valores(); } catch (err) { avisar(err.message, 'error'); cajaInv.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } }
@@ -418,10 +470,12 @@ export default async function vista(ctx) {
         empresa_id: e, tipo: 'gasto', fecha: v.fecha || hoyISO(), concepto: concepto.value.trim(), categoria_id: categoria.value, centro_id: centro.value || null,
         tercero_id: tercero?.id ?? null, doc_tipo: doc, doc_numero: v.folio, total: v.total, neto: v.total - iva, iva,
         // Boleta o ticket: pagado al comprar (salvo que se desmarque a mano); factura: por pagar
-        ...(!ctx.puede('costos', 'editar') ? { estado_pago: 'pendiente' } : (pagadoTocado ? pagado.checked : pagado.checked || doc !== 'factura') ? { estado_pago: 'pagado', fecha_pago: v.fecha || hoyISO() } : { estado_pago: 'listo' }), archivo: rutas[0] ?? null, adjuntos: rutas.slice(1), faena_id: faena.value || null, a_cuenta_de: aCuenta.value || null,
+        // Rendido: lo pagó el trabajador (se le devuelve en Remuneraciones), así que el proveedor ya está pagado
+        ...(!ctx.puede('costos', 'editar') ? { estado_pago: 'pendiente' } : quien.value || (pagadoTocado ? pagado.checked : pagado.checked || doc !== 'factura') ? { estado_pago: 'pagado', fecha_pago: v.fecha || hoyISO() } : { estado_pago: 'listo' }),
+        rinde_persona_id: quien.value || null, archivo: rutas[0] ?? null, adjuntos: rutas.slice(1), faena_id: faena.value || null, a_cuenta_de: aCuenta.value || null,
         patente: veh?.patente ?? grp?.patente ?? null, orden_id: deOrden && veh?.id === deOrden.vehiculo_id ? deOrden.id : abiertas.length === 1 ? abiertas[0].id : grp?.orden_id ?? null,
         cot_grupo_id: grp?.id ?? null,
-        dte: { ...v, rut: v.rut ? fmtRut(v.rut) : null, td: v.td == null ? null : String(v.td), items: pos?.corregidos() ?? datos.items ?? [], origen },
+        dte: { ...v, rut: v.rut ? fmtRut(v.rut) : null, td: v.td == null ? null : String(v.td), items: (usarBloque ? pos?.corregidos() : null) ?? datos.items ?? [], origen },
         espera_factura: doc !== 'factura' && esperaFactura.checked,
         ...(recTocado && recurrente.value ? { recurrente_id: recurrente.value } : {}),   // sin tocar: la base lo liga sola (y no choca si el mes ya tiene uno)
       };
@@ -457,6 +511,8 @@ export default async function vista(ctx) {
         irA(data.id, siguiente);
         return;
       }
+      const rindio = listaRinden.find((x) => x.persona_id === quien.value);
+      if (rindio) nota = ` La devolución de ${dinero(v.total)} quedó a nombre de ${nombreCorto(rindio.nombre)} en Remuneraciones.${nota}`;
       avisar(`Gasto registrado${reparto?.length > 1 ? ` y repartido en ${reparto.length} destinos` : ' desde el documento'}${aInventario || reparto?.some((x) => x.almacen_id) ? '; la compra entró al inventario' : ''}.${nota}`);
       irA(data.id, siguiente);
     } catch (err) {
@@ -493,13 +549,41 @@ export default async function vista(ctx) {
     if (eq) categoria.value = eq.id;
   }
   mostrarDestino();
-  const formulario = el('div', { class: 'ficha doc-grupo lec-form', hidden: true },
+  quien.addEventListener('change', () => { pintarQuien(); if (quien.value) pagado.checked = true; });
+  pintarQuien();
+  // Campos del documento (cada uno una vez: el modo corto y el completo los ordenan distinto)
+  const fFolio = ctl('folio', 'N° (folio)', { num: true }); const fFecha = ctl('fecha', 'Fecha', { tipo: 'date' });
+  const fRut = ctl('rut', 'RUT del emisor'); const fRazon = ctl('razon', 'Razón social');
+  const fNeto = ctl('neto', 'Neto', { num: true }); const fIva = ctl('iva', 'IVA', { num: true }); const fExento = ctl('exento', 'Exento', { num: true });
+  const fOtros = ctl('otros', 'Otros impuestos', { num: true }); const fTotal = ctl('total', 'Total', { num: true });
+  const filaQuien = listaRinden.length ? el('div', { class: 'form-fila' }, el('label', { for: 'lec-quien' }, '¿Quién lo pagó?'), quien, notaQuien) : null;
+  const casillaPagado = el('label', { class: 'casilla' }, pagado, 'Ya está pagado (boletas y tickets quedan pagados solos; la factura queda por pagar)');
+  const verTodo = () => { location.hash = ctx.ruta('costos.lector', { bandeja: idBandeja, ...(quien.value ? { rinde: quien.value } : {}), ...(faena.value ? { faena: faena.value } : {}) }); };
+  const formulario = corto ? el('div', { class: 'ficha doc-grupo lec-form lec-corto', hidden: true },
+    estado, iaEstado, fotos,
+    el('div', { class: 'rejilla-campos' }, fTotal, fFecha),
+    el('div', { class: 'rejilla-campos' }, fRut, fRazon),
+    proveedor,
+    el('div', { class: 'rejilla-campos' }, filaTipos, fFolio),
+    cuadre,
+    filaQuien,
+    exigirDestino ? fila('¿A qué va este gasto?', destino) : null,
+    conFaenas ? filaFaena : null,
+    exigirDestino && conTaller ? filaVehiculo : null, exigirDestino && conCot ? filaCot : null, exigirDestino ? filaACuenta : null,
+    fila('Categoría', categoria),
+    el('details', { class: 'lec-mas' }, el('summary', {}, 'Neto, IVA, concepto y pago'),
+      el('div', { class: 'rejilla-campos lec-montos' }, fNeto, fIva, fExento, fOtros),
+      fila('Concepto', concepto), casillaPagado),
+    el('div', { class: 'listado-acciones lec-corto-acciones' },
+      ctx.puede('costos', 'crear') ? boton('Guardar', { icono: 'check', tipo: 'primario', onclick: guardar }) : null,
+      boton('Más detalle', { icono: 'lista', onclick: verTodo, title: 'Abrir el lector completo: repartir en varios destinos, inventario, descuento a un trabajador…' })))
+  : el('div', { class: 'ficha doc-grupo lec-form', hidden: true },
     el('h2', {}, '2. Revisar y guardar'),
     estado, iaEstado,
-    el('div', { class: 'rejilla-campos' }, filaTipos, ctl('folio', 'Folio', { num: true }), ctl('fecha', 'Fecha', { tipo: 'date' })),
-    el('div', { class: 'rejilla-campos' }, ctl('rut', 'RUT del emisor'), ctl('razon', 'Razón social')),
+    el('div', { class: 'rejilla-campos' }, filaTipos, fFolio, fFecha),
+    el('div', { class: 'rejilla-campos' }, fRut, fRazon),
     proveedor, abrirOtro, filaOtro,
-    el('div', { class: 'rejilla-campos lec-montos' }, ctl('neto', 'Neto', { num: true }), ctl('iva', 'IVA', { num: true }), ctl('exento', 'Exento', { num: true }), ctl('otros', 'Otros impuestos', { num: true }), ctl('total', 'Total', { num: true })),
+    el('div', { class: 'rejilla-campos lec-montos' }, fNeto, fIva, fExento, fOtros, fTotal),
     cuadre,
     bloque ? bloque.nodo : null,
     pos && ctx.config?.centros ? fila('Centro de costo', centro) : null,
@@ -511,7 +595,8 @@ export default async function vista(ctx) {
       cajaInv) : null,
     fila('Concepto', concepto),
     listaRec.length ? fila('Pago recurrente', recurrente, el('span', { class: 'texto-suave texto-chico' }, 'Arriendo, internet, luz, asesorías…: queda marcado en Recurrentes. Si es del proveedor del recurrente se elige solo.')) : null,
-    el('label', { class: 'casilla' }, pagado, 'Ya está pagado (boletas y tickets quedan pagados solos; la factura queda por pagar)'),
+    filaQuien,
+    casillaPagado,
     el('label', { class: 'casilla' }, esperaFactura, 'Es un comprobante de pago y falta la factura (queda en la Bandeja → Esperando factura)'),
     conDescuento ? el('div', { class: 'lec-descuento' },
       el('label', { class: 'casilla' }, descontar, 'Descontar a un trabajador (compra a su cuenta)'),
@@ -527,7 +612,8 @@ export default async function vista(ctx) {
   // ---- Documento de la bandeja: se baja la foto ya subida y se lee como si se acabara de sacar
   let cabezaBandeja = null;
   if (idBandeja) {
-    const i = pendientes.indexOf(deBandeja);
+    const lista = corto ? escaneo.map((id) => pendientes.find((x) => x.id === id)).filter(Boolean) : pendientes;
+    const i = lista.indexOf(deBandeja);
     const saltar = () => irA(null, otroPendiente());
     const quitar = async (ev) => {
       const b = ev.currentTarget;
@@ -537,9 +623,9 @@ export default async function vista(ctx) {
     };
     cabezaBandeja = deBandeja
       ? el('div', { class: 'aviso-bandeja ban-cabeza' },
-        el('span', {}, icono('lista', { tam: 16 }), ` Por cargar: documento ${i + 1} de ${pendientes.length}`),
+        el('span', {}, icono('lista', { tam: 16 }), ` ${corto ? 'Escaneado' : 'Por cargar'}: documento ${i + 1} de ${lista.length}`),
         el('div', { class: 'listado-acciones' },
-          pendientes.length > 1 && !deOrden ? boton('Saltar', { icono: 'derecha', onclick: saltar }) : null,
+          lista.length > 1 && !deOrden ? boton('Saltar', { icono: 'derecha', onclick: saltar }) : null,
           boton('Descartar de la bandeja', { icono: 'basura', onclick: quitar })))
       : el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), 'Ese documento ya no está en la bandeja (ya se cargó o se descartó). ',
         el('a', { href: ctx.ruta('costos.bandeja') }, 'Volver a Por cargar'));
@@ -565,12 +651,14 @@ export default async function vista(ctx) {
   return el('section', { class: 'listado' },
     volver,
     cabezaBandeja,
-    el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, 'Leer boleta o factura'),
+    corto ? el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, 'Cargar documento'),
+      el('p', { class: 'texto-suave' }, 'Lo leído ya está puesto: revisa, di quién lo pagó y a qué faena va, y guarda.'))) : null,
+    corto ? null : el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, 'Leer boleta o factura'),
       el('p', { class: 'texto-suave' }, deOrden
         ? `Compra para la orden N° ${deOrden.numero}${deOrden.tal_vehiculos?.patente ? ` (${deOrden.tal_vehiculos.patente})` : ''}: queda como costo de ese vehículo.`
         : deGrupo ? `Compra para la cotización N° ${nCot(deGrupo.cot_cotizaciones.numero)} (${[deGrupo.titulo, deGrupo.patente].filter(Boolean).join(' · ')}): queda como costo real de esa venta.`
         : 'Lee el timbre electrónico, el XML o el texto de la foto y registra el gasto. Todo se procesa en este equipo.'))),
-    el('div', { class: 'ficha doc-grupo' },
+    corto ? null : el('div', { class: 'ficha doc-grupo' },
       el('h2', {}, '1. Documento'),
       el('div', { class: 'listado-acciones lec-botones' },
         boton('Escanear timbre', { icono: 'camara', tipo: 'primario', onclick: escanear }),

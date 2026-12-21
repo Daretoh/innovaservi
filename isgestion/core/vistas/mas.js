@@ -4,11 +4,11 @@
 // Más compacto (2026-12-14, aprobado por Enzo): sin las pantallas de computador (`movil: false` o `ajustes: true` en el
 // manifiesto, ver core/modulos.js), sin repetir lo que ya está en la barra de abajo, "Lo que más usas" arriba (aprende de
 // lo que se abre en ese teléfono) y el resto por área en grupos plegables. Al final, "Ver también lo de computador".
-import { el } from '../ui/dom.js?v=9241bbc';
-import { icono } from '../ui/iconos.js?v=9241bbc';
-import { nombreEmpresa } from '../empresas.js?v=9241bbc';
-import { itemsTelefono, verTodoEnTelefono } from '../modulos.js?v=9241bbc';
-import { CORTE_TELEFONO } from '../movil.js?v=9241bbc';
+import { el } from '../ui/dom.js?v=4009e7e';
+import { icono } from '../ui/iconos.js?v=4009e7e';
+import { nombreEmpresa } from '../empresas.js?v=4009e7e';
+import { itemsTelefono, verTodoEnTelefono } from '../modulos.js?v=4009e7e';
+import { CORTE_TELEFONO } from '../movil.js?v=4009e7e';
 
 const TEMAS = [['claro', 'Claro', 'sol'], ['oscuro', 'Oscuro', 'luna'], ['sistema', 'Sistema', 'pantalla']];
 const AYUDA = { claro: 'Fondo claro: mejor a pleno sol.', oscuro: 'Fondo oscuro: descansa la vista y ahorra batería.', sistema: 'Sigue el modo del teléfono o del computador.' };
@@ -56,9 +56,12 @@ export default function mas(ctx, { empresas, cambiarEmpresa, apartados, modo, ca
   // "Por cargar" de Costos (cámara con varias fotos seguidas). Sale a quien puede subir en Costos y tiene la pantalla.
   const atajos = [
     ctx.hayVista?.('costos.bandeja') && ctx.puede('costos', 'crear')
-      ? ['costos.bandeja', 'camara', 'Escanear documentos', 'Boletas y facturas: varias fotos seguidas, se cargan después'] : null,
+      // (2026-12-21) Se carga al tiro: la cámara y después "Cargar documento" con lo leído (Costos, cargarAlTiro)
+      ? ['costos.bandeja', 'camara', 'Escanear documento', 'Boleta o factura: se lee y se carga al tiro',
+        () => import('../../modulos/costos/vistas/bandeja.js?v=4009e7e').then((m) => m.escanearABandeja(ctx))] : null,
   ].filter(Boolean);
-  const atajosNodo = atajos.length ? el('div', { class: 'mas-lista ficha' }, atajos.map(([rid, ic, t, sub]) => el('a', { class: 'mas-fila mas-atajo', href: `#/${rid}` },
+  const atajosNodo = atajos.length ? el('div', { class: 'mas-lista ficha' }, atajos.map(([rid, ic, t, sub, abrir]) => el('a', { class: 'mas-fila mas-atajo', href: `#/${rid}`,
+    onclick: abrir ? (ev) => { ev.preventDefault(); abrir(); } : null },
     el('span', { class: 'mas-modulo-icono' }, icono(ic, { tam: 20 })),
     el('span', { class: 'mas-fila-texto' }, el('strong', {}, t), el('span', { class: 'texto-suave texto-chico' }, sub)), icono('derecha', { tam: 16 })))) : null;
 

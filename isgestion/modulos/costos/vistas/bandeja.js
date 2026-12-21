@@ -3,24 +3,24 @@
 // (Costos 008) con su archivo en R2 (<empresa>/costos/…). "Cargar" abre el lector con la foto ya puesta; al registrar
 // el gasto la foto pasa a ser su archivo y el lector sigue con la siguiente de la bandeja.
 // Ruta: #/costos.bandeja
-import { el } from '../../../core/ui/dom.js?v=9241bbc';
-import { icono } from '../../../core/ui/iconos.js?v=9241bbc';
-import { boton } from '../../../core/ui/tabla.js?v=9241bbc';
-import { avisar } from '../../../core/ui/aviso.js?v=9241bbc';
-import { subirArchivo, urlsFirmadas, eliminarArchivo } from '../../../core/adjuntos.js?v=9241bbc';
-import { botonesFotos, tomarFotos } from '../../../core/ui/camara.js?v=9241bbc';
-import { comprimirFoto, esImagen, esPdf } from '../../../core/imagenes.js?v=9241bbc';
-import { fechaLarga, diaLocal, dinero, hoyISO } from '../../../core/ui/formato.js?v=9241bbc';
-import { llamarDte, estadoDte, NOMBRE_DTE } from '../../../core/dte.js?v=9241bbc';
-import { CON_POSICIONES } from '../posiciones.js?v=9241bbc';
+import { el } from '../../../core/ui/dom.js?v=4009e7e';
+import { icono } from '../../../core/ui/iconos.js?v=4009e7e';
+import { boton } from '../../../core/ui/tabla.js?v=4009e7e';
+import { avisar } from '../../../core/ui/aviso.js?v=4009e7e';
+import { subirArchivo, urlsFirmadas, eliminarArchivo } from '../../../core/adjuntos.js?v=4009e7e';
+import { botonesFotos, tomarFotos } from '../../../core/ui/camara.js?v=4009e7e';
+import { comprimirFoto, esImagen, esPdf } from '../../../core/imagenes.js?v=4009e7e';
+import { fechaLarga, fechaCorta, diaLocal, dinero, hoyISO } from '../../../core/ui/formato.js?v=4009e7e';
+import { llamarDte, estadoDte, NOMBRE_DTE } from '../../../core/dte.js?v=4009e7e';
+import { CON_POSICIONES } from '../posiciones.js?v=4009e7e';
 
 // Pendientes de la empresa en orden de llegada (RLS: quien solo carga ve las suyas)
 // Las compras del SII (origen 'sii', Núcleo 021) traen además su XML y sus datos (dte)
 export const pendientesBandeja = (ctx) => ctx.api.from('fin_bandeja').select('id, ruta, nombre, tipo_mime, nota, created_at, created_by, origen, xml_ruta, dte')
   .eq('empresa_id', ctx.empresa.id).eq('estado', 'pendiente').order('created_at');
 
-// Sube fotos o PDF a la bandeja. Devuelve cuántos quedaron.
-export async function subirABandeja(ctx, archivos, avance = () => {}) {
+// Sube fotos o PDF a la bandeja. Devuelve cuántos quedaron; `ids` recibe los id de las filas nuevas.
+export async function subirABandeja(ctx, archivos, avance = () => {}, ids = []) {
   const e = ctx.empresa.id;
   let ok = 0;
   for (const [i, a] of archivos.entries()) {
@@ -30,23 +30,30 @@ export async function subirABandeja(ctx, archivos, avance = () => {}) {
       // Lado mayor 2.000 px: liviano y se sigue leyendo bien el texto y el timbre
       const archivo = esPdf(a) ? a : await comprimirFoto(a, 2000);
       const { ruta } = await subirArchivo(ctx.api, { empresaId: e, modulo: 'costos', archivo, tabla: 'fin_bandeja' });
-      const { error } = await ctx.api.from('fin_bandeja').insert({ empresa_id: e, ruta, nombre: archivo.name, tipo_mime: archivo.type, tamano: archivo.size, created_by: ctx.usuario.id });
+      const { data, error } = await ctx.api.from('fin_bandeja').insert({ empresa_id: e, ruta, nombre: archivo.name, tipo_mime: archivo.type, tamano: archivo.size, created_by: ctx.usuario.id }).select('id').single();
       if (error) { await eliminarArchivo(ctx.api, ruta).catch(() => {}); throw new Error(error.message); }
+      ids.push(data.id);
       ok += 1;
     } catch (err) { avisar(err.message, 'error'); }
   }
   return ok;
 }
 
-// Desde el "+" del teléfono: abre la cámara, sube las fotos a la bandeja y muestra Por cargar
+// Escanear documento (2026-12-21, pedido de Enzo: ya no está Luisa para cargar la Bandeja uno por uno): sube las fotos
+// (o PDF) a la bandeja, para que nada se pierda si se corta la señal, y abre al tiro "Cargar documento" (lector en modo
+// corto) con el primero; al guardar sigue con los demás de esa vez. Desde el "+" del teléfono y la Bandeja.
+export async function cargarAlTiro(ctx, archivos, avance = () => {}) {
+  if (!archivos.length) return;
+  avisar(`Subiendo ${archivos.length === 1 ? '1 documento' : `${archivos.length} documentos`}…`);
+  const ids = [];
+  const ok = await subirABandeja(ctx, archivos, avance, ids);
+  if (ok !== archivos.length) avisar(`Se subieron ${ok} de ${archivos.length}.`, 'error');
+  if (!ids.length) return;
+  sessionStorage.setItem('isg.escaneo', JSON.stringify(ids));
+  location.hash = ctx.ruta('costos.lector', { bandeja: ids[0], corto: '1' });
+}
 export async function escanearABandeja(ctx) {
-  const fotos = await tomarFotos({ titulo: 'Escanear documentos', textoListo: 'Subir' });
-  if (!fotos.length) return;
-  avisar(`Subiendo ${fotos.length === 1 ? '1 documento' : `${fotos.length} documentos`}…`);
-  const ok = await subirABandeja(ctx, fotos);
-  avisar(ok === fotos.length ? `${ok === 1 ? 'Quedó 1 documento' : `Quedaron ${ok} documentos`} por cargar.` : `Se subieron ${ok} de ${fotos.length}.`, ok === fotos.length ? 'ok' : 'error');
-  const destino = ctx.ruta('costos.bandeja');
-  if (location.hash === destino) ctx.refrescar(); else location.hash = destino;
+  await cargarAlTiro(ctx, await tomarFotos({ titulo: 'Escanear documento', textoListo: 'Listo' }));
 }
 
 // Saca un documento de la bandeja sin registrarlo. Una factura del SII conserva su PDF y su XML: existe aunque se
@@ -128,9 +135,9 @@ export default async function vista(ctx) {
   const subir = async (archivos) => {
     if (subiendo) return;
     subiendo = true; fotos.camara.disabled = true; fotos.galeria.disabled = true;
-    const ok = await subirABandeja(ctx, archivos, (t) => { progreso.textContent = t; });
-    avisar(ok === archivos.length ? (ok === 1 ? 'Quedó 1 documento en la bandeja.' : `Quedaron ${ok} documentos en la bandeja.`) : `Se subieron ${ok} de ${archivos.length}.`, ok === archivos.length ? 'ok' : 'error');
-    ctx.refrescar();
+    // Se cargan al tiro (modo corto del lector); si se sale, quedan en la bandeja
+    await cargarAlTiro(ctx, archivos, (t) => { progreso.textContent = t; });
+    subiendo = false; fotos.camara.disabled = false; fotos.galeria.disabled = false; progreso.textContent = '';
   };
   const fotos = botonesFotos({ alElegir: subir, titulo: 'Boletas y facturas', textoListo: 'Subir', accept: 'image/*,application/pdf' });
   // Destino directo en la lista (rapido.js): se prepara aparte para que la Bandeja abra al tiro
@@ -267,9 +274,9 @@ export default async function vista(ctx) {
     esperandoFactura(),
     puedeCrear ? el('div', { class: 'ficha doc-grupo ban-subir' },
       el('div', {}, el('strong', {}, 'Subir'),
-        el('p', { class: 'texto-suave texto-chico' }, 'Saca o elige todas las fotos o PDF de una vez (ej.: las boletas al volver de terreno); quedan aquí y después se cargan una por una.')),
+        el('p', { class: 'texto-suave texto-chico' }, 'Saca o elige todas las fotos o PDF de una vez (ej.: las boletas al volver de terreno); se leen y se cargan al tiro, una tras otra (Cargar documento). Si sales antes, quedan aquí.')),
       el('div', { class: 'listado-acciones' }, fotos.camara, fotos.galeria,
-        boton('Gasto sin papel', { icono: 'dinero', title: 'Solo si no hay boleta, factura ni ticket (ej.: propina, feria). No es declarable.', onclick: () => import('./subir.js?v=9241bbc').then((m) => m.sinDocumento(ctx)) }),
+        boton('Gasto sin papel', { icono: 'dinero', title: 'Solo si no hay boleta, factura ni ticket (ej.: propina, feria). No es declarable.', onclick: () => import('./subir.js?v=4009e7e').then((m) => m.sinDocumento(ctx)) }),
         el('a', { class: 'boton boton-secundario', href: ctx.ruta('costos.registro', { tipo: 'gasto' }), title: 'Escribir todos los datos, sin foto' }, icono('editar', { tam: 16 }), 'A mano'),
         progreso)) : null,
     el('div', { class: 'listado-acciones ban-barra' },
@@ -281,13 +288,16 @@ export default async function vista(ctx) {
     puedeSii ? estadoSii : null,
     el('p', { class: 'texto-suave texto-chico' }, AYUDA[origen]),
     tabla(),
-    hechos.count ? el('p', { class: 'texto-suave texto-chico' }, `${hechos.count} ${hechos.count === 1 ? 'documento cargado' : 'documentos cargados'} desde la bandeja en los últimos 7 días. `,
+    hechos.count && ctx.puede('costos', 'ver') ? el('p', { class: 'texto-suave texto-chico' }, `${hechos.count} ${hechos.count === 1 ? 'documento cargado' : 'documentos cargados'} desde la bandeja en los últimos 7 días. `,
       el('a', { href: ctx.ruta('costos.registros') }, 'Ver en Gastos')) : null,
+    mios,
   ].filter(Boolean);
+  // Quien carga sin ver Costos (Costos 028): sus últimos gastos (la base solo le muestra los suyos)
+  const mios = ctx.puede('costos', 'ver') ? null : await misGastos(ctx);
   function pintar() { zona.replaceChildren(...compras().filter(Boolean)); }
   pintar();
   if (CON_POSICIONES && puedeCrear && puedeSii && delSii.length) {
-    import('../rapido.js?v=9241bbc').then((m) => m.prepararRapido(ctx, registrada)).then((r) => { rapido = r; pintar(); }).catch((err) => console.warn('Bandeja: destino directo', err));
+    import('../rapido.js?v=4009e7e').then((m) => m.prepararRapido(ctx, registrada)).then((r) => { rapido = r; pintar(); }).catch((err) => console.warn('Bandeja: destino directo', err));
   }
 
   return el('section', { class: 'listado' },
@@ -302,4 +312,21 @@ export default async function vista(ctx) {
 export async function vistaVentas(ctx) {
   location.replace(ctx.puede('cotizaciones', 'ver') ? ctx.ruta('cotizaciones.oc') : ctx.ruta('costos.ingresos'));
   return el('p', { class: 'texto-suave' }, 'Abriendo Facturas…');
+}
+
+// Últimos gastos que cargó quien no ve Costos (Costos 028): fecha, proveedor, total y si ya se revisó
+async function misGastos(ctx) {
+  const { data } = await ctx.api.from('fin_registros')
+    .select('id, fecha, concepto, total, doc_total, estado_pago, rinde_persona_id, dte, terceros!fin_registros_tercero_id_fkey(razon_social, nombre_fantasia)')
+    .eq('empresa_id', ctx.empresa.id).eq('created_by', ctx.usuario.id).is('parte_de', null).is('deleted_at', null)
+    .order('created_at', { ascending: false }).limit(15);
+  if (!data?.length) return null;
+  return el('div', { class: 'tarjeta' },
+    el('h3', {}, 'Lo que cargaste'),
+    el('p', { class: 'texto-suave texto-chico' }, 'Solo ves lo tuyo. Queda "por revisar" hasta que Administración lo revisa; una rendición pasa a tu sueldo después de esa revisión.'),
+    el('table', { class: 'tabla' }, el('tbody', {}, ...data.map((g) => el('tr', {},
+      el('td', {}, fechaCorta(g.fecha)),
+      el('td', {}, el('a', { href: ctx.ruta('costos.registro', { id: g.id }) }, g.terceros?.nombre_fantasia || g.terceros?.razon_social || g.dte?.razon_social || g.concepto)),
+      el('td', { class: 'num' }, dinero(g.doc_total ?? g.total)),
+      el('td', {}, el('span', { class: 'chip' }, g.estado_pago === 'pendiente' ? 'Por revisar' : 'Revisado', g.rinde_persona_id ? ' · rendición' : '')))))));
 }

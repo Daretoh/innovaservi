@@ -1,26 +1,28 @@
 // Gasto u otro ingreso.
 // - Nuevo:  #/costos.registro?tipo=gasto|ingreso
 // - Ver y editar: #/costos.registro?id=<id>
-import { el } from '../../../core/ui/dom.js?v=9241bbc';
-import { icono } from '../../../core/ui/iconos.js?v=9241bbc';
-import { boton } from '../../../core/ui/tabla.js?v=9241bbc';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=9241bbc';
-import { avisar } from '../../../core/ui/aviso.js?v=9241bbc';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=9241bbc';
-import { dinero, hoyISO, fechaLarga, sumarDias } from '../../../core/ui/formato.js?v=9241bbc';
-import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=9241bbc';
-import { cargarBase, nombreTercero, DOCS, MEDIOS, netoDe, estadosDe, estadoInicial, nombreEstado, opcionesACuenta, esRepartido } from '../datos.js?v=9241bbc';
-import { seccionReparto } from '../repartir.js?v=9241bbc';
-import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=9241bbc';
+import { el } from '../../../core/ui/dom.js?v=4009e7e';
+import { icono } from '../../../core/ui/iconos.js?v=4009e7e';
+import { boton } from '../../../core/ui/tabla.js?v=4009e7e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=4009e7e';
+import { avisar } from '../../../core/ui/aviso.js?v=4009e7e';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=4009e7e';
+import { dinero, hoyISO, fechaLarga, sumarDias } from '../../../core/ui/formato.js?v=4009e7e';
+import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=4009e7e';
+import { cargarBase, nombreTercero, DOCS, MEDIOS, netoDe, estadosDe, estadoInicial, nombreEstado, opcionesACuenta, esRepartido } from '../datos.js?v=4009e7e';
+import { seccionReparto } from '../repartir.js?v=4009e7e';
+import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=4009e7e';
 
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png'];
 
 export default async function vista(ctx) {
-  const volver = el('a', { class: 'volver', href: ctx.ruta('costos.registros') }, icono('volver', { tam: 16 }), 'Gastos');
+  // Quien carga sin ver Costos (Costos 028) no tiene la lista de Gastos: vuelve a su Bandeja
+  const volver = ctx.puede('costos', 'ver') ? el('a', { class: 'volver', href: ctx.ruta('costos.registros') }, icono('volver', { tam: 16 }), 'Gastos')
+    : el('a', { class: 'volver', href: ctx.ruta('costos.bandeja') }, icono('volver', { tam: 16 }), 'Bandeja');
   const conTaller = ctx.puede('taller', 'ver');
   const conFaenas = ctx.puede('ope', 'ver');
-  const [base, reg, ordenes, faenas, recs] = await Promise.all([
+  const [base, reg, ordenes, faenas, recs, rinden, devolucion] = await Promise.all([
     cargarBase(ctx),
     ctx.params.id ? ctx.api.from('fin_registros').select('*, fin_recurrentes(concepto)').eq('id', ctx.params.id).maybeSingle() : Promise.resolve({ data: null }),
     conTaller ? ctx.api.from('tal_ordenes').select('id, numero, fecha_cita, tal_vehiculos(patente, marca, modelo)').eq('empresa_id', ctx.empresa.id)
@@ -28,6 +30,9 @@ export default async function vista(ctx) {
     conFaenas ? ctx.api.from('ope_faenas').select('id, titulo, fecha_inicio, fecha_fin').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).neq('estado', 'cancelada')
       .gte('fecha_fin', sumarDias(hoyISO(), -120)).lte('fecha_inicio', sumarDias(hoyISO(), 30)).order('fecha_inicio', { ascending: false }) : Promise.resolve({ data: [] }),
     ctx.api.from('fin_recurrentes').select('id, concepto, tercero_id, activo').eq('empresa_id', ctx.empresa.id).order('concepto'),
+    // Rendición (Costos 027): quiénes pueden rendir y, si se ve Remuneraciones, la devolución ya cargada
+    ctx.api.rpc('fin_rinden', { p_empresa: ctx.empresa.id }),
+    ctx.params.id && ctx.puede('remu', 'ver') ? ctx.api.from('remu_items').select('semana, mes, monto, nota').eq('gasto_id', ctx.params.id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   if (reg.error) throw reg.error;
   const r = reg.data;
@@ -120,6 +125,15 @@ export default async function vista(ctx) {
   const vence = campo('vence', { type: 'date' }, r?.vence);
   const fechaPago = campo('fpago', { type: 'date' }, r?.fecha_pago ?? hoyISO());
   const medio = select('medio', MEDIOS, r?.medio_pago ?? 'transferencia');
+  // ¿Quién lo pagó? (Costos 027): un trabajador que lo rinde recibe la devolución en Remuneraciones (la base la pone al día)
+  const listaRinden = rinden.data ?? [];
+  const quien = !esIngreso && !r?.parte_de && (listaRinden.length || r?.rinde_persona_id)
+    ? select('quien', [['', 'La empresa'], ...listaRinden.map((x) => [x.persona_id, `${x.nombre} (lo rinde)`]),
+      ...(r?.rinde_persona_id && !listaRinden.some((x) => x.persona_id === r.rinde_persona_id) ? [[r.rinde_persona_id, 'Persona anterior (lo rinde)']] : [])], r?.rinde_persona_id) : null;
+  const dev = devolucion.data;
+  const notaQuien = el('span', { class: 'texto-suave texto-chico' }, dev
+    ? `Devolución en Remuneraciones: ${dinero(dev.monto)}, ${dev.semana ? `semana del ${fechaLarga(dev.semana)}` : `mes ${dev.mes}`}${dev.nota ? ` (${dev.nota})` : ''}. Si esa semana o mes ya se pagó, cambiar el gasto ya no la cambia.`
+    : 'Si lo pagó un trabajador con su plata, se le devuelve con su pago en Remuneraciones.');
   const filaPago = el('div', { class: 'rejilla-campos' });
   const pintarPago = () => filaPago.replaceChildren(...(estado.value === 'pagado' ? [fila(esIngreso ? 'Fecha de cobro' : 'Fecha de pago', fechaPago), fila('Medio', medio)] : [fila(esIngreso ? 'Vence el cobro' : 'Vence el pago', vence)]));
   const archivo = el('input', { class: 'campo', id: 'r-archivo', type: 'file', accept: ARCHIVOS.join(',') });
@@ -168,7 +182,7 @@ export default async function vista(ctx) {
         orden_id: orden ? orden.value || null : r?.orden_id ?? null, ...(aCuenta ? { a_cuenta_de: aCuenta.value || null } : {}),
         estado_pago: estado.value, fecha_pago: estado.value === 'pagado' ? fechaPago.value || fecha.value || hoyISO() : null, medio_pago: estado.value === 'pagado' ? medio.value : null,
         vence: estado.value === 'pagado' ? r?.vence ?? null : vence.value || null, ...(faena ? { faena_id: faena.value || null } : {}),
-        notas: notas.value.trim() || null, ...(ruta ? { archivo: ruta } : {}),
+        notas: notas.value.trim() || null, ...(ruta ? { archivo: ruta } : {}), ...(quien ? { rinde_persona_id: quien.value || null } : {}),
         ...(esIngreso ? {} : { espera_factura: doc.value !== 'factura' && esperaFactura.checked }),
         ...(recurrente && recTocado ? { recurrente_id: recurrente.value || null } : {}),
         ...(periodo && recurrente.value && (periodoTocado || r) ? { periodo: periodo.value || fecha.value.slice(0, 7) } : {}),   // nuevo sin tocar: la base lo liga sola
@@ -227,7 +241,7 @@ export default async function vista(ctx) {
   if (r && ctx.puede('costos', 'eliminar')) acciones.push(boton('Eliminar', { icono: 'basura', onclick: eliminar }));
   // (Inventario 005) Si la compra es stock: su entrada al inventario (ver, corregir almacén y líneas, quitar) o pasarla
   const secInv = r && r.tipo === 'gasto' && ctx.puede('inventario', 'ver')
-    ? await import('../../inventario/entrada-gasto.js?v=9241bbc').then((m) => m.seccionInventarioGasto(ctx, r)).catch((e) => el('p', { class: 'texto-error' }, e.message)) : null;
+    ? await import('../../inventario/entrada-gasto.js?v=4009e7e').then((m) => m.seccionInventarioGasto(ctx, r)).catch((e) => el('p', { class: 'texto-error' }, e.message)) : null;
   const secPartes = await seccionReparto(ctx, r, base, puedeGuardar);
   const origen = [r?.fin_recurrentes ? `Generado del recurrente "${r.fin_recurrentes.concepto}" (${r.periodo})` : null,
     r?.documento_id ? 'Compra ligada a una entrada de Inventario' : null,
@@ -249,6 +263,7 @@ export default async function vista(ctx) {
       recurrente ? el('div', { class: 'rejilla-campos' }, fila('Pago recurrente', recurrente, el('span', { class: 'texto-suave texto-chico' }, 'Arriendo, internet, luz, asesorías…: queda marcado en Recurrentes para este mes. Si es del proveedor del recurrente se elige solo.')), filaPeriodo) : null,
       esIngreso ? (faena ? el('div', { class: 'rejilla-campos' }, fila('Faena', faena)) : null) : el('div', { class: 'rejilla-campos' }, faena ? fila('Faena', faena) : null, fila('Patente', patente), orden ? fila('Orden de trabajo', orden) : null),
       aCuenta ? el('div', { class: 'rejilla-campos' }, fila('¿Compra por cuenta de un tercero?', aCuenta, el('span', { class: 'texto-suave texto-chico' }, 'Ej.: materiales del pintor: se paga al local, no es gasto de la empresa y se descuenta de lo que se le paga.'))) : null,
+      quien ? el('div', { class: 'rejilla-campos' }, fila('¿Quién lo pagó?', quien, notaQuien)) : null,
       el('div', { class: 'rejilla-campos' }, fila('Estado', estado, el('span', { class: 'texto-suave texto-chico' }, 'Boleta o ticket: pagado al comprar. Factura: por pagar.'))),
       filaPago,
       fila(respaldos.length ? 'Reemplazar respaldo (factura, boleta o comprobante)' : 'Respaldo (factura, boleta o comprobante): con una foto, la IA llena los datos', archivo, iaEstado),

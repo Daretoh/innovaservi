@@ -3,9 +3,9 @@
 // PDF queda un sello con nombre, RUT, fecha y hora y un QR para verificarla, Núcleo 028).
 // Todo pasa por la Edge Function pública `firmar`; la página no toca la base.
 // Evaluación de aprendizaje (SST 015): antes de firmar se responde V o F cada pregunta; sin todas no se firma.
-import { el } from '../core/ui/dom.js?v=9241bbc';
-import { icono } from '../core/ui/iconos.js?v=9241bbc';
-import { okGrande } from '../core/ui/ok.js?v=9241bbc';
+import { el } from '../core/ui/dom.js?v=4009e7e';
+import { icono } from '../core/ui/iconos.js?v=4009e7e';
+import { okGrande } from '../core/ui/ok.js?v=4009e7e';
 
 const raiz = document.getElementById('app');
 const qs = new URLSearchParams(location.search);

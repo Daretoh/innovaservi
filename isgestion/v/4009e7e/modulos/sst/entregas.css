@@ -1,0 +1,40 @@
+/* Prevención SST → Registros de entrega (vistas/entregas.js): filtros, pestañas por clase, lista y detalle */
+.en-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.en-buscar { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--borde); border-radius: var(--radio-control, 8px); background: var(--superficie); color: var(--texto-suave); }
+.en-buscar input { border: 0; background: transparent; box-shadow: none; padding-left: 0; flex: 1; min-width: 0; }
+.en-buscar input:focus { outline: none; }
+.en-filtro { display: inline-flex; align-items: center; gap: 6px; padding: 0 0 0 10px; border: 1px solid var(--borde); border-radius: var(--radio-control, 8px); background: var(--superficie); font-size: .88rem; color: var(--texto-suave); }
+.en-filtro select { border: 0; background-color: transparent; box-shadow: none; color: var(--texto); font-weight: 600; min-width: 0; }
+.en-clases { display: flex; flex-wrap: wrap; gap: 6px; }
+.en-clase { font: inherit; font-size: .9rem; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); cursor: pointer; }
+.en-clase.activa { background: color-mix(in srgb, var(--empresa) 14%, var(--superficie)); border-color: color-mix(in srgb, var(--empresa) 45%, var(--borde)); color: var(--empresa); font-weight: 650; }
+.en-dos { display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; gap: 16px; align-items: start; }
+.en-lista { display: grid; gap: 0; padding: 6px; max-width: none; }
+.en-fila { display: grid; grid-template-columns: auto 1fr auto auto auto auto; align-items: center; gap: 10px; padding: 10px; border: 1px solid transparent; border-radius: 10px; background: none; font: inherit; color: var(--texto); text-align: left; cursor: pointer; text-decoration: none; }
+.en-fila + .en-fila { border-top-color: var(--borde); border-top-left-radius: 0; border-top-right-radius: 0; }
+.en-fila:hover { background: var(--hover); }
+a.en-fila, a.en-fila strong { color: var(--texto); }
+.en-fila.elegida { background: color-mix(in srgb, var(--empresa) 8%, var(--superficie)); border-color: color-mix(in srgb, var(--empresa) 50%, var(--borde)); border-radius: 10px; }
+.en-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: color-mix(in srgb, var(--empresa) 12%, var(--superficie)); color: var(--empresa); }
+.en-nombre { display: grid; min-width: 0; }
+.en-nombre strong { overflow-wrap: anywhere; }
+.en-quien { font-size: .88rem; font-weight: 600; color: var(--empresa); }
+.en-pdf { cursor: pointer; }
+.en-cuenta { font-size: .82rem; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--fondo-hundido); font-variant-numeric: tabular-nums; }
+.en-vacio { padding: 16px; }
+.en-detalle { display: grid; gap: 14px; max-width: none; position: sticky; top: 76px; }
+.en-det-cab { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.en-det-cab h2 { margin: 0; font-size: 1.15rem; }
+.en-det-cab p { margin: 2px 0 0; }
+.en-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.en-dato { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--borde); border-radius: 10px; color: var(--empresa); }
+.en-dato div { display: grid; color: var(--texto); min-width: 0; }
+.en-dato strong { overflow-wrap: anywhere; }
+.en-detalle h3 { margin: 0; font-size: 1rem; }
+.en-tabla td, .en-tabla th { padding: 7px 10px; }
+.en-det-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 760px) {
+  .en-fila { grid-template-columns: auto 1fr auto auto; }
+  .en-fila .en-cuenta, .en-fila > svg:last-child { display: none; }
+  .en-filtro { flex: 1 1 45%; }
+}

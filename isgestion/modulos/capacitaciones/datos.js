@@ -1,14 +1,14 @@
 // Datos comunes de Capacitaciones: biblioteca (áreas y contenidos), enlaces incrustables (YouTube, Instagram, TikTok),
 // subida de archivos (videos hasta 200 MB por partes a R2, se achican si pesan más), nombres de trabajadores
 // (cap_personas, sin RUT) y "Marcar como visto" (cuenta propia o los 4 últimos dígitos del RUT en la tablet).
-import { el } from '../../core/ui/dom.js?v=9241bbc';
-import { icono } from '../../core/ui/iconos.js?v=9241bbc';
-import { boton } from '../../core/ui/tabla.js?v=9241bbc';
-import { avisar } from '../../core/ui/aviso.js?v=9241bbc';
-import { subirArchivo, urlsFirmadas, limiteVideo, megas } from '../../core/adjuntos.js?v=9241bbc';
-import { comprimirFoto, esImagen } from '../../core/imagenes.js?v=9241bbc';
-import { prepararVideo } from '../../core/video.js?v=9241bbc';
-import { panelSubida } from '../../core/ui/subida.js?v=9241bbc';
+import { el } from '../../core/ui/dom.js?v=4009e7e';
+import { icono } from '../../core/ui/iconos.js?v=4009e7e';
+import { boton } from '../../core/ui/tabla.js?v=4009e7e';
+import { avisar } from '../../core/ui/aviso.js?v=4009e7e';
+import { subirArchivo, urlsFirmadas, limiteVideo, megas } from '../../core/adjuntos.js?v=4009e7e';
+import { comprimirFoto, esImagen } from '../../core/imagenes.js?v=4009e7e';
+import { prepararVideo } from '../../core/video.js?v=4009e7e';
+import { panelSubida } from '../../core/ui/subida.js?v=4009e7e';
 
 export const TIPOS = [['video', 'Video'], ['enlace', 'Enlace (YouTube, Instagram, TikTok…)'], ['documento', 'PDF o documento'], ['imagen', 'Imagen'], ['guia', 'Guía escrita']];
 export const TIPO_CORTO = { video: 'Video', enlace: 'Enlace', documento: 'PDF', imagen: 'Imagen', guia: 'Guía' };
@@ -164,5 +164,5 @@ export async function conCarga(ev, fn) {
 
 export function cargarEstilos() {
   if (document.getElementById('capacitaciones-css')) return;
-  document.head.append(el('link', { id: 'capacitaciones-css', rel: 'stylesheet', href: new URL('./capacitaciones.css?v=9241bbc', import.meta.url).href }));
+  document.head.append(el('link', { id: 'capacitaciones-css', rel: 'stylesheet', href: new URL('./capacitaciones.css?v=4009e7e', import.meta.url).href }));
 }

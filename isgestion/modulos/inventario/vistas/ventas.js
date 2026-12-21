@@ -3,10 +3,10 @@
 // Los datos los arma la base (inv_ventas_productos): costo de Inventario al vender o, si es 0, el del Catálogo solo
 // para quien tiene catalogo.aprobar.
 // Ruta: #/inventario.ventas?mes=AAAA-MM | ?p=anio
-import { el } from '../../../core/ui/dom.js?v=9241bbc';
-import { icono } from '../../../core/ui/iconos.js?v=9241bbc';
-import { boton } from '../../../core/ui/tabla.js?v=9241bbc';
-import { dinero, hoyISO, fechaLarga, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=9241bbc';
+import { el } from '../../../core/ui/dom.js?v=4009e7e';
+import { icono } from '../../../core/ui/iconos.js?v=4009e7e';
+import { boton } from '../../../core/ui/tabla.js?v=4009e7e';
+import { dinero, hoyISO, fechaLarga, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=4009e7e';
 
 const num = (n) => Number(n || 0).toLocaleString('es-CL', { maximumFractionDigits: 2 });
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—');
@@ -47,7 +47,7 @@ export default async function vista(ctx) {
   // Cabecera con el periodo
   const ir = (q) => ctx.ruta('inventario.ventas', q);
   const exportar = async () => {
-    const { nuevoExcel } = await import('../../../core/excel.js?v=9241bbc');
+    const { nuevoExcel } = await import('../../../core/excel.js?v=4009e7e');
     const x = await nuevoExcel(ctx, { titulo: 'Ventas de productos', subtitulo: periodo });
     x.tabla({ titulo: 'Por producto', columnas: ['Producto', { t: 'Unidades', tipo: 'decimal' }, { t: 'En mesón', tipo: 'decimal' }, { t: 'En órdenes', tipo: 'decimal' },
       { t: 'Venta con IVA', tipo: 'dinero' }, { t: 'Neto', tipo: 'dinero' }, { t: 'Costo', tipo: 'dinero' }, { t: 'Margen', tipo: 'dinero' }, { t: 'Margen %', tipo: 'pct' }],

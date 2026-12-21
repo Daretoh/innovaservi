@@ -8,8 +8,8 @@
 // Mes en curso: el sueldo base se cuenta devengado a hoy (días transcurridos del mes). Sin leyes sociales.
 // Externos que facturan (Remuneraciones 010): sus horas × valor hora van en "Horas trabajadas" de cada faena (lo
 // esperado, no su factura); no están en el total de Remuneraciones porque su costo entra por Costos.
-import { hoyISO, rangoMes, moverMes, sumarDias, lunesDe } from '../../core/ui/formato.js?v=9241bbc';
-import { resumenMes, calcularRango } from './datos.js?v=9241bbc';
+import { hoyISO, rangoMes, moverMes, sumarDias, lunesDe } from '../../core/ui/formato.js?v=4009e7e';
+import { resumenMes, calcularRango } from './datos.js?v=4009e7e';
 
 export const COMPONENTES = [
   ['tr', 'Horas trabajadas', 'tratos y valor hora'],
@@ -92,7 +92,7 @@ export async function libroMes(ctx, base, mes) {
     };
     repartir('su', (f.sueldo || 0) * devengo);
     repartir('vu', f.montoVueltas - vuAsignado);   // vueltas del chofer (Vehículos)
-    repartir('ex', f.extra + (f.bonoAutos || 0) + (f.movHab || 0));   // anticipos y quincenas no son costo: ya son parte del pago
+    repartir('ex', f.extra - (f.rendiciones || 0) + (f.bonoAutos || 0) + (f.movHab || 0));   // rendiciones (Costos 027): su costo está en Costos   // anticipos y quincenas no son costo: ya son parte del pago
     repartir('de', -f.descuento - (f.movDes || 0));
   }
   return out;
