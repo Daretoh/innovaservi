@@ -1,12 +1,12 @@
 // Postulantes: tablero por etapa (arrastrar entre columnas o mover con los botones), filtro por proceso, búsqueda,
 // contratados y descartados en lista, y traer fichas de ingreso pendientes de RRHH.
-import { el } from '../../../core/ui/dom.js?v=a2e8077';
-import { icono } from '../../../core/ui/iconos.js?v=a2e8077';
-import { listado, boton } from '../../../core/ui/tabla.js?v=a2e8077';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=a2e8077';
-import { avisar } from '../../../core/ui/aviso.js?v=a2e8077';
-import { hoyISO, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=a2e8077';
-import { cargarBase, formularioPostulante, nombreCompleto, iniciales, requisitosDe, nombreFuente } from '../datos.js?v=a2e8077';
+import { el } from '../../../core/ui/dom.js?v=a93a3fa';
+import { icono } from '../../../core/ui/iconos.js?v=a93a3fa';
+import { listado, boton } from '../../../core/ui/tabla.js?v=a93a3fa';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=a93a3fa';
+import { avisar } from '../../../core/ui/aviso.js?v=a93a3fa';
+import { hoyISO, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=a93a3fa';
+import { cargarBase, formularioPostulante, nombreCompleto, iniciales, requisitosDe, nombreFuente } from '../datos.js?v=a93a3fa';
 
 const estado = { ver: 'activo', proceso: '', buscar: '', movido: null };
 

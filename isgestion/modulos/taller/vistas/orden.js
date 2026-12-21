@@ -2,33 +2,33 @@
 // Cabecera con placa y línea de avance por estado (con la hora de cada paso); checklist táctil con avance;
 // fotos con zona para arrastrar y soltar.
 // Ruta: #/taller.orden?id=<id>
-import { el } from '../../../core/ui/dom.js?v=a2e8077';
-import { icono } from '../../../core/ui/iconos.js?v=a2e8077';
-import { boton } from '../../../core/ui/tabla.js?v=a2e8077';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=a2e8077';
-import { avisar } from '../../../core/ui/aviso.js?v=a2e8077';
-import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada, limiteVideo, megas } from '../../../core/adjuntos.js?v=a2e8077';
-import { prepararVideo } from '../../../core/video.js?v=a2e8077';
-import { panelSubida } from '../../../core/ui/subida.js?v=a2e8077';
-import { comprimirFoto } from '../../../core/imagenes.js?v=a2e8077';
-import { dinero, fechaLarga, fechaCorta, hhmm, diaLocal } from '../../../core/ui/formato.js?v=a2e8077';
+import { el } from '../../../core/ui/dom.js?v=a93a3fa';
+import { icono } from '../../../core/ui/iconos.js?v=a93a3fa';
+import { boton } from '../../../core/ui/tabla.js?v=a93a3fa';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=a93a3fa';
+import { avisar } from '../../../core/ui/aviso.js?v=a93a3fa';
+import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada, limiteVideo, megas } from '../../../core/adjuntos.js?v=a93a3fa';
+import { prepararVideo } from '../../../core/video.js?v=a93a3fa';
+import { panelSubida } from '../../../core/ui/subida.js?v=a93a3fa';
+import { comprimirFoto } from '../../../core/imagenes.js?v=a93a3fa';
+import { dinero, fechaLarga, fechaCorta, hhmm, diaLocal } from '../../../core/ui/formato.js?v=a93a3fa';
 import {
   ESTADOS, nombreEstado, PRIORIDADES, TIPOS_VENTA, MODOS_PAGO, CATEGORIAS_MEDIA, SELECT_ORDEN,
   verPatente, nombreVehiculo, nombreTercero, precioTalla, totales, minutosTrabajo, textoMinutos, cargarServicios, cargarTrabajadores, hora,
-} from '../datos.js?v=a2e8077';
-import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=a2e8077';
-import { formPedirFactura, quitarPedido } from '../factura.js?v=a2e8077';
-import { tarjetaTuu, traerDeTuu } from '../boleta-tuu.js?v=a2e8077';
-import { cargarAbonos, seccionAbonos } from '../abonos.js?v=a2e8077';
-import { seccionInsumos } from '../insumos.js?v=a2e8077';
-import { cargarProductosVenta, venderProducto, avisoIva, sugerenciaPlumillas } from '../productos.js?v=a2e8077';
-import { seccionPlanificacion, textoEstimado } from '../planificacion.js?v=a2e8077';
-import { seccionCostosPatente } from '../costos.js?v=a2e8077';
-import { pasosEtapa, tiempoOrden } from '../movil.js?v=a2e8077';
-import { avisoTarjeta } from '../pedidas.js?v=a2e8077';
-import { avance as avanceOrden, detalleVehiculo } from '../seguimiento.js?v=a2e8077';
-import { placa } from '../../../core/ui/placa.js?v=a2e8077';
-import { esTelefono } from '../../../core/movil.js?v=a2e8077';
+} from '../datos.js?v=a93a3fa';
+import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=a93a3fa';
+import { formPedirFactura, quitarPedido } from '../factura.js?v=a93a3fa';
+import { tarjetaTuu, traerDeTuu } from '../boleta-tuu.js?v=a93a3fa';
+import { cargarAbonos, seccionAbonos } from '../abonos.js?v=a93a3fa';
+import { seccionInsumos } from '../insumos.js?v=a93a3fa';
+import { cargarProductosVenta, venderProducto, avisoIva, sugerenciaPlumillas } from '../productos.js?v=a93a3fa';
+import { seccionPlanificacion, textoEstimado } from '../planificacion.js?v=a93a3fa';
+import { seccionCostosPatente } from '../costos.js?v=a93a3fa';
+import { pasosEtapa, tiempoOrden } from '../movil.js?v=a93a3fa';
+import { avisoTarjeta } from '../pedidas.js?v=a93a3fa';
+import { avance as avanceOrden, detalleVehiculo } from '../seguimiento.js?v=a93a3fa';
+import { placa } from '../../../core/ui/placa.js?v=a93a3fa';
+import { esTelefono } from '../../../core/movil.js?v=a93a3fa';
 
 let categoriaSubida = 'exterior';
 // Panel abierto (Fotos, Insumos, Tiempos, Planificación) al refrescar la misma orden: subir una foto o registrar un
@@ -63,7 +63,7 @@ export default async function vista(ctx) {
     // Lista de precios del cliente (Cotizaciones): manda sobre el precio del catálogo
     o.tercero_id && ctx.puede('cotizaciones', 'ver') ? ctx.api.from('cot_precios').select('*').eq('tercero_id', o.tercero_id) : Promise.resolve({ data: [] }),
     // ¿Se cobra en un cierre mensual o una cuenta corriente?
-    ctx.puede('cierres', 'ver') ? import('../../cierres/taller.js?v=a2e8077').then((m) => m.cobroExterno(ctx, o)) : Promise.resolve(null),
+    ctx.puede('cierres', 'ver') ? import('../../cierres/taller.js?v=a93a3fa').then((m) => m.cobroExterno(ctx, o)) : Promise.resolve(null),
     // Factura ligada a la orden, cliente y a quién se factura (Cotizaciones 008)
     ctx.puede('cotizaciones', 'ver') ? ctx.api.from('cot_facturas').select('id, numero, fecha_pago').eq('orden_id', o.id).is('deleted_at', null).maybeSingle() : Promise.resolve({ data: null }),
     [o.tercero_id, o.factura_tercero_id].some(Boolean) ? ctx.api.from('terceros').select('id, rut, razon_social, nombre_fantasia, giro, direccion, email').in('id', [o.tercero_id, o.factura_tercero_id].filter(Boolean)) : Promise.resolve({ data: [] }),
@@ -609,18 +609,18 @@ export default async function vista(ctx) {
 async function cotizar(ctx, o, lineas, b) {
   b.disabled = true;
   try {
-    const { nueva } = await import('../../cotizaciones/vistas/lista.js?v=a2e8077');
+    const { nueva } = await import('../../cotizaciones/vistas/lista.js?v=a93a3fa');
     const { data: t } = o.tercero_id ? await ctx.api.from('terceros').select('*').eq('id', o.tercero_id).maybeSingle() : { data: null };
     const v = o.tal_vehiculos;
     // Sin servicios con precio ("Pendiente de cotización"): las tareas, con la lista de precios del cliente y la talla
-    const { trabajosOrden, listaCliente } = await import('../../cotizaciones/trabajos-orden.js?v=a2e8077');
+    const { trabajosOrden, listaCliente } = await import('../../cotizaciones/trabajos-orden.js?v=a93a3fa');
     const trabajos = trabajosOrden(o, lineas, await listaCliente(ctx, o.tercero_id), v.talla);
     await nueva(ctx, {
       tercero: t ?? null,
       grupo: { titulo: [v.marca, v.modelo].filter(Boolean).join(' ') || null, patente: v.patente, anio: v.anio, talla: v.talla, vehiculo_id: v.id },
       // Más los costos de la orden (trabajo de terceros, compras con la patente, insumos) como ítems con costo y precio 0
       lineas: [...trabajos.map((x) => ({ tipo: 'item', descripcion: x.descripcion, cantidad: 1, precio: x.precio })),
-        ...await import('../../cotizaciones/costos-orden.js?v=a2e8077').then(async (m) => m.lineasCosto((await m.costosDeOrdenes(ctx, [{ ...o, patente: v.patente }])).get(o.id) ?? []))],
+        ...await import('../../cotizaciones/costos-orden.js?v=a93a3fa').then(async (m) => m.lineasCosto((await m.costosDeOrdenes(ctx, [{ ...o, patente: v.patente }])).get(o.id) ?? []))],
       ordenId: o.id,
     });
   } catch (e) { avisar(e.message, 'error'); b.disabled = false; }

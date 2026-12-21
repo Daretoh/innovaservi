@@ -8,13 +8,13 @@
 // Varios en una línea (2026-12-14, pedido de Enzo, Taller 022): se marcan con la casilla y "Pasar a Servicios" los deja como
 // UN servicio (nombre editable, precio = suma de los costos con o sin margen). La línea guarda sus gastos en
 // tal_orden_servicios.costos: esos costos quedan "En servicios" y la base no deja ponerlos en otra línea.
-import { el } from '../../core/ui/dom.js?v=a2e8077';
-import { boton } from '../../core/ui/tabla.js?v=a2e8077';
-import { abrirFormulario } from '../../core/ui/modal.js?v=a2e8077';
-import { avisar } from '../../core/ui/aviso.js?v=a2e8077';
-import { dinero, fechaLarga, diaLocal, hoyISO } from '../../core/ui/formato.js?v=a2e8077';
-import { nombreVehiculo } from './datos.js?v=a2e8077';
-import { botonesCompra } from './abonos.js?v=a2e8077';
+import { el } from '../../core/ui/dom.js?v=a93a3fa';
+import { boton } from '../../core/ui/tabla.js?v=a93a3fa';
+import { abrirFormulario } from '../../core/ui/modal.js?v=a93a3fa';
+import { avisar } from '../../core/ui/aviso.js?v=a93a3fa';
+import { dinero, fechaLarga, diaLocal, hoyISO } from '../../core/ui/formato.js?v=a93a3fa';
+import { nombreVehiculo } from './datos.js?v=a93a3fa';
+import { botonesCompra } from './abonos.js?v=a93a3fa';
 
 const nombreT = (t) => t?.nombre_fantasia || t?.razon_social || '';
 

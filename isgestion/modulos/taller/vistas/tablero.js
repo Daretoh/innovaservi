@@ -2,16 +2,16 @@
 // Toda la tarjeta abre la orden; buscador por patente, vehículo o cliente; la tarjeta recién movida queda
 // resaltada; se actualiza solo cada 2 minutos (pensado para la tablet del taller). Arriba, el resumen del Seguimiento
 // del OS (avance y arrastrar para priorizar); el botón de pantalla completa abre el detalle para la tablet.
-import { el } from '../../../core/ui/dom.js?v=a2e8077';
-import { icono } from '../../../core/ui/iconos.js?v=a2e8077';
-import { boton } from '../../../core/ui/tabla.js?v=a2e8077';
-import { fechaCorta, hhmm, hoyISO } from '../../../core/ui/formato.js?v=a2e8077';
-import { ESTADOS, PRIORIDADES, CHIP_PRIORIDAD, SELECT_ORDEN, verPatente, nombreVehiculo, nombreTercero, minutosTrabajo, textoMinutos, hora, cargarTrabajadores } from '../datos.js?v=a2e8077';
-import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=a2e8077';
-import { recepcion } from '../recepcion.js?v=a2e8077';
-import { avance, ordenarActivos, marcaCotizar, resumenTaller, detalleVehiculo } from '../seguimiento.js?v=a2e8077';
-import { ETAPAS, tarjetaAuto } from '../movil.js?v=a2e8077';
-import { esTelefono } from '../../../core/movil.js?v=a2e8077';
+import { el } from '../../../core/ui/dom.js?v=a93a3fa';
+import { icono } from '../../../core/ui/iconos.js?v=a93a3fa';
+import { boton } from '../../../core/ui/tabla.js?v=a93a3fa';
+import { fechaCorta, hhmm, hoyISO } from '../../../core/ui/formato.js?v=a93a3fa';
+import { ESTADOS, PRIORIDADES, CHIP_PRIORIDAD, SELECT_ORDEN, verPatente, nombreVehiculo, nombreTercero, minutosTrabajo, textoMinutos, hora, cargarTrabajadores } from '../datos.js?v=a93a3fa';
+import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=a93a3fa';
+import { recepcion } from '../recepcion.js?v=a93a3fa';
+import { avance, ordenarActivos, marcaCotizar, resumenTaller, detalleVehiculo } from '../seguimiento.js?v=a93a3fa';
+import { ETAPAS, tarjetaAuto } from '../movil.js?v=a93a3fa';
+import { esTelefono } from '../../../core/movil.js?v=a93a3fa';
 
 const MAX_ENTREGADOS = 6;
 const ESPERA_LARGA = 60;   // minutos en espera para avisar

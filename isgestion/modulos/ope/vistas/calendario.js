@@ -3,17 +3,17 @@
 // varios días (⟶), ventana del día, detalle, formulario de trabajo (cliente, sitio sugerido, descripción, tareas,
 // fechas, horario con atajos, personas necesarias por rol, repetir) y borrar uno o toda la serie.
 // Los datos son las faenas (ope_faenas): lo que se pone aquí aparece en Planificación al armar la faena.
-import { el } from '../../../core/ui/dom.js?v=a2e8077';
-import { avisar } from '../../../core/ui/aviso.js?v=a2e8077';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=a2e8077';
-import { hhmm, aISO as iso, hoyISO as hoy } from '../../../core/ui/formato.js?v=a2e8077';
-import { cargarBase, turno3, textoTurno, TURNOS, pideInformeFaena } from '../datos.js?v=a2e8077';
-import { icono } from '../../../core/ui/iconos.js?v=a2e8077';
+import { el } from '../../../core/ui/dom.js?v=a93a3fa';
+import { avisar } from '../../../core/ui/aviso.js?v=a93a3fa';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=a93a3fa';
+import { hhmm, aISO as iso, hoyISO as hoy } from '../../../core/ui/formato.js?v=a93a3fa';
+import { cargarBase, turno3, textoTurno, TURNOS, pideInformeFaena } from '../datos.js?v=a93a3fa';
+import { icono } from '../../../core/ui/iconos.js?v=a93a3fa';
 
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const ROLES = [['op', 'Operarios', '#7cb342'], ['cap', 'Capataz', '#0d9488'], ['sup', 'Supervisor', '#2563eb'], ['prev', 'Prevencionista', '#f59e0b']];
-const estado = { ref: new Date(), vista: 'mes', buscar: '', filtros: [], anio: '', cliente: '', reporte: '' };   // se conserva al volver a la pantalla
+const estado = { ref: new Date(), vista: 'mes', buscar: '', filtros: [], anio: '', cliente: '', reporte: '', desde: '', hasta: '' };   // se conserva al volver a la pantalla
 
 // Búsqueda con palabras clave (Enzo, 2026-12-21: los trabajos de un mismo lugar cambian de nombre: "cámaras", "retiro de
 // hielo", "frigorífico"): sin tildes ni mayúsculas; la coma (o " o ") separa alternativas, las palabras de una alternativa
@@ -98,7 +98,7 @@ const SVG = {
 function cargarEstilos() {
   if (document.getElementById('igcal-css')) return;
   const l = document.createElement('link');
-  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=a2e8077', import.meta.url).href;
+  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=a93a3fa', import.meta.url).href;
   document.head.append(l);
 }
 
@@ -173,7 +173,7 @@ export default async function vista(ctx) {
       estado.filtros.pop(); render();
     }
   });
-  const usar = (filtros) => { estado.filtros = [...filtros]; buscador.value = ''; estado.buscar = ''; estado.anio = ''; estado.cliente = ''; estado.reporte = ''; render(); };
+  const usar = (filtros) => { estado.filtros = [...filtros]; buscador.value = ''; estado.buscar = ''; estado.anio = ''; estado.cliente = ''; estado.reporte = ''; estado.desde = ''; estado.hasta = ''; render(); };
   let partes; let cargandoPartes = false;   // se piden la primera vez que se busca
   const guardadas = el('div', { class: 'igcal-guardadas' });
   function pintarGuardadas() {
@@ -345,7 +345,9 @@ export default async function vista(ctx) {
     const delCliente = estado.cliente ? todos.filter((e) => (e.terceroId ?? '-') === estado.cliente) : todos;
     const anios = [...new Set(delCliente.map((e) => e.fecha.slice(0, 4)))].sort().reverse();
     if (estado.anio && !anios.includes(estado.anio)) estado.anio = '';
-    const delAnio = estado.anio ? delCliente.filter((e) => e.fecha.startsWith(estado.anio)) : delCliente;
+    // Desde–hasta (2026-12-21, pedido de Enzo): entra el trabajo que toca el rango (empieza antes de "hasta" y termina después de "desde")
+    const enRango = (e) => (!estado.desde || evFin(e) >= estado.desde) && (!estado.hasta || e.fecha <= estado.hasta);
+    const delAnio = (estado.anio ? delCliente.filter((e) => e.fecha.startsWith(estado.anio)) : delCliente).filter(enRango);
     const res = delAnio.filter(pasaRep);
     titulo.textContent = `Búsqueda · ${res.length} trabajo${res.length === 1 ? '' : 's'}`;
     grid.classList.add('agenda'); dow.style.display = 'none'; cal.classList.remove('week');
@@ -362,6 +364,8 @@ export default async function vista(ctx) {
     const opc = (v, txt, sel) => `<option value="${esc(v)}"${sel === v ? ' selected' : ''}>${esc(txt)}</option>`;
     const selCli = `<label class="igcal-bsel"><span>Cliente</span><select data-f="cliente">${opc('', `Todos los clientes (${todos.length})`, estado.cliente)}${[...clientes].sort((a, b) => b[1].n - a[1].n).map(([k, c]) => opc(k, `${c.nombre} (${c.n})`, estado.cliente)).join('')}</select></label>`;
     const selAnio = `<label class="igcal-bsel"><span>Año</span><select data-f="anio">${opc('', `Todos los años (${delCliente.length})`, estado.anio)}${anios.map((a) => opc(a, `${a} (${delCliente.filter((e) => e.fecha.startsWith(a)).length})`, estado.anio)).join('')}</select></label>`;
+    const campoFecha = (f, txt) => `<label class="igcal-bsel igcal-bfecha"><span>${txt}</span><input type="date" class="campo" data-fecha="${f}" min="${FECHA_MIN}" max="${FECHA_MAX}" value="${esc(estado[f])}"></label>`;
+    const selRango = `${campoFecha('desde', 'Desde')}${campoFecha('hasta', 'Hasta')}`;
     const cuentaRep = (v) => { const prev = estado.reporte; estado.reporte = v; const n = delAnio.filter(pasaRep).length; estado.reporte = prev; return n; };
     const selRep = partes ? `<label class="igcal-bsel"><span>Reporte</span><select data-f="reporte" data-nativo>${[['', 'Con o sin reporte'], ['con', 'Con reporte'], ['confirmado', 'Reporte confirmado'], ['borrador', 'Reporte en borrador'], ['sin', 'Sin reporte'], ['falta', 'Falta reporte (lo lleva)'], ['no', 'No lleva reporte']].map(([v, txt]) => opc(v, `${txt} (${cuentaRep(v)})`, estado.reporte)).join('')}</select></label>` : '';
     const yaGuardada = !estado.buscar && leerGuardadas(ctx).some((g) => filtrosDe(g).join(', ') === estado.filtros.join(', '));
@@ -375,7 +379,7 @@ export default async function vista(ctx) {
         <div><b>${res.length ? corto(primero.fecha) : '—'}</b><span>el primero${res.length ? ` · ${esc(largo(primero.fecha))}` : ''}</span></div>
         <div><b>${res.length ? corto(ultimo.fecha) : '—'}</b><span>el último</span></div>
       </div>
-      <div class="igcal-banios">${selCli}${selAnio}${selRep}<span class="igcal-bespacio"></span>
+      <div class="igcal-banios">${selCli}${selAnio}${selRango}${selRep}<span class="igcal-bespacio"></span>
         ${estado.filtros.length ? `<button type="button" class="igcal-hoy igcal-bguardar"${yaGuardada ? ' disabled' : ''}>${yaGuardada ? 'Guardada' : 'Guardar búsqueda'}</button>` : ''}
         <button type="button" class="igcal-hoy igcal-blimpiar">Limpiar</button>${ctx.puede('ope', 'exportar') ? '<button type="button" class="igcal-hoy igcal-bexcel">Exportar a Excel</button>' : ''}</div>
       ${ayuda}
@@ -391,6 +395,19 @@ export default async function vista(ctx) {
       if (sel.dataset.f === 'cliente') estado.anio = '';
       render();
     }));
+    // Se escribe o se elige en el calendario del campo; solo cuenta una fecha completa (mientras se digita el año no se rearma)
+    grid.querySelectorAll('input[data-fecha]').forEach((inp) => {
+      const aplicar = () => {
+        const v = inp.value;
+        if (v && !fechaValida(v)) return;
+        if (estado[inp.dataset.fecha] === v) return;
+        estado[inp.dataset.fecha] = v;
+        if (estado.desde && estado.hasta && estado.desde > estado.hasta) estado[inp.dataset.fecha === 'desde' ? 'hasta' : 'desde'] = v;
+        render();
+      };
+      inp.addEventListener('change', aplicar);
+      inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') aplicar(); });
+    });
     grid.querySelector('.igcal-blimpiar').addEventListener('click', () => usar([]));
     grid.querySelector('.igcal-bguardar')?.addEventListener('click', () => abrirFormulario({
       titulo: 'Guardar búsqueda', mensaje: `Queda como botón arriba del calendario en este navegador: ${estado.filtros.join(' · ')}`,
@@ -402,8 +419,8 @@ export default async function vista(ctx) {
     }));
     grid.querySelector('.igcal-bexcel')?.addEventListener('click', async () => {
       try {
-        const { nuevoExcel } = await import('../../../core/excel.js?v=a2e8077');
-        const x = await nuevoExcel(ctx, { titulo: 'Trabajos', subtitulo: `Búsqueda: ${consultaTxt}${estado.cliente ? ` · ${clientes.get(estado.cliente)?.nombre ?? ''}` : ''}${estado.anio ? ` · ${estado.anio}` : ''} · ${res.length} trabajos` });
+        const { nuevoExcel } = await import('../../../core/excel.js?v=a93a3fa');
+        const x = await nuevoExcel(ctx, { titulo: 'Trabajos', subtitulo: `Búsqueda: ${consultaTxt}${estado.cliente ? ` · ${clientes.get(estado.cliente)?.nombre ?? ''}` : ''}${estado.anio ? ` · ${estado.anio}` : ''}${estado.desde || estado.hasta ? ` · ${estado.desde ? `desde ${corto(estado.desde)}` : ''}${estado.desde && estado.hasta ? ' ' : ''}${estado.hasta ? `hasta ${corto(estado.hasta)}` : ''}` : ''} · ${res.length} trabajos` });
         x.tabla({ columnas: [{ t: 'Fecha', tipo: 'fecha' }, { t: 'Hasta', tipo: 'fecha' }, { t: 'Días', tipo: 'numero' }, 'Cliente', 'Sitio', 'Trabajo', 'Descripción', ...(partes ? ['Reporte'] : [])],
           filas: [...res].reverse().map((e) => [e.fecha, evFin(e), dias(e), e.ubic, e.sitio, e.titulo, e.desc, ...(partes ? [REPORTE[repDe(e)]?.[0] ?? ''] : [])]) });
         await x.guardar(`trabajos-${consultaTxt.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase().slice(0, 60) || 'busqueda'}`);

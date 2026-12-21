@@ -2,13 +2,13 @@
 // ver quién firmó. La persona firma en /firmar/?t=… (Edge Function pública `firmar`).
 //   enviarAFirmar(ctx, { origen, id, personas: [{ id, nombre, telefono }], titulo, alTerminar })
 //   seccionFirmasEntrega(ctx, ent, participantes) → bloque para Prevención SST → registro de entrega
-import { el } from './ui/dom.js?v=a2e8077';
-import { icono } from './ui/iconos.js?v=a2e8077';
-import { boton } from './ui/tabla.js?v=a2e8077';
-import { avisar } from './ui/aviso.js?v=a2e8077';
-import { telefono } from './ui/formato.js?v=a2e8077';
-import { urlApp } from './api.js?v=a2e8077';
-import { urlFirmada } from './adjuntos.js?v=a2e8077';
+import { el } from './ui/dom.js?v=a93a3fa';
+import { icono } from './ui/iconos.js?v=a93a3fa';
+import { boton } from './ui/tabla.js?v=a93a3fa';
+import { avisar } from './ui/aviso.js?v=a93a3fa';
+import { telefono } from './ui/formato.js?v=a93a3fa';
+import { urlApp } from './api.js?v=a93a3fa';
+import { urlFirmada } from './adjuntos.js?v=a93a3fa';
 
 const hora = (t) => new Date(t).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
 export function enlaceWhatsapp(tel, texto) {
