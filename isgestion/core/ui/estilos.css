@@ -732,6 +732,7 @@ html[data-modo="oscuro"] .chip-fijo { color: #10131a; }
 .fin-tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .fin-tarjeta { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; }
 .fin-tarjeta strong { font-size: 1.3rem; }
+.inv-ventas-periodo { min-width: 8.5em; text-align: center; align-self: center; }
 .fin-tarjeta-boton { text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--borde); }
 .fin-tarjeta-boton:hover { background: var(--hover); }
 .fin-tarjeta.fin-activa { outline: 2px solid var(--empresa); outline-offset: -2px; }

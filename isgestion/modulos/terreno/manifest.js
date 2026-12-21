@@ -13,8 +13,8 @@ export default {
   // Teléfono: lo mismo que Prevención SST (core/movil.js junta las opciones repetidas por nombre)
   movil: { extra: [{ label: 'AST y permisos', icono: 'documento', requiere: ['terreno', 'crear'], ruta: 'terreno.faenas', abrir: (ctx) => { location.hash = ctx.ruta('terreno.faenas'); } }] },
   menu: [
-    { id: 'terreno.faenas', label: 'AST y permisos', pestana: 'AST y permisos', apartado: 'ope', icono: 'documento', vista: () => import('../sst/vistas/ast.js?v=08cc5fb') },
-    { id: 'terreno.formatos', label: 'Rellenar AST o permiso', oculto: true, padre: 'terreno.faenas', icono: 'documento', vista: () => import('../sst/vistas/formatos.js?v=08cc5fb') },
+    { id: 'terreno.faenas', label: 'AST y permisos', pestana: 'AST y permisos', apartado: 'ope', icono: 'documento', vista: () => import('../sst/vistas/ast.js?v=2546581') },
+    { id: 'terreno.formatos', label: 'Rellenar AST o permiso', oculto: true, padre: 'terreno.faenas', icono: 'documento', vista: () => import('../sst/vistas/formatos.js?v=2546581') },
   ],
   migraciones: ['db/001_terreno.sql'],
 };
