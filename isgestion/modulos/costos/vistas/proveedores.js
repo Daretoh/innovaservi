@@ -1,11 +1,11 @@
 // Todos los proveedores: modalidad de pago y plazo en días. El plazo da el vencimiento de las facturas por pagar.
 // "Factura una vez al mes" y "Lleva cuenta" los dejan con seguimiento en Proveedores y cuentas (2026-11-24).
 // Se abre desde Proveedores y cuentas (y desde Administración → Módulos).
-import { el } from '../../../core/ui/dom.js?v=df4eb6d';
-import { icono } from '../../../core/ui/iconos.js?v=df4eb6d';
-import { listado } from '../../../core/ui/tabla.js?v=df4eb6d';
-import { avisar } from '../../../core/ui/aviso.js?v=df4eb6d';
-import { nombreTercero } from '../datos.js?v=df4eb6d';
+import { el } from '../../../core/ui/dom.js?v=9241bbc';
+import { icono } from '../../../core/ui/iconos.js?v=9241bbc';
+import { listado } from '../../../core/ui/tabla.js?v=9241bbc';
+import { avisar } from '../../../core/ui/aviso.js?v=9241bbc';
+import { nombreTercero } from '../datos.js?v=9241bbc';
 
 export default async function vista(ctx) {
   const e = ctx.empresa.id;

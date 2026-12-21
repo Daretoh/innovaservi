@@ -1,14 +1,14 @@
 // Balance de gestión (como Finanzas de InnovaGestión): cuentas (banco, caja, tarjetas) con su último saldo, por cobrar,
 // por pagar, deudas y préstamos con otras empresas del grupo. No es el balance tributario: sirve para saber cuánto se
 // tiene y cuánto se debe hoy. Solo con costos.aprobar.
-import { el } from '../../../core/ui/dom.js?v=df4eb6d';
-import { icono } from '../../../core/ui/iconos.js?v=df4eb6d';
-import { boton } from '../../../core/ui/tabla.js?v=df4eb6d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=df4eb6d';
-import { avisar } from '../../../core/ui/aviso.js?v=df4eb6d';
-import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=df4eb6d';
-import { calcularBalance } from '../tesoreria.js?v=df4eb6d';
-import { sinPermiso } from './flujo.js?v=df4eb6d';
+import { el } from '../../../core/ui/dom.js?v=9241bbc';
+import { icono } from '../../../core/ui/iconos.js?v=9241bbc';
+import { boton } from '../../../core/ui/tabla.js?v=9241bbc';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=9241bbc';
+import { avisar } from '../../../core/ui/aviso.js?v=9241bbc';
+import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=9241bbc';
+import { calcularBalance } from '../tesoreria.js?v=9241bbc';
+import { sinPermiso } from './flujo.js?v=9241bbc';
 
 const TIPOS_CUENTA = [['banco', 'Banco'], ['caja', 'Caja'], ['tarjeta', 'Tarjeta de crédito'], ['otro', 'Otra']];
 const TIPOS_DEUDA = [['prestamo', 'Préstamo'], ['leasing', 'Leasing'], ['linea', 'Línea de crédito'], ['otro', 'Otra']];

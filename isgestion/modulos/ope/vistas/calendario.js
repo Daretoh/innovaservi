@@ -3,17 +3,62 @@
 // varios días (⟶), ventana del día, detalle, formulario de trabajo (cliente, sitio sugerido, descripción, tareas,
 // fechas, horario con atajos, personas necesarias por rol, repetir) y borrar uno o toda la serie.
 // Los datos son las faenas (ope_faenas): lo que se pone aquí aparece en Planificación al armar la faena.
-import { el } from '../../../core/ui/dom.js?v=df4eb6d';
-import { avisar } from '../../../core/ui/aviso.js?v=df4eb6d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=df4eb6d';
-import { hhmm, aISO as iso, hoyISO as hoy } from '../../../core/ui/formato.js?v=df4eb6d';
-import { cargarBase, turno3, textoTurno, TURNOS } from '../datos.js?v=df4eb6d';
-import { icono } from '../../../core/ui/iconos.js?v=df4eb6d';
+import { el } from '../../../core/ui/dom.js?v=9241bbc';
+import { avisar } from '../../../core/ui/aviso.js?v=9241bbc';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=9241bbc';
+import { hhmm, aISO as iso, hoyISO as hoy } from '../../../core/ui/formato.js?v=9241bbc';
+import { cargarBase, turno3, textoTurno, TURNOS, pideInformeFaena } from '../datos.js?v=9241bbc';
+import { icono } from '../../../core/ui/iconos.js?v=9241bbc';
 
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const ROLES = [['op', 'Operarios', '#7cb342'], ['cap', 'Capataz', '#0d9488'], ['sup', 'Supervisor', '#2563eb'], ['prev', 'Prevencionista', '#f59e0b']];
-const estado = { ref: new Date(), vista: 'mes', buscar: '', anio: '' };   // se conserva al volver a la pantalla
+const estado = { ref: new Date(), vista: 'mes', buscar: '', filtros: [], anio: '', cliente: '', reporte: '' };   // se conserva al volver a la pantalla
+
+// Búsqueda con palabras clave (Enzo, 2026-12-21: los trabajos de un mismo lugar cambian de nombre: "cámaras", "retiro de
+// hielo", "frigorífico"): sin tildes ni mayúsculas; la coma (o " o ") separa alternativas, las palabras de una alternativa
+// van todas, "entre comillas" busca la frase y -palabra deja fuera. Ej: frigorifico, camara 1, hielo -riles
+const normal = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/n[°º]\s*/g, 'n ').replace(/\s+/g, ' ');
+function leerBusqueda(q) {
+  const fuera = []; const grupos = [];
+  for (const parte of normal(q).split(/\s*(?:,|;|\||\so\s)\s*/)) {
+    const pal = [];
+    for (const m of parte.matchAll(/(-?)"([^"]+)"|(-?)(\S+)/g)) {
+      const menos = m[1] || m[3]; const t = (m[2] ?? m[4]).trim();
+      if (!t || t === '-') continue;
+      (menos ? fuera : pal).push(t);
+    }
+    if (pal.length) grupos.push(pal);
+  }
+  return { grupos, fuera };
+}
+const coincide = (texto, { grupos, fuera }) => !fuera.some((f) => texto.includes(f)) && (!grupos.length || grupos.some((g) => g.every((p) => texto.includes(p))));
+const claveGuardadas = (ctx) => `isg.cal.busquedas.${ctx.empresa.id}`;
+const leerGuardadas = (ctx) => { try { return JSON.parse(localStorage.getItem(claveGuardadas(ctx)) || '[]'); } catch { return []; } };
+const escribirGuardadas = (ctx, l) => localStorage.setItem(claveGuardadas(ctx), JSON.stringify(l));
+// Las palabras fijadas con Enter (filtros) y lo que se está escribiendo cuentan como alternativas (una u otra)
+const consultaActual = () => [...estado.filtros, estado.buscar].filter(Boolean).join(', ');
+const hayBusqueda = () => !!(estado.buscar || estado.filtros.length);
+const filtrosDe = (g) => g.filtros ?? (g.q ? [g.q] : []);
+// Partes de trabajo de todas las faenas (para la columna Reporte de la búsqueda): faena → { n, conf }
+async function cargarPartes(ctx) {
+  if (!ctx.puede('reportes', 'ver')) return null;
+  const m = new Map();
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await ctx.api.from('rep_parte_faenas').select('faena_id, rep_partes(estado, deleted_at)')
+      .eq('empresa_id', ctx.empresa.id).order('faena_id').order('fecha').range(desde, desde + 999);
+    if (error) return null;
+    for (const x of data) {
+      if (!x.rep_partes || x.rep_partes.deleted_at) continue;
+      const r = m.get(x.faena_id) ?? { n: 0, conf: 0 }; r.n++; if (x.rep_partes.estado === 'confirmado') r.conf++; m.set(x.faena_id, r);
+    }
+    if (data.length < 1000) return m;
+  }
+}
+const REPORTE = {
+  confirmado: ['Confirmado', 'igcal-rep-ok'], borrador: ['Borrador', 'igcal-rep-bor'], falta: ['Falta', 'igcal-rep-falta'],
+  no: ['No lleva', 'igcal-rep-no'], prog: ['Programado', 'igcal-rep-no'],
+};
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fecha = (f) => new Date(`${f}T00:00:00`);
@@ -53,7 +98,7 @@ const SVG = {
 function cargarEstilos() {
   if (document.getElementById('igcal-css')) return;
   const l = document.createElement('link');
-  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=df4eb6d', import.meta.url).href;
+  l.id = 'igcal-css'; l.rel = 'stylesheet'; l.href = new URL('../calendario.css?v=9241bbc', import.meta.url).href;
   document.head.append(l);
 }
 
@@ -89,6 +134,7 @@ export default async function vista(ctx) {
         titulo: f.titulo, ubic: c?.nombre ?? '', terceroId: f.tercero_id, sitio: sitio.get(f.sitio_id)?.nombre ?? '', sitioId: f.sitio_id,
         color: c?.color ?? '#8b93a7', desc: f.descripcion ?? '', dot: { op: +f.dotacion?.op || 0, cap: +f.dotacion?.cap || 0, sup: +f.dotacion?.sup || 0, prev: +f.dotacion?.prev || 0 },
         tareas: f.tareas ?? [], tchk: f.tareas_check ?? [], dias: f.dias?.length ? f.dias : null, raw: f,
+        texto: normal(`${f.titulo} ${c?.nombre ?? ''} ${sitio.get(f.sitio_id)?.nombre ?? ''} ${f.descripcion ?? ''} ${(f.tareas ?? []).map((t) => t?.texto ?? t?.nombre ?? t).join(' ')}`),
       };
     });
   };
@@ -104,8 +150,41 @@ export default async function vista(ctx) {
   const dow = el('div', { class: 'igcal-dow' }, el('div', { class: 'wkh', title: 'N° de semana' }, 'Sem'), ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((d) => el('div', {}, d)));
   const grid = el('div', { class: 'igcal-grid' });
   const cal = el('div', { class: 'igcal-cal' }, dow, grid);
-  const buscador = el('input', { type: 'search', class: 'igcal-buscar', placeholder: 'Buscar trabajo o cliente…', value: estado.buscar });
-  buscador.addEventListener('input', () => { estado.buscar = buscador.value.trim().toLowerCase(); render(); });
+  const buscador = el('input', { type: 'search', class: 'igcal-buscar', value: estado.buscar,
+    title: 'Escribe y Enter para dejarla como filtro; luego agrega otra (se busca una u otra). Sin tildes ni mayúsculas; -palabra = sin esa; "entre comillas" = la frase.' });
+  const chipsFiltro = el('span', { class: 'igcal-fchips' });
+  const cajaBuscar = el('div', { class: 'igcal-filtros', onclick: (ev) => { if (ev.target === cajaBuscar || ev.target === chipsFiltro) buscador.focus(); } }, chipsFiltro, buscador);
+  function pintarFiltros() {
+    buscador.placeholder = estado.filtros.length ? 'Agregar otra…' : 'Buscar y Enter: frigorífico…';
+    chipsFiltro.replaceChildren(...estado.filtros.map((f, i) => {
+      const neg = /^-/.test(f);
+      return el('span', { class: `igcal-fchip${neg ? ' neg' : ''}`, title: neg ? `Sin "${f.slice(1)}"` : f }, neg ? `sin ${f.slice(1)}` : f,
+        el('button', { type: 'button', 'aria-label': `Quitar ${f}`, onclick: () => { estado.filtros.splice(i, 1); render(); buscador.focus(); } }, '×'));
+    }));
+  }
+  buscador.addEventListener('input', () => { estado.buscar = buscador.value.trim(); render(); });
+  buscador.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && buscador.value.trim()) {
+      ev.preventDefault();
+      // "a, b" con Enter queda como dos filtros; "-x" queda como "sin x"
+      const nuevos = buscador.value.split(/\s*[,;|]\s*/).map((x) => x.trim()).filter((x) => x && !estado.filtros.includes(x));
+      estado.filtros.push(...nuevos); buscador.value = ''; estado.buscar = ''; render();
+    } else if (ev.key === 'Backspace' && !buscador.value && estado.filtros.length) {
+      estado.filtros.pop(); render();
+    }
+  });
+  const usar = (filtros) => { estado.filtros = [...filtros]; buscador.value = ''; estado.buscar = ''; estado.anio = ''; estado.cliente = ''; estado.reporte = ''; render(); };
+  let partes; let cargandoPartes = false;   // se piden la primera vez que se busca
+  const guardadas = el('div', { class: 'igcal-guardadas' });
+  function pintarGuardadas() {
+    const l = leerGuardadas(ctx);
+    guardadas.replaceChildren(...(l.length ? [el('span', { class: 'texto-suave texto-chico' }, 'Búsquedas guardadas:'),
+      ...l.map((g, i) => { const q = filtrosDe(g).join(', '); const activa = !estado.buscar && estado.filtros.join(', ') === q;
+        return el('span', { class: `igcal-guardada${activa ? ' on' : ''}` },
+        el('button', { type: 'button', title: q, onclick: () => usar(activa ? [] : filtrosDe(g)) }, g.nombre),
+        el('button', { type: 'button', class: 'igcal-quitar', 'aria-label': `Quitar ${g.nombre}`, title: 'Quitar de las guardadas',
+          onclick: () => { const n = leerGuardadas(ctx); n.splice(i, 1); escribirGuardadas(ctx, n); pintarGuardadas(); } }, '×')); })] : []));
+  }
   const seg = el('div', { class: 'igcal-seg' }, [['mes', 'Mes'], ['semana', 'Semana'], ['proximos', 'Próximos']].map(([v, t]) =>
     el('button', { type: 'button', 'data-v': v, class: estado.vista === v ? 'on' : '', onclick: () => { estado.vista = v; marcarSeg(); render(); } }, t)));
   const marcarSeg = () => seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === estado.vista));
@@ -116,11 +195,11 @@ export default async function vista(ctx) {
       el('div', { class: 'igcal-nav' },
         el('button', { type: 'button', 'aria-label': 'Anterior', onclick: () => mover(-1) }, '‹'), titulo,
         el('button', { type: 'button', 'aria-label': 'Siguiente', onclick: () => mover(1) }, '›')),
-      el('div', { class: 'igcal-acc' }, buscador,
+      el('div', { class: 'igcal-acc' }, cajaBuscar,
         el('button', { type: 'button', class: 'igcal-hoy', onclick: () => { estado.ref = new Date(); if (estado.vista === 'proximos') { estado.vista = 'mes'; marcarSeg(); } render(); } }, 'Hoy'),
         seg,
         puedeCrear ? el('button', { type: 'button', class: 'igcal-add', onclick: () => abrirForm(null) }, '＋ Nuevo trabajo') : null)),
-    leyenda, cal);
+    guardadas, leyenda, cal);
 
   function pintarLeyenda(evs) {
     const vistos = new Map();
@@ -139,7 +218,8 @@ export default async function vista(ctx) {
 
   // ---------- Mes y semana
   function render() {
-    if (estado.buscar) { renderBusqueda(); return; }
+    pintarGuardadas(); pintarFiltros();
+    if (hayBusqueda()) { renderBusqueda(); return; }
     grid.classList.remove('agenda');
     cal.classList.toggle('week', estado.vista === 'semana');
     dow.style.display = estado.vista === 'proximos' ? 'none' : '';
@@ -199,7 +279,7 @@ export default async function vista(ctx) {
   let altoVentana = window.innerHeight;
   const alRedimensionar = () => {
     if (!raiz.isConnected) { window.removeEventListener('resize', alRedimensionar); return; }
-    if (Math.abs(window.innerHeight - altoVentana) > 40 && estado.vista === 'mes' && !estado.buscar) { altoVentana = window.innerHeight; render(); }
+    if (Math.abs(window.innerHeight - altoVentana) > 40 && estado.vista === 'mes' && !hayBusqueda()) { altoVentana = window.innerHeight; render(); }
   };
   window.addEventListener('resize', alRedimensionar);
 
@@ -242,45 +322,91 @@ export default async function vista(ctx) {
   // Búsqueda en lista compacta (Enzo, 2026-11-02: "desde cuándo y cuántas faenas de cámaras tuvimos este año"): una fila
   // por trabajo, resumen (total, hechos y programados, primero y último) y filtro por año; se exporta a Excel.
   function renderBusqueda() {
-    const todos = EVENTS.filter((e) => `${e.titulo} ${e.ubic} ${e.sitio} ${e.desc}`.toLowerCase().includes(estado.buscar)).sort((a, b) => b.fecha.localeCompare(a.fecha));
-    const anios = [...new Set(todos.map((e) => e.fecha.slice(0, 4)))].sort().reverse();
+    if (partes === undefined && !cargandoPartes) { cargandoPartes = true; cargarPartes(ctx).then((m) => { partes = m; if (hayBusqueda()) render(); }); }
+    const consultaTxt = consultaActual();
+    const consulta = leerBusqueda(consultaTxt);
+    const todos = EVENTS.filter((e) => coincide(e.texto, consulta)).sort((a, b) => b.fecha.localeCompare(a.fecha));
+    const t = hoy();
+    // Reporte de cada trabajo: confirmado, borrador, falta (lleva informe y no tiene), no lleva o programado
+    const repDe = (e) => {
+      if (!partes) return null;
+      const p = partes.get(e.id);
+      if (p) return p.conf === p.n ? 'confirmado' : 'borrador';
+      if (e.fecha > t) return 'prog';
+      return pideInformeFaena(e.raw, base) ? 'falta' : 'no';
+    };
+    const pasaRep = (e) => {
+      const r = repDe(e);
+      return !estado.reporte || !r || (estado.reporte === 'con' ? ['confirmado', 'borrador'].includes(r) : estado.reporte === 'sin' ? ['falta', 'no'].includes(r) : r === estado.reporte);
+    };
+    // Filtros en cadena: cliente → año → reporte (cada lista cuenta con los anteriores)
+    const clientes = new Map(); todos.forEach((e) => { const k = e.terceroId ?? '-'; const c = clientes.get(k) ?? { n: 0, nombre: e.ubic || 'Sin cliente' }; c.n++; clientes.set(k, c); });
+    if (estado.cliente && !clientes.has(estado.cliente)) estado.cliente = '';
+    const delCliente = estado.cliente ? todos.filter((e) => (e.terceroId ?? '-') === estado.cliente) : todos;
+    const anios = [...new Set(delCliente.map((e) => e.fecha.slice(0, 4)))].sort().reverse();
     if (estado.anio && !anios.includes(estado.anio)) estado.anio = '';
-    const res = estado.anio ? todos.filter((e) => e.fecha.startsWith(estado.anio)) : todos;
+    const delAnio = estado.anio ? delCliente.filter((e) => e.fecha.startsWith(estado.anio)) : delCliente;
+    const res = delAnio.filter(pasaRep);
     titulo.textContent = `Búsqueda · ${res.length} trabajo${res.length === 1 ? '' : 's'}`;
     grid.classList.add('agenda'); dow.style.display = 'none'; cal.classList.remove('week');
     pintarLeyenda(res);
-    if (!todos.length) { grid.innerHTML = '<div class="igcal-vacio">Sin trabajos con esa búsqueda.</div>'; return; }
-    const t = hoy();
+    const ayuda = '<div class="igcal-bayuda texto-suave texto-chico">Escribe una palabra y <b>Enter</b> para dejarla como filtro; después agrega otra: salen los trabajos con <b>una u otra</b>. Sin tildes ni mayúsculas · <b>-palabra</b> deja fuera · <b>"frase exacta"</b> · varias palabras en un filtro = todas.</div>';
+    if (!todos.length) { grid.innerHTML = `<div class="igcal-vacio">Sin trabajos con esa búsqueda.</div>${ayuda}`; return; }
     const largo = (f) => { const d = fecha(f); return `${d.getDate()} de ${MES[d.getMonth()]} de ${d.getFullYear()}`; };
     const corto = (f) => { const d = fecha(f); return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`; };
     const dias = (e) => (e.dias ? e.dias.length : Math.round((fecha(evFin(e)) - fecha(e.fecha)) / 864e5) + 1);
     const hechos = res.filter((e) => e.fecha <= t).length;
     const primero = res[res.length - 1]; const ultimo = res[0];
-    const anioChips = [['', `Todos (${todos.length})`], ...anios.map((a) => [a, `${a} (${todos.filter((e) => e.fecha.startsWith(a)).length})`])]
-      .map(([a, txt]) => `<button type="button" class="igcal-chip${(estado.anio ?? '') === a ? ' on' : ''}" data-anio="${a}">${txt}</button>`).join('');
+    const conRep = partes ? res.filter((e) => ['confirmado', 'borrador'].includes(repDe(e))).length : null;
+    const faltan = partes ? res.filter((e) => repDe(e) === 'falta').length : null;
+    const opc = (v, txt, sel) => `<option value="${esc(v)}"${sel === v ? ' selected' : ''}>${esc(txt)}</option>`;
+    const selCli = `<label class="igcal-bsel"><span>Cliente</span><select data-f="cliente">${opc('', `Todos los clientes (${todos.length})`, estado.cliente)}${[...clientes].sort((a, b) => b[1].n - a[1].n).map(([k, c]) => opc(k, `${c.nombre} (${c.n})`, estado.cliente)).join('')}</select></label>`;
+    const selAnio = `<label class="igcal-bsel"><span>Año</span><select data-f="anio">${opc('', `Todos los años (${delCliente.length})`, estado.anio)}${anios.map((a) => opc(a, `${a} (${delCliente.filter((e) => e.fecha.startsWith(a)).length})`, estado.anio)).join('')}</select></label>`;
+    const cuentaRep = (v) => { const prev = estado.reporte; estado.reporte = v; const n = delAnio.filter(pasaRep).length; estado.reporte = prev; return n; };
+    const selRep = partes ? `<label class="igcal-bsel"><span>Reporte</span><select data-f="reporte" data-nativo>${[['', 'Con o sin reporte'], ['con', 'Con reporte'], ['confirmado', 'Reporte confirmado'], ['borrador', 'Reporte en borrador'], ['sin', 'Sin reporte'], ['falta', 'Falta reporte (lo lleva)'], ['no', 'No lleva reporte']].map(([v, txt]) => opc(v, `${txt} (${cuentaRep(v)})`, estado.reporte)).join('')}</select></label>` : '';
+    const yaGuardada = !estado.buscar && leerGuardadas(ctx).some((g) => filtrosDe(g).join(', ') === estado.filtros.join(', '));
+    const pRep = (e) => { const r = repDe(e); return r ? `<span class="igcal-rep ${REPORTE[r][1]}">${REPORTE[r][0]}</span>` : ''; };
     grid.innerHTML = `<div class="igcal-bres">
       <div class="igcal-bsum">
         <div><b>${res.length}</b><span>trabajo${res.length === 1 ? '' : 's'}</span></div>
         <div><b>${hechos}</b><span>hechos (hasta hoy)</span></div>
         <div><b>${res.length - hechos}</b><span>programados</span></div>
+        ${partes ? `<div><b>${conRep}</b><span>con reporte${faltan ? ` · <span class="igcal-rep-falta-txt">faltan ${faltan}</span>` : ''}</span></div>` : ''}
         <div><b>${res.length ? corto(primero.fecha) : '—'}</b><span>el primero${res.length ? ` · ${esc(largo(primero.fecha))}` : ''}</span></div>
         <div><b>${res.length ? corto(ultimo.fecha) : '—'}</b><span>el último</span></div>
       </div>
-      <div class="igcal-banios">${anioChips}${ctx.puede('ope', 'exportar') ? '<button type="button" class="igcal-hoy igcal-bexcel">Exportar a Excel</button>' : ''}</div>
-      <div class="tabla-contenedor"><table class="tabla igcal-btabla"><thead><tr><th>Fecha</th><th class="num">Días</th><th>Cliente</th><th>Sitio</th><th>Trabajo</th></tr></thead><tbody>
-      ${res.map((e) => `<tr data-id="${e.id}" class="${e.fecha > t ? 'igcal-futuro' : ''}"><td>${corto(e.fecha)}${evFin(e) > e.fecha ? ` <span class="texto-suave">→ ${corto(evFin(e))}</span>` : ''}</td>
+      <div class="igcal-banios">${selCli}${selAnio}${selRep}<span class="igcal-bespacio"></span>
+        ${estado.filtros.length ? `<button type="button" class="igcal-hoy igcal-bguardar"${yaGuardada ? ' disabled' : ''}>${yaGuardada ? 'Guardada' : 'Guardar búsqueda'}</button>` : ''}
+        <button type="button" class="igcal-hoy igcal-blimpiar">Limpiar</button>${ctx.puede('ope', 'exportar') ? '<button type="button" class="igcal-hoy igcal-bexcel">Exportar a Excel</button>' : ''}</div>
+      ${ayuda}
+      <div class="tabla-contenedor"><table class="tabla igcal-btabla"><thead><tr><th>Fecha</th><th class="num">Días</th><th>Cliente</th><th>Sitio</th><th>Trabajo</th>${partes ? '<th>Reporte</th>' : ''}</tr></thead><tbody>
+      ${res.length ? res.map((e) => `<tr data-id="${e.id}" class="${e.fecha > t ? 'igcal-futuro' : ''}"><td>${corto(e.fecha)}${evFin(e) > e.fecha ? ` <span class="texto-suave">→ ${corto(evFin(e))}</span>` : ''}</td>
         <td class="num">${dias(e)}</td><td><span class="igcal-bcli"><i style="background:${esc(e.color)}"></i>${esc(e.ubic || '—')}</span></td><td>${esc(e.sitio)}</td>
-        <td><strong>${esc(e.titulo)}</strong>${e.desc ? `<div class="texto-suave texto-chico igcal-bdesc">${esc(e.desc)}</div>` : ''}</td></tr>`).join('')}
+        <td><strong>${esc(e.titulo)}</strong>${e.desc ? `<div class="texto-suave texto-chico igcal-bdesc">${esc(e.desc)}</div>` : ''}</td>${partes ? `<td>${pRep(e)}</td>` : ''}</tr>`).join('')
+        : `<tr><td colspan="6" class="tabla-vacia">Ningún trabajo con estos filtros.</td></tr>`}
       </tbody></table></div></div>`;
     grid.querySelectorAll('tr[data-id]').forEach((r) => r.addEventListener('click', () => abrir(r.dataset.id)));
-    grid.querySelectorAll('[data-anio]').forEach((b) => b.addEventListener('click', () => { estado.anio = b.dataset.anio; render(); }));
+    grid.querySelectorAll('select[data-f]').forEach((sel) => sel.addEventListener('change', () => {
+      estado[sel.dataset.f] = sel.value;
+      if (sel.dataset.f === 'cliente') estado.anio = '';
+      render();
+    }));
+    grid.querySelector('.igcal-blimpiar').addEventListener('click', () => usar([]));
+    grid.querySelector('.igcal-bguardar')?.addEventListener('click', () => abrirFormulario({
+      titulo: 'Guardar búsqueda', mensaje: `Queda como botón arriba del calendario en este navegador: ${estado.filtros.join(' · ')}`,
+      campos: [{ id: 'nombre', etiqueta: 'Nombre', requerido: true, ayuda: 'Ej: Cámaras de frío Cermaq' }],
+      alGuardar: ({ nombre }) => {
+        const q = estado.filtros.join(', ');
+        escribirGuardadas(ctx, [...leerGuardadas(ctx).filter((g) => filtrosDe(g).join(', ') !== q), { nombre: nombre.trim(), filtros: [...estado.filtros] }]); render();
+      },
+    }));
     grid.querySelector('.igcal-bexcel')?.addEventListener('click', async () => {
       try {
-        const { nuevoExcel } = await import('../../../core/excel.js?v=df4eb6d');
-        const x = await nuevoExcel(ctx, { titulo: 'Trabajos', subtitulo: `Búsqueda: "${buscador.value.trim()}"${estado.anio ? ` · ${estado.anio}` : ''} · ${res.length} trabajos` });
-        x.tabla({ columnas: [{ t: 'Fecha', tipo: 'fecha' }, { t: 'Hasta', tipo: 'fecha' }, { t: 'Días', tipo: 'numero' }, 'Cliente', 'Sitio', 'Trabajo', 'Descripción'],
-          filas: [...res].reverse().map((e) => [e.fecha, evFin(e), dias(e), e.ubic, e.sitio, e.titulo, e.desc]) });
-        await x.guardar(`trabajos-${buscador.value.trim().replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase() || 'busqueda'}`);
+        const { nuevoExcel } = await import('../../../core/excel.js?v=9241bbc');
+        const x = await nuevoExcel(ctx, { titulo: 'Trabajos', subtitulo: `Búsqueda: ${consultaTxt}${estado.cliente ? ` · ${clientes.get(estado.cliente)?.nombre ?? ''}` : ''}${estado.anio ? ` · ${estado.anio}` : ''} · ${res.length} trabajos` });
+        x.tabla({ columnas: [{ t: 'Fecha', tipo: 'fecha' }, { t: 'Hasta', tipo: 'fecha' }, { t: 'Días', tipo: 'numero' }, 'Cliente', 'Sitio', 'Trabajo', 'Descripción', ...(partes ? ['Reporte'] : [])],
+          filas: [...res].reverse().map((e) => [e.fecha, evFin(e), dias(e), e.ubic, e.sitio, e.titulo, e.desc, ...(partes ? [REPORTE[repDe(e)]?.[0] ?? ''] : [])]) });
+        await x.guardar(`trabajos-${consultaTxt.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase().slice(0, 60) || 'busqueda'}`);
       } catch (err) { avisar(err.message, 'error'); }
     });
   }

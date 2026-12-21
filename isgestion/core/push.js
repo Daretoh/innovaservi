@@ -1,11 +1,11 @@
 // Notificaciones push en este dispositivo (como InnovaGestión): se piden al entrar con una franja fija hasta
 // activarlas; botón con campana para ver el estado, probar o desactivar. Al cerrar sesión el dispositivo deja de
 // recibir. Las envía la Edge Function "push" (db/nucleo/014_push.sql).
-import { db } from './api.js?v=df4eb6d';
-import { el } from './ui/dom.js?v=df4eb6d';
-import { icono } from './ui/iconos.js?v=df4eb6d';
-import { avisar } from './ui/aviso.js?v=df4eb6d';
-import { abrirFormulario } from './ui/modal.js?v=df4eb6d';
+import { db } from './api.js?v=9241bbc';
+import { el } from './ui/dom.js?v=9241bbc';
+import { icono } from './ui/iconos.js?v=9241bbc';
+import { avisar } from './ui/aviso.js?v=9241bbc';
+import { abrirFormulario } from './ui/modal.js?v=9241bbc';
 
 export const soportado = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const iphoneSinInstalar = () => /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone;

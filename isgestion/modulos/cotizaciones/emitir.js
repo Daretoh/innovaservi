@@ -5,21 +5,21 @@
 // En producción la factura queda registrada en Facturas con el PDF del SII como respaldo y la OC como referencia.
 // En pruebas se emite en el ambiente de desarrollo de Haulmer y solo se muestra el PDF de prueba.
 // Anular: nota de crédito (anularConNota), que quita la factura de Facturas (la cotización queda libre).
-import { el } from '../../core/ui/dom.js?v=df4eb6d';
-import { icono } from '../../core/ui/iconos.js?v=df4eb6d';
-import { abrirFormulario } from '../../core/ui/modal.js?v=df4eb6d';
-import { avisar } from '../../core/ui/aviso.js?v=df4eb6d';
-import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=df4eb6d';
-import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=df4eb6d';
-import { totales, numeroTexto, nombreTercero, IVA } from './datos.js?v=df4eb6d';
-import { textoSii, detalleCot, miles, lineasCotizacion, itemsCotizacion, textoLineas, textoItems, leerLineas, lineasOrden, montosFactura } from './factura-lineas.js?v=df4eb6d';
-import { PLAZO_PAGO } from './facturas.js?v=df4eb6d';
-import { nombreFactura, conNombre } from './descargar.js?v=df4eb6d';
+import { el } from '../../core/ui/dom.js?v=9241bbc';
+import { icono } from '../../core/ui/iconos.js?v=9241bbc';
+import { abrirFormulario } from '../../core/ui/modal.js?v=9241bbc';
+import { avisar } from '../../core/ui/aviso.js?v=9241bbc';
+import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=9241bbc';
+import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=9241bbc';
+import { totales, numeroTexto, nombreTercero, IVA } from './datos.js?v=9241bbc';
+import { textoSii, detalleCot, miles, lineasCotizacion, itemsCotizacion, textoLineas, textoItems, leerLineas, lineasOrden, montosFactura } from './factura-lineas.js?v=9241bbc';
+import { PLAZO_PAGO } from './facturas.js?v=9241bbc';
+import { nombreFactura, conNombre } from './descargar.js?v=9241bbc';
 
 // Borrador (2026-11-17, pedido de Enzo): PDF local con el mismo diseño de la factura de Haulmer y lo mismo que se
 // enviará al SII, marcado BORRADOR, sin folio ni timbre. No llama al SII.
 async function verBorrador(ctx, v, lineas, descuentoPct, { emisor = null, ocFecha = null } = {}) {
-  const { cargarJsPdf, cargarLogo, rgb } = await import('../../core/pdf.js?v=df4eb6d');
+  const { cargarJsPdf, cargarLogo, rgb } = await import('../../core/pdf.js?v=9241bbc');
   const jsPDF = await cargarJsPdf();
   const e = ctx.empresa;
   const em = { razon: emisor?.razon ?? e.razon_social, rut: emisor?.rut ?? e.rut, giro: emisor?.giro ?? e.giro ?? '',
@@ -463,7 +463,7 @@ const ANCHOS = new Set(['orden', 'cotizacion', 'detalle', 'cliente', 'razon', 'g
 
 function cargarCss() {
   if (document.getElementById('cot-factura-css')) return;
-  document.head.append(el('link', { id: 'cot-factura-css', rel: 'stylesheet', href: new URL('./factura.css?v=df4eb6d', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-factura-css', rel: 'stylesheet', href: new URL('./factura.css?v=9241bbc', import.meta.url).href }));
 }
 
 function armarPantalla(ctx, est, leer) {
@@ -511,7 +511,7 @@ function armarPantalla(ctx, est, leer) {
   form.addEventListener('input', repintar);
   form.addEventListener('change', repintar);
   pintar();
-  import('../../core/pdf.js?v=df4eb6d').then(({ cargarLogo }) => cargarLogo(ctx.api, ctx.empresa.logo_url)).then((l) => { logo = l; repintar(); }).catch(() => {});
+  import('../../core/pdf.js?v=9241bbc').then(({ cargarLogo }) => cargarLogo(ctx.api, ctx.empresa.logo_url)).then((l) => { logo = l; repintar(); }).catch(() => {});
 }
 
 function vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo) {

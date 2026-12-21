@@ -12,24 +12,24 @@ export default {
   // Teléfono: AST y permisos en el abanico del "+" (2026-12-18, Enzo)
   movil: { extra: [{ label: 'AST y permisos', icono: 'documento', requiere: ['sst', 'crear'], ruta: 'sst.formatos', abrir: (ctx) => { location.hash = ctx.ruta('sst.formatos'); } }] },
   menu: [
-    { id: 'sst.documentos', label: 'Documentos preventivos', pestana: 'Documentos preventivos', vista: () => import('./vistas/documentos.js?v=df4eb6d') },
-    { id: 'sst.cargos', label: 'Documentos por cargo', oculto: true, padre: 'sst.documentos', icono: 'users', vista: () => import('./vistas/cargos.js?v=df4eb6d') },
-    { id: 'sst.editar', label: 'Editar documento', oculto: true, padre: 'sst.documentos', icono: 'editar', vista: () => import('./vistas/editar.js?v=df4eb6d') },
-    { id: 'sst.entregas', label: 'Registros de entrega', pestana: 'Entregas', vista: () => import('./vistas/entregas.js?v=df4eb6d') },
-    { id: 'sst.entrega', label: 'Registro de entrega', oculto: true, padre: 'sst.entregas', vista: () => import('./vistas/entrega.js?v=df4eb6d') },
-    { id: 'sst.lote', label: 'Entrega', oculto: true, padre: 'sst.entregas', vista: () => import('./vistas/lote.js?v=df4eb6d') },
-    { id: 'sst.terreno', label: 'Faenas en terreno', pestana: 'En terreno', icono: 'camion', vista: () => import('./vistas/terreno.js?v=df4eb6d') },
-    { id: 'sst.salidas', label: 'Salidas médicas', vista: () => import('./vistas/salidas.js?v=df4eb6d') },
-    { id: 'sst.accidentes', label: 'Accidentes e incidentes', pestana: 'Accidentes', vista: () => import('./vistas/accidentes.js?v=df4eb6d') },
-    { id: 'sst.accidente', label: 'Accidente', oculto: true, padre: 'sst.accidentes', vista: () => import('./vistas/accidente.js?v=df4eb6d') },
-    { id: 'sst.informes', label: 'Informe mensual de accidentes', pestana: 'Informe mensual', vista: () => import('./vistas/informes.js?v=df4eb6d') },
+    { id: 'sst.documentos', label: 'Documentos preventivos', pestana: 'Documentos preventivos', vista: () => import('./vistas/documentos.js?v=9241bbc') },
+    { id: 'sst.cargos', label: 'Documentos por cargo', oculto: true, padre: 'sst.documentos', icono: 'users', vista: () => import('./vistas/cargos.js?v=9241bbc') },
+    { id: 'sst.editar', label: 'Editar documento', oculto: true, padre: 'sst.documentos', icono: 'editar', vista: () => import('./vistas/editar.js?v=9241bbc') },
+    { id: 'sst.entregas', label: 'Registros de entrega', pestana: 'Entregas', vista: () => import('./vistas/entregas.js?v=9241bbc') },
+    { id: 'sst.entrega', label: 'Registro de entrega', oculto: true, padre: 'sst.entregas', vista: () => import('./vistas/entrega.js?v=9241bbc') },
+    { id: 'sst.lote', label: 'Entrega', oculto: true, padre: 'sst.entregas', vista: () => import('./vistas/lote.js?v=9241bbc') },
+    { id: 'sst.terreno', label: 'Faenas en terreno', pestana: 'En terreno', icono: 'camion', vista: () => import('./vistas/terreno.js?v=9241bbc') },
+    { id: 'sst.salidas', label: 'Salidas médicas', vista: () => import('./vistas/salidas.js?v=9241bbc') },
+    { id: 'sst.accidentes', label: 'Accidentes e incidentes', pestana: 'Accidentes', vista: () => import('./vistas/accidentes.js?v=9241bbc') },
+    { id: 'sst.accidente', label: 'Accidente', oculto: true, padre: 'sst.accidentes', vista: () => import('./vistas/accidente.js?v=9241bbc') },
+    { id: 'sst.informes', label: 'Informe mensual de accidentes', pestana: 'Informe mensual', vista: () => import('./vistas/informes.js?v=9241bbc') },
     // AST y permisos (2026-12-18, sugerencia de Jocelyn): al final, junto a Datos y firmas; antes "Formatos del cliente" y la
     // carpeta de En terreno. Misma ruta (sst.formatos?id= rellena un formato)
-    { id: 'sst.formatos', label: 'AST y permisos', pestana: 'AST y permisos', icono: 'documento', vista: () => import('./vistas/formatos.js?v=df4eb6d') },
+    { id: 'sst.formatos', label: 'AST y permisos', pestana: 'AST y permisos', icono: 'documento', vista: () => import('./vistas/formatos.js?v=9241bbc') },
     // Datos del representante y la prevencionista con sus firmas: los mismos de los documentos (gen_config)
-    { id: 'sst.config', ajustes: true, label: 'Datos y firmas', icono: 'ajustes', vista: () => import('../documentos/vistas/config.js?v=df4eb6d') },
-    { id: 'sst.mandantes', ajustes: true, label: 'Mandantes del informe mensual', oculto: true, padre: 'sst.informes', vista: () => import('./vistas/config.js?v=df4eb6d') },
-    { id: 'sst.estadistica', movil: false, label: 'Estadística de accidentabilidad', pestana: 'Estadística', icono: 'grafico', vista: () => import('./vistas/estadistica.js?v=df4eb6d') },
+    { id: 'sst.config', ajustes: true, label: 'Datos y firmas', icono: 'ajustes', vista: () => import('../documentos/vistas/config.js?v=9241bbc') },
+    { id: 'sst.mandantes', ajustes: true, label: 'Mandantes del informe mensual', oculto: true, padre: 'sst.informes', vista: () => import('./vistas/config.js?v=9241bbc') },
+    { id: 'sst.estadistica', movil: false, label: 'Estadística de accidentabilidad', pestana: 'Estadística', icono: 'grafico', vista: () => import('./vistas/estadistica.js?v=9241bbc') },
   ],
   config: {
     // Núcleo 035: la IA revisa la última versión en PDF de cada documento preventivo (gasta crédito de IA; tope en la Consola)
