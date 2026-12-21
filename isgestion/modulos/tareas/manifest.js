@@ -8,10 +8,10 @@ export default {
   rubros: ['todos'],
   acciones: ['ver', 'crear', 'editar', 'eliminar', 'exportar'],
   menu: [
-    { id: 'tareas.lista', label: 'Tareas', vista: () => import('./vistas/lista.js?v=ac43982'),
+    { id: 'tareas.lista', label: 'Tareas', vista: () => import('./vistas/lista.js?v=f4f37e8'),
       // Burbuja: mis tareas pendientes (como "Tareas pendientes" del Inicio; con tareas_grupo, las de todas sus empresas)
       contador: async (api, empresaId, ctx) => {
-        const { ctxTareas } = await import('../../core/tareas-unidas.js?v=ac43982');
+        const { ctxTareas } = await import('../../core/tareas-unidas.js?v=f4f37e8');
         const yo = ctx.usuario.id;
         const { count } = await api.from('tar_tareas').select('id', { count: 'exact', head: true }).in('empresa_id', ctxTareas(ctx).map((c) => c.empresa.id))
           .is('deleted_at', null).neq('estado', 'hecha').or(`responsable_id.eq.${yo},responsable2_id.eq.${yo}`);

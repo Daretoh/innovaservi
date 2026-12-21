@@ -4639,3 +4639,22 @@ html[data-tema="grupo"] .menu { --logo-tinta: #fff; --logo-acento: #ff6b00; }
   .fantasma-titulo .boton { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .fantasma { opacity: 1; } .fantasma-barra, .fantasma-circulo { animation: none; } }
+
+/* Propuesta D (2026-12-21, para probar): la ficha nace de su tarjeta (core/ui/transiciones.js), el botón de guardar
+   se encoge a un círculo verde con el check (core/ui/ok.js) y el aviso puede traer Deshacer (core/ui/aviso.js) */
+.transicion-hoja {
+  position: fixed; z-index: 600; transform-origin: 0 0; pointer-events: none;
+  background: var(--superficie); border: 1px solid var(--borde); box-shadow: 0 18px 50px rgb(0 0 0 / .14);
+}
+.boton.ok-circulo-boton {
+  transition: width 260ms cubic-bezier(.2, .8, .2, 1), border-radius 260ms ease, background-color 200ms ease, border-color 200ms ease;
+  border-radius: 999px !important; background: var(--ok) !important; border-color: var(--ok) !important; padding-left: 0; padding-right: 0; min-width: 0; overflow: hidden;
+}
+.boton.ok-circulo-boton .ok-check { color: #fff; }
+.aviso-con-accion { padding-right: 8px; }
+.aviso-accion {
+  margin-left: 6px; padding: 6px 12px; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgb(255 255 255 / .18); color: inherit; font: inherit; font-weight: 700;
+}
+.aviso-accion:hover { background: rgb(255 255 255 / .28); }
+@media (max-width: 760px) { body:has(.bm-fab) .aviso { left: 16px; right: 88px; max-width: none; } }   /* a la izquierda del "+" flotante */

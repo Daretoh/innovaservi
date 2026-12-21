@@ -5,8 +5,8 @@
 //   ok(boton)          → el botón muestra el check ~650 ms y vuelve a su texto (devuelve una promesa)
 //   okGrande(texto)    → check grande al centro (firmar/ y marcaje)
 //   sonidoEncendido(), alternarSonido(), botonSonido()
-import { el } from './dom.js?v=ac43982';
-import { icono } from './iconos.js?v=ac43982';
+import { el } from './dom.js?v=f4f37e8';
+import { icono } from './iconos.js?v=f4f37e8';
 
 const CLAVE = 'isg.sonido';   // 'encendido' | 'apagado' (por omisión apagado)
 export const sonidoEncendido = () => { try { return localStorage.getItem(CLAVE) === 'encendido'; } catch { return false; } };
@@ -51,9 +51,13 @@ export async function ok(boton, { ms = 650 } = {}) {
   if (!boton?.isConnected) return;
   boton.classList.remove('cargando');
   const c = checkSvg();
+  // Propuesta D (2026-12-21): el botón principal se encoge a un círculo verde con el check
+  const ancho = boton.offsetWidth; const alto = boton.offsetHeight;
+  const encoger = boton.classList.contains('boton-primario') && ancho > alto * 1.4 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (encoger) { boton.style.width = `${ancho}px`; boton.offsetWidth; boton.classList.add('ok-circulo-boton'); boton.style.width = `${alto}px`; }
   boton.append(c); boton.classList.add('ok-listo');
-  await espera(ms);
-  c.remove(); boton.classList.remove('ok-listo');
+  await espera(encoger ? Math.max(ms, 800) : ms);
+  c.remove(); boton.classList.remove('ok-listo', 'ok-circulo-boton'); boton.style.width = '';
 }
 
 // Check grande al centro de la pantalla: solo para momentos únicos (firmar un documento, marcar en la tablet)

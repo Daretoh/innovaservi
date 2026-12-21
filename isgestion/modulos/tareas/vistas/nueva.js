@@ -1,7 +1,7 @@
 // Formulario "Nueva tarea" (lo usan Tareas y Grupo → Tareas del grupo). ctx = el de la empresa donde se crea.
-import { abrirFormulario } from '../../../core/ui/modal.js?v=ac43982';
-import { avisar } from '../../../core/ui/aviso.js?v=ac43982';
-import { PRIORIDADES, REPETIR, CATEGORIAS, categoriaAuto, mencionados, sugerirMenciones } from '../datos.js?v=ac43982';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=f4f37e8';
+import { avisar } from '../../../core/ui/aviso.js?v=f4f37e8';
+import { PRIORIDADES, REPETIR, CATEGORIAS, categoriaAuto, mencionados, sugerirMenciones } from '../datos.js?v=f4f37e8';
 
 export const SELECT_TAREA = '*, tar_adjuntos(id), tar_obs(id)';
 
@@ -33,6 +33,13 @@ export function nuevaTarea(ctx, { usuarios, responsable = ctx.usuario.id, alCrea
       if (ments.length) {
         const { error: e2 } = await ctx.api.from('tar_avisos').insert(ments.map((u) => ({ empresa_id: ctx.empresa.id, tarea_id: t.id, user_id: u.user_id, tipo: 'mencion', texto: v.detalle.trim().slice(0, 300) })));
         avisar(e2 ? `Tarea creada, pero no se pudo avisar: ${e2.message}` : `Tarea creada. Avisado: ${ments.map((u) => u.nombre).join(', ')}.`, e2 ? 'error' : undefined);
+      } else if (ctx.puede('tareas', 'eliminar')) {
+        // Deshacer (propuesta D, 2026-12-21): la tarea recién creada sale de la lista como al eliminarla (deleted_at)
+        avisar('Tarea creada.', 'ok', { accion: { texto: 'Deshacer', alClic: async () => {
+          const { error: e3 } = await ctx.api.from('tar_tareas').update({ deleted_at: new Date().toISOString() }).eq('id', t.id);
+          if (e3) throw new Error(e3.message);
+          avisar('Tarea quitada.'); ctx.refrescar?.();
+        } } });
       } else avisar('Tarea creada.');
       alCrear?.(t);
     },

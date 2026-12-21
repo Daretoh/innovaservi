@@ -1,5 +1,5 @@
 // Sesión del usuario (Supabase Auth).
-import { db } from './api.js?v=ac43982';
+import { db } from './api.js?v=f4f37e8';
 
 export async function sesionActual() {
   const { data, error } = await db().auth.getSession();
