@@ -14,16 +14,16 @@
 //   mensual de la persona.
 // - Personas ocultas del cierre (remu_cierres.ocultos) y mes enviado (remu_cierres.cerrado_at): no cambian pagos.
 // Columnas, su orden y las secciones que van se recuerdan en este navegador (isg.remu.cierre).
-import { el } from '../../core/ui/dom.js?v=a93a3fa';
-import { icono } from '../../core/ui/iconos.js?v=a93a3fa';
-import { boton } from '../../core/ui/tabla.js?v=a93a3fa';
-import { avisar } from '../../core/ui/aviso.js?v=a93a3fa';
-import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=a93a3fa';
-import { abrirFormulario } from '../../core/ui/modal.js?v=a93a3fa';
-import { nombreEmpresa } from '../../core/empresas.js?v=a93a3fa';
-import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=a93a3fa';
-import { diasDelMes, diasLicenciaMes } from './calculo.js?v=a93a3fa';
-import { chipsAvisos } from './avisos.js?v=a93a3fa';
+import { el } from '../../core/ui/dom.js?v=46a6f2a';
+import { icono } from '../../core/ui/iconos.js?v=46a6f2a';
+import { boton } from '../../core/ui/tabla.js?v=46a6f2a';
+import { avisar } from '../../core/ui/aviso.js?v=46a6f2a';
+import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=46a6f2a';
+import { abrirFormulario } from '../../core/ui/modal.js?v=46a6f2a';
+import { nombreEmpresa } from '../../core/empresas.js?v=46a6f2a';
+import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=46a6f2a';
+import { diasDelMes, diasLicenciaMes } from './calculo.js?v=46a6f2a';
+import { chipsAvisos } from './avisos.js?v=46a6f2a';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
@@ -355,7 +355,7 @@ function pagosDelMes(ctx, datos, mes, secs) {
             if (!(monto > 0)) throw new Error('El total debe ser mayor a cero.');
             let ruta = null;
             if (x.archivo?.size) {
-              const { subirArchivo } = await import('../../core/adjuntos.js?v=a93a3fa');
+              const { subirArchivo } = await import('../../core/adjuntos.js?v=46a6f2a');
               ruta = (await subirArchivo(ctx.api, { empresaId: d.empresa.id, modulo: 'costos', archivo: x.archivo, tabla: 'fin_registros' })).ruta;
             }
             const { error } = await ctx.api.rpc('remu_pago_mes', { p_empresa: d.empresa.id, p_mes: mes, p_monto: monto, p_fecha: x.fecha, p_medio: x.medio, p_archivo: ruta, p_nota: x.nota?.trim() || null });
@@ -526,7 +526,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
     const cab = ['Trabajador', ...cols.map((c) => c.t)];
     const sumar = (filas) => cols.map((c) => (c.suma ? filas.reduce((x, r) => x + (Number(c.v(r)) || 0), 0) : null));
     if (formato === 'excel') {
-      const { nuevoExcel } = await import('../../core/excel.js?v=a93a3fa');
+      const { nuevoExcel } = await import('../../core/excel.js?v=46a6f2a');
       const x = await nuevoExcel(ctx, { titulo: tituloDoc, subtitulo });
       const valor = (c, v) => (c.tipo === 'horas' ? (v == null ? null : Math.round(v / 6) / 10) : c.neg && v ? -v : v);
       const tipo = (c) => (c.tipo === 'horas' ? 'numero' : c.tipo);
@@ -540,7 +540,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
       await x.guardar(nombreArchivo);
       return;
     }
-    const { nuevoPdf } = await import('../../core/pdf.js?v=a93a3fa');
+    const { nuevoPdf } = await import('../../core/pdf.js?v=46a6f2a');
     const pdf = await nuevoPdf(ctx, { titulo: tituloDoc, subtitulo, horizontal: true });
     const doc = pdf.doc;
     const tam = cols.length > 16 ? 6.3 : cols.length > 12 ? 7 : 8;

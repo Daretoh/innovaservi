@@ -8,16 +8,16 @@
 // Se pueden dejar varias abiertas a la vez (Abrir todas) y descargar la nómina del mes en Excel (2026-12-16, pedido de
 // Enzo): borradores y confirmadas de todas las empresas, con la cuenta de cada trabajador para hacer las transferencias.
 // La usan Remuneraciones → Quincenas (una empresa) y Grupo → Quincenas (todas las empresas con Remuneraciones).
-import { el } from '../../core/ui/dom.js?v=a93a3fa';
-import { icono } from '../../core/ui/iconos.js?v=a93a3fa';
-import { boton } from '../../core/ui/tabla.js?v=a93a3fa';
-import { avisar } from '../../core/ui/aviso.js?v=a93a3fa';
-import { dinero, hoyISO, nombreMes, fechaLarga } from '../../core/ui/formato.js?v=a93a3fa';
-import { abrirFormulario } from '../../core/ui/modal.js?v=a93a3fa';
-import { nombreEmpresa } from '../../core/empresas.js?v=a93a3fa';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=a93a3fa';
-import { comprimirFoto, prepararArchivos } from '../../core/imagenes.js?v=a93a3fa';
-import { cargarBase, nombreCompleto, modoPorDefecto } from './datos.js?v=a93a3fa';
+import { el } from '../../core/ui/dom.js?v=46a6f2a';
+import { icono } from '../../core/ui/iconos.js?v=46a6f2a';
+import { boton } from '../../core/ui/tabla.js?v=46a6f2a';
+import { avisar } from '../../core/ui/aviso.js?v=46a6f2a';
+import { dinero, hoyISO, nombreMes, fechaLarga } from '../../core/ui/formato.js?v=46a6f2a';
+import { abrirFormulario } from '../../core/ui/modal.js?v=46a6f2a';
+import { nombreEmpresa } from '../../core/empresas.js?v=46a6f2a';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=46a6f2a';
+import { comprimirFoto, prepararArchivos } from '../../core/imagenes.js?v=46a6f2a';
+import { cargarBase, nombreCompleto, modoPorDefecto } from './datos.js?v=46a6f2a';
 
 const estado = { mes: hoyISO().slice(0, 7), abiertas: new Set(), f: { mes: '', estado: '', empresa: '', buscar: '' } };
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -265,7 +265,7 @@ async function descargarNomina(ctx, vistas, mes, b) {
     const empresa = porEmpresa.length === 1 ? porEmpresa[0].d.empresa : { ...ctx.empresa, nombre_fantasia: 'ISgroup', razon_social: 'ISgroup' };
     const suma = vistas.reduce((s, x) => s + total(x.q), 0);
     const personas = new Set(vistas.flatMap((x) => x.q.lineas.map((l) => l.persona_id))).size;
-    const { nuevoExcel } = await import('../../core/excel.js?v=a93a3fa');
+    const { nuevoExcel } = await import('../../core/excel.js?v=46a6f2a');
     const x = await nuevoExcel({ ...ctx, empresa }, { titulo: `Nómina de quincenas · ${nombreMes(mes)}`, subtitulo: `${personas} ${personas === 1 ? 'trabajador' : 'trabajadores'} · total ${dinero(suma)}` });
     for (const { d, qs } of porEmpresa) {
       const conCuenta = d.puede('remu', 'editar');

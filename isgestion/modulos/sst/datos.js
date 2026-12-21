@@ -1,5 +1,5 @@
 // Datos y utilidades compartidas de Prevención SST.
-import { hoyISO } from '../../core/ui/formato.js?v=a93a3fa';
+import { hoyISO } from '../../core/ui/formato.js?v=46a6f2a';
 
 export const SINTOMAS = ['Dolor de cabeza', 'Dolor estomacal', 'Resfrío o congestión nasal', 'Dolor muscular', 'Dolor de oído',
   'Fiebre', 'Mareos', 'Cólicos', 'Fatiga y decaimiento', 'Malestar general'];

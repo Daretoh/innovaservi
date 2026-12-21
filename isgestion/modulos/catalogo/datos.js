@@ -1,10 +1,10 @@
 // Datos compartidos del Catálogo de equipamiento: categorías, marcas y productos de la empresa activa,
 // fotos con URL firmada y la hoja de estilos del módulo.
-import { el } from '../../core/ui/dom.js?v=a93a3fa';
-import { icono } from '../../core/ui/iconos.js?v=a93a3fa';
-import { urlsFirmadas, subirArchivo } from '../../core/adjuntos.js?v=a93a3fa';
-import { comprimirFoto, esImagen } from '../../core/imagenes.js?v=a93a3fa';
-import { resolverReglas, instalacion } from './costeo.js?v=a93a3fa';
+import { el } from '../../core/ui/dom.js?v=46a6f2a';
+import { icono } from '../../core/ui/iconos.js?v=46a6f2a';
+import { urlsFirmadas, subirArchivo } from '../../core/adjuntos.js?v=46a6f2a';
+import { comprimirFoto, esImagen } from '../../core/imagenes.js?v=46a6f2a';
+import { resolverReglas, instalacion } from './costeo.js?v=46a6f2a';
 
 export async function cargarCatalogo(ctx, { conEliminados = false } = {}) {
   const sinEliminar = (q) => (conEliminados ? q : q.is('deleted_at', null));
@@ -94,7 +94,7 @@ export function agrupar(datos, productos) {
 
 export function cargarEstilos() {
   if (document.getElementById('catalogo-css')) return;
-  document.head.append(el('link', { id: 'catalogo-css', rel: 'stylesheet', href: new URL('./catalogo.css?v=a93a3fa', import.meta.url).href }));
+  document.head.append(el('link', { id: 'catalogo-css', rel: 'stylesheet', href: new URL('./catalogo.css?v=46a6f2a', import.meta.url).href }));
 }
 
 // ---- Fase 1 del catálogo web (002): versiones por camioneta, galería y costos

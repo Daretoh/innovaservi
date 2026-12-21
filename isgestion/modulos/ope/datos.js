@@ -1,6 +1,6 @@
 // Datos y reglas compartidas de Faenas y planificación.
-import { clientesTerreno, vinculosTerreno } from '../terreno/datos.js?v=a93a3fa';
-import { aMin, hhmm, sumarDias, numSemana, fechaCorta } from '../../core/ui/formato.js?v=a93a3fa';
+import { clientesTerreno, vinculosTerreno } from '../terreno/datos.js?v=46a6f2a';
+import { aMin, hhmm, sumarDias, numSemana, fechaCorta } from '../../core/ui/formato.js?v=46a6f2a';
 
 // Roles operativos (Faenas 008, 2026-11-27: Capataz es rol propio; antes contaba como supervisor)
 export const ROLES = [['op', 'Operario', 'Operarios'], ['cap', 'Capataz', 'Capataces'], ['sup', 'Supervisor', 'Supervisores'], ['prev', 'Prevencionista', 'Prevencionistas']];

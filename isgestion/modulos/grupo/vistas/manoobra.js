@@ -1,7 +1,7 @@
 // Grupo → Mano de obra del grupo: los costos de mano de obra de todas las empresas con Remuneraciones juntos
 // (modulos/remu/vistas/costos.js con empresas; pedido de Enzo, 2026-11-02).
-import { vistaManoObra } from '../../remu/vistas/costos.js?v=a93a3fa';
-import { empresasCon } from '../empresas.js?v=a93a3fa';
+import { vistaManoObra } from '../../remu/vistas/costos.js?v=46a6f2a';
+import { empresasCon } from '../empresas.js?v=46a6f2a';
 
 export default function vista(ctx) {
   return vistaManoObra(ctx, { empresas: empresasCon(ctx, 'remu') });

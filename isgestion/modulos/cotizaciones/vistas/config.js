@@ -1,10 +1,10 @@
 // Diseño de la cotización: validez, información de pago, nota, firma y contactos del pie.
 // Logo y color salen de los datos de la empresa.
-import { el } from '../../../core/ui/dom.js?v=a93a3fa';
-import { boton } from '../../../core/ui/tabla.js?v=a93a3fa';
-import { avisar } from '../../../core/ui/aviso.js?v=a93a3fa';
-import { cargarConfig } from '../datos.js?v=a93a3fa';
-import { cargarResponsables } from '../seguir.js?v=a93a3fa';
+import { el } from '../../../core/ui/dom.js?v=46a6f2a';
+import { boton } from '../../../core/ui/tabla.js?v=46a6f2a';
+import { avisar } from '../../../core/ui/aviso.js?v=46a6f2a';
+import { cargarConfig } from '../datos.js?v=46a6f2a';
+import { cargarResponsables } from '../seguir.js?v=46a6f2a';
 
 const lineas = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
 
