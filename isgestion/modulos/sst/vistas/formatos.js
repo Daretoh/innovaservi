@@ -4,27 +4,27 @@
 // texto suelto). En el teléfono, si el formato tiene pasos, se rellena con un formulario (formulario-pasos.js) y la hoja
 // queda a un toque. Lo no rellenado queda en blanco para completarlo en terreno. "Imprimir PDF" escribe sobre el original:
 // queda el formato del cliente tal cual, sin nada de ISgestión.
-import { el } from '../../../core/ui/dom.js?v=3f7dc26';
-import { icono } from '../../../core/ui/iconos.js?v=3f7dc26';
-import { boton } from '../../../core/ui/tabla.js?v=3f7dc26';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=3f7dc26';
-import { avisar } from '../../../core/ui/aviso.js?v=3f7dc26';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=3f7dc26';
-import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=3f7dc26';
-import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaenas, camposVariasFaenas, faenasCercanas, tamPantalla, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=3f7dc26';
-import { rutaFormatos, puedeRellenar, moduloArchivo, clientesTerreno, vinculosTerreno } from '../../terreno/datos.js?v=3f7dc26';
-import { tienePasos, formularioPasos, copiarDe } from '../formulario-pasos.js?v=3f7dc26';
+import { el } from '../../../core/ui/dom.js?v=ac43982';
+import { icono } from '../../../core/ui/iconos.js?v=ac43982';
+import { boton } from '../../../core/ui/tabla.js?v=ac43982';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=ac43982';
+import { avisar } from '../../../core/ui/aviso.js?v=ac43982';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=ac43982';
+import { fechaLarga, hoyISO, sumarDias, nombreDia } from '../../../core/ui/formato.js?v=ac43982';
+import { cargarPdfJs, detectarCampos, pdfRellenado, datosDeFaenas, camposVariasFaenas, faenasCercanas, tamPantalla, DATOS, MARCAS, SIGUIENTE_MARCA } from '../formatos.js?v=ac43982';
+import { rutaFormatos, puedeRellenar, moduloArchivo, clientesTerreno, vinculosTerreno } from '../../terreno/datos.js?v=ac43982';
+import { tienePasos, formularioPasos, copiarDe } from '../formulario-pasos.js?v=ac43982';
 
 export const TIPOS_FORMATO = [['ast', 'AST (análisis seguro de trabajo)'], ['permiso', 'Permiso de trabajo'], ['otro', 'Otro formato']];
 const nombreTipo = { ast: 'AST', permiso: 'Permiso de trabajo', otro: 'Formato' };
 
 function css() {
-  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=3f7dc26', import.meta.url).href }));
+  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=ac43982', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {
   css();
-  return ctx.params.id ? hoja(ctx) : (await import('./ast.js?v=3f7dc26')).default(ctx);
+  return ctx.params.id ? hoja(ctx) : (await import('./ast.js?v=ac43982')).default(ctx);
 }
 
 // Abre (o crea) el llenado de un formato para una faena-día, con los datos propuestos. Antes de crearlo pregunta qué otras
