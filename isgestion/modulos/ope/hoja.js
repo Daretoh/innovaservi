@@ -17,16 +17,16 @@
 // - Faenas juntas (Faenas 014, 2026-12-10): varias faenas del mismo día con la misma cuadrilla son UNA columna, con sus
 //   faenas una bajo otra; la gente se escribe en la primera y la base la deja igual en todas. El botón del encabezado
 //   junta con otras faenas del día o separa una.
-import { el } from '../../core/ui/dom.js?v=7cb2d63';
-import { abrirFormulario } from '../../core/ui/modal.js?v=7cb2d63';
-import { icono } from '../../core/ui/iconos.js?v=7cb2d63';
-import { avisar } from '../../core/ui/aviso.js?v=7cb2d63';
-import { normalizar } from '../../core/ui/combo.js?v=7cb2d63';
-import { nombreDia, hhmm, sumarDias, hoyISO, esFinde } from '../../core/ui/formato.js?v=7cb2d63';
-import { ROLES, nombreRol, nombreCompleto, faenasDelDia, etiquetaFaena, horarioDe, dotacionDe, dotTotal, turno3, TURNOS } from './datos.js?v=7cb2d63';
+import { el } from '../../core/ui/dom.js?v=ef7317f';
+import { abrirFormulario } from '../../core/ui/modal.js?v=ef7317f';
+import { icono } from '../../core/ui/iconos.js?v=ef7317f';
+import { avisar } from '../../core/ui/aviso.js?v=ef7317f';
+import { normalizar } from '../../core/ui/combo.js?v=ef7317f';
+import { nombreDia, hhmm, sumarDias, hoyISO, esFinde } from '../../core/ui/formato.js?v=ef7317f';
+import { ROLES, nombreRol, nombreCompleto, faenasDelDia, etiquetaFaena, horarioDe, dotacionDe, dotTotal, turno3, TURNOS } from './datos.js?v=ef7317f';
 
 if (!document.getElementById('ope-hoja-css')) {
-  document.head.append(el('link', { id: 'ope-hoja-css', rel: 'stylesheet', href: new URL('./hoja.css?v=7cb2d63', import.meta.url).href }));
+  document.head.append(el('link', { id: 'ope-hoja-css', rel: 'stylesheet', href: new URL('./hoja.css?v=ef7317f', import.meta.url).href }));
 }
 
 const CORTO = { op: 'Op', cap: 'Cap', sup: 'Sup', prev: 'Prev' };

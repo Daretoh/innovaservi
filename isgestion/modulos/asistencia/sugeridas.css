@@ -18,3 +18,13 @@
   .sug-fila { grid-template-columns: 1fr; }
   .sug-acciones { justify-content: flex-start; }
 }
+/* Bloques por día y faena */
+.sug-grupo { border-top: 1px solid var(--borde); }
+.sug-grupo:first-child { border-top: 0; }
+.sug-grupo > summary { list-style: none; display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 10px 12px; cursor: pointer; }
+.sug-grupo > summary::-webkit-details-marker { display: none; }
+.sug-grupo > summary:hover { background: var(--hover); }
+.sug-grupo[open] > summary .sug-flecha { transform: rotate(180deg); }
+.sug-gtit { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 180px; }
+.sug-detalle { background: var(--fondo-sutil); }
+.sug-detalle .sug-fila { padding-left: 24px; }
