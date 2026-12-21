@@ -10,14 +10,14 @@
 //   abre en abanico las opciones que el usuario puede usar (mantener y arrastrar hacia una la elige; un toque abre y otro
 //   elige); si queda una sola, la abre directo. Con 3 son tres direcciones; con más, el arco se abre y luego suma otra vuelta.
 // Sin accesos declarados, la barra usa los primeros apartados del menú. Siempre: Inicio al principio y Más al final.
-import { el } from './ui/dom.js?v=bdb1a9d';
-import { icono } from './ui/iconos.js?v=bdb1a9d';
-import { urlFirmada } from './adjuntos.js?v=bdb1a9d';
-import { nombreEmpresa } from './empresas.js?v=bdb1a9d';
-import { avisar } from './ui/aviso.js?v=bdb1a9d';
-import { guardarLogoAviso } from './push.js?v=bdb1a9d';
-import { logo } from './ui/logo.js?v=bdb1a9d';
-import { clic } from './ui/ok.js?v=bdb1a9d';
+import { el } from './ui/dom.js?v=831bef3';
+import { icono } from './ui/iconos.js?v=831bef3';
+import { urlFirmada } from './adjuntos.js?v=831bef3';
+import { nombreEmpresa } from './empresas.js?v=831bef3';
+import { avisar } from './ui/aviso.js?v=831bef3';
+import { guardarLogoAviso } from './push.js?v=831bef3';
+import { logo } from './ui/logo.js?v=831bef3';
+import { clic } from './ui/ok.js?v=831bef3';
 
 const MAX_ACCESOS = 2;
 

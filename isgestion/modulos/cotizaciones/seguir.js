@@ -1,11 +1,11 @@
 // Seguimiento de las cotizaciones enviadas (Cotizaciones 016): cada enviada tiene un próximo contacto (a los 3 días de
 // enviada y luego el que se elija al anotar). La lista lo muestra y "Anotar contacto" deja el registro; WhatsApp abre
 // la conversación con el cliente y un texto listo. "Aceptó" o "No le interesa" cambian el estado de la cotización.
-import { el } from '../../core/ui/dom.js?v=bdb1a9d';
-import { abrirFormulario } from '../../core/ui/modal.js?v=bdb1a9d';
-import { avisar } from '../../core/ui/aviso.js?v=bdb1a9d';
-import { fechaCorta, hoyISO, diaLocal } from '../../core/ui/formato.js?v=bdb1a9d';
-import { numeroTexto } from './datos.js?v=bdb1a9d';
+import { el } from '../../core/ui/dom.js?v=831bef3';
+import { abrirFormulario } from '../../core/ui/modal.js?v=831bef3';
+import { avisar } from '../../core/ui/aviso.js?v=831bef3';
+import { fechaCorta, hoyISO, diaLocal } from '../../core/ui/formato.js?v=831bef3';
+import { numeroTexto } from './datos.js?v=831bef3';
 
 export const RESULTADOS = [['sin_respuesta', 'No respondió'], ['lo_piensa', 'Lo está pensando'], ['pide_cambios', 'Pide cambios'], ['acepta', 'Aceptó'], ['no_le_interesa', 'No le interesa']];
 const MEDIOS = [['whatsapp', 'WhatsApp'], ['llamada', 'Llamada'], ['correo', 'Correo'], ['presencial', 'En persona'], ['otro', 'Otro']];
