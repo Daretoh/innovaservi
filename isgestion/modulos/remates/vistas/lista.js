@@ -3,19 +3,19 @@
 // en mapa. Filtros por tipo, comuna (por defecto la primera comuna de interés), estado y región; las pasadas y
 // descartadas se ocultan salvo que se pidan.
 // Ruta: #/remates.lista
-import { el } from '../../../core/ui/dom.js?v=4aa5747';
-import { icono } from '../../../core/ui/iconos.js?v=4aa5747';
-import { boton } from '../../../core/ui/tabla.js?v=4aa5747';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=4aa5747';
-import { avisar } from '../../../core/ui/aviso.js?v=4aa5747';
-import { dinero } from '../../../core/ui/formato.js?v=4aa5747';
-import { exportarExcel } from '../../../core/excel.js?v=4aa5747';
+import { el } from '../../../core/ui/dom.js?v=df4eb6d';
+import { icono } from '../../../core/ui/iconos.js?v=df4eb6d';
+import { boton } from '../../../core/ui/tabla.js?v=df4eb6d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=df4eb6d';
+import { avisar } from '../../../core/ui/aviso.js?v=df4eb6d';
+import { dinero } from '../../../core/ui/formato.js?v=df4eb6d';
+import { exportarExcel } from '../../../core/excel.js?v=df4eb6d';
 import {
   TIPOS, ORIGENES, ESTADOS, OBJETIVOS, REGIONES, SUBTIPOS, nombreDe, cargarOportunidades, calcular, puntaje, pct,
   chipPuntaje, chipEstado, diasHasta, fechaRemate, cargarEstilos, contexto, distanciaKm, chipDistancia, km, cercania, mapa,
   botonEstrella, INTERESAN, chipEstudio, minimoSobreAvaluo, millones,
-} from '../datos.js?v=4aa5747';
-import { marcaEmpresa } from '../../grupo/empresas.js?v=4aa5747';
+} from '../datos.js?v=df4eb6d';
+import { marcaEmpresa } from '../../grupo/empresas.js?v=df4eb6d';
 
 // Se mantiene al refrescar; comuna = null hasta la primera vez (toma la primera comuna de interés de la configuración)
 const filtro = { tipo: '', estado: '', region: '', comuna: null, avaluo: '', texto: '', todas: false, orden: 'fecha', dir: 1, modo: 'lista', metrica: 'minimo' };

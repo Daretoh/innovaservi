@@ -1,7 +1,7 @@
 // Listado estándar: barra con búsqueda y acciones + tabla.
 // columnas: [{ titulo, valor: (fila) => texto }]
-import { el } from './dom.js?v=4aa5747';
-import { icono } from './iconos.js?v=4aa5747';
+import { el } from './dom.js?v=df4eb6d';
+import { icono } from './iconos.js?v=df4eb6d';
 
 // alFila(fila): opcional, la fila se puede tocar (abre su ficha).
 // claseFila: (fila) => clase extra del <tr> (ej. franja de color por tipo)

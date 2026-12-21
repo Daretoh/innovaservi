@@ -2,16 +2,16 @@
 // y gastos: indicadores, gráfico por día (semana en trimestre, mes en año) con mano de obra y compras apiladas, las
 // personas que trabajaron y los gastos cargados. Llega con ?k=<texto de la faena> desde Costo por faena,
 // Estadísticas o Mano de obra.
-import { el } from '../../../core/ui/dom.js?v=4aa5747';
-import { icono } from '../../../core/ui/iconos.js?v=4aa5747';
-import { boton } from '../../../core/ui/tabla.js?v=4aa5747';
-import { avisar } from '../../../core/ui/aviso.js?v=4aa5747';
-import { dinero, horas, hoyISO, rangoMes, sumarDias, lunesDe, numSemana, nombreDia, fechaCorta, fechaLarga, nombreMes } from '../../../core/ui/formato.js?v=4aa5747';
-import { cargarCostoFaenas, periodo, claveDe, partes } from '../faenas.js?v=4aa5747';
-import { agrupar } from '../../remu/manoobra.js?v=4aa5747';
-import { nombreDoc, nombreTercero } from '../datos.js?v=4aa5747';
-import { cargarCssEst } from './estadisticas.js?v=4aa5747';
-import { estadoFaenas, barraPeriodo, kpi } from './faenas.js?v=4aa5747';
+import { el } from '../../../core/ui/dom.js?v=df4eb6d';
+import { icono } from '../../../core/ui/iconos.js?v=df4eb6d';
+import { boton } from '../../../core/ui/tabla.js?v=df4eb6d';
+import { avisar } from '../../../core/ui/aviso.js?v=df4eb6d';
+import { dinero, horas, hoyISO, rangoMes, sumarDias, lunesDe, numSemana, nombreDia, fechaCorta, fechaLarga, nombreMes } from '../../../core/ui/formato.js?v=df4eb6d';
+import { cargarCostoFaenas, periodo, claveDe, partes } from '../faenas.js?v=df4eb6d';
+import { agrupar } from '../../remu/manoobra.js?v=df4eb6d';
+import { nombreDoc, nombreTercero } from '../datos.js?v=df4eb6d';
+import { cargarCssEst } from './estadisticas.js?v=df4eb6d';
+import { estadoFaenas, barraPeriodo, kpi } from './faenas.js?v=df4eb6d';
 
 const MES3 = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const corto = (n) => { const a = Math.abs(n); return a >= 1e6 ? `$${(n / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace('.', ',')}M` : a >= 1e3 ? `$${Math.round(n / 1e3)}k` : `$${Math.round(n)}`; };
@@ -60,7 +60,7 @@ export default async function vista(ctx) {
   const excel = async (b) => {
     b.disabled = true;
     try {
-      const { nuevoExcel } = await import('../../../core/excel.js?v=4aa5747');
+      const { nuevoExcel } = await import('../../../core/excel.js?v=df4eb6d');
       const x = await nuevoExcel(ctx, { titulo: `Costo de ${f.titulo}`, subtitulo: `${[f.cliente, f.sitio].filter(Boolean).join(' · ')} · ${P.etiqueta}` });
       x.tabla({ hoja: 'Resumen', columnas: ['Concepto', { t: 'Monto', tipo: 'dinero' }], filas: [['Mano de obra', Math.round(f.MO.m)], ['Compras y gastos', f.compras]], total: ['Costo total', Math.round(f.total)] });
       if (personas.length) x.tabla({ hoja: 'Personas', columnas: ['Trabajador', 'Cargo', { t: 'Días', tipo: 'numero' }, { t: 'Horas', tipo: 'horas' }, { t: 'Costo', tipo: 'dinero' }],
