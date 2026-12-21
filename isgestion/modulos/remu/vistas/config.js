@@ -1,10 +1,10 @@
 // Parámetros de remuneraciones y feriados de la empresa (antes fijos en el código de InnovaGestión).
-import { el } from '../../../core/ui/dom.js?v=41678fd';
-import { icono } from '../../../core/ui/iconos.js?v=41678fd';
-import { boton } from '../../../core/ui/tabla.js?v=41678fd';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=41678fd';
-import { avisar } from '../../../core/ui/aviso.js?v=41678fd';
-import { dinero, fechaLarga, nombreDia, hoyISO } from '../../../core/ui/formato.js?v=41678fd';
+import { el } from '../../../core/ui/dom.js?v=bdb1a9d';
+import { icono } from '../../../core/ui/iconos.js?v=bdb1a9d';
+import { boton } from '../../../core/ui/tabla.js?v=bdb1a9d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=bdb1a9d';
+import { avisar } from '../../../core/ui/aviso.js?v=bdb1a9d';
+import { dinero, fechaLarga, nombreDia, hoyISO } from '../../../core/ui/formato.js?v=bdb1a9d';
 
 let anio = Number(hoyISO().slice(0, 4));
 

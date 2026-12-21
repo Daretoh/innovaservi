@@ -3,7 +3,7 @@
 // { fecha 'AAAA-MM-DD', descripcion, documento, monto (cargo negativo), saldo, huella }. La huella (fecha, monto,
 // descripción, documento y n° de repetición en el archivo) evita cargar dos veces una línea al subir cartolas que se pisan.
 // El formato .xls antiguo no se lee: se pide guardarlo como .xlsx o descargar en CSV.
-import { cargarExcelJS } from '../../core/excel.js?v=41678fd';
+import { cargarExcelJS } from '../../core/excel.js?v=bdb1a9d';
 
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 

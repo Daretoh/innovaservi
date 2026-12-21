@@ -78,18 +78,34 @@
 .lec-faena { display: flex; align-items: center; gap: 8px; }
 .lec-faena select { flex: 1; min-width: 0; }
 .lec-faena-color { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-@media (min-width: 641px) { .fcal-modal { width: min(560px, 96vw); } }
-.fcal-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.fcal { display: flex; flex-direction: column; gap: 8px; max-height: 62dvh; overflow-y: auto; }
-.fcal-dia { border: 1px solid var(--borde); border-radius: 12px; padding: 8px 10px; background: var(--superficie); }
-.fcal-dia.fcal-vacio { opacity: .6; padding: 6px 10px; }
-.fcal-dia.fcal-boleta { border-color: var(--empresa); box-shadow: 0 0 0 1px var(--empresa); }
-.fcal-cab { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: .9rem; }
-.fcal-cab span:first-child { color: var(--texto-suave); text-transform: capitalize; }
+@media (min-width: 641px) { .fcal-modal { width: min(620px, 96vw); } }
+/* Calendario de faenas: mes en grilla, barras de color por cliente, el día tocado abajo con sus trabajos */
+.fcal-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.fcal-titulo { font-size: 1.05rem; }
+.fcal-grilla { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.fcal-sem { text-align: center; font-size: .72rem; font-weight: 700; color: var(--texto-suave); padding-bottom: 2px; }
+.fcal-celda { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 54px; padding: 4px; border: 1px solid var(--borde);
+  border-radius: 8px; background: var(--superficie); color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.fcal-celda:hover { background: var(--hover); }
+.fcal-fuera { opacity: .4; }
+.fcal-num { font-size: .8rem; font-weight: 600; line-height: 1; }
+.fcal-hoy .fcal-num { color: var(--empresa); }
+.fcal-boleta { border-color: var(--empresa); border-width: 2px; padding: 3px; }
+.fcal-abierto { background: var(--fondo-hundido); box-shadow: inset 0 0 0 1px var(--texto-suave); }
+.fcal-tiene .fcal-num { text-decoration: underline 2px var(--empresa); text-underline-offset: 3px; }
+.fcal-barras { display: flex; flex-direction: column; gap: 2px; }
+.fcal-barras i { display: block; height: 5px; border-radius: 3px; }
+.fcal-barras b { font-size: .65rem; color: var(--texto-suave); font-weight: 600; }
+@media (min-width: 641px) { .fcal-celda { min-height: 64px; } .fcal-barras i { height: 7px; } }
+.fcal-leyenda { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 4px; font-size: .75rem; color: var(--texto-suave); }
+.fcal-leyenda span { display: inline-flex; align-items: center; gap: 5px; }
+.fcal-leyenda i { width: 10px; height: 10px; border-radius: 3px; }
+.fcal-detalle { border-top: 1px solid var(--borde); margin-top: 8px; padding-top: 8px; }
+.fcal-detalle-cab { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 6px; text-transform: none; }
 .fcal-lista { display: flex; flex-direction: column; gap: 6px; }
 .fcal-faena { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%; padding: 8px 10px 8px 12px;
   border: 1px solid color-mix(in srgb, var(--fcal) 35%, var(--borde)); border-left: 5px solid var(--fcal); border-radius: 10px;
   background: color-mix(in srgb, var(--fcal) 12%, var(--superficie)); color: inherit; font: inherit; cursor: pointer; min-height: 44px; }
 .fcal-faena:hover { background: color-mix(in srgb, var(--fcal) 22%, var(--superficie)); }
 .fcal-faena.fcal-elegida { box-shadow: 0 0 0 2px var(--fcal); }
-.fcal-cliente { font-size: .75rem; font-weight: 700; color: var(--fcal); text-transform: uppercase; letter-spacing: .02em; }
+.fcal-cliente { font-size: .75rem; font-weight: 700; color: color-mix(in srgb, var(--fcal) 70%, var(--texto)); text-transform: uppercase; letter-spacing: .02em; }

@@ -4,12 +4,12 @@
 //     calza (p. ej. "Registro de capacitación · Primeros auxilios" con "Primeros auxilios"), se ofrece y con
 //     "Pasar a la ficha" queda como su documento de RRHH (copia del PDF firmado). Nunca se marca solo: alguien lo revisa.
 // Los exámenes, la cédula, la licencia y los antecedentes no se sacan de Prevención (no son algo que se firme ahí).
-import { el } from '../../core/ui/dom.js?v=41678fd';
-import { icono } from '../../core/ui/iconos.js?v=41678fd';
-import { abrirFormulario } from '../../core/ui/modal.js?v=41678fd';
-import { avisar } from '../../core/ui/aviso.js?v=41678fd';
-import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=41678fd';
-import { fechaLarga, fechaCorta } from '../../core/ui/formato.js?v=41678fd';
+import { el } from '../../core/ui/dom.js?v=bdb1a9d';
+import { icono } from '../../core/ui/iconos.js?v=bdb1a9d';
+import { abrirFormulario } from '../../core/ui/modal.js?v=bdb1a9d';
+import { avisar } from '../../core/ui/aviso.js?v=bdb1a9d';
+import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=bdb1a9d';
+import { fechaLarga, fechaCorta } from '../../core/ui/formato.js?v=bdb1a9d';
 
 const normal = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const VACIAS = new Set(['registro', 'capacitacion', 'trabajo', 'trabajos', 'seguro', 'segura', 'acorde', 'sobre', 'para', 'manejo', 'procedimiento']);
