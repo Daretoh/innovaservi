@@ -1,17 +1,17 @@
 // Gasto u otro ingreso.
 // - Nuevo:  #/costos.registro?tipo=gasto|ingreso
 // - Ver y editar: #/costos.registro?id=<id>
-import { el } from '../../../core/ui/dom.js?v=4009e7e';
-import { icono } from '../../../core/ui/iconos.js?v=4009e7e';
-import { boton } from '../../../core/ui/tabla.js?v=4009e7e';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=4009e7e';
-import { avisar } from '../../../core/ui/aviso.js?v=4009e7e';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=4009e7e';
-import { dinero, hoyISO, fechaLarga, sumarDias } from '../../../core/ui/formato.js?v=4009e7e';
-import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=4009e7e';
-import { cargarBase, nombreTercero, DOCS, MEDIOS, netoDe, estadosDe, estadoInicial, nombreEstado, opcionesACuenta, esRepartido } from '../datos.js?v=4009e7e';
-import { seccionReparto } from '../repartir.js?v=4009e7e';
-import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=4009e7e';
+import { el } from '../../../core/ui/dom.js?v=7b629a8';
+import { icono } from '../../../core/ui/iconos.js?v=7b629a8';
+import { boton } from '../../../core/ui/tabla.js?v=7b629a8';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=7b629a8';
+import { avisar } from '../../../core/ui/aviso.js?v=7b629a8';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=7b629a8';
+import { dinero, hoyISO, fechaLarga, sumarDias } from '../../../core/ui/formato.js?v=7b629a8';
+import { leerConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=7b629a8';
+import { cargarBase, nombreTercero, DOCS, MEDIOS, netoDe, estadosDe, estadoInicial, nombreEstado, opcionesACuenta, esRepartido } from '../datos.js?v=7b629a8';
+import { seccionReparto } from '../repartir.js?v=7b629a8';
+import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=7b629a8';
 
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -22,7 +22,7 @@ export default async function vista(ctx) {
     : el('a', { class: 'volver', href: ctx.ruta('costos.bandeja') }, icono('volver', { tam: 16 }), 'Bandeja');
   const conTaller = ctx.puede('taller', 'ver');
   const conFaenas = ctx.puede('ope', 'ver');
-  const [base, reg, ordenes, faenas, recs, rinden, devolucion] = await Promise.all([
+  const [base, reg, ordenes, faenas, recs, rinden, devolucion, equipo] = await Promise.all([
     cargarBase(ctx),
     ctx.params.id ? ctx.api.from('fin_registros').select('*, fin_recurrentes(concepto)').eq('id', ctx.params.id).maybeSingle() : Promise.resolve({ data: null }),
     conTaller ? ctx.api.from('tal_ordenes').select('id, numero, fecha_cita, tal_vehiculos(patente, marca, modelo)').eq('empresa_id', ctx.empresa.id)
@@ -33,6 +33,7 @@ export default async function vista(ctx) {
     // Rendición (Costos 027): quiénes pueden rendir y, si se ve Remuneraciones, la devolución ya cargada
     ctx.api.rpc('fin_rinden', { p_empresa: ctx.empresa.id }),
     ctx.params.id && ctx.puede('remu', 'ver') ? ctx.api.from('remu_items').select('semana, mes, monto, nota').eq('gasto_id', ctx.params.id).maybeSingle() : Promise.resolve({ data: null }),
+    ctx.api.rpc('es_equipo'),
   ]);
   if (reg.error) throw reg.error;
   const r = reg.data;
@@ -128,7 +129,9 @@ export default async function vista(ctx) {
   // ¿Quién lo pagó? (Costos 027): un trabajador que lo rinde recibe la devolución en Remuneraciones (la base la pone al día)
   const listaRinden = rinden.data ?? [];
   const quien = !esIngreso && !r?.parte_de && (listaRinden.length || r?.rinde_persona_id)
-    ? select('quien', [['', 'La empresa'], ...listaRinden.map((x) => [x.persona_id, `${x.nombre} (lo rinde)`]),
+    // Lista completa solo para el equipo de ISgestión (Enzo); los demás ven la empresa, su nombre y el que ya estaba (2026-12-21)
+    ? select('quien', [['', 'La empresa'], ...listaRinden.filter((x) => equipo.data === true || x.soy_yo || x.persona_id === r?.rinde_persona_id)
+      .map((x) => [x.persona_id, `${x.soy_yo ? 'Yo, ' : ''}${x.nombre} (lo rinde)`]),
       ...(r?.rinde_persona_id && !listaRinden.some((x) => x.persona_id === r.rinde_persona_id) ? [[r.rinde_persona_id, 'Persona anterior (lo rinde)']] : [])], r?.rinde_persona_id) : null;
   const dev = devolucion.data;
   const notaQuien = el('span', { class: 'texto-suave texto-chico' }, dev
@@ -241,7 +244,7 @@ export default async function vista(ctx) {
   if (r && ctx.puede('costos', 'eliminar')) acciones.push(boton('Eliminar', { icono: 'basura', onclick: eliminar }));
   // (Inventario 005) Si la compra es stock: su entrada al inventario (ver, corregir almacén y líneas, quitar) o pasarla
   const secInv = r && r.tipo === 'gasto' && ctx.puede('inventario', 'ver')
-    ? await import('../../inventario/entrada-gasto.js?v=4009e7e').then((m) => m.seccionInventarioGasto(ctx, r)).catch((e) => el('p', { class: 'texto-error' }, e.message)) : null;
+    ? await import('../../inventario/entrada-gasto.js?v=7b629a8').then((m) => m.seccionInventarioGasto(ctx, r)).catch((e) => el('p', { class: 'texto-error' }, e.message)) : null;
   const secPartes = await seccionReparto(ctx, r, base, puedeGuardar);
   const origen = [r?.fin_recurrentes ? `Generado del recurrente "${r.fin_recurrentes.concepto}" (${r.periodo})` : null,
     r?.documento_id ? 'Compra ligada a una entrada de Inventario' : null,

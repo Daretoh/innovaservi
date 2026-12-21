@@ -1,6 +1,6 @@
 // Visitas a la página web (Cotizaciones 017): panel de los últimos 30 días bajo las Solicitudes. Solo sumas por día,
 // página y medio que anota la web (srv/medir.js → Edge Function cot-solicitud); no hay datos de las personas.
-import { el } from '../../core/ui/dom.js?v=4009e7e';
+import { el } from '../../core/ui/dom.js?v=7b629a8';
 
 const PAGINAS = { '/': 'Inicio', '/trabajos/': 'Trabajos', '/equipo/': 'Equipo', '/limpieza-y-sanitizacion/': 'Limpieza y sanitización',
   '/limpieza-de-estanques/': 'Limpieza de estanques', '/obras-menores/': 'Obras menores', '/servicios-generales/': 'Servicios generales', '/otra': 'Otra página' };

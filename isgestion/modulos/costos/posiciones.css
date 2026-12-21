@@ -69,3 +69,27 @@
   .lec-corto-acciones { position: sticky; bottom: calc(var(--alto-barra-movil, 64px) + 8px); background: var(--superficie); padding: 8px 0; flex-wrap: nowrap; }
   .lec-corto-acciones .boton-primario { flex: 1; min-height: 48px; font-size: 1.05rem; }
 }
+
+/* ¿Quién lo pagó? con búsqueda (quien no ve la lista completa) y faena con su color y calendario (2026-12-21) */
+.lec-quien-sug { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; border: 1px solid var(--borde); border-radius: 10px; background: var(--superficie); overflow: hidden; }
+.lec-quien-op { text-align: left; padding: 10px 12px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.lec-quien-op:hover, .lec-quien-op:focus-visible { background: var(--hover); }
+#lec-quien-otro { margin-top: 6px; }
+.lec-faena { display: flex; align-items: center; gap: 8px; }
+.lec-faena select { flex: 1; min-width: 0; }
+.lec-faena-color { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+@media (min-width: 641px) { .fcal-modal { width: min(560px, 96vw); } }
+.fcal-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.fcal { display: flex; flex-direction: column; gap: 8px; max-height: 62dvh; overflow-y: auto; }
+.fcal-dia { border: 1px solid var(--borde); border-radius: 12px; padding: 8px 10px; background: var(--superficie); }
+.fcal-dia.fcal-vacio { opacity: .6; padding: 6px 10px; }
+.fcal-dia.fcal-boleta { border-color: var(--empresa); box-shadow: 0 0 0 1px var(--empresa); }
+.fcal-cab { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: .9rem; }
+.fcal-cab span:first-child { color: var(--texto-suave); text-transform: capitalize; }
+.fcal-lista { display: flex; flex-direction: column; gap: 6px; }
+.fcal-faena { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%; padding: 8px 10px 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--fcal) 35%, var(--borde)); border-left: 5px solid var(--fcal); border-radius: 10px;
+  background: color-mix(in srgb, var(--fcal) 12%, var(--superficie)); color: inherit; font: inherit; cursor: pointer; min-height: 44px; }
+.fcal-faena:hover { background: color-mix(in srgb, var(--fcal) 22%, var(--superficie)); }
+.fcal-faena.fcal-elegida { box-shadow: 0 0 0 2px var(--fcal); }
+.fcal-cliente { font-size: .75rem; font-weight: 700; color: var(--fcal); text-transform: uppercase; letter-spacing: .02em; }

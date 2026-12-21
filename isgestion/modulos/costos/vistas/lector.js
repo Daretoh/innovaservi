@@ -11,20 +11,21 @@
 // Posiciones (Costos 025, 2026-12-15): cada ítem con su destino; el documento se guarda de una vez, entero o repartido, con
 // fin_registrar_repartido (posiciones.js). En prueba solo en el servidor local hasta el VB de Enzo (CON_POSICIONES).
 // Ruta: #/costos.lector · #/costos.lector?bandeja=<id>
-import { el } from '../../../core/ui/dom.js?v=4009e7e';
-import { icono } from '../../../core/ui/iconos.js?v=4009e7e';
-import { boton } from '../../../core/ui/tabla.js?v=4009e7e';
-import { avisar } from '../../../core/ui/aviso.js?v=4009e7e';
-import { subirArchivo, almacen, urlFirmada } from '../../../core/adjuntos.js?v=4009e7e';
-import { pendientesBandeja, descartarDeBandeja } from './bandeja.js?v=4009e7e';
-import { dinero, hoyISO, sumarDias, fechaLarga, lunesDe } from '../../../core/ui/formato.js?v=4009e7e';
-import { TIPOS_DTE, docTipoDe, CAMPOS_DTE, leerParte, combinar, validar, escanearCamara, aJPEG, fmtRut, limpioRut, rutValido, num } from '../../../core/lector-dte.js?v=4009e7e';
-import { cargarBase, nombreTercero, opcionesACuenta } from '../datos.js?v=4009e7e';
-import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=4009e7e';
-import { bloquePosiciones, destinosPosiciones, tercerosConCuenta, CON_POSICIONES } from '../posiciones.js?v=4009e7e';
-import { leerArchivosConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=4009e7e';
-import { esImagen } from '../../../core/imagenes.js?v=4009e7e';
-import { tomarFotos } from '../../../core/ui/camara.js?v=4009e7e';
+import { el } from '../../../core/ui/dom.js?v=7b629a8';
+import { icono } from '../../../core/ui/iconos.js?v=7b629a8';
+import { boton } from '../../../core/ui/tabla.js?v=7b629a8';
+import { avisar } from '../../../core/ui/aviso.js?v=7b629a8';
+import { subirArchivo, almacen, urlFirmada } from '../../../core/adjuntos.js?v=7b629a8';
+import { pendientesBandeja, descartarDeBandeja } from './bandeja.js?v=7b629a8';
+import { dinero, hoyISO, sumarDias, fechaLarga, lunesDe } from '../../../core/ui/formato.js?v=7b629a8';
+import { TIPOS_DTE, docTipoDe, CAMPOS_DTE, leerParte, combinar, validar, escanearCamara, aJPEG, fmtRut, limpioRut, rutValido, num } from '../../../core/lector-dte.js?v=7b629a8';
+import { cargarBase, nombreTercero, opcionesACuenta } from '../datos.js?v=7b629a8';
+import { enlaceNuevoProveedor } from '../proveedor-nuevo.js?v=7b629a8';
+import { bloquePosiciones, destinosPosiciones, tercerosConCuenta, CON_POSICIONES } from '../posiciones.js?v=7b629a8';
+import { leerArchivosConIA, iaDisponible, numIA, fechaIA, pagadoAlComprar, textoModelo } from '../../../core/lector-ia.js?v=7b629a8';
+import { esImagen } from '../../../core/imagenes.js?v=7b629a8';
+import { tomarFotos } from '../../../core/ui/camara.js?v=7b629a8';
+import { elegirFaena } from '../faena-calendario.js?v=7b629a8';
 
 const esPdf = (a) => a.type === 'application/pdf' || /\.pdf$/i.test(a.name || '');
 const ETIQUETA = { timbre: ['Timbre SII', 'chip-ok'], xml: ['XML', 'chip-ok'], ia: ['IA', 'chip-ok'], ocr: ['Revisar', 'chip-prox'], calc: ['Calculado', 'chip-pend'] };
@@ -38,12 +39,12 @@ export default async function vista(ctx) {
   const conCot = ctx.puede('cotizaciones', 'ver');
   // (Inventario 005) La compra que es stock entra al almacén en el mismo paso, ligada al gasto
   const conInv = ctx.puede('inventario', 'crear');
-  const invMod = conInv ? await import('../../inventario/entrada-gasto.js?v=4009e7e') : null;
+  const invMod = conInv ? await import('../../inventario/entrada-gasto.js?v=7b629a8') : null;
   const invDatos = conInv ? await invMod.datosEntrada(ctx) : null;
-  const [base, ruts, faenas, personas, remuCfg, vehiculos, ordenes, cotGrupos, recs, rinden] = await Promise.all([
+  const [base, ruts, faenas, personas, remuCfg, vehiculos, ordenes, cotGrupos, recs, rinden, coloresCli, equipo] = await Promise.all([
     cargarBase(ctx),
     ctx.api.from('terceros').select('id, rut, razon_social, nombre_fantasia, tipo').eq('empresa_id', e).is('deleted_at', null).not('rut', 'is', null),
-    conFaenas ? ctx.api.from('ope_faenas').select('id, titulo, fecha_inicio, fecha_fin, dias, terceros(razon_social, nombre_fantasia)').eq('empresa_id', e).is('deleted_at', null).neq('estado', 'cancelada')
+    conFaenas ? ctx.api.from('ope_faenas').select('id, titulo, fecha_inicio, fecha_fin, dias, tercero_id, terceros(razon_social, nombre_fantasia)').eq('empresa_id', e).is('deleted_at', null).neq('estado', 'cancelada')
       .gte('fecha_fin', sumarDias(hoyISO(), -60)).lte('fecha_inicio', sumarDias(hoyISO(), 14)).order('fecha_inicio', { ascending: false }) : Promise.resolve({ data: [] }),
     conDescuento ? ctx.api.from('persona_empresa').select('persona_id, personas(nombres, apellido_paterno, apellido_materno, rut)').eq('empresa_id', e).eq('estado', 'activo').is('deleted_at', null) : Promise.resolve({ data: [] }),
     conDescuento ? ctx.api.from('remu_config').select('periodo').eq('empresa_id', e).maybeSingle() : Promise.resolve({ data: null }),
@@ -55,6 +56,9 @@ export default async function vista(ctx) {
     ctx.api.from('fin_recurrentes').select('id, concepto, tercero_id').eq('empresa_id', e).eq('activo', true).order('concepto'),
     // Rendiciones (Costos 027): quiénes pueden rendir (vacío si la empresa no usa Remuneraciones)
     ctx.api.rpc('fin_rinden', { p_empresa: e }),
+    // Color de cada cliente (el del calendario de Faenas) para elegir la faena en el calendario
+    conFaenas ? ctx.api.from('ope_clientes').select('tercero_id, color').eq('empresa_id', e) : Promise.resolve({ data: [] }),
+    ctx.api.rpc('es_equipo'),
   ]);
   const gruposCot = (cotGrupos.data ?? []).sort((a, b) => b.cot_cotizaciones.numero - a.cot_cotizaciones.numero);
   const mensual = remuCfg.data?.periodo === 'mensual';
@@ -70,7 +74,8 @@ export default async function vista(ctx) {
   // Modo corto (2026-12-21, pedido de Enzo: ya no está Luisa para cargar la Bandeja): "Escanear documento" sube la foto y
   // abre esto con ?corto=1: lo leído ya puesto y solo lo necesario (quién lo pagó, faena, categoría). "Ver todo el detalle"
   // abre el lector completo con lo mismo (?rinde=, ?faena=). Los escaneados de esa vez van seguidos (sessionStorage isg.escaneo).
-  const corto = ctx.params.corto === '1' && !!idBandeja;
+  const enEscaneo = ctx.params.corto === '1' && !!idBandeja;   // vino de Escanear documento: sigue con lo escaneado
+  let corto = enEscaneo;   // "Más detalle" lo pasa al lector completo ahí mismo, sin volver a cargar ni leer
   const escaneo = (() => { try { return JSON.parse(sessionStorage.getItem('isg.escaneo') || '[]'); } catch { return []; } })();
   // Compra de una orden del taller (2026-11-12, desde Cobro de la orden): ?orden=<id> deja el gasto con la patente y
   // ligado a esa orden (Costos de este vehículo y margen) y al guardar vuelve a la orden
@@ -83,15 +88,15 @@ export default async function vista(ctx) {
   const deBandeja = pendientes.find((x) => x.id === idBandeja) ?? null;
   const otroPendiente = () => {
     // Modo corto: solo los documentos que se escanearon esa vez
-    if (corto) return escaneo.map((id) => pendientes.find((x) => x.id === id)).find((x) => x && x !== deBandeja) ?? null;
+    if (enEscaneo) return escaneo.map((id) => pendientes.find((x) => x.id === id)).find((x) => x && x !== deBandeja) ?? null;
     const i = pendientes.indexOf(deBandeja); return pendientes[i + 1] ?? pendientes.find((x) => x !== deBandeja) ?? null;
   };
   const irA = (registroId, siguiente) => {
     location.hash = deGrupo ? ctx.ruta('cotizaciones.editor', { id: deGrupo.cot_cotizaciones.id })
       : deOrden ? `${ctx.ruta('taller.orden', { id: deOrden.id })}`
       : !idBandeja ? ctx.ruta('costos.registro', { id: registroId })
-      : siguiente ? ctx.ruta('costos.lector', { bandeja: siguiente.id, ...(corto ? { corto: '1' } : {}) })
-      : corto && ctx.puede('costos', 'ver') ? ctx.ruta('costos.registros') : ctx.ruta('costos.bandeja');
+      : siguiente ? ctx.ruta('costos.lector', { bandeja: siguiente.id, ...(enEscaneo ? { corto: '1' } : {}) })
+      : enEscaneo && ctx.puede('costos', 'ver') ? ctx.ruta('costos.registros') : ctx.ruta('costos.bandeja');
   };
   if (idBandeja) { volver.replaceChildren(icono('volver', { tam: 16 }), 'Bandeja'); volver.setAttribute('href', ctx.ruta('costos.bandeja')); }
   if (deOrden) { volver.replaceChildren(icono('volver', { tam: 16 }), `Orden N° ${deOrden.numero}`); volver.setAttribute('href', ctx.ruta('taller.orden', { id: deOrden.id })); }
@@ -113,13 +118,23 @@ export default async function vista(ctx) {
     const imgs = conXml ? [] : partes.filter((p) => p.archivo && (esImagen(p.archivo) || esPdf(p.archivo))).map((p) => p.archivo);
     ia = null;
     if (!imgs.length || !iaDisponible()) { iaEstado.hidden = true; return; }
-    const t = ++tokIA; iaEstado.hidden = false; iaEstado.textContent = 'Leyendo el documento con IA…';
+    const t = ++tokIA; iaEstado.hidden = false; iaEstado.textContent = 'Leyendo el documento…';
+    // Lo leído de un documento de la bandeja se guarda en la pestaña: volver a abrirlo no lo lee (ni lo cobra) de nuevo
+    const clave = idBandeja && partes.length === 1 ? `isg.lec.ia.${idBandeja}` : null;
     try {
-      const r = await leerArchivosConIA(ctx.api, { empresaId: e, modulo: 'costos', modo: 'compra', fuentes: imgs });
+      let r = null;
+      try { r = clave ? JSON.parse(sessionStorage.getItem(clave) ?? 'null') : null; } catch { r = null; }
+      if (!r) {
+        r = await leerArchivosConIA(ctx.api, { empresaId: e, modulo: 'costos', modo: 'compra', fuentes: imgs });
+        try { if (clave) sessionStorage.setItem(clave, JSON.stringify({ datos: r.datos, modelo: r.modelo })); } catch { /* sin espacio */ }
+      }
       if (t !== tokIA) return;
-      ia = r; iaEstado.textContent = `${textoModelo(r)}. Revisa y corrige antes de guardar.${r.datos?.observaciones ? ` ${r.datos.observaciones}` : ''}`;
+      // Corto (2026-12-21, Enzo: "mucho texto"): solo que se leyó; el comentario de la IA queda al pasar el mouse
+      const nada = !r.datos || ['total', 'rut', 'fecha', 'folio'].every((k) => r.datos[k] == null || r.datos[k] === '');
+      ia = r; iaEstado.textContent = nada ? 'No se pudo leer (foto borrosa o sin documento): completa a mano o sácala de nuevo.' : 'Leído. Revisa los montos antes de guardar.';
+      iaEstado.title = [textoModelo(r), r.datos?.observaciones].filter(Boolean).join('. ');
       recombinar();
-    } catch (err) { if (t === tokIA) iaEstado.textContent = `${err.message}. Se usan los datos del timbre o del texto de la foto.`; }
+    } catch (err) { if (t === tokIA) { iaEstado.textContent = 'No se pudo leer: completa los datos a mano.'; iaEstado.title = err.message; } }
   };
   const aviso = (txt, tipo = 'pend') => estado.replaceChildren(txt ? el('p', { class: `aviso-bandeja lec-${tipo}` }, txt) : '');
   const pintarFotos = () => fotos.replaceChildren(...partes.map((p) => el('div', { class: 'lec-foto' },
@@ -172,7 +187,7 @@ export default async function vista(ctx) {
     const c = attrs.opciones
       ? el('select', { class: 'campo', id: `lec-${k}` }, attrs.opciones.map(([v, t]) => el('option', { value: v }, t)))
       : el('input', { class: `campo ${attrs.num ? 'campo-num' : ''}`, id: `lec-${k}`, type: attrs.tipo ?? 'text', inputmode: attrs.num ? 'numeric' : null });
-    c.addEventListener('input', () => { editados.add(k); tags[k].hidden = true; revisar(); });
+    c.addEventListener('input', () => { editados.add(k); tags[k].hidden = true; revisarLuego(); });
     campos[k] = c; tags[k] = el('span', { class: 'chip', hidden: true });
     return el('div', { class: 'form-fila' }, el('label', { for: `lec-${k}` }, etiqueta, ' ', tags[k]), c);
   };
@@ -239,6 +254,14 @@ export default async function vista(ctx) {
   // Faenas ordenadas por la fecha del documento: primero las de ese día (con días a elección, solo sus días), después
   // las de esa semana y al final las demás. Con una sola faena ese día, se propone sola (si nadie eligió otra).
   const faena = el('select', { class: 'campo', id: 'lec-fae' });
+  // Color del cliente de la faena elegida (el del calendario de Faenas)
+  const colorCliente = new Map((coloresCli.data ?? []).map((c) => [c.tercero_id, c.color]));
+  const marcaFaena = el('span', { class: 'lec-faena-color' });
+  const pintarFaena = () => {
+    const f = (faenas.data ?? []).find((x) => x.id === faena.value);
+    marcaFaena.style.background = f ? colorCliente.get(f.tercero_id) || 'var(--texto-suave)' : 'transparent';
+  };
+  faena.addEventListener('change', pintarFaena);
   let faenaTocada = !!ctx.params.faena;
   faena.addEventListener('change', () => { faenaTocada = true; });
   const enDia = (f, d) => f.fecha_inicio <= d && f.fecha_fin >= d && (!f.dias?.length || f.dias.includes(d));
@@ -255,17 +278,47 @@ export default async function vista(ctx) {
     faena.replaceChildren(el('option', { value: '' }, 'Sin faena (gasto general)'),
       ...[grupo(`Faenas del ${fechaLarga(d)}`, delDia), grupo('Esa semana', semana), grupo('Otras', otras)].filter(Boolean));
     faena.value = faenaTocada ? valor : delDia.length === 1 ? delDia[0].id : '';
+    pintarFaena();
   };
   ordenarFaenas(hoy);
-  if (ctx.params.faena) faena.value = ctx.params.faena;
+  if (ctx.params.faena) { faena.value = ctx.params.faena; pintarFaena(); }
   // ¿Quién lo pagó? (Costos 027): la empresa o un trabajador con su plata, que lo rinde: la base le carga la devolución
   // en Remuneraciones (semana o mes de la boleta)
   const listaRinden = rinden.data ?? [];
   const nombreCorto = (n) => { const p = n.split(' '); return p.length > 2 ? `${p[0]} ${p[p.length - 2]}` : n; };
-  const quien = el('select', { class: 'campo', id: 'lec-quien' }, el('option', { value: '' }, 'La empresa'),
-    [...listaRinden].sort((a, b) => Number(b.soy_yo) - Number(a.soy_yo)).map((x) => el('option', { value: x.persona_id },
-      `${x.soy_yo ? 'Yo, ' : ''}${nombreCorto(x.nombre)} (lo rinde)${x.cargo ? ` · ${x.cargo}` : ''}`)));
-  if (ctx.params.rinde && listaRinden.some((x) => x.persona_id === ctx.params.rinde)) quien.value = ctx.params.rinde;
+  // Lista completa solo para el equipo de ISgestión (Enzo, que sube documentos de otros). Los demás, administradores
+  // incluidos (Jorge, Cristopher, Ignacio), ven La empresa y su nombre, y buscan a otro trabajador escribiendo: la lista
+  // no se les muestra entera (2026-12-21, pedido de Enzo: lo normal es que pague la empresa).
+  const listaCompleta = equipo.data === true;
+  const textoRinde = (x) => `${x.soy_yo ? 'Yo, ' : ''}${nombreCorto(x.nombre)} (lo rinde)${x.cargo ? ` · ${x.cargo}` : ''}`;
+  const quien = el('select', { class: 'campo', id: 'lec-quien', 'data-nativo': '' });
+  const buscarOtro = el('input', { class: 'campo', id: 'lec-quien-otro', type: 'search', placeholder: 'Escribe el nombre del trabajador…', hidden: true, autocomplete: 'off' });
+  const sugerencias = el('div', { class: 'lec-quien-sug', hidden: true });
+  let otroElegido = null;
+  const pintarOpciones = () => {
+    const valor = quien.value;
+    const visibles = listaCompleta ? [...listaRinden].sort((a, b) => Number(b.soy_yo) - Number(a.soy_yo))
+      : listaRinden.filter((x) => x.soy_yo || x.persona_id === otroElegido);
+    quien.replaceChildren(el('option', { value: '' }, 'La empresa'), ...visibles.map((x) => el('option', { value: x.persona_id }, textoRinde(x))),
+      listaCompleta ? null : el('option', { value: '__otro' }, 'Otro trabajador (buscar)…'));
+    quien.value = valor && [...quien.options].some((o) => o.value === valor) ? valor : '';
+  };
+  pintarOpciones();
+  const normal = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  buscarOtro.addEventListener('input', () => {
+    const q = normal(buscarOtro.value.trim());
+    const hay = q.length < 2 ? [] : listaRinden.filter((x) => !x.soy_yo && normal(x.nombre).includes(q)).slice(0, 6);
+    sugerencias.hidden = !hay.length;
+    sugerencias.replaceChildren(...hay.map((x) => el('button', { type: 'button', class: 'lec-quien-op', onclick: () => {
+      otroElegido = x.persona_id; buscarOtro.hidden = true; sugerencias.hidden = true; buscarOtro.value = '';
+      pintarOpciones(); quien.value = x.persona_id; quien.dispatchEvent(new Event('change'));
+    } }, x.nombre, x.cargo ? el('span', { class: 'texto-suave texto-chico' }, ` · ${x.cargo}`) : null)));
+  });
+  quien.addEventListener('change', () => {
+    if (quien.value !== '__otro') return;
+    quien.value = ''; buscarOtro.hidden = false; buscarOtro.focus();
+  });
+  if (ctx.params.rinde && listaRinden.some((x) => x.persona_id === ctx.params.rinde)) { otroElegido = ctx.params.rinde; pintarOpciones(); quien.value = ctx.params.rinde; }
   const notaQuien = el('p', { class: 'texto-suave texto-chico' });
   const pintarQuien = () => {
     const x = listaRinden.find((r) => r.persona_id === quien.value);
@@ -304,13 +357,18 @@ export default async function vista(ctx) {
     if (pos && !corto) pos.proponerCategoria(data[0].categoria_id);
     else if (!catTocada && categorias.some((c) => c.id === data[0].categoria_id)) categoria.value = data[0].categoria_id;
   };
-  if (CON_POSICIONES) {
-    const lista = destinosPosiciones({ almacenes: invDatos?.almacenes ?? [], vehiculos: vehiculos.data ?? [], ordenes: ordenes.data ?? [], gruposCot, faenas: faenas.data ?? [], terceros: base.terceros, conCuenta: await tercerosConCuenta(ctx), deOrden });
+  const conCuentaPos = CON_POSICIONES ? await tercerosConCuenta(ctx) : null;
+  // (Al pasar de Cargar documento a Más detalle se vuelve a armar con lo elegido: destino y categoría)
+  const crearBloque = (catInicial = '') => {
+    const lista = destinosPosiciones({ almacenes: invDatos?.almacenes ?? [], vehiculos: vehiculos.data ?? [], ordenes: ordenes.data ?? [], gruposCot, faenas: faenas.data ?? [], terceros: base.terceros, conCuenta: conCuentaPos, deOrden });
     const eq = deGrupo ? categorias.find((c) => c.nombre === 'Equipamiento para venta') : null;
-    const inicial = deOrden ? `veh:${deOrden.vehiculo_id}` : deGrupo ? `cot:${deGrupo.id}` : faena.value ? `fae:${faena.value}` : exigirDestino ? null : 'general';
-    bloque = bloquePosiciones(ctx, { destinos: lista, categorias, categoriaInicial: eq?.id ?? '', destinoInicial: lista.find((x) => x.id === inicial) ?? null, inv: invMod ? { mod: invMod, datos: invDatos } : null });
+    const elegido = exigirDestino && destino?.value === 'vehiculo' && vehiculo?.value ? `veh:${vehiculo.value}`
+      : exigirDestino && destino?.value === 'cotizacion' && cotizacion?.value ? `cot:${cotizacion.value}` : null;
+    const inicial = deOrden ? `veh:${deOrden.vehiculo_id}` : deGrupo ? `cot:${deGrupo.id}` : elegido ?? (faena.value ? `fae:${faena.value}` : exigirDestino ? null : 'general');
+    bloque = bloquePosiciones(ctx, { destinos: lista, categorias, categoriaInicial: eq?.id ?? catInicial, destinoInicial: lista.find((x) => x.id === inicial) ?? null, inv: invMod ? { mod: invMod, datos: invDatos } : null });
     pos = bloque.pos;
-  }
+  };
+  if (CON_POSICIONES) crearBloque();
   const detalle = el('tbody');
   const textoLeido = el('pre', { class: 'lec-texto' });
 
@@ -338,7 +396,8 @@ export default async function vista(ctx) {
     calcularIva();
     if (pos) { const v = valores(); pos.cargar(datos.items, v, docTipoDe(v.td) === 'factura'); }
     const leyendo = partes.some((p) => /Buscando|Leyendo|cola/.test(p.estado));
-    if (leyendo) aviso('Leyendo… la primera vez tarda un poco más (se descargan los lectores).');
+    if (corto) aviso(leyendo ? 'Leyendo…' : '');   // modo corto: una sola línea, la de la lectura (Enzo: "mucho texto")
+    else if (leyendo) aviso('Leyendo… la primera vez tarda un poco más (se descargan los lectores).');
     else if (partes.length && Object.values(datos.origen).includes('ocr')) aviso('Listo. Revisa los datos marcados con "Revisar": salen del texto de la foto y pueden tener errores. Si el documento es largo, agrega otra foto.');
     else if (partes.length) aviso(`Listo: datos leídos ${datos.origen.total === 'xml' ? 'del XML' : 'del timbre electrónico'}.`, 'ok');
     revisar();
@@ -376,7 +435,12 @@ export default async function vista(ctx) {
     for (const [k, n] of [['neto', neto], ['iva', x.total - neto]]) { campos[k].value = String(n); tags[k].hidden = false; tags[k].textContent = ETIQUETA.calc[0]; tags[k].className = `chip ${ETIQUETA.calc[1]}`; }
   };
   let fechaFaenas = hoy;
+  // Fluidez (2026-12-21, Enzo: "falta fluidez"): al escribir se revisa cuando se deja de teclear, no con cada tecla
+  // (cada revisión consulta duplicados y la categoría del proveedor); una revisión vieja no pisa a una nueva
+  let tRevisar = null; let tokRev = 0;
+  const revisarLuego = () => { clearTimeout(tRevisar); tRevisar = setTimeout(() => { tRevisar = null; revisar(); }, 350); };
   const revisar = async () => {
+    clearTimeout(tRevisar); tRevisar = null; const tok = ++tokRev;
     calcularIva();
     const v = valores();
     if (conFaenas && (v.fecha || hoy) !== fechaFaenas) { fechaFaenas = v.fecha || hoy; ordenarFaenas(fechaFaenas); }
@@ -395,6 +459,7 @@ export default async function vista(ctx) {
       if (duplicado) avisos.push('Este documento ya está registrado (mismo emisor, tipo y folio).');
     }
     parecidos = duplicado ? [] : await buscarParecidos(v);
+    if (tok !== tokRev) return;
     if (parecidos.length) avisos.push(`Posible duplicado: ya hay ${parecidos.length === 1 ? 'un gasto' : `${parecidos.length} gastos`} de este proveedor con el mismo total o el mismo N°.`);
     if (v.total == null && partes.length && !partes.some((p) => /Buscando|Leyendo|cola/.test(p.estado))) avisos.push('No se encontró el total: escríbelo a mano.');
     cuadre.replaceChildren(avisos.length ? el('p', { class: 'aviso-bandeja lec-mal' }, avisos.join(' ')) : v.total != null ? el('p', { class: 'aviso-bandeja lec-ok' }, icono('check', { tam: 16 }), 'Montos y RUT cuadran.') : '');
@@ -409,6 +474,7 @@ export default async function vista(ctx) {
   const guardar = async (ev) => {
     const b = ev.currentTarget;
     if (partes.some((p) => /Buscando|Leyendo|cola/.test(p.estado))) { avisar('Espera a que terminen de leerse los archivos.', 'error'); return; }
+    if (tRevisar) { tRevisar = null; await revisar(); }   // lo último que se escribió, revisado (duplicados) antes de guardar
     const v = valores();
     if (!v.total || v.total <= 0) { avisar('Falta el total.', 'error'); return; }
     if (duplicado) { avisar('Este documento ya está registrado.', 'error'); return; }
@@ -525,7 +591,13 @@ export default async function vista(ctx) {
   // ¿A qué va? (opción del módulo exigir_destino): muestra solo el campo que corresponde y lo pide al guardar
   const filaVehiculo = fila(exigirDestino ? 'Vehículo (patente · cliente)' : 'Vehículo (opcional)', vehiculo);
   const filaACuenta = fila(exigirDestino ? 'Tercero (a su cuenta)' : '¿Por cuenta de un tercero?', aCuenta);
-  const filaFaena = fila('Faena', faena);
+  // Faena en el calendario (2026-12-21, pedido de Enzo): la semana de la boleta con los trabajos en el color de su cliente
+  const botonCal = boton('Calendario', { icono: 'calendario', title: 'Elegir la faena en el calendario de la semana de la boleta', onclick: async () => {
+    const id = await elegirFaena({ faenas: faenas.data ?? [], colores: colorCliente, fecha: campos.fecha.value || hoy, actual: faena.value });
+    if (id == null) return;
+    faena.value = id; faenaTocada = true; faena.dispatchEvent(new Event('change'));
+  } });
+  const filaFaena = el('div', { class: 'form-fila' }, el('label', { for: 'lec-fae' }, 'Faena'), el('div', { class: 'lec-faena' }, marcaFaena, faena, botonCal));
   const filaCot = fila(exigirDestino ? 'Cotización (N° · vehículo · cliente)' : '¿Es para una venta cotizada?', cotizacion);
   const mostrarDestino = () => {
     if (!exigirDestino) return;
@@ -549,17 +621,26 @@ export default async function vista(ctx) {
     if (eq) categoria.value = eq.id;
   }
   mostrarDestino();
-  quien.addEventListener('change', () => { pintarQuien(); if (quien.value) pagado.checked = true; });
+  quien.addEventListener('change', () => { pintarQuien(); if (quien.value && quien.value !== '__otro') pagado.checked = true; });
   pintarQuien();
   // Campos del documento (cada uno una vez: el modo corto y el completo los ordenan distinto)
   const fFolio = ctl('folio', 'N° (folio)', { num: true }); const fFecha = ctl('fecha', 'Fecha', { tipo: 'date' });
   const fRut = ctl('rut', 'RUT del emisor'); const fRazon = ctl('razon', 'Razón social');
   const fNeto = ctl('neto', 'Neto', { num: true }); const fIva = ctl('iva', 'IVA', { num: true }); const fExento = ctl('exento', 'Exento', { num: true });
   const fOtros = ctl('otros', 'Otros impuestos', { num: true }); const fTotal = ctl('total', 'Total', { num: true });
-  const filaQuien = listaRinden.length ? el('div', { class: 'form-fila' }, el('label', { for: 'lec-quien' }, '¿Quién lo pagó?'), quien, notaQuien) : null;
+  const filaQuien = listaRinden.length ? el('div', { class: 'form-fila' }, el('label', { for: 'lec-quien' }, '¿Quién lo pagó?'), quien, buscarOtro, sugerencias, notaQuien) : null;
   const casillaPagado = el('label', { class: 'casilla' }, pagado, 'Ya está pagado (boletas y tickets quedan pagados solos; la factura queda por pagar)');
-  const verTodo = () => { location.hash = ctx.ruta('costos.lector', { bandeja: idBandeja, ...(quien.value ? { rinde: quien.value } : {}), ...(faena.value ? { faena: faena.value } : {}) }); };
-  const formulario = corto ? el('div', { class: 'ficha doc-grupo lec-form lec-corto', hidden: true },
+  // Más detalle (2026-12-21, Enzo: "voy a detalle y carga de nuevo"): pasa al lector completo ahí mismo, con lo leído y lo
+  // elegido, sin navegar ni volver a leer; las posiciones parten con la faena y la categoría elegidas
+  const verTodo = () => {
+    corto = false;
+    if (CON_POSICIONES) crearBloque(categoria.value);
+    formulario.replaceChildren(armarCompleto());
+    cabecera.replaceChildren(...armarCabecera());
+    recombinar();
+    window.scrollTo({ top: 0 });
+  };
+  const armarCorto = () => el('div', { class: 'ficha doc-grupo lec-form lec-corto' },
     estado, iaEstado, fotos,
     el('div', { class: 'rejilla-campos' }, fTotal, fFecha),
     el('div', { class: 'rejilla-campos' }, fRut, fRazon),
@@ -576,8 +657,8 @@ export default async function vista(ctx) {
       fila('Concepto', concepto), casillaPagado),
     el('div', { class: 'listado-acciones lec-corto-acciones' },
       ctx.puede('costos', 'crear') ? boton('Guardar', { icono: 'check', tipo: 'primario', onclick: guardar }) : null,
-      boton('Más detalle', { icono: 'lista', onclick: verTodo, title: 'Abrir el lector completo: repartir en varios destinos, inventario, descuento a un trabajador…' })))
-  : el('div', { class: 'ficha doc-grupo lec-form', hidden: true },
+      boton('Más detalle', { icono: 'lista', onclick: verTodo, title: 'Abrir el lector completo: repartir en varios destinos, inventario, descuento a un trabajador…' })));
+  const armarCompleto = () => el('div', { class: 'ficha doc-grupo lec-form' },
     el('h2', {}, '2. Revisar y guardar'),
     estado, iaEstado,
     el('div', { class: 'rejilla-campos' }, filaTipos, fFolio, fFecha),
@@ -608,11 +689,12 @@ export default async function vista(ctx) {
     el('div', { class: 'listado-acciones' },
       ctx.puede('costos', 'crear') ? boton('Registrar gasto', { icono: 'check', tipo: 'primario', onclick: guardar }) : null,
       idBandeja ? null : boton('Descartar', { onclick: () => ctx.refrescar() })));
+  const formulario = el('div', { hidden: true }, corto ? armarCorto() : armarCompleto());
 
   // ---- Documento de la bandeja: se baja la foto ya subida y se lee como si se acabara de sacar
   let cabezaBandeja = null;
   if (idBandeja) {
-    const lista = corto ? escaneo.map((id) => pendientes.find((x) => x.id === id)).filter(Boolean) : pendientes;
+    const lista = enEscaneo ? escaneo.map((id) => pendientes.find((x) => x.id === id)).filter(Boolean) : pendientes;
     const i = lista.indexOf(deBandeja);
     const saltar = () => irA(null, otroPendiente());
     const quitar = async (ev) => {
@@ -623,7 +705,7 @@ export default async function vista(ctx) {
     };
     cabezaBandeja = deBandeja
       ? el('div', { class: 'aviso-bandeja ban-cabeza' },
-        el('span', {}, icono('lista', { tam: 16 }), ` ${corto ? 'Escaneado' : 'Por cargar'}: documento ${i + 1} de ${lista.length}`),
+        el('span', {}, icono('lista', { tam: 16 }), ` ${enEscaneo ? 'Escaneado' : 'Por cargar'}: documento ${i + 1} de ${lista.length}`),
         el('div', { class: 'listado-acciones' },
           lista.length > 1 && !deOrden ? boton('Saltar', { icono: 'derecha', onclick: saltar }) : null,
           boton('Descartar de la bandeja', { icono: 'basura', onclick: quitar })))
@@ -648,17 +730,17 @@ export default async function vista(ctx) {
     }
   }
 
-  return el('section', { class: 'listado' },
-    volver,
-    cabezaBandeja,
-    corto ? el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, 'Cargar documento'),
-      el('p', { class: 'texto-suave' }, 'Lo leído ya está puesto: revisa, di quién lo pagó y a qué faena va, y guarda.'))) : null,
-    corto ? null : el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, 'Leer boleta o factura'),
+  // Cabecera: la del modo corto o la del lector completo con el paso 1 (se cambia con Más detalle)
+  function armarCabecera() {
+    return [
+      corto ? el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, 'Cargar documento'),
+      el('p', { class: 'texto-suave' }, 'Revisa, di quién lo pagó y a qué faena va.'))) : null,
+      corto ? null : el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, 'Leer boleta o factura'),
       el('p', { class: 'texto-suave' }, deOrden
         ? `Compra para la orden N° ${deOrden.numero}${deOrden.tal_vehiculos?.patente ? ` (${deOrden.tal_vehiculos.patente})` : ''}: queda como costo de ese vehículo.`
         : deGrupo ? `Compra para la cotización N° ${nCot(deGrupo.cot_cotizaciones.numero)} (${[deGrupo.titulo, deGrupo.patente].filter(Boolean).join(' · ')}): queda como costo real de esa venta.`
         : 'Lee el timbre electrónico, el XML o el texto de la foto y registra el gasto. Todo se procesa en este equipo.'))),
-    corto ? null : el('div', { class: 'ficha doc-grupo' },
+      corto ? null : el('div', { class: 'ficha doc-grupo' },
       el('h2', {}, '1. Documento'),
       el('div', { class: 'listado-acciones lec-botones' },
         boton('Escanear timbre', { icono: 'camara', tipo: 'primario', onclick: escanear }),
@@ -667,5 +749,12 @@ export default async function vista(ctx) {
         boton('Subir PDF, XML o imagen', { icono: 'descargar', onclick: () => inArch.click() }), inFoto, inArch),
       cajaCam, fotos,
       el('p', { class: 'texto-suave texto-chico' }, 'Puedes agregar varias fotos del mismo documento (por ejemplo, una boleta larga). El XML trae todos los datos y el detalle.')),
+    ].filter(Boolean);
+  }
+  const cabecera = el('div', { class: 'lec-cabecera' }, ...armarCabecera());
+  return el('section', { class: 'listado' },
+    volver,
+    cabezaBandeja,
+    cabecera,
     formulario);
 }
