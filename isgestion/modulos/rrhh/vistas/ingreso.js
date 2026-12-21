@@ -1,13 +1,13 @@
 // Revisión de una ficha de ingreso: incorporar (crea o completa la persona y su vínculo,
 // y pasa la cédula a sus documentos personales) o descartar (borra la cédula).
 // Ruta: #/rrhh.ingreso?f=<ficha_id>
-import { el } from '../../../core/ui/dom.js?v=f4f37e8';
-import { icono } from '../../../core/ui/iconos.js?v=f4f37e8';
-import { boton } from '../../../core/ui/tabla.js?v=f4f37e8';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=f4f37e8';
-import { avisar } from '../../../core/ui/aviso.js?v=f4f37e8';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=f4f37e8';
-import { VINCULOS } from '../datos.js?v=f4f37e8';
+import { el } from '../../../core/ui/dom.js?v=7cb2d63';
+import { icono } from '../../../core/ui/iconos.js?v=7cb2d63';
+import { boton } from '../../../core/ui/tabla.js?v=7cb2d63';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=7cb2d63';
+import { avisar } from '../../../core/ui/aviso.js?v=7cb2d63';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=7cb2d63';
+import { VINCULOS } from '../datos.js?v=7cb2d63';
 
 const GRUPOS = [
   ['Datos', [['fecha_nacimiento', 'Nacimiento'], ['sexo', 'Sexo'], ['nacionalidad', 'Nacionalidad'], ['estado_civil', 'Estado civil'], ['cargo_postula', 'Cargo al que postula']]],

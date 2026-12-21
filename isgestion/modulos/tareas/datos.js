@@ -1,6 +1,6 @@
 // Datos y reglas comunes de Tareas (v2, como InnovaGestión).
-import { hoyISO, diaLocal } from '../../core/ui/formato.js?v=f4f37e8';
-import { el } from '../../core/ui/dom.js?v=f4f37e8';
+import { hoyISO, diaLocal } from '../../core/ui/formato.js?v=7cb2d63';
+import { el } from '../../core/ui/dom.js?v=7cb2d63';
 
 export const PRIORIDADES = [['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta']];
 export const NIVELES = PRIORIDADES.map(([k]) => k);
@@ -85,3 +85,7 @@ export function categoriaAuto(titulo) {
     'procedimiento', 'proveedor', 'solicitud', 'resoluci', 'carta', 'declaraci', 'sanitaria', 'portuaria', 'sernapesca', 'armada')) return 'administracion';
   return 'general';
 }
+
+// Icono de cada categoría (lista agrupada por tipo)
+export const ICONO_CATEGORIA = { general: 'lista', cotizaciones: 'documento', facturas: 'etiqueta', operaciones: 'camion',
+  administracion: 'briefcase', pagos: 'dinero', reportes: 'grafico', compras: 'caja' };
