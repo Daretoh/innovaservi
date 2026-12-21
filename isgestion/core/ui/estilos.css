@@ -4477,3 +4477,8 @@ html[data-tema="grupo"] .menu { --logo-tinta: #fff; --logo-acento: #ff6b00; }
 .mas-todo .mas-fila-texto { display: grid; gap: 2px; }
 .mas-todo .mas-fila-texto .texto-chico { font-weight: 400; }
 @media (prefers-reduced-motion: reduce) { .mas-area > summary svg { transition: none; } }
+
+/* Plumillas sugeridas en la orden del taller (Catálogo 013) */
+.tal-plumillas { margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--borde); border-radius: 10px; background: var(--fondo-sutil); display: grid; gap: 6px; }
+.tal-plumillas-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cat-plum-medida { white-space: nowrap; }

@@ -4,14 +4,14 @@
 // con su saldo en palabras: le debemos, pagado de más (falta su factura) o al día. Su tarjeta abre la cuenta del
 // proveedor (costos.cuenta), donde se registra el pago con su comprobante. Al final, los demás proveedores con algo
 // por pagar. El listado de todos los pagos registrados queda plegado.
-import { el } from '../../../core/ui/dom.js?v=8dd0b03';
-import { icono } from '../../../core/ui/iconos.js?v=8dd0b03';
-import { listado, boton } from '../../../core/ui/tabla.js?v=8dd0b03';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=8dd0b03';
-import { avisar } from '../../../core/ui/aviso.js?v=8dd0b03';
-import { urlFirmada } from '../../../core/adjuntos.js?v=8dd0b03';
-import { dinero, fechaLarga, hoyISO, rangoMes, moverMes, nombreMes, diaLocal } from '../../../core/ui/formato.js?v=8dd0b03';
-import { nombreTercero, nombreMedio } from '../datos.js?v=8dd0b03';
+import { el } from '../../../core/ui/dom.js?v=08cc5fb';
+import { icono } from '../../../core/ui/iconos.js?v=08cc5fb';
+import { listado, boton } from '../../../core/ui/tabla.js?v=08cc5fb';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=08cc5fb';
+import { avisar } from '../../../core/ui/aviso.js?v=08cc5fb';
+import { urlFirmada } from '../../../core/adjuntos.js?v=08cc5fb';
+import { dinero, fechaLarga, hoyISO, rangoMes, moverMes, nombreMes, diaLocal } from '../../../core/ui/formato.js?v=08cc5fb';
+import { nombreTercero, nombreMedio } from '../datos.js?v=08cc5fb';
 
 const filtro = { estado: 'por_validar' };
 const ESTADOS = [['por_validar', 'Por validar'], ['validado', 'Validados'], ['rechazado', 'Rechazados']];

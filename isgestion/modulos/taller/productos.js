@@ -1,9 +1,11 @@
 // Vender un producto en la orden (Taller 023): queda como una línea más de Servicios, con su precio, y sale del almacén de
 // venta. La base descuenta el stock al agregarla y lo devuelve al quitarla; no hace falta permiso de Inventario.
-import { abrirFormulario } from '../../core/ui/modal.js?v=8dd0b03';
-import { avisar } from '../../core/ui/aviso.js?v=8dd0b03';
-import { dinero } from '../../core/ui/formato.js?v=8dd0b03';
-import { IVA } from './datos.js?v=8dd0b03';
+import { abrirFormulario } from '../../core/ui/modal.js?v=08cc5fb';
+import { avisar } from '../../core/ui/aviso.js?v=08cc5fb';
+import { dinero } from '../../core/ui/formato.js?v=08cc5fb';
+import { el } from '../../core/ui/dom.js?v=08cc5fb';
+import { boton } from '../../core/ui/tabla.js?v=08cc5fb';
+import { IVA } from './datos.js?v=08cc5fb';
 
 // Productos en venta con su cantidad; vacío si la empresa no tiene Inventario o nada en venta
 export async function cargarProductosVenta(ctx) {
@@ -48,4 +50,45 @@ export function venderProducto(ctx, o, productos) {
       avisar(`${p.nombre} agregado a la orden.`); ctx.refrescar();
     },
   });
+}
+
+// Plumillas del vehículo (Catálogo 013): según marca, modelo y año, las medidas del conductor y del acompañante con su stock,
+// y "Agregar" las suma a la orden como productos (mismo camino que venderProducto). No bloquea la carga: se pinta al llegar.
+export function sugerenciaPlumillas(ctx, o, v, productos, lineas) {
+  const caja = el('div', { class: 'tal-plumillas', hidden: true });
+  if (!v?.marca || !v?.modelo || !productos.length) return caja;
+
+  const deId = (id) => productos.find((p) => p.id === id);
+  const yaEstan = (w) => lineas.some((s) => s.producto_id && [w.piloto_inv, w.copiloto_inv].includes(s.producto_id));
+  const anos = (w) => (w.anio_desde && w.anio_hasta ? `${w.anio_desde}–${w.anio_hasta}` : w.anio_desde ? `desde ${w.anio_desde}` : w.anio_hasta ? `hasta ${w.anio_hasta}` : '');
+  const lado = (n, id) => { const p = deId(id); return `${n}" ${!p ? '(no la vendemos)' : p.cantidad > 0 ? `(${p.cantidad === 1 ? 'queda 1' : `quedan ${p.cantidad}`})` : '(sin stock)'}`; };
+
+  function pintar(filas) {
+    caja.hidden = false;
+    caja.replaceChildren(el('strong', {}, `Plumillas para ${v.marca} ${v.modelo}${v.anio ? ` ${v.anio}` : ''}`),
+      ...filas.map((w) => {
+        // Lo que hay para agregar: una por lado; si los dos lados son de la misma medida, dos de ese producto
+        const pedir = new Map();
+        for (const id of [w.piloto_inv, w.copiloto_inv]) { const p = deId(id); if (p && p.cantidad > 0) pedir.set(p.id, (pedir.get(p.id) ?? 0) + 1); }
+        for (const [id, n] of pedir) if (n > deId(id).cantidad) pedir.set(id, deId(id).cantidad);
+        const total = [...pedir.values()].reduce((a, b) => a + b, 0);
+        const texto = `${filas.length > 1 && anos(w) ? `${anos(w)}: ` : ''}conductor ${lado(w.piloto, w.piloto_inv)} · acompañante ${lado(w.copiloto, w.copiloto_inv)}`;
+        const agregar = async (b) => {
+          b.disabled = true;
+          try {
+            for (const [id, n] of pedir) {
+              const { error } = await ctx.api.rpc('tal_vender_producto', { p_orden: o.id, p_producto: id, p_cantidad: n, p_precio: precioPara(o, deId(id)) });
+              if (error) throw new Error(error.message);
+            }
+            avisar(total === 2 ? 'Plumillas agregadas a la orden.' : 'Plumilla agregada a la orden.'); ctx.refrescar();
+          } catch (e) { avisar(e.message, 'error'); b.disabled = false; }
+        };
+        return el('div', { class: 'tal-plumillas-fila' }, el('span', {}, texto),
+          yaEstan(w) ? el('span', { class: 'chip chip-ok' }, 'Ya están en la orden')
+            : total ? boton(total === 2 ? 'Agregar las dos' : 'Agregar la que hay', { icono: 'mas', onclick: (ev) => agregar(ev.currentTarget) }) : null);
+      }));
+  }
+  ctx.api.rpc('cat_plumillas_para', { p_empresa: ctx.empresa.id, p_marca: v.marca, p_modelo: v.modelo, p_anio: v.anio ? Number(v.anio) : null })
+    .then(({ data, error }) => { if (!error && data?.length) pintar(data.slice(0, 3)); });
+  return caja;
 }
