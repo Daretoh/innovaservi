@@ -1,11 +1,11 @@
 // Procesos de selección: vacante o cargo, cupos, requisitos (lista que se marca en cada postulante), abrir o cerrar.
-import { el } from '../../../core/ui/dom.js?v=85c709d';
-import { icono } from '../../../core/ui/iconos.js?v=85c709d';
-import { listado, boton } from '../../../core/ui/tabla.js?v=85c709d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=85c709d';
-import { avisar } from '../../../core/ui/aviso.js?v=85c709d';
-import { fechaLarga } from '../../../core/ui/formato.js?v=85c709d';
-import { cargarBase } from '../datos.js?v=85c709d';
+import { el } from '../../../core/ui/dom.js?v=b4dae78';
+import { icono } from '../../../core/ui/iconos.js?v=b4dae78';
+import { listado, boton } from '../../../core/ui/tabla.js?v=b4dae78';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b4dae78';
+import { avisar } from '../../../core/ui/aviso.js?v=b4dae78';
+import { fechaLarga } from '../../../core/ui/formato.js?v=b4dae78';
+import { cargarBase } from '../datos.js?v=b4dae78';
 
 export default async function vista(ctx) {
   const base = await cargarBase(ctx);
@@ -25,8 +25,7 @@ export default async function vista(ctx) {
       { titulo: 'Estado', valor: (x) => el('span', { class: `chip ${x.estado === 'abierto' ? 'chip-ok' : 'chip-na'}` }, x.estado === 'abierto' ? 'Abierto' : `Cerrado${x.fecha_cierre ? ` ${fechaLarga(x.fecha_cierre)}` : ''}`) },
       { titulo: 'Contratados', valor: (x) => `${cuenta(x.id, 'contratado')}${x.vacantes ? ` de ${x.vacantes}` : ''}` },
       { titulo: 'En proceso', valor: (x) => el('button', { type: 'button', class: 'boton-enlace', onclick: () => filtrarPor(x.id) }, String(cuenta(x.id, 'activo'))) },
-      { titulo: 'Requisitos', valor: (x) => (x.requisitos.length ? el('span', { title: x.requisitos.join('
-') }, `${x.requisitos.length} requisito${x.requisitos.length === 1 ? '' : 's'}`) : '—') },
+      { titulo: 'Requisitos', valor: (x) => (x.requisitos.length ? el('span', { title: x.requisitos.join('\n') }, `${x.requisitos.length} requisito${x.requisitos.length === 1 ? '' : 's'}`) : '—') },
       { titulo: '', valor: (x) => (editar ? el('div', { class: 'doc-acciones' },
         el('button', { type: 'button', class: 'boton-icono', title: 'Editar', 'aria-label': `Editar ${x.nombre}`, onclick: () => formulario(ctx, x) }, icono('editar', { tam: 16 })),
         el('button', { type: 'button', class: 'boton-enlace', onclick: () => cambiar(ctx, x, x.estado === 'abierto' ? { estado: 'cerrado', fecha_cierre: new Date().toISOString().slice(0, 10) } : { estado: 'abierto', fecha_cierre: null }, x.estado === 'abierto' ? 'Proceso cerrado.' : 'Proceso reabierto.') },

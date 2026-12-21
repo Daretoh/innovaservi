@@ -4,10 +4,10 @@
 // Contenido: { tipo: 'firmas', firmas: [{ rol, nombre, cargo, firma: 'rep' | 'prev' | '', timbre: boolean, fx, fy, fs, tx, ty, ts }] }
 // La firma y el timbre se arrastran para moverlos y se agrandan con la rueda del mouse (como en el generador): fx/fy (tx/ty)
 // es el corrimiento como fracción del ancho de la casilla y fs (ts) la escala; no ocupan espacio, así nada se corre.
-import { el } from '../../core/ui/dom.js?v=85c709d';
-import { icono } from '../../core/ui/iconos.js?v=85c709d';
-import { cargarLogo } from '../../core/pdf.js?v=85c709d';
-import { cargarConfig } from './datos.js?v=85c709d';
+import { el } from '../../core/ui/dom.js?v=b4dae78';
+import { icono } from '../../core/ui/iconos.js?v=b4dae78';
+import { cargarLogo } from '../../core/pdf.js?v=b4dae78';
+import { cargarConfig } from './datos.js?v=b4dae78';
 
 const cache = new Map();
 // Firmas guardadas de la empresa: { rep: { nombre, cargo, img }, prev: { … }, timbre: img } (img = { dataUrl, formato, ancho, alto })
@@ -26,7 +26,7 @@ export function cargarFirmasDoc(ctx) {
   }
   return cache.get(k);
 }
-export { tieneFirmas } from './firmas-doc-base.js?v=85c709d';
+export { tieneFirmas } from './firmas-doc-base.js?v=b4dae78';
 
 const ROL = { prev: 'Elaborado por', rep: 'Aprobado por', '': 'Revisado por' };
 export function nuevaFirma(F, quien) {
