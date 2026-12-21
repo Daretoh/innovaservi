@@ -15,14 +15,14 @@
 // Más ni "+" al centro. La barra lleva Inicio, los accesos y Tareas; el "+" flota abajo a la derecha (hasta 3 opciones en
 // arco hacia arriba y a la izquierda, 4 o más en columna) y el menú es un cajón lateral (abrirCajon): la pantalla se achica
 // y se corre a la derecha y detrás queda el menú en el color del menú del computador.
-import { el } from './ui/dom.js?v=4584f8a';
-import { icono } from './ui/iconos.js?v=4584f8a';
-import { urlFirmada } from './adjuntos.js?v=4584f8a';
-import { nombreEmpresa } from './empresas.js?v=4584f8a';
-import { avisar } from './ui/aviso.js?v=4584f8a';
-import { guardarLogoAviso } from './push.js?v=4584f8a';
-import { logo } from './ui/logo.js?v=4584f8a';
-import { clic } from './ui/ok.js?v=4584f8a';
+import { el } from './ui/dom.js?v=4cbf1bc';
+import { icono } from './ui/iconos.js?v=4cbf1bc';
+import { urlFirmada } from './adjuntos.js?v=4cbf1bc';
+import { nombreEmpresa } from './empresas.js?v=4cbf1bc';
+import { avisar } from './ui/aviso.js?v=4cbf1bc';
+import { guardarLogoAviso } from './push.js?v=4cbf1bc';
+import { logo } from './ui/logo.js?v=4cbf1bc';
+import { clic } from './ui/ok.js?v=4cbf1bc';
 
 const MAX_ACCESOS = 2;
 
@@ -415,6 +415,9 @@ export async function logoChico(url) {
 const ESCALA_CAJON = 0.86;
 const TIEMPO_CAJON = 460;
 let cajonActual = null;
+// Cierra el cajón si está abierto (2026-12-21: al cambiar de empresa desde el cajón la app se vuelve a armar y el cajón
+// quedaba abierto debajo de la pantalla nueva, con su contenido transparentándose)
+export function cerrarCajon() { cajonActual?.(); }
 export function abrirCajon(contenido) {
   if (cajonActual) return cajonActual;
   const app = document.querySelector('.app');

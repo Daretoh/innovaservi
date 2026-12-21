@@ -1,26 +1,26 @@
 // Arranque de ISgestión: sesión → empresas y permisos → barra con selector → menú → vista.
-import { iniciarApi, db, urlApp } from './api.js?v=4584f8a';
-import { campoEscribiendo, devolverFoco } from './foco.js?v=4584f8a';
-import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=4584f8a';
-import { cargarPermisos, crearPuede } from './permisos.js?v=4584f8a';
-import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, empresaGuardada, recordarEmpresa, nombreEmpresa } from './empresas.js?v=4584f8a';
-import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo, itemsTelefono } from './modulos.js?v=4584f8a';
-import { el } from './ui/dom.js?v=4584f8a';
-import { activarCombos } from './ui/combo.js?v=4584f8a';
-import { icono } from './ui/iconos.js?v=4584f8a';
-import { logo } from './ui/logo.js?v=4584f8a';
-import { urlFirmada } from './adjuntos.js?v=4584f8a';
-import { botonSonido } from './ui/ok.js?v=4584f8a';
-import { buscadorPantallas } from './ui/buscador.js?v=4584f8a';
-import { boton } from './ui/tabla.js?v=4584f8a';
-import inicio from './vistas/inicio.js?v=4584f8a';
-import mas, { cajonMenu } from './vistas/mas.js?v=4584f8a';
-import { franja, botonNotificaciones, desactivar } from './push.js?v=4584f8a';
-import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, logoChico, abrirCajon, CORTE_TELEFONO } from './movil.js?v=4584f8a';
-import { botonSoporte } from './soporte.js?v=4584f8a';
-import { contarNoLeidas, alCambiarContador } from './novedades.js?v=4584f8a';
-import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=4584f8a';
-import { iniciarNavidad } from './navidad.js?v=4584f8a';
+import { iniciarApi, db, urlApp } from './api.js?v=4cbf1bc';
+import { campoEscribiendo, devolverFoco } from './foco.js?v=4cbf1bc';
+import { sesionActual, iniciarSesion, cerrarSesion, alCambiarSesion, recuperarClave, errorAuth } from './auth.js?v=4cbf1bc';
+import { cargarPermisos, crearPuede } from './permisos.js?v=4cbf1bc';
+import { cargarEmpresas, cargarModulosEmpresa, elegirEmpresa, empresaGuardada, recordarEmpresa, nombreEmpresa } from './empresas.js?v=4cbf1bc';
+import { cargarManifiestos, modulosVisibles, apartadosPorCategoria, configModulo, itemsTelefono } from './modulos.js?v=4cbf1bc';
+import { el } from './ui/dom.js?v=4cbf1bc';
+import { activarCombos } from './ui/combo.js?v=4cbf1bc';
+import { icono } from './ui/iconos.js?v=4cbf1bc';
+import { logo } from './ui/logo.js?v=4cbf1bc';
+import { urlFirmada } from './adjuntos.js?v=4cbf1bc';
+import { botonSonido } from './ui/ok.js?v=4cbf1bc';
+import { buscadorPantallas } from './ui/buscador.js?v=4cbf1bc';
+import { boton } from './ui/tabla.js?v=4cbf1bc';
+import inicio from './vistas/inicio.js?v=4cbf1bc';
+import mas, { cajonMenu } from './vistas/mas.js?v=4cbf1bc';
+import { franja, botonNotificaciones, desactivar } from './push.js?v=4cbf1bc';
+import { barraMovil, marcarBarraMovil, bienvenidaInicial, recordarMarca, marcaGuardada, logoChico, abrirCajon, cerrarCajon, CORTE_TELEFONO } from './movil.js?v=4cbf1bc';
+import { botonSoporte } from './soporte.js?v=4cbf1bc';
+import { contarNoLeidas, alCambiarContador } from './novedades.js?v=4cbf1bc';
+import { vigilarVersion, esVersionVencida, pedirActualizar } from './version.js?v=4cbf1bc';
+import { iniciarNavidad } from './navidad.js?v=4cbf1bc';
 
 const COLOR_BASE = '#1f4e8c';
 const COLOR_MARCA = '#ff6b00';   // naranja de ISgestión: ingreso y pantallas sin empresa (manual de marca)
@@ -73,7 +73,7 @@ function cambiarModo(sig) {
   aplicarModo();
 }
 // Salir: este dispositivo deja de recibir notificaciones de la cuenta
-async function salir() { await desactivar(); await cerrarSesion(); }
+async function salir() { cerrarCajon(); await desactivar(); await cerrarSesion(); }
 
 function botonModo() {
   const b = el('button', { type: 'button', class: 'boton-icono solo-escritorio' });
@@ -320,6 +320,7 @@ function montar(empresa) {
 // ---------------------------------------------------------------- Estructura
 
 function pintarApp() {
+  cerrarCajon();   // un cajón del teléfono abierto (cambiar de empresa desde él) no debe quedar debajo de la app nueva
   estado.selector = selectorEmpresa();
   ponerLogo(marcaGuardada(estado.empresa.id)?.logo);   // el guardado, sin esperar la descarga
   estado.menu = el('nav', { class: 'menu con-pestana', 'aria-label': 'Menú principal' });
@@ -354,7 +355,7 @@ function pintarApp() {
         el('div', { class: 'barra-espacio' }),
         el('div', { class: 'usuario' },
           (estado.consola = el('a', { class: 'boton boton-secundario boton-chico solo-escritorio', href: 'consola/', hidden: true, title: 'Consola de la plataforma (equipo ISgestión)' }, icono('ajustes', { tam: 14 }), 'Consola')),
-          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=4584f8a').then((m) => m.miPin(db())) }, estado.usuario.email),
+          el('button', { type: 'button', class: 'correo solo-escritorio', title: 'Mi PIN personal (crear o cambiar)', onclick: () => import('./pin.js?v=4cbf1bc').then((m) => m.miPin(db())) }, estado.usuario.email),
           (estado.botonNotif = botonNotificaciones(estado.usuario.id, () => (estado.empresa?.grupo ? estado.empresas[0]?.id : estado.empresa?.id))),
           botonModo(),
           botonSonido(),
@@ -714,7 +715,7 @@ async function navegar() {
   const ctx = contexto(query);
 
   if (id === 'novedades') {
-    const nodo = await import('./novedades.js?v=4584f8a').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
+    const nodo = await import('./novedades.js?v=4cbf1bc').then((m) => m.default(ctx)).catch((e) => estadoVacio('alerta', 'No se pudieron cargar las novedades', e.message));
     if (turno !== estado.render) return;
     if (estado.vistaActual !== location.hash) nodo.classList.add('vista-entra');
     estado.contenido.replaceChildren(nodo); estado.vistaActual = location.hash; contadoresAlNavegar(); return;

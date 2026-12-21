@@ -2,14 +2,14 @@
 // uno (?p=<persona>) se ven sus rutas contenido por contenido, con aprobar / no aprobado. Excel con todo.
 // Quien solo ve el módulo (sin editar ni aprobar) ve su propio avance.
 // Ruta: #/capacitaciones.avance
-import { el } from '../../../core/ui/dom.js?v=4584f8a';
-import { icono } from '../../../core/ui/iconos.js?v=4584f8a';
-import { boton } from '../../../core/ui/tabla.js?v=4584f8a';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=4584f8a';
-import { exportarExcel } from '../../../core/excel.js?v=4584f8a';
-import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=4584f8a';
-import { cargarPersonas, miPersona, cargarEstilos, conCarga, TIPO_CORTO, ICONO_TIPO } from '../datos.js?v=4584f8a';
-import { cargarRutas, barraAvance } from './ruta.js?v=4584f8a';
+import { el } from '../../../core/ui/dom.js?v=4cbf1bc';
+import { icono } from '../../../core/ui/iconos.js?v=4cbf1bc';
+import { boton } from '../../../core/ui/tabla.js?v=4cbf1bc';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=4cbf1bc';
+import { exportarExcel } from '../../../core/excel.js?v=4cbf1bc';
+import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=4cbf1bc';
+import { cargarPersonas, miPersona, cargarEstilos, conCarga, TIPO_CORTO, ICONO_TIPO } from '../datos.js?v=4cbf1bc';
+import { cargarRutas, barraAvance } from './ruta.js?v=4cbf1bc';
 
 const estadoDe = (a) => (a?.aprobado === true ? 'Aprobado' : a?.aprobado === false ? 'No aprobado' : a?.visto_at ? 'Visto' : 'Pendiente');
 const CHIP = { Aprobado: 'chip-ok', 'No aprobado': 'chip-venc', Visto: 'chip-ok', Pendiente: 'chip-pend' };

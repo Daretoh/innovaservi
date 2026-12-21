@@ -4,10 +4,10 @@
 // calcen con Resultados. Las ve quien ve Resultados (las pestañas son de este módulo).
 // - Ventas: por mes y por origen (órdenes del taller, cierres, facturas, abonos, otros ingresos), del año.
 // - Comparación: por mes lo que entra (ventas) contra lo que sale (costo de lo vendido, gastos y personal) y lo que queda.
-import { el } from '../../../core/ui/dom.js?v=4584f8a';
-import { icono } from '../../../core/ui/iconos.js?v=4584f8a';
-import { dinero, hoyISO, nombreMes } from '../../../core/ui/formato.js?v=4584f8a';
-import { mesesEntre, cargarEstado, sumarTotales, pct } from '../datos.js?v=4584f8a';
+import { el } from '../../../core/ui/dom.js?v=4cbf1bc';
+import { icono } from '../../../core/ui/iconos.js?v=4cbf1bc';
+import { dinero, hoyISO, nombreMes } from '../../../core/ui/formato.js?v=4cbf1bc';
+import { mesesEntre, cargarEstado, sumarTotales, pct } from '../datos.js?v=4cbf1bc';
 
 const estado = { anio: Number(hoyISO().slice(0, 4)) };
 const MES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
