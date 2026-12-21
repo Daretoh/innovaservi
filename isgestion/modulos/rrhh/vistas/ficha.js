@@ -1,17 +1,18 @@
 // Ficha de un trabajador: documentación (con archivos privados) y datos personales.
 // Ruta: #/rrhh.ficha?p=<persona_id>
-import { el } from '../../../core/ui/dom.js?v=7b629a8';
-import { icono } from '../../../core/ui/iconos.js?v=7b629a8';
-import { boton } from '../../../core/ui/tabla.js?v=7b629a8';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=7b629a8';
-import { leerVence } from '../../../core/ui/leer-vence.js?v=7b629a8';
-import { avisar } from '../../../core/ui/aviso.js?v=7b629a8';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=7b629a8';
-import { cargarActividad, resumen, panelActividad } from '../actividad.js?v=7b629a8';
-import { panelPractica } from '../practica.js?v=7b629a8';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=7b629a8';
-import { cargarLicencias, filaLicencia, formularioLicencia, diasLicencia, puedeLicencias } from '../../../core/licencias.js?v=7b629a8';
-import { cargarRrhh, cumplimiento, estadoDoc, chipEstado, avatar, nombreCompleto, nivel, VINCULOS, nombreVinculo } from '../datos.js?v=7b629a8';
+import { el } from '../../../core/ui/dom.js?v=41678fd';
+import { icono } from '../../../core/ui/iconos.js?v=41678fd';
+import { boton } from '../../../core/ui/tabla.js?v=41678fd';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=41678fd';
+import { leerVence } from '../../../core/ui/leer-vence.js?v=41678fd';
+import { avisar } from '../../../core/ui/aviso.js?v=41678fd';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=41678fd';
+import { cargarActividad, resumen, panelActividad } from '../actividad.js?v=41678fd';
+import { panelPractica } from '../practica.js?v=41678fd';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=41678fd';
+import { cargarLicencias, filaLicencia, formularioLicencia, diasLicencia, puedeLicencias } from '../../../core/licencias.js?v=41678fd';
+import { modoPorDefecto } from '../../remu/datos.js?v=41678fd';
+import { cargarRrhh, cumplimiento, estadoDoc, chipEstado, avatar, nombreCompleto, nivel, VINCULOS, nombreVinculo } from '../datos.js?v=41678fd';
 
 const TIPOS_ARCHIVO = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const MAX_ARCHIVO = 10 * 1024 * 1024;
@@ -154,7 +155,7 @@ function filaDoc(ctx, tipo, doc, v, puede) {
         type: 'button', class: 'boton-icono', title: 'Generar con el formato de la empresa', 'aria-label': `Generar ${tipo.nombre}`,
         onclick: async () => {
           try {
-            const { generarParaTrabajador, sePuedeGenerar } = await import('../../documentos/integracion.js?v=7b629a8');
+            const { generarParaTrabajador, sePuedeGenerar } = await import('../../documentos/integracion.js?v=41678fd');
             if (!sePuedeGenerar(ctx, tipo.slug)) { avisar('No hay formato para este documento.', 'error'); return; }
             await generarParaTrabajador(ctx, tipo.slug, v.persona_id);
           } catch (err) { avisar(err.message, 'error'); }
@@ -278,11 +279,43 @@ function datosPersonales(ctx, v) {
     return el('div', { class: 'form-fila' }, el('label', { for: 'fd-v.contrato_vence' }, 'Vence contrato'), fechaC, el('label', { class: 'casilla' }, indef, 'Indefinido (sin fecha de término)'));
   }
 
+  // Cargo: lista de Remuneraciones → Cargos y tratos (2026-12-21, pedido de Enzo: Ignacio era Supervisor en la ficha y
+  // Capataz en el pago). Quien edita Remuneraciones deja también ese cargo en Condiciones de pago al guardar.
+  // Sin permiso para ver los cargos queda el texto libre de siempre.
+  const filaCargo = fila('v.cargo', 'Cargo', v.cargo);
+  const notaCargo = el('div', { class: 'texto-suave texto-chico' });
+  filaCargo.append(notaCargo);
+  let cargos = []; let condicion = null;
+  const plata = (n) => `$${Number(n).toLocaleString('es-CL')}`;
+  const pintarNota = (nombre) => {
+    const c = cargos.find((x) => x.nombre === nombre);
+    const pago = condicion?.cargo_id ? cargos.find((x) => x.id === condicion.cargo_id) : null;
+    notaCargo.textContent = pago && pago.nombre !== nombre
+      ? `En Remuneraciones se paga como ${pago.nombre}${pago.trato ? ` (${plata(pago.trato)} el día)` : ''}.${ctx.puede('remu', 'editar') ? ' Al guardar queda igual al de la ficha.' : ''}`
+      : c?.trato ? `Día completo: ${plata(c.trato)} (Remuneraciones → Cargos y tratos).` : '';
+  };
+  if (ctx.puede('remu', 'ver')) {
+    Promise.all([
+      ctx.api.from('remu_cargos').select('id, nombre, trato').eq('empresa_id', ctx.empresa.id).eq('activo', true).order('orden').order('nombre'),
+      ctx.api.from('remu_condiciones').select('vinculo_id, cargo_id').eq('vinculo_id', v.id).maybeSingle(),
+    ]).then(([rc, rcond]) => {
+      if (rc.error || !rc.data?.length) return;
+      cargos = rc.data; condicion = rcond.data ?? null;
+      const nombres = cargos.map((c) => c.nombre);
+      if (v.cargo && !nombres.includes(v.cargo)) nombres.push(v.cargo);   // un cargo antiguo escrito a mano no se pierde
+      const sel = el('select', { id: 'fd-v.cargo', name: 'v.cargo', class: 'campo', disabled: !editable },
+        el('option', { value: '' }, '—'), nombres.map((n) => el('option', { value: n, selected: n === (v.cargo ?? '') }, n)));
+      sel.addEventListener('change', () => pintarNota(sel.value));
+      filaCargo.querySelector('[name="v.cargo"]').replaceWith(sel);
+      pintarNota(v.cargo);
+    });
+  }
+
   const form = el('form', { class: 'ficha-datos' },
     el('div', { class: 'ficha' },
       el('h2', {}, 'Vínculo con esta empresa'),
       el('div', { class: 'rejilla-campos' },
-        fila('v.cargo', 'Cargo', v.cargo),
+        filaCargo,
         fila('v.tipo_vinculo', 'Vínculo', v.tipo_vinculo, { opciones: VINCULOS }),
         fila('v.jornada', 'Jornada', v.jornada),
         fila('v.estado', 'Estado', v.estado, { opciones: ESTADOS_VINCULO }),
@@ -329,6 +362,17 @@ function datosPersonales(ctx, v) {
     const err = r1.error ?? r2.error;
     if (err) { mensaje.textContent = err.message; return; }
     if (!r1.data?.length || !r2.data?.length) { mensaje.textContent = 'No tienes permiso para cambiar estos datos.'; return; }
+    const cargoPago = cargos.find((c) => c.nombre === vinculo.cargo);
+    if (cargoPago && ctx.puede('remu', 'editar') && condicion?.cargo_id !== cargoPago.id) {
+      const r3 = condicion
+        ? await ctx.api.from('remu_condiciones').update({ cargo_id: cargoPago.id }).eq('vinculo_id', v.id).select('vinculo_id')
+        : ctx.puede('remu', 'crear')
+          ? await ctx.api.from('remu_condiciones').insert({ vinculo_id: v.id, empresa_id: ctx.empresa.id, modo: modoPorDefecto({ ...v, ...vinculo }), cargo_id: cargoPago.id }).select('vinculo_id')
+          : { data: [] };
+      if (r3.error || !r3.data?.length) avisar(`Datos guardados, pero el cargo de pago en Remuneraciones no cambió${r3.error ? `: ${r3.error.message}` : ''}.`, 'error');
+      else avisar(`Datos guardados. En Remuneraciones se paga como ${cargoPago.nombre}.`);
+      ctx.refrescar(); return;
+    }
     avisar('Datos guardados.');
     ctx.refrescar();
   });

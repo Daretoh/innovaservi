@@ -1,11 +1,11 @@
 // PDF de la cotización (diseño del OS de IS Performance, con la marca de cada empresa):
 // encabezado con N° y fecha, cajas Cliente y Contacto, tabla por grupo con secciones y subtotal,
 // información de pago, totales, firma, nota de validez, contactos y sello de ISgestión.
-import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=7b629a8';
-import { nombreEmpresa } from '../../core/empresas.js?v=7b629a8';
-import { sumarDias } from '../../core/ui/formato.js?v=7b629a8';
-import { totales, totalLinea, numeroTexto, verPatente, cargarConfig, IVA } from './datos.js?v=7b629a8';
-import { soloCosto } from './costos-orden.js?v=7b629a8';
+import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=41678fd';
+import { nombreEmpresa } from '../../core/empresas.js?v=41678fd';
+import { sumarDias } from '../../core/ui/formato.js?v=41678fd';
+import { totales, totalLinea, numeroTexto, verPatente, cargarConfig, IVA } from './datos.js?v=41678fd';
+import { soloCosto } from './costos-orden.js?v=41678fd';
 
 const M = 15;
 const TEXTO = [28, 35, 48];

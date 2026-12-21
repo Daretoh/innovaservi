@@ -4,15 +4,15 @@
 // - cada producto y camioneta con su proveedor vigente, costo total, precio sugerido (neto y con IVA), precio publicado
 //   y su margen real, con aviso si queda bajo el objetivo; filtros y Excel.
 // Ruta: #/catalogo.precios
-import { el } from '../../../core/ui/dom.js?v=7b629a8';
-import { icono } from '../../../core/ui/iconos.js?v=7b629a8';
-import { boton } from '../../../core/ui/tabla.js?v=7b629a8';
-import { avisar } from '../../../core/ui/aviso.js?v=7b629a8';
-import { dinero } from '../../../core/ui/formato.js?v=7b629a8';
-import { exportarExcel } from '../../../core/excel.js?v=7b629a8';
-import { cargarCatalogo, cargarCosteo, cargarEstilos, nombreVersion, preciosPara, todas } from '../datos.js?v=7b629a8';
-import { costear, costearOferta, aNeto, fmtPct, resolverReglas } from '../costeo.js?v=7b629a8';
-import { explicacion, desglose, camposRegla, reglasDe } from '../precios-ui.js?v=7b629a8';
+import { el } from '../../../core/ui/dom.js?v=41678fd';
+import { icono } from '../../../core/ui/iconos.js?v=41678fd';
+import { boton } from '../../../core/ui/tabla.js?v=41678fd';
+import { avisar } from '../../../core/ui/aviso.js?v=41678fd';
+import { dinero } from '../../../core/ui/formato.js?v=41678fd';
+import { exportarExcel } from '../../../core/excel.js?v=41678fd';
+import { cargarCatalogo, cargarCosteo, cargarEstilos, nombreVersion, preciosPara, todas } from '../datos.js?v=41678fd';
+import { costear, costearOferta, aNeto, fmtPct, resolverReglas } from '../costeo.js?v=41678fd';
+import { explicacion, desglose, camposRegla, reglasDe } from '../precios-ui.js?v=41678fd';
 
 const filtro = { texto: '', categoria: '', estado: '', inactivos: false };   // se mantiene al refrescar
 const PASO = 150;

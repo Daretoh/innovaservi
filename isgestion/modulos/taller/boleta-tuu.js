@@ -6,13 +6,13 @@
 //   boleta → su PDF queda como boleta de la orden (y el cobro se registra si faltaba);
 //   factura → queda en Cotizaciones → Facturas, ligada a la orden y pagada (la base deja la orden cobrada).
 // En el ambiente de pruebas solo se muestra el PDF (documentos de la empresa de pruebas de Haulmer).
-import { el } from '../../core/ui/dom.js?v=7b629a8';
-import { icono } from '../../core/ui/iconos.js?v=7b629a8';
-import { boton } from '../../core/ui/tabla.js?v=7b629a8';
-import { abrirFormulario } from '../../core/ui/modal.js?v=7b629a8';
-import { avisar } from '../../core/ui/aviso.js?v=7b629a8';
-import { dinero, diaLocal, hoyISO, fechaLarga, sumarDias } from '../../core/ui/formato.js?v=7b629a8';
-import { llamarDte, estadoDte, ofrecerPdf } from '../../core/dte.js?v=7b629a8';
+import { el } from '../../core/ui/dom.js?v=41678fd';
+import { icono } from '../../core/ui/iconos.js?v=41678fd';
+import { boton } from '../../core/ui/tabla.js?v=41678fd';
+import { abrirFormulario } from '../../core/ui/modal.js?v=41678fd';
+import { avisar } from '../../core/ui/aviso.js?v=41678fd';
+import { dinero, diaLocal, hoyISO, fechaLarga, sumarDias } from '../../core/ui/formato.js?v=41678fd';
+import { llamarDte, estadoDte, ofrecerPdf } from '../../core/dte.js?v=41678fd';
 
 const limpio = (r) => String(r ?? '').replace(/[^0-9kK]/g, '').toUpperCase();
 

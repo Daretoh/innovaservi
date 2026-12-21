@@ -1,10 +1,10 @@
 // Elegir la faena de un gasto en un calendario (2026-12-21, pedido de Enzo): la semana de la boleta con los trabajos de
 // cada día en el color de su cliente (ope_clientes.color, el mismo del calendario de Faenas). Se mueve por semanas y
 // se toca un trabajo para elegirlo. Devuelve el id de la faena, '' (sin faena) o null si se cerró sin elegir.
-import { el } from '../../core/ui/dom.js?v=7b629a8';
-import { icono } from '../../core/ui/iconos.js?v=7b629a8';
-import { boton } from '../../core/ui/tabla.js?v=7b629a8';
-import { lunesDe, sumarDias, numSemana, nombreDia } from '../../core/ui/formato.js?v=7b629a8';
+import { el } from '../../core/ui/dom.js?v=41678fd';
+import { icono } from '../../core/ui/iconos.js?v=41678fd';
+import { boton } from '../../core/ui/tabla.js?v=41678fd';
+import { lunesDe, sumarDias, numSemana, nombreDia } from '../../core/ui/formato.js?v=41678fd';
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const diaCorto = (d) => `${Number(d.slice(8))} ${MESES[Number(d.slice(5, 7)) - 1]}`;

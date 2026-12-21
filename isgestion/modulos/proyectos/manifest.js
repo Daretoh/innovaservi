@@ -9,10 +9,10 @@ export default {
   rubros: ['servicios'],
   acciones: ['ver', 'crear', 'editar', 'eliminar', 'exportar'],
   menu: [
-    { id: 'proyectos.hoja', movil: false, label: 'Proyectos', pestana: 'Proyecto', icono: 'building', vista: () => import('./vistas/hoja.js?v=7b629a8') },
-    { id: 'proyectos.modelo', label: 'Modelo SketchUp', pestana: 'Modelo SketchUp', icono: 'caja', vista: () => import('./vistas/modelo.js?v=7b629a8') },
-    { id: 'proyectos.resumen', movil: false, label: 'Resumen para imprimir', pestana: 'Resumen', icono: 'documento', vista: () => import('./vistas/resumen.js?v=7b629a8') },
-    { id: 'proyectos.lista', movil: false, label: 'Lista detallada', pestana: 'Lista detallada', icono: 'lista', vista: () => import('./vistas/lista.js?v=7b629a8') },
+    { id: 'proyectos.hoja', movil: false, label: 'Proyectos', pestana: 'Proyecto', icono: 'building', vista: () => import('./vistas/hoja.js?v=41678fd') },
+    { id: 'proyectos.modelo', label: 'Modelo SketchUp', pestana: 'Modelo SketchUp', icono: 'caja', vista: () => import('./vistas/modelo.js?v=41678fd') },
+    { id: 'proyectos.resumen', movil: false, label: 'Resumen para imprimir', pestana: 'Resumen', icono: 'documento', vista: () => import('./vistas/resumen.js?v=41678fd') },
+    { id: 'proyectos.lista', movil: false, label: 'Lista detallada', pestana: 'Lista detallada', icono: 'lista', vista: () => import('./vistas/lista.js?v=41678fd') },
   ],
   migraciones: ['db/001_proyectos.sql', 'db/002_sketchup.sql', 'db/003_que_es.sql', 'db/004_referencias.sql', 'db/005_mallas_firma.sql'],
 };
