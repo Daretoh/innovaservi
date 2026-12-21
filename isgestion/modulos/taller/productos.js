@@ -1,11 +1,11 @@
 // Vender un producto en la orden (Taller 023): queda como una línea más de Servicios, con su precio, y sale del almacén de
 // venta. La base descuenta el stock al agregarla y lo devuelve al quitarla; no hace falta permiso de Inventario.
-import { abrirFormulario } from '../../core/ui/modal.js?v=08c06f4';
-import { avisar } from '../../core/ui/aviso.js?v=08c06f4';
-import { dinero } from '../../core/ui/formato.js?v=08c06f4';
-import { el } from '../../core/ui/dom.js?v=08c06f4';
-import { boton } from '../../core/ui/tabla.js?v=08c06f4';
-import { IVA } from './datos.js?v=08c06f4';
+import { abrirFormulario } from '../../core/ui/modal.js?v=4584f8a';
+import { avisar } from '../../core/ui/aviso.js?v=4584f8a';
+import { dinero } from '../../core/ui/formato.js?v=4584f8a';
+import { el } from '../../core/ui/dom.js?v=4584f8a';
+import { boton } from '../../core/ui/tabla.js?v=4584f8a';
+import { IVA } from './datos.js?v=4584f8a';
 
 // Productos en venta con su cantidad; vacío si la empresa no tiene Inventario o nada en venta
 export async function cargarProductosVenta(ctx) {

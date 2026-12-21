@@ -1,11 +1,11 @@
 // Marcajes de la tablet (módulo Marcaje): marcas del día por persona, entradas sin salida, marca manual,
 // corregir hora (guarda la original y el motivo) y anular. Las parejas generan las horas del Registro.
-import { el } from '../../../core/ui/dom.js?v=08c06f4';
-import { icono } from '../../../core/ui/iconos.js?v=08c06f4';
-import { boton } from '../../../core/ui/tabla.js?v=08c06f4';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=08c06f4';
-import { avisar } from '../../../core/ui/aviso.js?v=08c06f4';
-import { horas, hoyISO, sumarDias, nombreDia, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=08c06f4';
+import { el } from '../../../core/ui/dom.js?v=4584f8a';
+import { icono } from '../../../core/ui/iconos.js?v=4584f8a';
+import { boton } from '../../../core/ui/tabla.js?v=4584f8a';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=4584f8a';
+import { avisar } from '../../../core/ui/aviso.js?v=4584f8a';
+import { horas, hoyISO, sumarDias, nombreDia, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=4584f8a';
 
 const estado = { dia: hoyISO() };
 const hora = (ts) => new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

@@ -1,12 +1,12 @@
 // Carga los manifiestos y arma el menú según la empresa activa.
-import ids from './config/modulos.js?v=08c06f4';
+import ids from './config/modulos.js?v=4584f8a';
 
 let manifiestos = null;
 
 // Se guarda la promesa (no el resultado): core/app.js la empieza al abrir, en paralelo con la sesión y las empresas,
 // y quien la pida después recibe la misma carga en curso (2026-12-10, velocidad: antes se pedían recién al tener la empresa)
 export function cargarManifiestos() {
-  manifiestos ??= Promise.all(ids.map((id) => import(`../modulos/${id}/manifest.js?v=08c06f4`).then((m) => m.default)))
+  manifiestos ??= Promise.all(ids.map((id) => import(`../modulos/${id}/manifest.js?v=4584f8a`).then((m) => m.default)))
     .catch((e) => { manifiestos = null; throw e; });
   return manifiestos;
 }
@@ -42,10 +42,12 @@ export function apartadosPorCategoria(visibles) {
         // Un apartado de otro módulo (p. ej. Servicios y precios del Taller dentro de Catálogo) toma nombre y categoría del dueño
         const dueno = visibles.find((x) => x.apartados?.[id]) ?? m;
         const meta = dueno.apartados?.[id] ?? (id === m.id ? { label: m.etiqueta ?? m.nombre, icono: m.icono } : { label: item.label, icono: m.icono });
-        const ap = { id, label: meta.label, icono: meta.icono, categoria: dueno.categoria, dueno: dueno.id, items: [] };
+        // `categoria` en el apartado (2026-12-21): lo deja en otro grupo del menú que el de su módulo (Bitácora en Operaciones)
+        const categoria = meta.categoria ?? dueno.categoria;
+        const ap = { id, label: meta.label, icono: meta.icono, categoria, dueno: dueno.id, items: [] };
         porId.set(id, ap);
-        if (!grupos.has(dueno.categoria)) grupos.set(dueno.categoria, []);
-        grupos.get(dueno.categoria).push(ap);
+        if (!grupos.has(categoria)) grupos.set(categoria, []);
+        grupos.get(categoria).push(ap);
       }
       porId.get(id).items.push({ ...item, modulo: m });
     }

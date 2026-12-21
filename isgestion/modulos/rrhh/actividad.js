@@ -1,8 +1,8 @@
 // Actividad de los trabajadores (como en InnovaGestión), desde el Registro de horas vía rrhh_actividad:
 // días y horas de los últimos 30 días, última jornada, franja de 30 días (lista), calendario de 8 semanas y
 // faenas de los últimos 4 meses (ficha). Cada cuadro es más intenso según las horas del día.
-import { el } from '../../core/ui/dom.js?v=08c06f4';
-import { hoyISO, sumarDias, lunesDe, fechaLarga, nombreDia, horas } from '../../core/ui/formato.js?v=08c06f4';
+import { el } from '../../core/ui/dom.js?v=4584f8a';
+import { hoyISO, sumarDias, lunesDe, fechaLarga, nombreDia, horas } from '../../core/ui/formato.js?v=4584f8a';
 
 const DIAS_FAENAS = 120;
 
