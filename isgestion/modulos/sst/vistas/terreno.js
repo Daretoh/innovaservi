@@ -2,13 +2,13 @@
 // una: la lista de carga (la carpeta a terreno, AST y permiso, pasó a AST y permisos, vistas/ast.js, 2026-12-18) (EPP, herramientas, maquinaria y
 // materiales) de la Preparación de Faenas; si la faena-día aún no se prepara, lo que pide su Matriz de trabajos.
 // Lee las tablas de Faenas (necesita ver Faenas, como la prevencionista).
-import { el } from '../../../core/ui/dom.js?v=a1977ac';
-import { icono } from '../../../core/ui/iconos.js?v=a1977ac';
-import { boton } from '../../../core/ui/tabla.js?v=a1977ac';
-import { avisar } from '../../../core/ui/aviso.js?v=a1977ac';
-import { hoyISO, lunesDe, sumarDias, fechaLarga, nombreDia, hhmm, numSemana } from '../../../core/ui/formato.js?v=a1977ac';
-import { plegable } from '../../../core/ui/plegable.js?v=a1977ac';
-import { navSemana, cabeceraDia } from '../../../core/ui/semana.js?v=a1977ac';
+import { el } from '../../../core/ui/dom.js?v=3f7dc26';
+import { icono } from '../../../core/ui/iconos.js?v=3f7dc26';
+import { boton } from '../../../core/ui/tabla.js?v=3f7dc26';
+import { avisar } from '../../../core/ui/aviso.js?v=3f7dc26';
+import { hoyISO, lunesDe, sumarDias, fechaLarga, nombreDia, hhmm, numSemana } from '../../../core/ui/formato.js?v=3f7dc26';
+import { plegable } from '../../../core/ui/plegable.js?v=3f7dc26';
+import { navSemana, cabeceraDia } from '../../../core/ui/semana.js?v=3f7dc26';
 
 const estado = { lunes: null };
 const TIPOS = [['epp', 'EPP'], ['herramienta', 'Herramientas'], ['maquinaria', 'Maquinaria'], ['material', 'Materiales'], ['ropa', 'Ropa de trabajo']];
@@ -17,8 +17,8 @@ export default async function vista(ctx) {
   const titulo = el('header', { class: 'listado-cabecera' }, el('div', {}, el('h1', {}, 'Faenas en terreno'),
     el('p', { class: 'texto-suave' }, 'La carga de cada faena: EPP, herramientas, maquinaria y materiales. La AST y el permiso de trabajo están en AST y permisos.')));
   if (!ctx.puede('ope', 'ver')) return el('section', { class: 'listado' }, titulo, el('p', { class: 'texto-suave' }, 'Necesitas permiso para ver Faenas y planificación.'));
-  const { cargarBase, cargarSemana, faenasDelDia, etiquetaFaena, carpetaTerreno, dotacionDe, dotTotal, horarioDe } = await import('../../ope/datos.js?v=a1977ac');
-  const { estadoCarpeta, chipsCarpeta, cargarDocsTerreno } = await import('../../ope/terreno-docs.js?v=a1977ac');
+  const { cargarBase, cargarSemana, faenasDelDia, etiquetaFaena, carpetaTerreno, dotacionDe, dotTotal, horarioDe } = await import('../../ope/datos.js?v=3f7dc26');
+  const { estadoCarpeta, chipsCarpeta, cargarDocsTerreno } = await import('../../ope/terreno-docs.js?v=3f7dc26');
   const lunes = estado.lunes ?? lunesDe(hoyISO());
   const domingo = sumarDias(lunes, 6);
   const [base, semana, matrices, docs] = await Promise.all([

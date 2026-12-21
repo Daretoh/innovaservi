@@ -1,12 +1,12 @@
 // Inicio: saludo con la fecha, lo que requiere atención (alertas de los módulos que el usuario puede ver)
 // indicadores de los módulos (core/vistas/indicadores.js) y accesos a los módulos agrupados por área. Las alertas llegan después, sin bloquear la pantalla.
-import { tarjetaInicio } from '../novedades.js?v=a1977ac';
-import { el } from '../ui/dom.js?v=a1977ac';
-import { fantasmaBloque } from '../ui/fantasma.js?v=a1977ac';
-import { icono } from '../ui/iconos.js?v=a1977ac';
-import { nombreEmpresa } from '../empresas.js?v=a1977ac';
-import { esTelefono, marcaGuardada, recordarMarca } from '../movil.js?v=a1977ac';
-import { diaLocal } from '../ui/formato.js?v=a1977ac';
+import { tarjetaInicio } from '../novedades.js?v=3f7dc26';
+import { el } from '../ui/dom.js?v=3f7dc26';
+import { fantasmaBloque } from '../ui/fantasma.js?v=3f7dc26';
+import { icono } from '../ui/iconos.js?v=3f7dc26';
+import { nombreEmpresa } from '../empresas.js?v=3f7dc26';
+import { esTelefono, marcaGuardada, recordarMarca } from '../movil.js?v=3f7dc26';
+import { diaLocal } from '../ui/formato.js?v=3f7dc26';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -84,7 +84,7 @@ function cabeceraMovil(ctx, { fecha, titulo, abrirNotificaciones, elegirEmpresa,
 function atencionTaller(ctx) {
   const nodo = el('section', { class: 'im-atencion', hidden: true });
   (async () => {
-    const [{ SELECT_ORDEN, minutosTrabajo }, m] = await Promise.all([import('../../modulos/taller/datos.js?v=a1977ac'), import('../../modulos/taller/movil.js?v=a1977ac')]);
+    const [{ SELECT_ORDEN, minutosTrabajo }, m] = await Promise.all([import('../../modulos/taller/datos.js?v=3f7dc26'), import('../../modulos/taller/movil.js?v=3f7dc26')]);
     const { data, error } = await ctx.api.from('tal_ordenes').select(SELECT_ORDEN).eq('empresa_id', ctx.empresa.id).in('estado', ['agendado', 'espera', 'proceso', 'terminado']);
     if (error) throw error;
     // Primero por tipo de motivo; dentro de cada uno, el que lleva más tiempo
@@ -112,11 +112,12 @@ function botonMarcar(ctx, visibles) {
     icono('derecha', { tam: 22 }));
 }
 
-// Bitácora (2026-12-21, pedido de Enzo: acceso rápido): para quien anota sus horas y no administra la asistencia
-// (operarios, capataces), un botón grande en el Inicio que abre la Bitácora.
+// Bitácora (2026-12-21, pedido de Enzo: acceso rápido): para quien anota sus horas (operarios, capataces, Prevención),
+// un botón grande en el Inicio que abre la Bitácora.
 function botonBitacora(ctx, visibles) {
   const conPantalla = visibles.some((m) => m.id === 'marcaje' && m.menu.some((x) => x.id === 'marcaje.mias'));
-  if (!conPantalla || ctx.puede('asistencia', 'editar')) return null;
+  // No sale a quien administra la empresa (lo ve en el Registro de horas) ni a la tablet de marcaje (2026-12-21: sí a Yocelyn, Prevencionista)
+  if (!conPantalla || ctx.puede('nucleo', 'editar') || ctx.puede('marcaje', 'crear')) return null;
   return el('a', { class: 'inicio-marcar', href: '#/marcaje.mias' },
     el('span', { class: 'inicio-marcar-icono' }, icono('lapiz', { tam: 28 })),
     el('span', {}, el('strong', {}, 'Bitácora: anotar mis horas'), el('span', { class: 'texto-chico' }, 'Tu día, la faena, entrada y salida (y las de tu cuadrilla)')),
@@ -218,12 +219,12 @@ export default function inicio(ctx, visibles, { abrirNotificaciones, elegirEmpre
   // Indicadores (tarjetas y paneles): llegan después, sin bloquear la pantalla
   const indicadores = fantasmaBloque('cifras', 4);
   if (visibles.length && !tablet) {
-    import('./indicadores.js?v=a1977ac')
+    import('./indicadores.js?v=3f7dc26')
       .then(async ({ cargarIndicadores, panelIndicadores }) => { const p = panelIndicadores(ctx, await cargarIndicadores(ctx)); if (p) indicadores.replaceWith(p); else indicadores.remove(); })
       .catch(() => indicadores.remove());
   } else indicadores.remove();
   if (visibles.length && !tablet) {
-    import('../../modulos/gerencia/alertas.js?v=a1977ac')
+    import('../../modulos/gerencia/alertas.js?v=3f7dc26')
       .then(({ cargarAlertas }) => cargarAlertas(ctx))
       .then((alertas) => {
         atencion.replaceChildren(el('h2', {}, alertas.length ? `Requiere atención (${alertas.length})` : 'Requiere atención'),
