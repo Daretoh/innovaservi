@@ -9,15 +9,20 @@
 //   o con abanico: { label, opciones: [{ label, icono, requiere: [modulo, accion], ruta, abrir }, …] }: tocar o mantener el "+"
 //   abre en abanico las opciones que el usuario puede usar (mantener y arrastrar hacia una la elige; un toque abre y otro
 //   elige); si queda una sola, la abre directo. Con 3 son tres direcciones; con más, el arco se abre y luego suma otra vuelta.
-// Sin accesos declarados, la barra usa los primeros apartados del menú. Siempre: Inicio al principio y Más al final.
-import { el } from './ui/dom.js?v=46a6f2a';
-import { icono } from './ui/iconos.js?v=46a6f2a';
-import { urlFirmada } from './adjuntos.js?v=46a6f2a';
-import { nombreEmpresa } from './empresas.js?v=46a6f2a';
-import { avisar } from './ui/aviso.js?v=46a6f2a';
-import { guardarLogoAviso } from './push.js?v=46a6f2a';
-import { logo } from './ui/logo.js?v=46a6f2a';
-import { clic } from './ui/ok.js?v=46a6f2a';
+// Sin accesos declarados, la barra usa los primeros apartados del menú. Siempre: Inicio al principio y Tareas al final.
+//
+// Propuesta C (elegida por Enzo el 2026-12-21; lienzo https://claude.ai/artifact/Th86GroeFnWPZ9QD7kRk4D): ya no hay pestaña
+// Más ni "+" al centro. La barra lleva Inicio, los accesos y Tareas; el "+" flota abajo a la derecha (hasta 3 opciones en
+// arco hacia arriba y a la izquierda, 4 o más en columna) y el menú es un cajón lateral (abrirCajon): la pantalla se achica
+// y se corre a la derecha y detrás queda el menú en el color del menú del computador.
+import { el } from './ui/dom.js?v=08c06f4';
+import { icono } from './ui/iconos.js?v=08c06f4';
+import { urlFirmada } from './adjuntos.js?v=08c06f4';
+import { nombreEmpresa } from './empresas.js?v=08c06f4';
+import { avisar } from './ui/aviso.js?v=08c06f4';
+import { guardarLogoAviso } from './push.js?v=08c06f4';
+import { logo } from './ui/logo.js?v=08c06f4';
+import { clic } from './ui/ok.js?v=08c06f4';
 
 const MAX_ACCESOS = 2;
 
@@ -35,7 +40,7 @@ export function barraMovil({ visibles, apartados, rutas, puede, ctx }) {
   }
   accesos = accesos.slice(0, MAX_ACCESOS);
   let accion = visibles.map((m) => accionDe(m, { puede, rutas })).find(Boolean);
-  // Opciones que otros módulos suman al abanico del "+" (movil.extra; p. ej. Escanear documentos de Costos, 2026-11-10).
+  // Opciones que otros módulos suman al abanico del "+" (movil.extra; p. ej. Escanear de Costos, 2026-11-10).
   // Se suman a un "+" con abanico o hacen de "+" si no hay; un "+" de una sola acción (Taller) no cambia.
   // Dos módulos pueden ofrecer la misma opción (AST y permisos: Prevención SST y terreno): queda la primera
   const extras = visibles.flatMap((m) => (m.movil?.extra ?? []).filter((o) => puede(...o.requiere) && (!o.ruta || rutas.has(o.ruta))))
@@ -49,11 +54,14 @@ export function barraMovil({ visibles, apartados, rutas, puede, ctx }) {
     a.dataset.vista = vista;
     return a;
   };
-  const items = [pestana('#/', 'inicio', 'Inicio', ''), ...accesos.map((x) => pestana(`#/${x.id}`, x.icono, x.label, x.id)), pestana('#/mas', 'menu', 'Más', 'mas')];
-  // El "+" va al centro de la barra
+  const conTareas = rutas.has('tareas.lista') && !accesos.some((x) => x.id === 'tareas.lista');
+  const items = [pestana('#/', 'inicio', 'Inicio', ''), ...accesos.map((x) => pestana(`#/${x.id}`, x.icono, x.label, x.id)),
+    conTareas ? pestana('#/tareas.lista', 'check', 'Tareas', 'tareas.lista') : null].filter(Boolean);
+  // El "+" flota abajo a la derecha, sobre la barra (va dentro de ella: se mueve con la barra al abrir el cajón)
+  let fab = null;
   if (accion) {
     // Al tocarlo: se hunde, el "+" gira a "×" y sale una onda; vuelve cuando se cierra lo que abrió (si devuelve una promesa)
-    const boton = el('button', { type: 'button', class: 'bm-accion', 'aria-label': accion.label, title: accion.label, 'aria-expanded': 'false',
+    const boton = el('button', { type: 'button', class: 'bm-accion bm-fab', 'aria-label': accion.label, title: accion.label, 'aria-expanded': 'false',
       onclick: () => {
         if (menuAccion) { if (menuAccion.mantenido) menuAccion.mantenido = false; else menuAccion.cerrar?.(); return; }
         if (boton.classList.contains('abierta')) return;
@@ -61,12 +69,12 @@ export function barraMovil({ visibles, apartados, rutas, puede, ctx }) {
         try { navigator.vibrate?.(10); } catch { /* sin vibración */ }
         Promise.resolve(accion.opciones ? mostrarAbanico(boton, accion.opciones, ctx, (m) => { menuAccion = m; }) : accion.abrir(ctx())).catch((err) => avisar(err?.message ?? 'No se pudo abrir.', 'error')).finally(() => { boton.classList.remove('abierta'); boton.setAttribute('aria-expanded', 'false'); });
       } }, el('span', { class: 'bm-onda', 'aria-hidden': 'true' }), icono(accion.icono ?? 'mas', { tam: 28 }));
-    items.splice(Math.ceil(items.length / 2), 0, boton);
+    fab = boton;
     sinSeleccion(boton);
     if (accion.opciones) mantenerParaMenu(boton, () => menuAccion);
   }
   const indicador = el('span', { class: 'bm-indicador', 'aria-hidden': 'true' });
-  const nav = el('nav', { class: 'barra-movil', 'aria-label': 'Navegación principal' }, indicador, items);
+  const nav = el('nav', { class: 'barra-movil', 'aria-label': 'Navegación principal' }, indicador, items, fab);
   nav.style.setProperty('--bm-columnas', String(items.length));
   arrastrable(nav);
   // Si cambia el ancho (girar el teléfono), el indicador vuelve a su pestaña
@@ -108,16 +116,28 @@ function posicionesAbanico(n, limiteX) {
 // Abanico sobre el "+": se cierra al elegir, al tocar fuera, con Esc, al girar o al cambiar de pantalla. La promesa termina al
 // cerrarse (el "+" vuelve de "×" a "+"). Va en <body>: dentro de la barra (backdrop-filter) la posición fija quedaría relativa a
 // ella. El velo tapa la barra, así que un "×" igual al botón queda encima para cerrar.
+// "+" en la esquina (propuesta C): hasta 3 opciones en un cuarto de arco (izquierda → arriba); 4 o más, en columna hacia
+// arriba con el nombre a la izquierda de cada círculo
+const RADIO_ESQUINA = 122;
+const PASO_COLUMNA = 70;
+function posicionesEsquina(n) {
+  if (n >= 4) return Array.from({ length: n }, (_, i) => ({ x: 0, y: -PASO_COLUMNA * (i + 1) - 6 }));
+  const angulos = n === 3 ? [180, 135, 90] : n === 2 ? [165, 105] : [135];
+  return angulos.map((g) => ({ x: Math.cos((g * Math.PI) / 180) * RADIO_ESQUINA, y: -Math.sin((g * Math.PI) / 180) * RADIO_ESQUINA }));
+}
+
 function mostrarAbanico(boton, opciones, ctx, avisarMenu) {
   return new Promise((listo, fallo) => {
     const r = boton.getBoundingClientRect();
     const centro = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    const posiciones = posicionesAbanico(opciones.length, Math.min(centro.x, innerWidth - centro.x) - 46);
+    const esquina = boton.classList.contains('bm-fab');
+    const columna = esquina && opciones.length >= 4;
+    const posiciones = esquina ? posicionesEsquina(opciones.length) : posicionesAbanico(opciones.length, Math.min(centro.x, innerWidth - centro.x) - 46);
     const elegir = (o) => { cerrar(); Promise.resolve(o.abrir(ctx())).catch(fallo).finally(listo); };
     const salir = () => { cerrar(); listo(); };
     const botones = opciones.map((o, i) => el('button', { type: 'button', class: 'bm-rayo', role: 'menuitem', style: `--x:${Math.round(posiciones[i].x)}px;--y:${Math.round(posiciones[i].y)}px;--orden:${i};left:${centro.x}px;top:${centro.y}px`, onclick: () => elegir(o) },
       el('span', { class: 'bm-rayo-circulo' }, icono(o.icono, { tam: 24 })), el('span', { class: 'bm-rayo-texto' }, o.label)));
-    const abanico = el('div', { class: 'bm-abanico', role: 'menu', 'aria-label': 'Agregar' }, botones);
+    const abanico = el('div', { class: `bm-abanico${columna ? ' bm-columna' : ''}`, role: 'menu', 'aria-label': 'Agregar' }, botones);
     const velo = el('div', { class: 'bm-velo', onclick: salir });
     const equis = el('button', { type: 'button', class: 'bm-abanico-cerrar', 'aria-label': 'Cerrar', style: `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`, onclick: salir }, icono('cerrar', { tam: 26 }));
     const tecla = (ev) => { if (ev.key === 'Escape') salir(); };
@@ -287,7 +307,7 @@ export function marcarBarraMovil(nav, id, padre) {
   const enlaces = [...nav.querySelectorAll('.bm-item')];
   const actual = enlaces.find((a) => a.dataset.vista === id) ?? enlaces.find((a) => a.dataset.vista && a.dataset.vista === padre)
     ?? enlaces.find((a) => a.dataset.vista && id.split('.')[0] && a.dataset.vista.split('.')[0] === id.split('.')[0] && a.dataset.vista !== '')
-    ?? (id ? enlaces.find((a) => a.dataset.vista === 'mas') : enlaces[0]);
+    ?? (id ? null : enlaces[0]);
   for (const a of enlaces) a.toggleAttribute('aria-current', a === actual);
   actual?.setAttribute('aria-current', 'page');
   const pos = enlaces.indexOf(actual);
@@ -385,4 +405,62 @@ export async function logoChico(url) {
   const lienzo = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(cw * escala)), height: Math.max(1, Math.round(ch * escala)) });
   lienzo.getContext('2d').drawImage(base, x0, y0, cw, ch, 0, 0, lienzo.width, lienzo.height);
   return lienzo.toDataURL('image/png');
+}
+
+// Cajón lateral (propuesta C, 2026-12-21): el menú queda detrás y la pantalla se achica y se corre a la derecha, con las
+// esquinas redondeadas. Cada pieza de la app (la página, la barra de arriba, la de abajo con su "+") se escala alrededor del
+// centro de la pantalla, así las fijas se mueven junto con la página. Se cierra tocando la página, deslizando hacia la
+// izquierda, con Esc, al girar o al cambiar de pantalla (los enlaces del cajón navegan y la página vuelve a su lugar).
+// `contenido` es el nodo del menú (core/vistas/mas.js, cajonMenu). Devuelve la función que lo cierra.
+const ESCALA_CAJON = 0.86;
+const TIEMPO_CAJON = 460;
+let cajonActual = null;
+export function abrirCajon(contenido) {
+  if (cajonActual) return cajonActual;
+  const app = document.querySelector('.app');
+  if (!app) return () => {};
+  const raiz = document.documentElement;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const vw = innerWidth; const vh = innerHeight;
+  const ancho = Math.min(300, vw - 92);
+  const corrida = ancho + 12 - (vw * (1 - ESCALA_CAJON)) / 2;
+  const piezas = [...app.children].filter((p) => p.getClientRects().length);
+  for (const p of piezas) {
+    const r = p.getBoundingClientRect();
+    p.style.transformOrigin = `${vw / 2 - r.left}px ${vh / 2 - r.top}px`;
+    // La página es más alta que la pantalla: se recorta a lo visible para que se vean las esquinas redondeadas
+    if (r.height > vh) p.style.clipPath = `inset(${Math.max(0, -r.top)}px 0 ${Math.max(0, r.bottom - vh)}px 0 round 30px)`;
+    p.classList.add('cajon-pieza');
+  }
+  const cajon = el('aside', { class: 'cajon-movil', 'aria-label': 'Menú', style: `width:${ancho}px` }, contenido);
+  const tapa = el('button', { type: 'button', class: 'cajon-tapa', 'aria-label': 'Cerrar el menú', style: `left:${ancho}px` });
+  let x0 = null;
+  tapa.addEventListener('pointerdown', (ev) => { x0 = ev.clientX; });
+  tapa.addEventListener('pointerup', (ev) => { if (x0 != null && x0 - ev.clientX > 30) cerrar(); x0 = null; });
+  tapa.addEventListener('click', () => cerrar());
+  const tecla = (ev) => { if (ev.key === 'Escape') cerrar(); };
+  document.body.append(cajon, tapa);
+  raiz.classList.add('cajon-abierto');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    for (const p of piezas) p.style.transform = `translateX(${corrida}px) scale(${ESCALA_CAJON})`;
+    cajon.classList.add('visible');
+  }));
+  document.addEventListener('keydown', tecla); addEventListener('hashchange', cerrar); addEventListener('resize', cerrar);
+  try { navigator.vibrate?.(8); } catch { /* sin vibración */ }
+  function cerrar() {
+    if (cajonActual !== cerrar) return;
+    cajonActual = null;
+    document.removeEventListener('keydown', tecla); removeEventListener('hashchange', cerrar); removeEventListener('resize', cerrar);
+    for (const p of piezas) p.style.transform = '';
+    cajon.classList.remove('visible');
+    tapa.remove();
+    raiz.classList.add('cajon-cerrando');
+    setTimeout(() => {
+      for (const p of piezas) { p.style.transformOrigin = ''; p.style.clipPath = ''; p.classList.remove('cajon-pieza'); }
+      cajon.remove();
+      raiz.classList.remove('cajon-abierto', 'cajon-cerrando');
+    }, quieto ? 0 : TIEMPO_CAJON);
+  }
+  cajonActual = cerrar;
+  return cerrar;
 }

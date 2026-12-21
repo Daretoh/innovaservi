@@ -4487,3 +4487,102 @@ html[data-tema="grupo"] .menu { --logo-tinta: #fff; --logo-acento: #ff6b00; }
 .tal-plumillas { margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--borde); border-radius: 10px; background: var(--fondo-sutil); display: grid; gap: 6px; }
 .tal-plumillas-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .cat-plum-medida { white-space: nowrap; }
+
+/* ---------- Teléfono, propuesta C (Enzo, 2026-12-21): barra de arriba con el botón del cajón, barra de abajo de 4 pestañas,
+   "+" flotante en la esquina y menú lateral con profundidad (core/movil.js, abrirCajon; contenido en core/vistas/mas.js,
+   cajonMenu). Solo variables del tema: el cajón usa los colores del menú del computador. ---------- */
+.barra-tel, .cajon-movil, .cajon-tapa { display: none; }
+@media (max-width: 760px) {
+  .barra-tel:not([hidden]) {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 650; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+    height: calc(62px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0;
+    background: var(--menu-fondo); color: var(--menu-texto); box-shadow: 0 4px 18px rgb(0 0 0 / .12);
+  }
+  body:has(.barra-tel:not([hidden])) .contenido { padding-top: calc(78px + env(safe-area-inset-top)); }
+  .bt-icono {
+    position: relative; flex: none; width: 44px; height: 44px; border-radius: 14px; border: 0; display: grid; place-items: center; cursor: pointer;
+    background: color-mix(in srgb, var(--menu-texto) 12%, transparent); color: inherit; -webkit-tap-highlight-color: transparent;
+  }
+  .bt-icono:active, .im-campana:active { transform: scale(.92); }
+  .bt-empresa {
+    flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 6px; border: 0; background: none;
+    color: inherit; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; text-align: left;
+  }
+  .bt-empresa > span:not(.punto) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bt-empresa img { height: 28px; width: auto; max-width: 48px; object-fit: contain; }
+  .tel-menu { position: relative; }
+  .tel-menu > .menu-contador { position: absolute; top: 0; right: 0; margin: 0; box-shadow: 0 0 0 2px var(--menu-fondo); }
+
+  /* Barra de abajo: Inicio, accesos y Tareas; el "+" flota encima, a la derecha */
+  .barra-movil { grid-template-columns: repeat(var(--bm-columnas, 4), minmax(0, 1fr)); }
+  .bm-accion.bm-fab { position: absolute; right: 4px; bottom: calc(100% + 14px); margin: 0; width: 60px; height: 60px; border-radius: 20px; border: 0; }
+  .bm-accion.bm-fab.abierta { transform: none; }
+  .contenido { padding-bottom: calc(176px + env(safe-area-inset-bottom)); }
+
+  /* Opciones del "+" en columna (4 o más): el nombre a la izquierda de cada círculo */
+  .bm-columna .bm-rayo {
+    flex-direction: row-reverse; width: auto; gap: 10px; transform-origin: calc(100% - 30px) 50%;
+    transform: translate(calc(-100% + 30px + var(--x)), calc(-50% + var(--y))); animation-name: bm-rayo-col;
+  }
+  .bm-columna .bm-rayo-texto { max-width: 220px; white-space: nowrap; padding: 7px 14px; font-size: 14px; line-height: 18px; }
+
+  /* Cajón: la página se achica y se corre; detrás, el menú en el color del menú del computador */
+  html.cajon-abierto { background: var(--menu-fondo); overflow: hidden; }
+  html.cajon-abierto body { background: transparent; overflow: hidden; }
+  .cajon-pieza { transition: transform 460ms cubic-bezier(.2, .8, .2, 1); will-change: transform; }
+  .cajon-pieza.cuerpo { background: var(--fondo); }
+  .cajon-movil {
+    display: block; position: fixed; left: 0; top: 0; bottom: 0; z-index: -1; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+    padding: calc(22px + env(safe-area-inset-top)) 12px calc(28px + env(safe-area-inset-bottom));
+    color: var(--menu-texto); opacity: 0; transform: translateX(-40px); scrollbar-width: none;
+    transition: opacity 360ms ease, transform 460ms cubic-bezier(.2, .8, .2, 1);
+  }
+  .cajon-movil.visible { opacity: 1; transform: none; z-index: 1; }
+  .cajon-tapa { display: block; position: fixed; top: 0; right: 0; bottom: 0; z-index: 950; border: 0; padding: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+}
+@keyframes bm-rayo-col { from { opacity: 0; transform: translate(calc(-100% + 30px), -50%) scale(.3); } }
+
+/* Contenido del cajón */
+.cj { display: flex; flex-direction: column; gap: 2px; }
+.cj-cuenta { display: flex; align-items: center; gap: 12px; padding: 4px 8px 12px; }
+.cj-avatar {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--empresa); color: var(--sobre-empresa); font-weight: 800; font-size: 16px;
+}
+.cj-cuenta-texto { display: flex; flex-direction: column; min-width: 0; }
+.cj-cuenta-texto strong { font-size: 16px; color: var(--menu-activo-texto, var(--menu-texto)); }
+.cj-cuenta-texto span, .cj-suave { font-size: 13px; color: var(--menu-titulo); }
+.cj-titulo { margin: 16px 8px 4px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--menu-titulo); }
+.cj-fila {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 10px; box-sizing: border-box; border: 0; border-radius: 12px;
+  background: none; color: var(--menu-texto); font: inherit; font-size: 15px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cj-fila > span:not(.punto) { flex: 1; min-width: 0; }
+.cj-fila > .punto { width: 12px; height: 12px; margin: 0 4px; }
+.cj-fila:active, .cj-area > summary:active { background: var(--menu-hover); }
+.cj-empresa { background: var(--menu-hover); margin-bottom: 4px; }
+.cj-salir { margin-top: 8px; }
+.cj-todo .interruptor { flex: none; }
+.cj-area > summary {
+  display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 10px; border-radius: 12px; list-style: none; cursor: pointer;
+  color: var(--menu-texto); font-size: 15px; font-weight: 700;
+}
+.cj-area > summary::-webkit-details-marker { display: none; }
+.cj-area > summary .mas-area-nombre { flex: 1; }
+.cj-area .mas-area-n { color: var(--menu-titulo); }
+.cj-area > summary > svg { transition: transform 220ms ease; }
+.cj-area[open] > summary > svg { transform: rotate(180deg); }
+.cj-area-filas { padding-left: 10px; }
+.cj-temas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 6px 8px 2px; padding: 4px; border-radius: 14px; background: var(--menu-hover); }
+.cj-temas button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 0; border-radius: 10px; background: none;
+  color: var(--menu-texto); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.cj-temas button[aria-checked="true"] { background: var(--menu-activo-fondo, var(--empresa)); color: var(--menu-activo-texto, var(--sobre-empresa)); }
+@media (prefers-reduced-motion: reduce) {
+  .cajon-pieza, .cajon-movil, .cj-area > summary > svg { transition: none; }
+  .bm-columna .bm-rayo { animation: none; }
+}
+/* Propuesta C: en el teléfono la ayuda se abre desde el cajón ("Ayuda y sugerencias"); el botón flotante quedaba detrás del "+" */
+@media (max-width: 760px) { body:has(.bm-fab) .sop-boton:not(.abierto) { display: none; } }

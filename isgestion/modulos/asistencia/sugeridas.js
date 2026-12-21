@@ -5,10 +5,10 @@
 // - Está bien: el registro ya coincide; queda revisado (ligado a la línea si hay una sola).
 // - Descartar: no se usa.
 // Se arma sola (no frena la pantalla) y no muestra nada si no hay pendientes o la tabla no existe.
-import { el } from '../../core/ui/dom.js?v=46a6f2a';
-import { icono } from '../../core/ui/iconos.js?v=46a6f2a';
-import { avisar } from '../../core/ui/aviso.js?v=46a6f2a';
-import { nombreDia, fechaCorta, hhmm, horas, aMin } from '../../core/ui/formato.js?v=46a6f2a';
+import { el } from '../../core/ui/dom.js?v=08c06f4';
+import { icono } from '../../core/ui/iconos.js?v=08c06f4';
+import { avisar } from '../../core/ui/aviso.js?v=08c06f4';
+import { nombreDia, fechaCorta, hhmm, horas, aMin } from '../../core/ui/formato.js?v=08c06f4';
 
 const minutos = (r) => { const m = aMin(r.salida) - aMin(r.entrada); return m <= 0 ? m + 1440 : m; };
 let css = false;
@@ -18,7 +18,7 @@ let css = false;
  * @param opts     { desde, hasta, regs: líneas de asis_horas de la semana, nombre: (persona_id) => texto, alCambiar }
  */
 export function panelSugeridas(ctx, { desde, hasta, regs, nombre, alCambiar }) {
-  if (!css) { css = true; document.head.append(el('link', { rel: 'stylesheet', href: new URL('./sugeridas.css?v=46a6f2a', import.meta.url).href })); }
+  if (!css) { css = true; document.head.append(el('link', { rel: 'stylesheet', href: new URL('./sugeridas.css?v=08c06f4', import.meta.url).href })); }
   const caja = el('div', { class: 'sug', hidden: true });
   const puedeCrear = ctx.puede('asistencia', 'crear');
   const puedeEditar = ctx.puede('asistencia', 'editar');

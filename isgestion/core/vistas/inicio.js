@@ -1,11 +1,11 @@
 // Inicio: saludo con la fecha, lo que requiere atención (alertas de los módulos que el usuario puede ver)
 // indicadores de los módulos (core/vistas/indicadores.js) y accesos a los módulos agrupados por área. Las alertas llegan después, sin bloquear la pantalla.
-import { tarjetaInicio } from '../novedades.js?v=46a6f2a';
-import { el } from '../ui/dom.js?v=46a6f2a';
-import { icono } from '../ui/iconos.js?v=46a6f2a';
-import { nombreEmpresa } from '../empresas.js?v=46a6f2a';
-import { esTelefono, marcaGuardada, recordarMarca } from '../movil.js?v=46a6f2a';
-import { diaLocal } from '../ui/formato.js?v=46a6f2a';
+import { tarjetaInicio } from '../novedades.js?v=08c06f4';
+import { el } from '../ui/dom.js?v=08c06f4';
+import { icono } from '../ui/iconos.js?v=08c06f4';
+import { nombreEmpresa } from '../empresas.js?v=08c06f4';
+import { esTelefono, marcaGuardada, recordarMarca } from '../movil.js?v=08c06f4';
+import { diaLocal } from '../ui/formato.js?v=08c06f4';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -52,7 +52,7 @@ function resumenTaller(ctx) {
 
 // Teléfono (dirección B): cabecera con el color de la empresa (logo, campana, fecha, saludo y, con Taller, los números
 // del día) y "Necesitan atención" con los autos del taller. Debajo, lo mismo que en pantalla grande.
-function cabeceraMovil(ctx, { fecha, titulo, abrirNotificaciones, elegirEmpresa, conTaller }) {
+function cabeceraMovil(ctx, { fecha, titulo, abrirNotificaciones, elegirEmpresa, botonMenu, conTaller }) {
   const marca = marcaGuardada(ctx.empresa.id);
   const cifras = el('div', { class: 'im-cifras', hidden: true });
   if (conTaller) {
@@ -72,6 +72,7 @@ function cabeceraMovil(ctx, { fecha, titulo, abrirNotificaciones, elegirEmpresa,
   if (!marca?.logo && ctx.empresa.logo_url) recordarMarca(ctx.api, ctx.empresa).then((logo) => { if (logo && pastilla.isConnected) pastilla.prepend(el('img', { src: logo, alt: '' })); });
   return el('header', { class: 'im-cab' },
     el('div', { class: 'im-cab-fila' },
+      botonMenu ? botonMenu() : null,   // el cajón del menú (propuesta C, 2026-12-21)
       pastilla,
       abrirNotificaciones ? el('button', { type: 'button', class: 'im-campana', 'aria-label': 'Notificaciones', onclick: abrirNotificaciones }, icono('campana', { tam: 22 })) : null),
     el('div', { class: 'im-saludo' }, el('span', {}, fecha[0].toUpperCase() + fecha.slice(1)), titulo),
@@ -82,7 +83,7 @@ function cabeceraMovil(ctx, { fecha, titulo, abrirNotificaciones, elegirEmpresa,
 function atencionTaller(ctx) {
   const nodo = el('section', { class: 'im-atencion', hidden: true });
   (async () => {
-    const [{ SELECT_ORDEN, minutosTrabajo }, m] = await Promise.all([import('../../modulos/taller/datos.js?v=46a6f2a'), import('../../modulos/taller/movil.js?v=46a6f2a')]);
+    const [{ SELECT_ORDEN, minutosTrabajo }, m] = await Promise.all([import('../../modulos/taller/datos.js?v=08c06f4'), import('../../modulos/taller/movil.js?v=08c06f4')]);
     const { data, error } = await ctx.api.from('tal_ordenes').select(SELECT_ORDEN).eq('empresa_id', ctx.empresa.id).in('estado', ['agendado', 'espera', 'proceso', 'terminado']);
     if (error) throw error;
     // Primero por tipo de motivo; dentro de cada uno, el que lleva más tiempo
@@ -197,7 +198,7 @@ function solicitudesInicio(ctx, visibles) {
   return caja;
 }
 
-export default function inicio(ctx, visibles, { abrirNotificaciones, elegirEmpresa } = {}) {
+export default function inicio(ctx, visibles, { abrirNotificaciones, elegirEmpresa, botonMenu } = {}) {
   const hoy = new Date();
   const fecha = `${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]}`;
   const telefono = esTelefono();
@@ -216,12 +217,12 @@ export default function inicio(ctx, visibles, { abrirNotificaciones, elegirEmpre
   // Indicadores (tarjetas y paneles): llegan después, sin bloquear la pantalla
   const indicadores = el('div', { class: 'cargando-bloque', 'aria-busy': 'true', 'aria-label': 'Cargando indicadores' }, el('span', { class: 'cargador', 'aria-hidden': 'true' }));
   if (visibles.length && !tablet) {
-    import('./indicadores.js?v=46a6f2a')
+    import('./indicadores.js?v=08c06f4')
       .then(async ({ cargarIndicadores, panelIndicadores }) => { const p = panelIndicadores(ctx, await cargarIndicadores(ctx)); if (p) indicadores.replaceWith(p); else indicadores.remove(); })
       .catch(() => indicadores.remove());
   } else indicadores.remove();
   if (visibles.length && !tablet) {
-    import('../../modulos/gerencia/alertas.js?v=46a6f2a')
+    import('../../modulos/gerencia/alertas.js?v=08c06f4')
       .then(({ cargarAlertas }) => cargarAlertas(ctx))
       .then((alertas) => {
         atencion.replaceChildren(el('h2', {}, alertas.length ? `Requiere atención (${alertas.length})` : 'Requiere atención'),
@@ -240,7 +241,7 @@ export default function inicio(ctx, visibles, { abrirNotificaciones, elegirEmpre
   const grupos = new Map();
   for (const m of visibles) { const c = m.categoria || 'Gestión'; if (!grupos.has(c)) grupos.set(c, []); grupos.get(c).push(m); }
   return el('section', { class: `listado inicio${telefono ? ' inicio-movil' : ''}` },
-    telefono ? cabeceraMovil(ctx, { fecha, titulo, abrirNotificaciones, elegirEmpresa, conTaller })
+    telefono ? cabeceraMovil(ctx, { fecha, titulo, abrirNotificaciones, elegirEmpresa, botonMenu, conTaller })
       : el('header', { class: 'inicio-cabecera' },
         el('p', { class: 'texto-suave inicio-fecha' }, fecha[0].toUpperCase() + fecha.slice(1)),
         titulo,

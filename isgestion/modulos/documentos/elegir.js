@@ -1,11 +1,11 @@
 // Ventanas para abrir plantillas del generador desde donde corresponde cada documento:
 //   elegirRegistro(ctx, { libre }) → Prevención SST → Registros de entrega → Nuevo registro (charla, checklist o libre)
 //   elegirPlantillaEmpresa(ctx)    → Prevención SST → Documentos preventivos (PTS, IPER, programa, Ley Karin…)
-import { el } from '../../core/ui/dom.js?v=46a6f2a';
-import { icono } from '../../core/ui/iconos.js?v=46a6f2a';
-import { boton } from '../../core/ui/tabla.js?v=46a6f2a';
-import { avisar } from '../../core/ui/aviso.js?v=46a6f2a';
-import { generador } from './servicios.js?v=46a6f2a';
+import { el } from '../../core/ui/dom.js?v=08c06f4';
+import { icono } from '../../core/ui/iconos.js?v=08c06f4';
+import { boton } from '../../core/ui/tabla.js?v=08c06f4';
+import { avisar } from '../../core/ui/aviso.js?v=08c06f4';
+import { generador } from './servicios.js?v=08c06f4';
 
 function ventana(titulo, contenido) {
   const cerrar = () => d.remove();
@@ -46,7 +46,7 @@ export function elegirRegistro(ctx, { libre }) {
     };
     const individual = async () => {
       cerrar();
-      try { const { abrirEntregaIndividual } = await import('../sst/individual.js?v=46a6f2a'); await abrirEntregaIndividual(ctx, { alGuardado }); }
+      try { const { abrirEntregaIndividual } = await import('../sst/individual.js?v=08c06f4'); await abrirEntregaIndividual(ctx, { alGuardado }); }
       catch (e) { avisar(e.message, 'error'); }
     };
     const tarjeta = (ico, titulo, para, alElegir) => el('button', { type: 'button', class: 'reg-tarjeta', onclick: alElegir },
