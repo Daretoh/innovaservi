@@ -1,14 +1,14 @@
 // Destino directo en la Bandeja (2026-12-15, pedido de Enzo): una factura del SII que va a un solo destino se registra
 // desde la misma lista: se elige a qué va y la categoría (propuesta: la del último gasto de ese proveedor) y Registrar.
 // Los montos, el N° y el detalle salen del XML del SII. Si trae cosas para varios destinos o para bodega, se abre con Cargar.
-import { el } from '../../core/ui/dom.js?v=831bef3';
-import { boton } from '../../core/ui/tabla.js?v=831bef3';
-import { avisar } from '../../core/ui/aviso.js?v=831bef3';
-import { urlFirmada } from '../../core/adjuntos.js?v=831bef3';
-import { dinero } from '../../core/ui/formato.js?v=831bef3';
-import { TIPOS_DTE, docTipoDe, leerParte, combinar, fmtRut, limpioRut, rutValido } from '../../core/lector-dte.js?v=831bef3';
-import { cargarBase, nombreTercero } from './datos.js?v=831bef3';
-import { campoDestino, cargarDestinos } from './posiciones.js?v=831bef3';
+import { el } from '../../core/ui/dom.js?v=a2e8077';
+import { boton } from '../../core/ui/tabla.js?v=a2e8077';
+import { avisar } from '../../core/ui/aviso.js?v=a2e8077';
+import { urlFirmada } from '../../core/adjuntos.js?v=a2e8077';
+import { dinero } from '../../core/ui/formato.js?v=a2e8077';
+import { TIPOS_DTE, docTipoDe, leerParte, combinar, fmtRut, limpioRut, rutValido } from '../../core/lector-dte.js?v=a2e8077';
+import { cargarBase, nombreTercero } from './datos.js?v=a2e8077';
+import { campoDestino, cargarDestinos } from './posiciones.js?v=a2e8077';
 
 // Datos comunes de la lista (una sola carga): { fila(f) }
 export async function prepararRapido(ctx, alRegistrar) {

@@ -2,13 +2,13 @@
 // empresa (servicio, lugar, plazo, qué hay que hacer, nombre y empresa, contacto) con su número SC-<n>. Las nuevas
 // cuentan en la burbuja del menú; al abrir una se revisa, se pasa a cotización o se descarta. Quien edita Cotizaciones
 // ve aquí el enlace (token) que usa la web: la Edge Function pública cot-solicitud.
-import { el } from '../../../core/ui/dom.js?v=831bef3';
-import { icono } from '../../../core/ui/iconos.js?v=831bef3';
-import { listado, boton } from '../../../core/ui/tabla.js?v=831bef3';
-import { avisar } from '../../../core/ui/aviso.js?v=831bef3';
-import { fechaLarga, diaLocal, telefono } from '../../../core/ui/formato.js?v=831bef3';
-import { panelVisitas } from '../visitas-web.js?v=831bef3';
-import { ESTADOS_SOL, codigoSol, chipSol, avisarMenu } from '../solicitudes.js?v=831bef3';
+import { el } from '../../../core/ui/dom.js?v=a2e8077';
+import { icono } from '../../../core/ui/iconos.js?v=a2e8077';
+import { listado, boton } from '../../../core/ui/tabla.js?v=a2e8077';
+import { avisar } from '../../../core/ui/aviso.js?v=a2e8077';
+import { fechaLarga, diaLocal, telefono } from '../../../core/ui/formato.js?v=a2e8077';
+import { panelVisitas } from '../visitas-web.js?v=a2e8077';
+import { ESTADOS_SOL, codigoSol, chipSol, avisarMenu } from '../solicitudes.js?v=a2e8077';
 
 const filtro = { estado: 'atender' };
 

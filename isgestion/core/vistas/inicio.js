@@ -1,11 +1,11 @@
 // Inicio: saludo con la fecha, lo que requiere atención (alertas de los módulos que el usuario puede ver)
 // indicadores de los módulos (core/vistas/indicadores.js) y accesos a los módulos agrupados por área. Las alertas llegan después, sin bloquear la pantalla.
-import { tarjetaInicio } from '../novedades.js?v=831bef3';
-import { el } from '../ui/dom.js?v=831bef3';
-import { icono } from '../ui/iconos.js?v=831bef3';
-import { nombreEmpresa } from '../empresas.js?v=831bef3';
-import { esTelefono, marcaGuardada, recordarMarca } from '../movil.js?v=831bef3';
-import { diaLocal } from '../ui/formato.js?v=831bef3';
+import { tarjetaInicio } from '../novedades.js?v=a2e8077';
+import { el } from '../ui/dom.js?v=a2e8077';
+import { icono } from '../ui/iconos.js?v=a2e8077';
+import { nombreEmpresa } from '../empresas.js?v=a2e8077';
+import { esTelefono, marcaGuardada, recordarMarca } from '../movil.js?v=a2e8077';
+import { diaLocal } from '../ui/formato.js?v=a2e8077';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -82,7 +82,7 @@ function cabeceraMovil(ctx, { fecha, titulo, abrirNotificaciones, elegirEmpresa,
 function atencionTaller(ctx) {
   const nodo = el('section', { class: 'im-atencion', hidden: true });
   (async () => {
-    const [{ SELECT_ORDEN, minutosTrabajo }, m] = await Promise.all([import('../../modulos/taller/datos.js?v=831bef3'), import('../../modulos/taller/movil.js?v=831bef3')]);
+    const [{ SELECT_ORDEN, minutosTrabajo }, m] = await Promise.all([import('../../modulos/taller/datos.js?v=a2e8077'), import('../../modulos/taller/movil.js?v=a2e8077')]);
     const { data, error } = await ctx.api.from('tal_ordenes').select(SELECT_ORDEN).eq('empresa_id', ctx.empresa.id).in('estado', ['agendado', 'espera', 'proceso', 'terminado']);
     if (error) throw error;
     // Primero por tipo de motivo; dentro de cada uno, el que lleva más tiempo
@@ -154,6 +154,38 @@ function trabajandoHoy(ctx, visibles) {
   return caja;
 }
 
+// Solicitudes de cotización sin atender (2026-12-21, pedido de Enzo: son importantes y no deben quedar solo en
+// Cotizaciones): tarjeta arriba en el Inicio con las nuevas y en revisión, cada una abre su ficha. Solo si la persona
+// ve esa pantalla en la empresa; sin solicitudes pendientes no aparece.
+function solicitudesInicio(ctx, visibles) {
+  const cot = visibles.find((m) => m.id === 'cotizaciones');
+  if (!cot?.menu.some((it) => it.id === 'cotizaciones.solicitudes')) return null;
+  const caja = el('div', { class: 'ficha doc-grupo inicio-solicitudes', hidden: true });
+  const haceCuanto = (ts) => {
+    const min = Math.max(0, Math.round((Date.now() - Date.parse(ts)) / 60000));
+    if (min < 60) return `hace ${min} min`;
+    const h = Math.round(min / 60); if (h < 24) return `hace ${h} h`;
+    const d = Math.round(h / 24); return `hace ${d} día${d > 1 ? 's' : ''}`;
+  };
+  ctx.api.from('cot_solicitudes').select('id, numero, estado, nombre, empresa_cliente, servicio, lugar, created_at')
+    .eq('empresa_id', ctx.empresa.id).in('estado', ['nueva', 'revision']).order('numero', { ascending: false }).limit(50)
+    .then(({ data, error }) => {
+      if (error || !data?.length) { caja.remove(); return; }
+      const nuevas = data.filter((s) => s.estado === 'nueva').length;
+      caja.replaceChildren(
+        el('h2', { style: 'display:flex;align-items:center;gap:8px' }, icono('chat', { tam: 18 }), `Solicitudes de cotización (${data.length})`,
+          nuevas ? el('span', { class: 'chip chip-venc' }, `${nuevas} nueva${nuevas > 1 ? 's' : ''}`) : null),
+        ...data.slice(0, 5).map((s) => el('a', { class: 'doc-fila ger-alerta', href: ctx.ruta('cotizaciones.solicitud', { id: s.id }) },
+          el('span', { class: `chip ${s.estado === 'nueva' ? 'chip-venc' : 'chip-prox'}` }, `SC-${s.numero}`),
+          el('div', { class: 'doc-nombre' }, el('strong', {}, [s.empresa_cliente, s.nombre].filter(Boolean).join(' · ')),
+            el('span', { class: 'texto-suave' }, [s.servicio, s.lugar, haceCuanto(s.created_at)].filter(Boolean).join(' · '))),
+          icono('derecha', { tam: 16 }))),
+        el('a', { class: 'boton-enlace texto-chico', href: ctx.ruta('cotizaciones.solicitudes') }, data.length > 5 ? `Ver las ${data.length} solicitudes` : 'Ver todas las solicitudes'));
+      caja.hidden = false;
+    }, () => caja.remove());
+  return caja;
+}
+
 export default function inicio(ctx, visibles, { abrirNotificaciones, elegirEmpresa } = {}) {
   const hoy = new Date();
   const fecha = `${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]}`;
@@ -173,12 +205,12 @@ export default function inicio(ctx, visibles, { abrirNotificaciones, elegirEmpre
   // Indicadores (tarjetas y paneles): llegan después, sin bloquear la pantalla
   const indicadores = el('div', { class: 'cargando-bloque', 'aria-busy': 'true', 'aria-label': 'Cargando indicadores' }, el('span', { class: 'cargador', 'aria-hidden': 'true' }));
   if (visibles.length && !tablet) {
-    import('./indicadores.js?v=831bef3')
+    import('./indicadores.js?v=a2e8077')
       .then(async ({ cargarIndicadores, panelIndicadores }) => { const p = panelIndicadores(ctx, await cargarIndicadores(ctx)); if (p) indicadores.replaceWith(p); else indicadores.remove(); })
       .catch(() => indicadores.remove());
   } else indicadores.remove();
   if (visibles.length && !tablet) {
-    import('../../modulos/gerencia/alertas.js?v=831bef3')
+    import('../../modulos/gerencia/alertas.js?v=a2e8077')
       .then(({ cargarAlertas }) => cargarAlertas(ctx))
       .then((alertas) => {
         atencion.replaceChildren(el('h2', {}, alertas.length ? `Requiere atención (${alertas.length})` : 'Requiere atención'),
@@ -203,6 +235,7 @@ export default function inicio(ctx, visibles, { abrirNotificaciones, elegirEmpre
         titulo,
         el('p', { class: 'texto-suave' }, nombreEmpresa(ctx.empresa))),
     tarjetaInicio(ctx),
+    !tablet ? solicitudesInicio(ctx, visibles) : null,
     botonMarcar(ctx, visibles),
     trabajandoHoy(ctx, visibles),
     conTaller ? (telefono ? atencionTaller(ctx) : resumenTaller(ctx)) : null,

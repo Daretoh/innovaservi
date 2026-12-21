@@ -2,16 +2,16 @@
 // archivo. Pensado para Guillermo Morales (una cotización por vehículo, una OC por cotización), sirve para cualquiera.
 // Al registrar la OC la cotización queda aceptada. La factura y el cobro van en el registro de facturas (007, facturas.js),
 // que los copia en la cotización; al cobrar, las órdenes del taller ligadas quedan cobradas.
-import { el } from '../../core/ui/dom.js?v=831bef3';
-import { icono } from '../../core/ui/iconos.js?v=831bef3';
-import { boton } from '../../core/ui/tabla.js?v=831bef3';
-import { abrirFormulario } from '../../core/ui/modal.js?v=831bef3';
-import { avisar } from '../../core/ui/aviso.js?v=831bef3';
-import { dinero, fechaLarga, hoyISO } from '../../core/ui/formato.js?v=831bef3';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=831bef3';
-import { formFactura, formPago, anularPago, eliminarFactura } from './facturas.js?v=831bef3';
-import { formEmitir } from './emitir.js?v=831bef3';
-import { bloquePagos } from './pagos.js?v=831bef3';
+import { el } from '../../core/ui/dom.js?v=a2e8077';
+import { icono } from '../../core/ui/iconos.js?v=a2e8077';
+import { boton } from '../../core/ui/tabla.js?v=a2e8077';
+import { abrirFormulario } from '../../core/ui/modal.js?v=a2e8077';
+import { avisar } from '../../core/ui/aviso.js?v=a2e8077';
+import { dinero, fechaLarga, hoyISO } from '../../core/ui/formato.js?v=a2e8077';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=a2e8077';
+import { formFactura, formPago, anularPago, eliminarFactura } from './facturas.js?v=a2e8077';
+import { formEmitir } from './emitir.js?v=a2e8077';
+import { bloquePagos } from './pagos.js?v=a2e8077';
 
 export const MEDIOS = [['transferencia', 'Transferencia'], ['efectivo', 'Efectivo'], ['cheque', 'Cheque'], ['debito', 'Débito'], ['credito', 'Crédito'], ['otro', 'Otro']];
 const nombreMedio = Object.fromEntries(MEDIOS);
