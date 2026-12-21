@@ -2,13 +2,13 @@
 // una empresa (con_empresa_activa). En un módulo activo, "Pantallas" elige cuáles de sus pantallas (pestañas) ve la
 // empresa (con_pantallas): por ejemplo, de Asistencia solo el Registro de horas. Al activar un módulo se activan
 // también los que necesita; no se desactiva uno del que dependen otros activos. Los del núcleo siempre quedan activos. Ruta: #/empresas (?e= resalta una).
-import { el } from '../../core/ui/dom.js?v=4cbf1bc';
-import { icono } from '../../core/ui/iconos.js?v=4cbf1bc';
-import { boton } from '../../core/ui/tabla.js?v=4cbf1bc';
-import { abrirFormulario } from '../../core/ui/modal.js?v=4cbf1bc';
-import { avisar } from '../../core/ui/aviso.js?v=4cbf1bc';
-import { cargarTodo } from './datos.js?v=4cbf1bc';
-import { cargarManifiestos } from '../../core/modulos.js?v=4cbf1bc';
+import { el } from '../../core/ui/dom.js?v=a1977ac';
+import { icono } from '../../core/ui/iconos.js?v=a1977ac';
+import { boton } from '../../core/ui/tabla.js?v=a1977ac';
+import { abrirFormulario } from '../../core/ui/modal.js?v=a1977ac';
+import { avisar } from '../../core/ui/aviso.js?v=a1977ac';
+import { cargarTodo } from './datos.js?v=a1977ac';
+import { cargarManifiestos } from '../../core/modulos.js?v=a1977ac';
 
 export default async function vista(ctx) {
   const [d, mods, pant, manifiestos] = await Promise.all([cargarTodo(ctx), ctx.api.rpc('con_modulos'), ctx.api.rpc('con_pantallas_todas'), cargarManifiestos()]);

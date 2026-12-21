@@ -1,13 +1,13 @@
 // Registros de entrega (capacitación, charla, EPP, PTS): se arma la lista, se imprime para firmar y
 // se sube el escaneo; al subirlo, cada persona queda con el documento de RRHH entregado.
-import { el } from '../../../core/ui/dom.js?v=4cbf1bc';
-import { boton } from '../../../core/ui/tabla.js?v=4cbf1bc';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=4cbf1bc';
-import { fechaLarga, hoyISO, sumarDias } from '../../../core/ui/formato.js?v=4cbf1bc';
-import { icono } from '../../../core/ui/iconos.js?v=4cbf1bc';
-import { urlFirmada } from '../../../core/adjuntos.js?v=4cbf1bc';
-import { TIPOS_ENTREGA, nombreDe, cargarPersonas } from '../datos.js?v=4cbf1bc';
-import { cargarDestinos, agrupar } from '../acreditacion.js?v=4cbf1bc';
+import { el } from '../../../core/ui/dom.js?v=a1977ac';
+import { boton } from '../../../core/ui/tabla.js?v=a1977ac';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=a1977ac';
+import { fechaLarga, hoyISO, sumarDias } from '../../../core/ui/formato.js?v=a1977ac';
+import { icono } from '../../../core/ui/iconos.js?v=a1977ac';
+import { urlFirmada } from '../../../core/adjuntos.js?v=a1977ac';
+import { TIPOS_ENTREGA, nombreDe, cargarPersonas } from '../datos.js?v=a1977ac';
+import { cargarDestinos, agrupar } from '../acreditacion.js?v=a1977ac';
 
 let filtro = 'todos';
 const nombreTipo = nombreDe(TIPOS_ENTREGA);
@@ -34,7 +34,7 @@ const CLASES = [['todos', 'Todos'], ['pts', 'PTS'], ['cap', 'Capacitaciones'], [
 const FECHAS = [['', 'Todas'], ['30', 'Últimos 30 días'], ['90', 'Últimos 3 meses'], ['365', 'Último año'], ['anio', 'Este año']];
 const normal = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function css() {
-  if (!document.getElementById('sst-entregas-css')) document.head.append(el('link', { id: 'sst-entregas-css', rel: 'stylesheet', href: new URL('../entregas.css?v=4cbf1bc', import.meta.url).href }));
+  if (!document.getElementById('sst-entregas-css')) document.head.append(el('link', { id: 'sst-entregas-css', rel: 'stylesheet', href: new URL('../entregas.css?v=a1977ac', import.meta.url).href }));
 }
 // Clase de una fila: PTS, capacitación (charla, capacitación, registro de capacitación) u otra (EPP, IRL, matrices…)
 function claseDe(g) {
@@ -83,19 +83,19 @@ export default async function vista(ctx) {
   const acciones = [];
   const nuevoRegistro = async () => {
     if (!ctx.puede('documentos', 'ver')) { nuevo(ctx); return; }
-    const { elegirRegistro } = await import('../../documentos/elegir.js?v=4cbf1bc');
+    const { elegirRegistro } = await import('../../documentos/elegir.js?v=a1977ac');
     elegirRegistro(ctx, { libre: () => nuevo(ctx) });
   };
   // ZIP de las entregas que se ven (con los filtros puestos): una carpeta por trabajador, partes de 19 MB
   if (data.length) acciones.push(boton('Descargar ZIP', { icono: 'descargar', title: 'Las entregas de esta lista, en partes de hasta 19 MB para adjuntar en Outlook', onclick: async (ev) => {
     const b = ev.currentTarget;
-    const { descargarEntregasZip } = await import('../zip.js?v=4cbf1bc');
+    const { descargarEntregasZip } = await import('../zip.js?v=a1977ac');
     await descargarEntregasZip(ctx, [...new Set(data.flatMap((g) => g.registros.map((r) => r.id)))], { nombre: { todos: 'Registros de entrega', pendiente: 'Registros por firmar', firmado: 'Registros firmados' }[filtro], boton: b });
   } }));
   // Un solo enlace por persona con todo lo que tiene por firmar (Núcleo 037)
   if (ctx.puede('sst', 'editar') && todas.some((g) => g.estado === 'pendiente')) acciones.push(boton('Enviar a firmar por persona', { icono: 'chat', title: 'Un solo enlace por WhatsApp a cada persona con todo lo que le falta firmar', onclick: async () => {
-    const { enviarPorPersona } = await import('../../../core/firmas.js?v=4cbf1bc');
-    try { await enviarPorPersona(ctx, { alTerminar: () => ctx.refrescar() }); } catch (err) { const { avisar } = await import('../../../core/ui/aviso.js?v=4cbf1bc'); avisar(err.message, 'error'); }
+    const { enviarPorPersona } = await import('../../../core/firmas.js?v=a1977ac');
+    try { await enviarPorPersona(ctx, { alTerminar: () => ctx.refrescar() }); } catch (err) { const { avisar } = await import('../../../core/ui/aviso.js?v=a1977ac'); avisar(err.message, 'error'); }
   } }));
   if (ctx.puede('sst', 'crear')) acciones.push(boton('Nueva entrega', { icono: 'mas', tipo: 'primario', onclick: nuevoRegistro }));
 
@@ -142,8 +142,8 @@ export default async function vista(ctx) {
     b.disabled = true;
     try {
       if (lista.length > 1) {
-        const { descargarEntregasZip } = await import('../zip.js?v=4cbf1bc');
-        const { claveDoc } = await import('../acreditacion.js?v=4cbf1bc');
+        const { descargarEntregasZip } = await import('../zip.js?v=a1977ac');
+        const { claveDoc } = await import('../acreditacion.js?v=a1977ac');
         await descargarEntregasZip(ctx, g.doc.items.map((i) => i.r.id), { nombre: `${nombreFila(g)}`, soloDoc: (d) => claveDoc(d) === g.doc.clave, boton: b });
         return;
       }
@@ -152,7 +152,7 @@ export default async function vista(ctx) {
       const nombre = `${nombreFila(g)}${lista[0].quien ? ` - ${lista[0].quien}` : ''}`.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 150);
       const a = el('a', { href: URL.createObjectURL(await res.blob()), download: `${nombre}.pdf` });
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    } catch (e) { const { avisar } = await import('../../../core/ui/aviso.js?v=4cbf1bc'); avisar(e.message, 'error'); }
+    } catch (e) { const { avisar } = await import('../../../core/ui/aviso.js?v=a1977ac'); avisar(e.message, 'error'); }
     finally { b.disabled = false; }
   };
   // En el teléfono la fila abre la entrega; en pantallas anchas la elige y el detalle se ve al lado
@@ -193,7 +193,7 @@ function detalle(ctx, g, { personas, para, enlace, chipEstado, codigo, nombre })
   const ver = async (ruta) => {
     const v = window.open('', '_blank');
     try { const u = await urlFirmada(ctx.api, ruta, 300); if (v) v.location = u; else window.open(u, '_blank', 'noopener'); }
-    catch (e) { v?.close(); const { avisar } = await import('../../../core/ui/aviso.js?v=4cbf1bc'); avisar(e.message, 'error'); }
+    catch (e) { v?.close(); const { avisar } = await import('../../../core/ui/aviso.js?v=a1977ac'); avisar(e.message, 'error'); }
   };
   const dato = (ico, valor, etiqueta) => el('div', { class: 'en-dato' }, icono(ico, { tam: 20 }), el('div', {}, el('strong', {}, valor), el('span', { class: 'texto-suave texto-chico' }, etiqueta)));
   const ids = g.doc ? g.doc.items.map((i) => i.r.id) : g.registros.map((r) => r.id);
@@ -217,8 +217,8 @@ function detalle(ctx, g, { personas, para, enlace, chipEstado, codigo, nombre })
       el('a', { class: 'boton boton-secundario', href: enlace }, icono('ojo', { tam: 16 }), 'Abrir'),
       boton('Descargar firmas (ZIP)', { icono: 'descargar', onclick: async (ev) => {
         const b = ev.currentTarget;
-        const { descargarEntregasZip } = await import('../zip.js?v=4cbf1bc');
-        const { claveDoc } = await import('../acreditacion.js?v=4cbf1bc');
+        const { descargarEntregasZip } = await import('../zip.js?v=a1977ac');
+        const { claveDoc } = await import('../acreditacion.js?v=a1977ac');
         await descargarEntregasZip(ctx, ids, { nombre: `${codigo || nombre} ${fechaLarga(g.fecha)}`, soloDoc: g.doc ? (d) => claveDoc(d) === g.doc.clave : null, boton: b });
       } })));
 }

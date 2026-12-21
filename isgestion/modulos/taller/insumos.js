@@ -1,16 +1,16 @@
 // Insumos usados en una orden de trabajo (si la empresa tiene Inventario): cada registro es una salida
 // del inventario ligada a la orden; anularla devuelve el stock.
-import { el } from '../../core/ui/dom.js?v=4cbf1bc';
-import { icono } from '../../core/ui/iconos.js?v=4cbf1bc';
-import { boton } from '../../core/ui/tabla.js?v=4cbf1bc';
-import { abrirFormulario } from '../../core/ui/modal.js?v=4cbf1bc';
-import { avisar } from '../../core/ui/aviso.js?v=4cbf1bc';
-import { dinero, fechaLarga, hoyISO } from '../../core/ui/formato.js?v=4cbf1bc';
+import { el } from '../../core/ui/dom.js?v=a1977ac';
+import { icono } from '../../core/ui/iconos.js?v=a1977ac';
+import { boton } from '../../core/ui/tabla.js?v=a1977ac';
+import { abrirFormulario } from '../../core/ui/modal.js?v=a1977ac';
+import { avisar } from '../../core/ui/aviso.js?v=a1977ac';
+import { dinero, fechaLarga, hoyISO } from '../../core/ui/formato.js?v=a1977ac';
 
 // Los productos vendidos en la orden (Taller 023) también son salidas, pero se ven y se quitan en Servicios.
 export async function seccionInsumos(ctx, o, anulada) {
   if (!ctx.puede('inventario', 'ver')) return null;
-  const inv = await import('../inventario/datos.js?v=4cbf1bc');
+  const inv = await import('../inventario/datos.js?v=a1977ac');
   const [{ data: docs, error }, base] = await Promise.all([
     ctx.api.from('inv_documentos').select('id, numero, fecha, estado, almacen_id, inv_movimientos(cantidad, costo_unitario, inv_productos(nombre, udm))')
       .eq('orden_id', o.id).eq('tipo', 'salida').or('origen.is.null,origen.neq.taller_venta').order('numero'),

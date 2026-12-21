@@ -4586,3 +4586,56 @@ html[data-tema="grupo"] .menu { --logo-tinta: #fff; --logo-acento: #ff6b00; }
 }
 /* Propuesta C: en el teléfono la ayuda se abre desde el cajón ("Ayuda y sugerencias"); el botón flotante quedaba detrás del "+" */
 @media (max-width: 760px) { body:has(.bm-fab) .sop-boton:not(.abierto) { display: none; } }
+
+/* Tarjetas fantasma mientras carga (core/ui/fantasma.js, 2026-12-21, pedido de Enzo): la forma de lo que viene, en gris
+   suave con un brillo que la recorre. Solo variables del tema. */
+.fantasma { --fantasma: color-mix(in srgb, var(--texto) 9%, transparent); --fantasma-brillo: color-mix(in srgb, var(--texto) 3%, transparent);
+  display: flex; flex-direction: column; gap: 14px; opacity: 0; animation: isg-aparece 220ms ease-out 180ms forwards; }
+.fantasma-bloque { padding: 4px 0; }
+.fantasma-barra {
+  display: block; height: 12px; border-radius: 999px; max-width: 100%; flex: none;
+  background: linear-gradient(90deg, var(--fantasma) 0%, var(--fantasma) 35%, var(--fantasma-brillo) 50%, var(--fantasma) 65%, var(--fantasma) 100%);
+  background-size: 300% 100%; animation: fantasma-brillo 1.5s ease-in-out infinite;
+}
+.fantasma-barra.chica { height: 9px; }
+.fantasma-barra.grande { height: 18px; }
+.fantasma-barra.titulo { height: 26px; border-radius: 10px; }
+.fantasma-barra.boton { height: 38px; border-radius: var(--radio-control, 10px); }
+.fantasma-barra.buscar { height: 42px; border-radius: var(--radio-control, 10px); }
+.fantasma-barra.pastilla { height: 30px; border-radius: 999px; }
+.fantasma-circulo {
+  flex: none; width: 38px; height: 38px; border-radius: 50%;
+  background: linear-gradient(90deg, var(--fantasma) 0%, var(--fantasma) 35%, var(--fantasma-brillo) 50%, var(--fantasma) 65%, var(--fantasma) 100%);
+  background-size: 300% 100%; animation: fantasma-brillo 1.5s ease-in-out infinite;
+}
+.fantasma-circulo.grande { width: 64px; height: 64px; }
+@keyframes fantasma-brillo { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.fantasma-titulo { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.fantasma-pestanas { display: flex; gap: 8px; }
+.fantasma-tarjeta {
+  display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radio, 14px);
+  background: var(--superficie); border: 1px solid var(--borde);
+}
+.fantasma-tabla { padding: 6px 16px; }
+.fantasma-filas { display: flex; flex-direction: column; }
+.fantasma-fila { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.fantasma-fila + .fantasma-fila { border-top: 1px solid var(--borde); }
+.fantasma-textos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.fantasma-fin { margin-left: auto; }
+.fantasma-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.fantasma-cab { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.fantasma-pie { display: flex; gap: 8px; margin-top: 4px; }
+.fantasma-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.fantasma-cifra { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radio, 14px); background: var(--superficie); border: 1px solid var(--borde); }
+.fantasma-ficha { display: flex; flex-direction: column; gap: 12px; }
+.fantasma-ficha-cab { flex-direction: row; align-items: center; gap: 16px; }
+.fantasma-datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 6px; }
+.fantasma-datos > div { display: flex; flex-direction: column; gap: 8px; }
+.fantasma-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.fantasma-dia { display: flex; flex-direction: column; gap: 6px; min-height: 64px; padding: 6px; border-radius: 8px; border: 1px solid var(--borde); }
+@media (max-width: 760px) {
+  .fantasma-tarjetas { grid-template-columns: minmax(0, 1fr); }
+  .fantasma-dia { min-height: 48px; }
+  .fantasma-titulo .boton { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .fantasma { opacity: 1; } .fantasma-barra, .fantasma-circulo { animation: none; } }

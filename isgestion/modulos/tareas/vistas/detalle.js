@@ -1,15 +1,16 @@
 // Detalle de una tarea (como InnovaGestión): datos editables, estado (pendiente / en proceso / terminada), prioridad
 // inteligente, seguimiento con observaciones y cambios, @menciones que avisan a la persona, botón Recordar a los
 // responsables, y archivos y fotos (elegir, pegar un pantallazo con Ctrl+V o arrastrar sobre la tarea).
-import { el } from '../../../core/ui/dom.js?v=4cbf1bc';
-import { icono } from '../../../core/ui/iconos.js?v=4cbf1bc';
-import { boton } from '../../../core/ui/tabla.js?v=4cbf1bc';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=4cbf1bc';
-import { avisar } from '../../../core/ui/aviso.js?v=4cbf1bc';
-import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada } from '../../../core/adjuntos.js?v=4cbf1bc';
-import { comprimirFoto, esImagen } from '../../../core/imagenes.js?v=4cbf1bc';
-import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=4cbf1bc';
-import { PRIORIDADES, nombrePrioridad, ESTADOS, REPETIR, CATEGORIAS, nombreCategoria, prioridad, diasAbierta, mencionados, sugerirMenciones } from '../datos.js?v=4cbf1bc';
+import { el } from '../../../core/ui/dom.js?v=a1977ac';
+import { fantasmaBloque } from '../../../core/ui/fantasma.js?v=a1977ac';
+import { icono } from '../../../core/ui/iconos.js?v=a1977ac';
+import { boton } from '../../../core/ui/tabla.js?v=a1977ac';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=a1977ac';
+import { avisar } from '../../../core/ui/aviso.js?v=a1977ac';
+import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada } from '../../../core/adjuntos.js?v=a1977ac';
+import { comprimirFoto, esImagen } from '../../../core/imagenes.js?v=a1977ac';
+import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=a1977ac';
+import { PRIORIDADES, nombrePrioridad, ESTADOS, REPETIR, CATEGORIAS, nombreCategoria, prioridad, diasAbierta, mencionados, sugerirMenciones } from '../datos.js?v=a1977ac';
 
 const MAX = 25 * 1024 * 1024;
 const hora = (ts) => new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -169,6 +170,6 @@ export async function abrirDetalle(ctx, t, { usuarios, alCambiar }) {
   caja.addEventListener('dragleave', (ev) => { if (!caja.contains(ev.relatedTarget)) caja.classList.remove('tar2-soltar'); });
   caja.addEventListener('drop', (ev) => { ev.preventDefault(); caja.classList.remove('tar2-soltar'); if (ev.dataTransfer?.files?.length) subir([...ev.dataTransfer.files]); });
 
-  caja.append(el('div', { class: 'cargando-bloque', 'aria-busy': 'true' }, el('span', { class: 'cargador' })));
+  caja.append(fantasmaBloque('filas', 4));
   await pintar().catch((err) => { avisar(err.message, 'error'); cerrar(); });
 }
