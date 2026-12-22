@@ -1,6 +1,6 @@
 // Datos y reglas compartidas de Faenas y planificación.
-import { clientesTerreno, vinculosTerreno } from '../terreno/datos.js?v=1dce645';
-import { aMin, hhmm, sumarDias, numSemana, fechaCorta } from '../../core/ui/formato.js?v=1dce645';
+import { clientesTerreno, vinculosTerreno } from '../terreno/datos.js?v=0c67976';
+import { aMin, hhmm, sumarDias, numSemana, fechaCorta } from '../../core/ui/formato.js?v=0c67976';
 
 // Roles operativos (Faenas 008, 2026-11-27: Capataz es rol propio; antes contaba como supervisor)
 export const ROLES = [['op', 'Operario', 'Operarios'], ['cap', 'Capataz', 'Capataces'], ['sup', 'Supervisor', 'Supervisores'], ['prev', 'Prevencionista', 'Prevencionistas']];
@@ -92,11 +92,13 @@ export async function cargarSemana(ctx, desde, hasta) {
   const [faenas, planes] = await Promise.all([
     ctx.api.from('ope_faenas').select('*').eq('empresa_id', e).is('deleted_at', null).neq('estado', 'cancelada')
       .lte('fecha_inicio', hasta).gte('fecha_fin', desde).order('hora_inicio', { nullsFirst: false }),
-    ctx.api.from('ope_plan').select('*, ope_plan_personas(persona_id, rol), ope_plan_vehiculos(*)')
+    ctx.api.from('ope_plan').select('*, ope_plan_personas(persona_id, rol, orden, created_at), ope_plan_vehiculos(*)')
       .eq('empresa_id', e).gte('fecha', desde).lte('fecha', hasta),
   ]);
   if (faenas.error) throw faenas.error;
   if (planes.error) throw planes.error;
+  // La gente siempre en el mismo orden: su fila en la hoja (Faenas 018) y, sin fila, por orden de llegada
+  for (const p of planes.data) p.ope_plan_personas?.sort((a, b) => (a.orden ?? 9999) - (b.orden ?? 9999) || String(a.created_at).localeCompare(String(b.created_at)) || String(a.persona_id).localeCompare(String(b.persona_id)));
   const plan = new Map(planes.data.map((p) => [`${p.faena_id}|${p.fecha}`, p]));
   return { faenas: faenas.data, plan, planDe: (f, fecha) => plan.get(`${f.id}|${fecha}`) ?? null };
 }

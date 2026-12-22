@@ -1,22 +1,22 @@
 // Ficha de un trabajador: documentación (con archivos privados) y datos personales.
 // Ruta: #/rrhh.ficha?p=<persona_id>
-import { el } from '../../../core/ui/dom.js?v=1dce645';
-import { icono } from '../../../core/ui/iconos.js?v=1dce645';
-import { boton } from '../../../core/ui/tabla.js?v=1dce645';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=1dce645';
-import { leerVence } from '../../../core/ui/leer-vence.js?v=1dce645';
-import { avisar } from '../../../core/ui/aviso.js?v=1dce645';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=1dce645';
-import { cargarActividad, resumen, panelActividad } from '../actividad.js?v=1dce645';
-import { panelPractica } from '../practica.js?v=1dce645';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=1dce645';
-import { cargarLicencias, filaLicencia, formularioLicencia, diasLicencia, puedeLicencias } from '../../../core/licencias.js?v=1dce645';
-import { modoPorDefecto } from '../../remu/datos.js?v=1dce645';
-import { cargarRrhh, cumplimiento, avatar, nombreCompleto, VINCULOS, nombreVinculo } from '../datos.js?v=1dce645';
+import { el } from '../../../core/ui/dom.js?v=0c67976';
+import { icono } from '../../../core/ui/iconos.js?v=0c67976';
+import { boton } from '../../../core/ui/tabla.js?v=0c67976';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=0c67976';
+import { leerVence } from '../../../core/ui/leer-vence.js?v=0c67976';
+import { avisar } from '../../../core/ui/aviso.js?v=0c67976';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=0c67976';
+import { cargarActividad, resumen, panelActividad } from '../actividad.js?v=0c67976';
+import { panelPractica } from '../practica.js?v=0c67976';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=0c67976';
+import { cargarLicencias, filaLicencia, formularioLicencia, diasLicencia, puedeLicencias } from '../../../core/licencias.js?v=0c67976';
+import { modoPorDefecto } from '../../remu/datos.js?v=0c67976';
+import { cargarRrhh, cumplimiento, avatar, nombreCompleto, VINCULOS, nombreVinculo } from '../datos.js?v=0c67976';
 
-import { ponerCss, documentosPorTipo, contacto, resumenFicha } from '../orden.js?v=1dce645';
-import { documentosFirmados } from '../firmados.js?v=1dce645';
-import { cambiarEstado, marcarBuk } from './trabajadores.js?v=1dce645';
+import { ponerCss, documentosPorTipo, contacto, resumenFicha } from '../orden.js?v=0c67976';
+import { documentosFirmados } from '../firmados.js?v=0c67976';
+import { cambiarEstado, marcarBuk } from './trabajadores.js?v=0c67976';
 
 const TIPOS_ARCHIVO = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const MAX_ARCHIVO = 10 * 1024 * 1024;
@@ -98,7 +98,7 @@ function accionesDoc(ctx, tipo, doc, v, puede) {
       type: 'button', class: 'boton-icono', title: 'Generar con el formato de la empresa', 'aria-label': `Generar ${tipo.nombre}`,
       onclick: async () => {
         try {
-          const { generarParaTrabajador, sePuedeGenerar } = await import('../../documentos/integracion.js?v=1dce645');
+          const { generarParaTrabajador, sePuedeGenerar } = await import('../../documentos/integracion.js?v=0c67976');
           if (!sePuedeGenerar(ctx, tipo.slug)) { avisar('No hay formato para este documento.', 'error'); return; }
           await generarParaTrabajador(ctx, tipo.slug, v.persona_id);
         } catch (err) { avisar(err.message, 'error'); }

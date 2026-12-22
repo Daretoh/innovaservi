@@ -1,10 +1,10 @@
 // Solicitudes de pedido (SolPed): pendiente → comprada → recibida (al registrar la entrada) o rechazada.
-import { el } from '../../../core/ui/dom.js?v=1dce645';
-import { boton } from '../../../core/ui/tabla.js?v=1dce645';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=1dce645';
-import { avisar } from '../../../core/ui/aviso.js?v=1dce645';
-import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=1dce645';
-import { cargarProductos, cant } from '../datos.js?v=1dce645';
+import { el } from '../../../core/ui/dom.js?v=0c67976';
+import { boton } from '../../../core/ui/tabla.js?v=0c67976';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=0c67976';
+import { avisar } from '../../../core/ui/aviso.js?v=0c67976';
+import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=0c67976';
+import { cargarProductos, cant } from '../datos.js?v=0c67976';
 
 const COLUMNAS = [['pendiente', 'Pendientes', 'Comprada'], ['comprada', 'Compradas', null], ['recibida', 'Recibidas', null], ['rechazada', 'Rechazadas', null]];
 

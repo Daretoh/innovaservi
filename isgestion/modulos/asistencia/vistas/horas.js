@@ -6,20 +6,29 @@
 // Fijos con turno (2026-10-30): cada día hábil quedan presentes "según horario" solos (asis_generar_fijos); aquí solo se
 // corrigen las excepciones: retraso o salida temprana (cambiar la hora), horas extra (cambiar la salida o agregar otra
 // fila) y ausencias (botón Ausente: el día deja de contar y no se vuelve a crear).
-import { el } from '../../../core/ui/dom.js?v=1dce645';
-import { navSemana } from '../../../core/ui/semana.js?v=1dce645';
-import { icono } from '../../../core/ui/iconos.js?v=1dce645';
-import { boton } from '../../../core/ui/tabla.js?v=1dce645';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=1dce645';
-import { arrastrarHorario } from './arrastre.js?v=1dce645';
-import { panelSugeridas } from '../sugeridas.js?v=1dce645';
-import { campoHora } from '../../../core/ui/hora.js?v=1dce645';
-import { avisar } from '../../../core/ui/aviso.js?v=1dce645';
-import { esTelefono } from '../../../core/movil.js?v=1dce645';
-import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=1dce645';
+import { el } from '../../../core/ui/dom.js?v=0c67976';
+import { navSemana } from '../../../core/ui/semana.js?v=0c67976';
+import { icono } from '../../../core/ui/iconos.js?v=0c67976';
+import { boton } from '../../../core/ui/tabla.js?v=0c67976';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=0c67976';
+import { arrastrarHorario } from './arrastre.js?v=0c67976';
+import { panelSugeridas } from '../sugeridas.js?v=0c67976';
+import { campoHora } from '../../../core/ui/hora.js?v=0c67976';
+import { avisar } from '../../../core/ui/aviso.js?v=0c67976';
+import { esTelefono } from '../../../core/movil.js?v=0c67976';
+import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=0c67976';
 
 const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 export const estado = { lunes: lunesDe(hoyISO()), dia: hoyISO(), nuevas: [], abiertas: new Set(), diasAbiertos: new Set(), verSinFaena: new Set(), filtro: '', borradorLeido: new Set() };   // abiertas: faenas desplegadas (día|faena)   // nuevas: filas en blanco aún sin guardar
+// Fijos con turno: al abrir y a lo más cada 10 minutos por empresa (el resto lo hace la tarea programada). Antes se
+// pedía en cada recarga y frenaba la pantalla (2026-12-22)
+const fijosAl = new Map();
+export async function generarFijos(ctx) {
+  if (Date.now() - (fijosAl.get(ctx.empresa.id) ?? 0) < 600000) return;
+  fijosAl.set(ctx.empresa.id, Date.now());
+  await ctx.api.rpc('asis_generar_fijos', { p_empresa: ctx.empresa.id }).then(() => {}, () => {});
+}
+export const COLUMNAS = 'id, persona_id, fecha, entrada, salida, faena, vueltas, notas, origen';
 // Salir de la página con un trabajador escrito que aún no se guardó: el navegador pregunta antes
 addEventListener('beforeunload', (ev) => { if (estado.nuevas.some((n) => n.persona)) { ev.preventDefault(); ev.returnValue = ''; } });
 
@@ -38,7 +47,7 @@ export function minutosRegistro(h) {
 const clave = (s) => String(s ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[·—-]+/g, ' ').replace(/\s+/g, ' ');
 
 export default async function vista(ctx) {
-  if (esTelefono()) return (await import('./horas-movil.js?v=1dce645')).default(ctx);   // en el teléfono, lista de personas en vez de planilla
+  if (esTelefono()) return (await import('./horas-movil.js?v=0c67976')).default(ctx);   // en el teléfono, lista de personas en vez de planilla
   const desde = estado.lunes;
   const hasta = sumarDias(desde, 6);
   const hoy = hoyISO();
@@ -71,6 +80,7 @@ export default async function vista(ctx) {
     await new Promise((ok) => { requestAnimationFrame(ok); setTimeout(ok, 60); });   // sin cuadros (pestaña en segundo plano) igual sigue
     for (const [n, top] of cajas) if (n.isConnected) n.scrollTop = top;
     scrollTo({ top: y });
+    if (!enfocar && document.activeElement && document.activeElement !== document.body) return;   // ya está en otro campo
     const nuevo = llave ? document.querySelector(`[data-hz="${CSS.escape(llave)}"]`) : null;
     if (!nuevo) return;
     nuevo.focus({ preventScroll: true });
@@ -82,11 +92,11 @@ export default async function vista(ctx) {
   // Personas y vueltas no dependen de esas horas: se piden a la vez que se generan
   const pVueltas = personasVueltas(ctx);
   const pVinculos = vinculosAsistencia(ctx);
-  if (ctx.puede('remu', 'ver') || ctx.puede('asistencia', 'ver')) await ctx.api.rpc('asis_generar_fijos', { p_empresa: ctx.empresa.id }).then(() => {}, () => {});
+  if (ctx.puede('remu', 'ver') || ctx.puede('asistencia', 'ver')) await generarFijos(ctx);
   const [regs, vinculos, faenas, colores, planes, ausencias, abiertas] = await Promise.all([
-    ctx.api.from('asis_horas').select('id, persona_id, fecha, entrada, salida, faena, vueltas, notas, origen')
+    ctx.api.from('asis_horas').select(COLUMNAS)
       .eq('empresa_id', ctx.empresa.id).is('deleted_at', null).gte('fecha', desde).lte('fecha', hasta)
-      .order('fecha').order('entrada'),
+      .order('fecha').order('created_at').order('id'),   // por orden de carga: al cambiar una hora la fila no se mueve (Enzo, 2026-12-22)
     pVinculos,
     verOpe ? ctx.api.from('ope_faenas').select('id, titulo, tercero_id, fecha_inicio, fecha_fin, dias, terceros(nombre_fantasia, razon_social), ope_sitios(nombre)')
       .eq('empresa_id', ctx.empresa.id).is('deleted_at', null).eq('estado', 'programada').lte('fecha_inicio', hasta).gte('fecha_fin', desde) : { data: [] },
@@ -105,7 +115,14 @@ export default async function vista(ctx) {
   const personas = new Map(vinculos.data.map((v) => [v.persona_id, v]));
   const activos = vinculos.data.filter((v) => v.estado === 'activo').sort((a, b) => nombre(a.personas).localeCompare(nombre(b.personas)));
   const porDia = new Map();
-  for (const r of regs.data) { if (!porDia.has(r.fecha)) porDia.set(r.fecha, []); porDia.get(r.fecha).push(r); }
+  const sumarReg = (r) => { if (!porDia.has(r.fecha)) porDia.set(r.fecha, []); porDia.get(r.fecha).push(r); };
+  regs.data.forEach(sumarReg);
+  // Lo que se guarda se anota aquí mismo y se repinta con lo que ya está en memoria, sin volver a pedir todo (2026-12-22:
+  // cada trabajador agregado recargaba la pantalla y reemplazaba los campos mientras se escribía)
+  const enVuelo = new Set();
+  const seguir = (p) => { enVuelo.add(p); p.finally(() => enVuelo.delete(p)); return p; };
+  const guardado = async () => { while (enVuelo.size) await Promise.allSettled([...enVuelo]); };
+  const quitarReg = (r) => { regs.data = regs.data.filter((x) => x.id !== r.id); porDia.set(r.fecha, (porDia.get(r.fecha) ?? []).filter((x) => x.id !== r.id)); };
   const diasSemana = [0, 1, 2, 3, 4, 5, 6].map((i) => sumarDias(desde, i));
 
   // Faenas (texto como lo escriben Planificación y el marcaje) y su color de cliente
@@ -139,16 +156,17 @@ export default async function vista(ctx) {
     ? regs.data.some((r) => Number(r.vueltas) > 0) || activos.some((v) => haceVueltas(v.persona_id))
     : verOpe || regs.data.some((r) => Number(r.vueltas) > 0) || vinculos.data.some((v) => v.estado === 'activo' && /chofer|conductor/i.test(v.cargo ?? ''));
   estado.conVueltas = conVueltas;
-  const filtro = campoFiltroFaena(regs.data, () => ctx.refrescar());
+  const filtro = campoFiltroFaena(regs.data, () => repintar());
   // Horas que se pisan: misma persona, mismo día, horarios solapados
   const pisan = new Set();
   const iv = (r) => { const a = aMin(r.entrada); return [a, a + minutosRegistro(r)]; };
-  for (const delDia of porDia.values()) for (let i = 0; i < delDia.length; i++) for (let j = i + 1; j < delDia.length; j++) {
+  const calcularPisan = () => { pisan.clear(); for (const delDia of porDia.values()) for (let i = 0; i < delDia.length; i++) for (let j = i + 1; j < delDia.length; j++) {
     const a = delDia[i]; const b = delDia[j];
     if (a.persona_id !== b.persona_id) continue;
     const [a0, a1] = iv(a); const [b0, b1] = iv(b);
     if (a0 < b1 && b0 < a1) { pisan.add(a.id); pisan.add(b.id); }
-  }
+  } };
+  calcularPisan();
   const listaPersonas = el('datalist', { id: 'hz-personas' }, activos.map((v) => el('option', { value: `${nombre(v.personas)}${v.cargo ? ` · ${v.cargo}` : ''}` })));
   const listasFaenas = diasSemana.map((d) => el('datalist', { id: `hz-faenas-${d}` }, faenasDe(d).map((f) => el('option', { value: f.texto }))));
   const personaDeTexto = (t) => {
@@ -160,8 +178,11 @@ export default async function vista(ctx) {
   };
 
   // Guarda una fila existente al cambiar (persona no se cambia: se elimina y se crea otra)
-  const guardarFila = async (r, campos, tr) => {
-    const entrada = campos.entrada.value; const salida = campos.salida.value;
+  // Una hora que todavía se está escribiendo no se guarda a medias: vale la última completa
+  const horaDe = (c) => (document.activeElement === c ? c.dataset.ultimo ?? '' : c.value);
+  const guardarFila = (r, campos, tr) => seguir(guardarFilaYa(r, campos, tr));
+  const guardarFilaYa = async (r, campos, tr) => {
+    const entrada = horaDe(campos.entrada); const salida = horaDe(campos.salida);
     if (entrada && entrada === salida) { avisar('La entrada y la salida no pueden ser iguales.', 'error'); return; }
     const cambios = { entrada: entrada || null, salida: salida || null, faena: campos.faena.value.trim() || null, vueltas: Math.max(0, Number(campos.vueltas.value) || 0) };
     if (hhmm(r.entrada) === entrada && hhmm(r.salida) === salida && (r.faena ?? null) === cambios.faena && (r.vueltas || 0) === cambios.vueltas) return;
@@ -170,13 +191,15 @@ export default async function vista(ctx) {
     tr.classList.remove('hz-guardando');
     if (error || !data?.length) { avisar(error?.message ?? 'No tienes permiso para editar.', 'error'); return; }
     // Sin volver a armar la pantalla (2026-11-16): rearmarla mientras se escribe la hora cortaba lo escrito
-    Object.assign(r, cambios, { entrada: cambios.entrada, salida: cambios.salida });
+    Object.assign(r, cambios);
+    alDia();
   };
   // Fila nueva: se guarda apenas tiene trabajador (entrada y salida se completan después y se guardan al cambiar)
   // Una fila nueva se inserta UNA vez (2026-11-16: el mismo cambio llegaba dos veces y quedaban duplicadas): si ya
   // se guardó (n.id), lo que cambie después se actualiza en esa misma fila.
-  const guardarNueva = async (n, campos) => {
-    if (n.id) { await guardarFila(n.fila, campos, campos.persona.closest('tr')); return; }
+  const guardarNueva = (n, campos) => seguir(guardarNuevaYa(n, campos));
+  const guardarNuevaYa = async (n, campos) => {
+    if (n.id) { await cambiarPersona(n.fila, campos.persona); await guardarFilaYa(n.fila, campos, campos.persona.closest('tr')); return; }
     if (n.guardando) { n.pendiente = true; return; }
     const persona_id = personaDeTexto(campos.persona.value);
     if (!campos.persona.value.trim()) return;
@@ -193,18 +216,44 @@ export default async function vista(ctx) {
       }
     }
     n.guardando = true;
-    const fila = { empresa_id: ctx.empresa.id, persona_id, fecha: n.fecha, entrada: campos.entrada.value || null, salida: campos.salida.value || null,
+    const fila = { empresa_id: ctx.empresa.id, persona_id, fecha: n.fecha, entrada: horaDe(campos.entrada) || null, salida: horaDe(campos.salida) || null,
       faena: campos.faena.value.trim() || null, vueltas: Math.max(0, Number(campos.vueltas.value) || 0) };
-    const { data, error } = await ctx.api.from('asis_horas').insert(fila).select('id, persona_id, fecha, entrada, salida, faena, vueltas, notas, origen');
+    const { data, error } = await ctx.api.from('asis_horas').insert(fila).select(COLUMNAS);
     n.guardando = false;
     if (error) { avisar(error.message, 'error'); return; }
     n.id = data[0].id; n.fila = data[0];
     estado.nuevas = estado.nuevas.filter((x) => x !== n);
-    if (n.pendiente) { n.pendiente = false; await guardarFila(n.fila, campos, campos.persona.closest('tr')); }
-    // Se rearma la pantalla solo si no se está escribiendo en esta fila (si no, al salir de ella)
-    if (!campos.persona.closest('tr')?.contains(document.activeElement)) refrescar([n.uid, n.id]);   // sin aviso
+    regs.data.push(n.fila); sumarReg(n.fila); alDia();
+    if (n.pendiente) { n.pendiente = false; await cambiarPersona(n.fila, campos.persona); await guardarFilaYa(n.fila, campos, campos.persona.closest('tr')); }
+    fijarFila(n, campos.persona.closest('tr'));   // si ya se salió de la fila; si no, al salir
+  };
+  // Al salir de una fila nueva ya guardada, solo esa fila pasa a ser una normal: no se toca el resto de la pantalla
+  const fijarFila = async (n, tr) => {
+    const dentro = () => !tr?.isConnected || tr.contains(document.activeElement);
+    if (!n.id || dentro()) return;
+    await new Promise((ok) => { setTimeout(ok, 300); });   // que alcance a terminar el clic que sacó el foco
+    await guardado();
+    if (!dentro()) { tr.replaceWith(fila(n.fila)); filasPorLlave.delete(n.uid); alDia(); }
+  };
+  // Se eligió mal al trabajador: se cambia en la misma fila
+  const cambiarPersona = async (r, campo) => {
+    const persona_id = personaDeTexto(campo.value);
+    if (!persona_id) { if (campo.value.trim()) avisar('Elige a la persona de la lista (nombre con ficha activa).', 'error'); return false; }
+    if (persona_id === r.persona_id) return true;
+    const { data, error } = await ctx.api.from('asis_horas').update({ persona_id }).eq('id', r.id).select('id');
+    if (error || !data?.length) { avisar(error?.message ?? 'No tienes permiso para editar.', 'error'); return false; }
+    r.persona_id = persona_id; alDia();
+    return true;
   };
 
+  // Repinta con lo que hay en memoria (instantáneo); alDia solo pone al día totales y avisos, sin tocar los campos
+  const resumenes = [];
+  const alDia = () => { calcularPisan(); for (const x of filasPorLlave.values()) x.marcarPisa(); for (const f of resumenes) f(); };
+  const repintar = async (enfocar = null) => {
+    await guardado();
+    pintarDias();
+    if (enfocar) { const c = document.querySelector(`[data-hz="${CSS.escape(enfocar)}"]`); c?.scrollIntoView({ block: 'nearest' }); c?.focus({ preventScroll: true }); }
+  };
   const filasPorLlave = new Map();   // llave de la fila → { r, nueva, tr, campos }
   const fila = (r, nueva = null) => {
     const llave = r ? r.id : nueva.uid;
@@ -214,7 +263,7 @@ export default async function vista(ctx) {
     const editable = nueva ? puedeCrear : puedeEditar && !desdeMarcaje;
     const persona = nueva
       ? el('input', { class: 'campo hz-persona', list: 'hz-personas', placeholder: 'Trabajador', autocomplete: 'off', value: nueva.persona ?? '', 'aria-label': 'Trabajador', 'data-planilla': '', ...hz('persona') })
-      : el('span', { class: 'hz-nombre', title: personas.get(r.persona_id) ? `${nombre(personas.get(r.persona_id).personas)}${personas.get(r.persona_id).cargo ? ` · ${personas.get(r.persona_id).cargo}` : ''}` : null }, personas.get(r.persona_id) ? nombreCorto(personas.get(r.persona_id).personas) : 'Persona sin vínculo');
+      : el('span', { class: `hz-nombre${editable && !r.origen ? ' hz-nombre-editable' : ''}`, title: personas.get(r.persona_id) ? `${nombre(personas.get(r.persona_id).personas)}${personas.get(r.persona_id).cargo ? ` · ${personas.get(r.persona_id).cargo}` : ''}` : null }, personas.get(r.persona_id) ? nombreCorto(personas.get(r.persona_id).personas) : 'Persona sin vínculo');
     const textoFaenaFila = nueva ? nueva.faena ?? '' : r.faena ?? '';
     const faena = el('input', { class: 'campo hz-faena', list: `hz-faenas-${nueva ? nueva.fecha : r.fecha}`, placeholder: 'Faena', value: textoFaenaFila, title: textoFaenaFila || null, disabled: !editable, 'aria-label': 'Faena', 'data-planilla': '', ...hz('faena') });
     faena.addEventListener('change', () => { faena.title = faena.value; });
@@ -233,19 +282,40 @@ export default async function vista(ctx) {
       total.replaceChildren(horas(minutosRegistro({ entrada: ent, salida: sal })), el('span', { class: `turno-tag turno-${noche ? 'noche' : 'dia'}` }, noche ? 'Noche' : 'Día'));
     };
     if (!nueva) pintarTotal(hhmm(r.entrada), hhmm(r.salida));
+    // Tocar el nombre de una fila cargada a mano permite cambiar al trabajador
+    if (!nueva && editable && !r.origen) {
+      Object.assign(persona, { tabIndex: 0 }); persona.setAttribute('role', 'button'); persona.title = `${persona.title} · Clic para cambiar al trabajador`;
+      const abrir = () => {
+        const c = el('input', { class: 'campo hz-persona', list: 'hz-personas', autocomplete: 'off', value: personas.get(r.persona_id) ? nombre(personas.get(r.persona_id).personas) : '', 'aria-label': 'Trabajador', 'data-planilla': '' });
+        let listo = false;
+        const cerrar = () => { if (!listo && tr.isConnected) { listo = true; tr.replaceWith(fila(r)); alDia(); } };
+        c.addEventListener('change', () => { const antes = r.persona_id; seguir(cambiarPersona(r, c)).then((ok) => { if (ok && r.persona_id !== antes) cerrar(); }); });
+        c.addEventListener('blur', () => setTimeout(async () => { await guardado(); if (document.activeElement !== c) cerrar(); }, 300));
+        persona.replaceWith(c); c.focus(); c.select();
+      };
+      persona.addEventListener('click', abrir);
+      persona.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); abrir(); } });
+    }
+    const avisoPisa = el('div', { class: 'texto-chico pct-mal' });
     const incompleta = nueva && !!nueva.persona;   // escribió un nombre que no calza con nadie: aún no se guarda
     const tr = el('tr', { class: `${pisan.has(r?.id) ? 'hz-pisa' : ''}${nueva ? ' hz-nueva' : ''}`, 'data-k': llave },
       el('td', {}, persona, incompleta ? el('span', { class: 'chip chip-pend', title: 'Se guarda apenas eliges al trabajador de la lista' }, 'Sin guardar: elige al trabajador') : null, segunHorario ? el('span', { class: 'chip chip-ok', title: 'Se creó solo según su turno. Si llegó tarde o hizo horas extra, cambia la hora; si faltó, márcalo ausente.' }, (r.notas ?? '').startsWith('Corregido') ? 'horario corregido' : 'según horario') : null, desdeMarcaje ? el('span', { class: 'chip chip-pend', title: 'Del marcaje: se cambia con Corregir (guarda la hora original y el motivo)' }, (r.notas ?? '').includes('terreno') ? 'terreno' : 'tablet') : null,
-        pisan.has(r?.id) ? el('div', { class: 'texto-chico pct-mal' }, 'Se pisa con otra hora de esta persona ese día') : null),
+        avisoPisa),
       conFaena ? el('td', {}, faena) : null, el('td', { class: 'hz-horario' }, entrada, el('span', { class: 'texto-suave' }, '→'), salida, (nueva ? puedeCrear : puedeEditar) ? el('button', { type: 'button', class: 'hz-arrastre', title: 'Copiar este horario: arrástralo hacia abajo hasta donde quieras, o haz clic para elegir a quiénes', 'aria-label': 'Copiar este horario a otras personas', tabindex: '-1' }) : null), el('td', {}, total), conVueltas ? el('td', { class: 'hz-celda-vueltas' }, conCampoVueltas ? vueltas : null) : null,
       el('td', { class: 'acciones-fila' },
-        nueva ? el('button', { type: 'button', class: 'boton-icono', title: 'Quitar fila', 'aria-label': 'Quitar fila', onclick: () => { estado.nuevas = estado.nuevas.filter((x) => x !== nueva); refrescar(); } }, icono('cerrar', { tam: 16 }))
+        nueva ? el('button', { type: 'button', class: 'boton-icono', title: 'Quitar fila', 'aria-label': 'Quitar fila', onclick: async () => {
+          await guardado();
+          if (nueva.id) { eliminar(ctx, nueva.fila, () => { quitarReg(nueva.fila); repintar(); }); return; }   // ya estaba guardada
+          estado.nuevas = estado.nuevas.filter((x) => x !== nueva); repintar();
+        } }, icono('cerrar', { tam: 16 }))
           : desdeMarcaje && puedeEditar ? el('button', { type: 'button', class: 'boton boton-secundario boton-chico', title: 'Corrige la entrada o la salida marcada (queda la hora original y el motivo)', onclick: () => corregirMarcaje(ctx, r) }, 'Corregir')
           : segunHorario ? (puedeEditar ? el('button', { type: 'button', class: 'boton boton-secundario boton-chico', title: 'No vino: el día deja de contar', onclick: () => ausente(ctx, r, personas.get(r.persona_id)) }, 'Ausente') : null)
-          : puedeEliminar ? el('button', { type: 'button', class: 'boton-icono', title: 'Eliminar', 'aria-label': 'Eliminar registro', onclick: () => eliminar(ctx, r) }, icono('basura', { tam: 16 })) : null));
+          : puedeEliminar ? el('button', { type: 'button', class: 'boton-icono', title: 'Eliminar', 'aria-label': 'Eliminar registro', onclick: () => eliminar(ctx, r, () => { quitarReg(r); repintar(); }) }, icono('basura', { tam: 16 })) : null));
     const campos = { persona, faena, entrada, salida, vueltas };
     const anotar = () => { Object.assign(nueva, { persona: persona.value, faena: faena.value, entrada: entrada.value, salida: salida.value, vueltas: Number(vueltas.value) || 0 }); };
-    filasPorLlave.set(llave, { r, nueva, tr, campos });
+    const marcarPisa = () => { const p = pisan.has(r?.id ?? nueva?.id); tr.classList.toggle('hz-pisa', p); avisoPisa.textContent = p ? 'Se pisa con otra hora de esta persona ese día' : ''; };
+    marcarPisa();
+    filasPorLlave.set(llave, { r, nueva, tr, campos, marcarPisa, pintarTotal });
     const alCambiar = () => {
       if (entrada.value || salida.value) pintarTotal(entrada.value, salida.value);
       if (nueva) { anotar(); guardarNueva(nueva, campos); }
@@ -253,8 +323,8 @@ export default async function vista(ctx) {
     };
     // Las horas se guardan al salir del campo (el reloj del navegador avisa "change" con cada dígito: 20:03, 00:03…)
     for (const c of [faena, vueltas, nueva ? persona : null]) if (c) c.addEventListener('change', alCambiar);
-    for (const c of [entrada, salida]) c.addEventListener('blur', () => { if ((nueva ? nueva[c === entrada ? 'entrada' : 'salida'] ?? '' : hhmm(r[c === entrada ? 'entrada' : 'salida'])) !== c.value || nueva?.id) alCambiar(); });
-    if (nueva) tr.addEventListener('focusout', (ev) => { if (nueva.id && !tr.contains(ev.relatedTarget)) setTimeout(() => refrescar(), 0); });
+    for (const c of [entrada, salida]) c.addEventListener('blur', () => { if ((nueva ? nueva[c === entrada ? 'entrada' : 'salida'] ?? '' : hhmm(r[c === entrada ? 'entrada' : 'salida'])) !== c.value || nueva?.id || nueva?.guardando) alCambiar(); });
+    if (nueva) tr.addEventListener('focusout', (ev) => { if (!tr.contains(ev.relatedTarget)) setTimeout(() => fijarFila(nueva, tr), 0); });
     if (nueva) { persona.addEventListener('input', () => persona.classList.remove('campo-error')); for (const x of [persona, faena, entrada, salida, vueltas]) x.addEventListener('input', anotar); }
     return tr;
   };
@@ -287,7 +357,8 @@ export default async function vista(ctx) {
     const delMarcaje = destinos.filter((x) => x.r?.origen === 'marcaje');
     const existentes = puedeEditar ? destinos.filter((x) => x.r && x.r.origen !== 'marcaje') : [];
     const nuevas = destinos.filter((x) => x.nueva);
-    for (const x of nuevas) { Object.assign(x.nueva, { entrada, salida }); x.campos.entrada.value = entrada; x.campos.salida.value = salida; }
+    const poner = (x) => { for (const [c, v] of [[x.campos.entrada, entrada], [x.campos.salida, salida]]) { c.value = v; c.dataset.ultimo = v; } x.pintarTotal(entrada, salida); };
+    for (const x of nuevas) { Object.assign(x.nueva, { entrada, salida }); poner(x); }
    
     if (existentes.length) {
       const { data, error } = await ctx.api.from('asis_horas').update({ entrada, salida }).in('id', existentes.map((x) => x.r.id)).select('id');
@@ -295,10 +366,12 @@ export default async function vista(ctx) {
       const horario = existentes.filter((x) => x.r.origen === 'horario' && !(x.r.notas ?? '').startsWith('Corregido')).map((x) => x.r.id);
       if (horario.length) await ctx.api.from('asis_horas').update({ notas: 'Corregido (retraso u horas extra)' }).in('id', horario);
       if ((data?.length ?? 0) < existentes.length) avisar('Algunas filas no se pudieron cambiar (sin permiso).', 'error');
+      const hechas = new Set((data ?? []).map((y) => y.id));
+      for (const x of existentes) if (hechas.has(x.r.id)) { Object.assign(x.r, { entrada, salida, ...(horario.includes(x.r.id) ? { notas: 'Corregido (retraso u horas extra)' } : {}) }); poner(x); }
     }
     for (const x of nuevas) await guardarNueva(x.nueva, x.campos);
     avisar(`Horario ${entrada} – ${salida} copiado a ${existentes.length + nuevas.length} ${existentes.length + nuevas.length === 1 ? 'fila' : 'filas'}${delMarcaje.length ? ` (${delMarcaje.length} del marcaje no se tocan: se cambian con Corregir)` : ''}.`);
-    refrescar();
+    alDia();
   }
   // Las mismas horas en otra faena del día (ej.: Cámara 1 y Cámara 2 por separado)
   // Juntar: las horas de esta faena pasan a otra del día (ej.: el mismo trabajo escrito de dos formas)
@@ -392,22 +465,33 @@ export default async function vista(ctx) {
     const verSinFaena = !!estado.filtro || estado.verSinFaena.has(d) || nuevasDe(d).some((n) => !clave(n.faena));
     if (sinFaena && !verSinFaena) grupos.delete('');
     const orden = [...grupos.entries()].sort(([a], [b]) => (a === '') - (b === '') || a.localeCompare(b));
-    const agregarEn = (texto) => {
+    const agregarEn = async (texto, tbody = null) => {
+      // Si ya hay una fila en blanco en esta faena se va a esa (varios clics seguidos no agregan varias)
+      const libre = nuevasDe(d).find((n) => !n.guardando && !n.id && !n.persona.trim() && clave(n.faena) === clave(texto));
+      const campo = libre && document.querySelector(`[data-hz="${CSS.escape(`${libre.uid}|persona`)}"]`);
+      if (campo) { campo.scrollIntoView({ block: 'nearest' }); campo.focus(); return; }
       const uid = `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       estado.dia = d; estado.diasAbiertos.add(d); estado.abiertas.add(`${d}|${clave(texto)}`);
-      estado.nuevas.push({ uid, empresa: ctx.empresa.id, fecha: d, faena: texto, persona: '', entrada: '', salida: '', vueltas: 0 });
-      refrescar(null, `${uid}|persona`);
+      const n = { uid, empresa: ctx.empresa.id, fecha: d, faena: texto, persona: '', entrada: '', salida: '', vueltas: 0 };
+      estado.nuevas.push(n);
+      if (tbody?.isConnected) { const tr = fila(null, n); tbody.append(tr); alDia(); tr.querySelector('.hz-persona').focus(); return; }
+      await repintar(`${uid}|persona`);
     };
     const bloques = orden.map(([k, g]) => {
       const color = colorFaena(g.texto);
-      const min = delDia.filter((r) => clave(r.faena) === k).reduce((s, r) => s + minutosRegistro(r), 0);
       // Las faenas parten plegadas (Enzo, 2026-11-06); se abren al tocarlas y siguen abiertas al guardar. Sin Faenas hay un solo
       // grupo: abierto. Con filtro se ve directo la faena elegida.
       const llave = `${d}|${k}`;
       const abierto = !conFaena || !!estado.filtro || estado.abiertas.has(llave) || nuevasDe(d).some((n) => clave(n.faena) === k);
-      const resumen = [el('strong', {}, g.texto || (conFaena ? 'Sin faena' : 'Trabajadores')),
-        el('span', { class: 'texto-suave texto-chico' }, g.filas.length ? `${g.filas.length} registro${g.filas.length > 1 ? 's' : ''} · ${horas(min)}` : 'sin horas aún'),
-        g.filas.some((tr) => tr.classList.contains('hz-pisa')) ? el('span', { class: 'chip chip-venc' }, 'Horas que se pisan') : null];
+      const tbody = g.filas.length ? el('tbody', {}, g.filas) : null;
+      const cuenta = el('span', { class: 'texto-suave texto-chico' }); const avisoGrupo = el('span', {});
+      const resumen = [el('strong', {}, g.texto || (conFaena ? 'Sin faena' : 'Trabajadores')), cuenta, avisoGrupo];
+      const pintarResumen = () => {
+        const n = tbody?.rows.length ?? 0; const min = registrosDe(d).filter((r) => clave(r.faena) === k).reduce((s, r) => s + minutosRegistro(r), 0);
+        cuenta.textContent = n ? `${n} registro${n > 1 ? 's' : ''} · ${horas(min)}` : 'sin horas aún';
+        avisoGrupo.replaceChildren(...(tbody?.querySelector('.hz-pisa') ? [el('span', { class: 'chip chip-venc' }, 'Horas que se pisan')] : []));
+      };
+      pintarResumen(); resumenes.push(pintarResumen);
       const cuerpo = el('div', { class: 'hz-grupo-cuerpo', hidden: !abierto });
       const cabeza = conFaena ? el('button', { type: 'button', class: 'hz-grupo-cabeza hz-grupo-boton', 'aria-expanded': String(abierto), onclick: () => {
         const abrir = cuerpo.hidden; cuerpo.hidden = !abrir; cabeza.setAttribute('aria-expanded', String(abrir));
@@ -416,9 +500,9 @@ export default async function vista(ctx) {
       cuerpo.append(...[
         g.filas.length ? el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla hz-tabla' },
           el('thead', {}, el('tr', {}, ['Trabajador', ...(conFaena ? ['Faena'] : []), 'Horario', 'Horas', ...(conVueltas ? ['Vueltas'] : []), ''].map((t) => el('th', {}, t)))),
-          planilla(el('tbody', {}, g.filas), () => agregarEn(g.texto), d))) : null,
+          planilla(tbody, () => agregarEn(g.texto, tbody), d))) : null,
         el('div', { class: 'hz-acciones' },
-          puedeCrear ? el('button', { type: 'button', class: 'boton-enlace hz-agregar', onclick: () => agregarEn(g.texto) }, icono('mas', { tam: 14 }), g.texto ? 'persona en esta faena' : conFaena ? 'persona (sin faena)' : 'persona') : null,
+          puedeCrear ? el('button', { type: 'button', class: 'boton-enlace hz-agregar', onclick: () => agregarEn(g.texto, tbody) }, icono('mas', { tam: 14 }), g.texto ? 'persona en esta faena' : conFaena ? 'persona (sin faena)' : 'persona') : null,
           puedeCrear && conFaena && g.regs.length ? el('button', { type: 'button', class: 'boton-enlace hz-agregar', onclick: () => copiarAFaena(d, g) }, icono('copiar', { tam: 14 }), 'copiar a otra faena') : null,
           puedeEditar && conFaena && g.regs.length ? el('button', { type: 'button', class: 'boton-enlace hz-agregar', onclick: () => juntarFaena(d, g) }, icono('arrastrar', { tam: 14 }), 'juntar con otra faena') : null),
       ].filter(Boolean));
@@ -427,7 +511,7 @@ export default async function vista(ctx) {
 
     const aus = ausentesDe(d);
     const nSinFaena = sinFaena ? sinFaena.filas.length : 0;
-    const alternarSinFaena = () => { if (estado.verSinFaena.has(d)) estado.verSinFaena.delete(d); else { estado.verSinFaena.add(d); estado.abiertas.add(`${d}|`); } refrescar(); };
+    const alternarSinFaena = () => { if (estado.verSinFaena.has(d)) estado.verSinFaena.delete(d); else { estado.verSinFaena.add(d); estado.abiertas.add(`${d}|`); } repintar(); };
 
     return [
       bloques.length ? bloques : (!vacias.length && !nSinFaena ? el('p', { class: 'texto-suave' }, conFaena ? 'Sin registros ni faenas este día.' : 'Sin registros este día.') : null),
@@ -443,9 +527,15 @@ export default async function vista(ctx) {
 
   // ---- La semana: un bloque por cada día con horas cargadas; los demás quedan abajo para abrirlos si hace falta
   const conCarga = (d) => registrosDe(d).length > 0 || nuevasDe(d).length > 0 || abiertasDe(d).length > 0 || (!estado.filtro && (ausentesDe(d).length > 0 || estado.diasAbiertos.has(d)));
+  const cajaDias = el('div', { class: 'sem-dias' }); const cajaOtros = el('div', { class: 'sem-otros' });
+  const pintarDias = () => {
+  filasPorLlave.clear(); resumenes.length = 0; calcularPisan();
   const listados = diasSemana.filter(conCarga);
   const bloquesDia = listados.map((d) => {
     const abierto = !!estado.filtro || estado.diasAbiertos.has(d) || nuevasDe(d).length > 0 || abiertasDe(d).length > 0;
+    const textoResumen = () => (conFaena && !registrosDe(d).some((r) => clave(r.faena)) ? 'sin horas en faenas' : resumenDia(conFaena ? registrosDe(d).filter((r) => clave(r.faena)) : registrosDe(d), conFaena));
+    const resumen = el('span', { class: 'sem-dia-resumen' }, textoResumen());
+    resumenes.push(() => { resumen.textContent = textoResumen(); });
     const cuerpo = el('div', { class: 'sem-dia-cuerpo', hidden: !abierto }, detalleDia(d));
     const cabeza = el('button', { type: 'button', class: 'sem-dia-cabeza', 'aria-expanded': String(abierto), onclick: () => {
       const abrir = cuerpo.hidden; cuerpo.hidden = !abrir; cabeza.setAttribute('aria-expanded', String(abrir));
@@ -453,10 +543,16 @@ export default async function vista(ctx) {
       if (abrir) estado.diasAbiertos.add(d); else estado.diasAbiertos.delete(d);
     } }, icono('derecha', { tam: 18 }), el('strong', {}, `${DIAS_LARGOS[(new Date(`${d}T12:00:00`).getDay() + 6) % 7]} ${Number(d.slice(8))}`), d === hoy ? el('span', { class: 'chip chip-ok' }, 'Hoy') : null,
       // Junto al día (no al otro lado de la pantalla); con Faenas cuenta solo lo cargado en faenas (los fijos van aparte)
-      el('span', { class: 'sem-dia-resumen' }, conFaena && !registrosDe(d).some((r) => clave(r.faena)) ? 'sin horas en faenas' : resumenDia(conFaena ? registrosDe(d).filter((r) => clave(r.faena)) : registrosDe(d), conFaena)));
+      resumen);
     return el('div', { class: `sem-dia${d === hoy ? ' hoy' : ''}` }, cabeza, cuerpo);
   });
   const otros = estado.filtro ? [] : diasSemana.filter((d) => !listados.includes(d));
+  cajaDias.replaceChildren(...(bloquesDia.length ? bloquesDia : [el('p', { class: 'texto-suave' }, 'Sin horas cargadas esta semana.')]));
+  cajaOtros.hidden = !(otros.length && puedeCrear);
+  cajaOtros.replaceChildren(el('span', { class: 'texto-suave texto-chico' }, 'Días sin carga:'),
+    ...otros.map((d) => el('button', { type: 'button', class: 'boton-enlace', onclick: () => { estado.dia = d; estado.diasAbiertos.add(d); repintar(); } }, icono('mas', { tam: 14 }), `${nombreDia(d)} ${Number(d.slice(8))}`)));
+  };
+  pintarDias();
 
   return el('section', { class: 'listado' },
     el('header', { class: 'listado-cabecera' },
@@ -467,9 +563,7 @@ export default async function vista(ctx) {
     panelSugeridas(ctx, { desde, hasta, regs: regs.data, nombre: (id) => (personas.get(id) ? nombre(personas.get(id).personas) : 'Trabajador'), alCambiar: () => refrescar() }),
     filtro,
     listaPersonas, listasFaenas,
-    el('div', { class: 'sem-dias' }, bloquesDia.length ? bloquesDia : el('p', { class: 'texto-suave' }, 'Sin horas cargadas esta semana.')),
-    otros.length && puedeCrear ? el('div', { class: 'sem-otros' }, el('span', { class: 'texto-suave texto-chico' }, 'Días sin carga:'),
-      otros.map((d) => el('button', { type: 'button', class: 'boton-enlace', onclick: () => { estado.dia = d; estado.diasAbiertos.add(d); ctx.refrescar(); } }, icono('mas', { tam: 14 }), `${nombreDia(d)} ${Number(d.slice(8))}`))) : null,
+    cajaDias, cajaOtros,
     el('p', { class: 'texto-suave texto-chico' }, 'Cada fila se guarda sola al cambiar un dato. Si la salida es menor que la entrada, el turno termina al día siguiente. Las horas que se pisan se marcan en rojo y al pagar se cuentan una sola vez. Las del marcaje (tablet o terreno) se cambian con Corregir, que guarda la hora original y el motivo; una entrada sin salida se cierra con Registrar salida o se anula.'),
   );
 }
@@ -574,7 +668,7 @@ function editar(ctx, r, activos) {
   setTimeout(() => { const s = document.querySelector('dialog[open] select[name="persona"]'); if (s) s.disabled = true; }, 0);
 }
 
-export function eliminar(ctx, r) {
+export function eliminar(ctx, r, alTerminar = ctx.refrescar) {
   abrirFormulario({
     titulo: 'Eliminar registro',
     mensaje: `${hhmm(r.entrada) || 'sin entrada'} – ${hhmm(r.salida) || 'sin salida'} del ${fechaCorta(r.fecha)}. Deja de contar para el pago (queda en la auditoría).`,
@@ -585,7 +679,7 @@ export function eliminar(ctx, r) {
       if (error) throw new Error(error.message);
       if (!data?.length) throw new Error('No tienes permiso para eliminar.');
       avisar('Registro eliminado.');
-      ctx.refrescar();
+      alTerminar();
     },
   });
 }

@@ -1553,6 +1553,8 @@ tr.fila-enlace { cursor: pointer; }
 .hz-horario .campo { display: inline-block; }
 .hz-horario span { margin: 0 4px; }
 .hz-nombre { font-weight: 600; }
+.hz-nombre-editable { cursor: pointer; }
+.hz-nombre-editable:hover, .hz-nombre-editable:focus-visible { border-color: var(--empresa) !important; }
 .hz-pisa td { background: var(--venc-fondo); }
 .hz-nueva td { background: var(--fondo-sutil); }
 .hz-guardando { opacity: .6; }

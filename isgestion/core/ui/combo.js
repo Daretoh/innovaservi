@@ -8,7 +8,7 @@
 //   Con data-planilla (Registro de horas): Enter elige la primera sugerencia y Tab la elige y pasa a la columna siguiente.
 //   data-flechas: con la lista cerrada, ↑↓ no la abren (la planilla mueve de celda) y el clic tampoco (se abre al escribir o con Alt + ↓); data-sin-sugerencias="…": texto sin coincidencias.
 // Se aplica solo (activarCombos observa la página). Para dejar un campo como el del navegador: atributo data-nativo.
-import { el } from './dom.js?v=1dce645';
+import { el } from './dom.js?v=0c67976';
 
 const UMBRAL = 6;          // opciones desde las que un <select> pasa a buscador
 const MAX_VISIBLES = 150;  // sugerencias que se dibujan a la vez
@@ -163,8 +163,8 @@ function crearControl(entrada, { modo, items, elegir, actual, restaurar }) {
     lista.replaceChildren(...nodos);
     visibles = mostrar;
   };
-  const marcar = (k) => {
-    marcada = visibles.length ? (k + visibles.length) % visibles.length : -1;
+  const marcar = (k, ninguna = false) => {   // ninguna: abrir sin marcar (antes quedaba marcada la última y Enter podía elegir a otra persona, 2026-12-22)
+    marcada = visibles.length && !ninguna ? (k + visibles.length) % visibles.length : -1;
     for (const n of lista.querySelectorAll('.combo-opcion')) n.setAttribute('aria-selected', String(Number(n.dataset.k) === marcada));
     const n = marcada >= 0 ? lista.querySelector(`[data-k="${marcada}"]`) : null;
     if (n) { n.scrollIntoView({ block: 'nearest' }); entrada.setAttribute('aria-activedescendant', n.id); } else entrada.removeAttribute('aria-activedescendant');
@@ -184,7 +184,7 @@ function crearControl(entrada, { modo, items, elegir, actual, restaurar }) {
   const alMover = (ev) => { if (abierta && !(ev.target instanceof Node && lista.contains(ev.target))) ubicar(); };
   const abrir = (texto) => {
     dibujar(texto);
-    const k = texto ? (modo === 'select' ? 0 : -1) : visibles.findIndex((it) => it.i === actual());
+    const k = texto ? (modo === 'select' || entrada.hasAttribute('data-planilla') ? 0 : -1) : visibles.findIndex((it) => it.i === actual());
     if (!abierta) {
       abierta = true; lista.hidden = false;
       if (conPopover) { try { lista.showPopover(); } catch { /* ya abierta */ } }
@@ -192,7 +192,7 @@ function crearControl(entrada, { modo, items, elegir, actual, restaurar }) {
       addEventListener('scroll', alMover, true); addEventListener('resize', alMover);
       globalThis.visualViewport?.addEventListener('resize', alMover); globalThis.visualViewport?.addEventListener('scroll', alMover);
     }
-    ubicar(); marcar(k);
+    ubicar(); marcar(k, k < 0);
   };
   const cerrar = () => {
     if (!abierta) return;
@@ -211,7 +211,7 @@ function crearControl(entrada, { modo, items, elegir, actual, restaurar }) {
   entrada.addEventListener('mousedown', () => {
     if (entrada.disabled || entrada.readOnly || entrada.hasAttribute('data-flechas')) return;   // en la hoja se abre al escribir o con Alt + ↓
     if (abierta) { cerrar(); return; }
-    setTimeout(() => { abrir(''); if (modo === 'select') entrada.select(); }, 0);
+    setTimeout(() => { if (escribio) return; abrir(''); if (modo === 'select') entrada.select(); }, 0);
   });
   entrada.addEventListener('keydown', (ev) => {
     if (entrada.disabled || entrada.readOnly) return;
@@ -220,7 +220,7 @@ function crearControl(entrada, { modo, items, elegir, actual, restaurar }) {
     if ((k === 'ArrowDown' || k === 'ArrowUp') && !ev.altKey && !(entrada.hasAttribute('data-flechas') && !abierta)) {
       ev.preventDefault(); navego = true;
       if (!abierta) { abrir(modo === 'lista' ? entrada.value : ''); if (modo === 'select') entrada.select(); return; }
-      marcar(marcada + (k === 'ArrowDown' ? 1 : -1)); return;
+      marcar(marcada < 0 && k === 'ArrowUp' ? -1 : marcada + (k === 'ArrowDown' ? 1 : -1)); return;
     }
     if (k === 'ArrowDown' && ev.altKey) { ev.preventDefault(); abrir(''); return; }
     const planilla = modo === 'lista' && entrada.hasAttribute('data-planilla');

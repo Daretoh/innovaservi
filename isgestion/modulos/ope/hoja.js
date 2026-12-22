@@ -13,20 +13,23 @@
 //   flechas o arrastrar para marcar, Ctrl + C / V (un bloque pegado desde Excel cae columna por columna en las faenas
 //   y fila por fila hacia abajo), Supr quita a las marcadas y el cuadrito de la celda activa copia a la persona hacia
 //   el lado (otros días) o hacia abajo. Quien ya está en una faena no se repite (se salta).
+// - Filas (Faenas 018, 2026-12-22): cada persona queda en la fila donde se puso (ope_plan_personas.orden). Con las dos
+//   rayitas a la izquierda del nombre se arrastra a la persona con su cargo (o todo lo marcado) a otra fila, faena o día;
+//   si ahí hay alguien, se cambian de lugar. Lo guarda ope_acomodar de una vez: o queda todo, o nada.
 // - Se guarda solo al elegir o salir de la celda (la faena-día se crea una sola vez); las enviadas quedan de solo lectura.
 // - Faenas juntas (Faenas 014, 2026-12-10): varias faenas del mismo día con la misma cuadrilla son UNA columna, con sus
 //   faenas una bajo otra; la gente se escribe en la primera y la base la deja igual en todas. El botón del encabezado
 //   junta con otras faenas del día o separa una.
-import { el } from '../../core/ui/dom.js?v=1dce645';
-import { abrirFormulario } from '../../core/ui/modal.js?v=1dce645';
-import { icono } from '../../core/ui/iconos.js?v=1dce645';
-import { avisar } from '../../core/ui/aviso.js?v=1dce645';
-import { normalizar } from '../../core/ui/combo.js?v=1dce645';
-import { nombreDia, hhmm, sumarDias, hoyISO, esFinde } from '../../core/ui/formato.js?v=1dce645';
-import { ROLES, nombreRol, nombreCompleto, faenasDelDia, etiquetaFaena, horarioDe, dotacionDe, dotTotal, turno3, TURNOS } from './datos.js?v=1dce645';
+import { el } from '../../core/ui/dom.js?v=0c67976';
+import { abrirFormulario } from '../../core/ui/modal.js?v=0c67976';
+import { icono } from '../../core/ui/iconos.js?v=0c67976';
+import { avisar } from '../../core/ui/aviso.js?v=0c67976';
+import { normalizar } from '../../core/ui/combo.js?v=0c67976';
+import { nombreDia, hhmm, sumarDias, hoyISO, esFinde } from '../../core/ui/formato.js?v=0c67976';
+import { ROLES, nombreRol, nombreCompleto, faenasDelDia, etiquetaFaena, horarioDe, dotacionDe, dotTotal, turno3, TURNOS } from './datos.js?v=0c67976';
 
 if (!document.getElementById('ope-hoja-css')) {
-  document.head.append(el('link', { id: 'ope-hoja-css', rel: 'stylesheet', href: new URL('./hoja.css?v=1dce645', import.meta.url).href }));
+  document.head.append(el('link', { id: 'ope-hoja-css', rel: 'stylesheet', href: new URL('./hoja.css?v=0c67976', import.meta.url).href }));
 }
 
 const CORTO = { op: 'Op', cap: 'Cap', sup: 'Sup', prev: 'Prev' };
@@ -42,6 +45,15 @@ export function sigla(nombre) {
   return palabras.slice(0, 3).map((w) => w[0]).join('');
 }
 let secuencia = 0;
+let copiado = null;   // lo último copiado en la hoja, con sus cargos (al pegar lo mismo, los conserva)
+// Cada persona en su fila; quien no tiene fila guardada (o choca) va en las que queden libres, por orden de llegada
+export function enFilas(gente) {
+  const filas = []; const sueltas = [];
+  for (const g of gente) if (g.orden != null && g.orden >= 0 && !filas[g.orden]) filas[g.orden] = g; else sueltas.push(g);
+  let i = 0;
+  for (const g of sueltas) { while (filas[i]) i += 1; filas[i] = g; }
+  return filas;
+}
 
 export function hojaSemana(ctx, { lunes, base, semana, editable }) {
   const e = ctx.empresa.id;
@@ -104,7 +116,7 @@ export function hojaSemana(ctx, { lunes, base, semana, editable }) {
       const planes = juntas.map((x) => semana.planDe(x, fecha));
       const b = { f, juntas, fecha, plan: p ? { id: p.id } : null, bloqueada: planes.some((x) => x?.estado === 'enviada'), h: horarioDe(f, p),
         nec: Math.max(...juntas.map((x, k) => dotTotal(dotacionDe(x, planes[k])))),
-        iniciales: (p?.ope_plan_personas ?? []).map((x) => [x.persona_id, x.rol]), filas: [], planPromesa: null };
+        iniciales: enFilas(p?.ope_plan_personas ?? []), orden: new Map((p?.ope_plan_personas ?? []).map((x) => [x.persona_id, x.orden])), filas: [], planPromesa: null };   // orden: fila guardada de cada persona
       b.j = cols.length; cols.push(b); delDia.get(fecha).push(b);
     }
   }
@@ -128,7 +140,9 @@ export function hojaSemana(ctx, { lunes, base, semana, editable }) {
       x.inPer.addEventListener('change', () => confirmarPersona(x));
       x.inRol.addEventListener('click', (ev) => { ev.stopPropagation(); abrirMenuRol(x); });
     }
-    x.td = el('td', { class: 'hs-c' }, el('div', { class: 'hs-c-in' }, x.inPer, x.inRol));
+    x.mano = solo ? null : el('span', { class: 'hs-mano', title: 'Arrastra para mover a la persona con su cargo (o todo lo marcado)', 'aria-hidden': 'true' }, icono('arrastrar', { tam: 14 }));
+    x.mano?.addEventListener('pointerdown', (ev) => arrastrarPersona(x, ev));
+    x.td = el('td', { class: 'hs-c' }, el('div', { class: 'hs-c-in' }, x.mano, x.inPer, x.inRol));
     pintarCelda(x);
     return x;
   }
@@ -137,6 +151,7 @@ export function hojaSemana(ctx, { lunes, base, semana, editable }) {
     x.inRol.textContent = CORTO[x.rol ?? 'op'];
     x.inRol.title = `Cargo: ${nombreRol[x.rol ?? 'op']}${x.b.bloqueada || !editable ? '' : ' (clic para cambiarlo)'}`;
     x.inRol.hidden = !x.persona_id;
+    if (x.mano) x.mano.hidden = !x.persona_id;
     x.td.className = ['hs-c', x.persona_id ? `rol-${x.rol}` : '', x.error ? 'hs-error' : '', x.b.bloqueada || !editable ? 'hs-solo' : '', x.otraFaena ? 'hs-doble' : '', x.b.ini ? 'hs-ini' : '', plegado(x.b.fecha) ? 'hs-oculta' : ''].filter(Boolean).join(' ');
     x.inPer.title = x.error ?? (x.persona_id ? `${completo(x.persona_id)} · ${nombreRol[x.rol]}${x.otraFaena ? ` · también en ${x.otraFaena}` : ''}${activoDe.has(x.persona_id) ? '' : ' · no es trabajador activo'}` : '');
   }
@@ -189,7 +204,7 @@ export function hojaSemana(ctx, { lunes, base, semana, editable }) {
     const tr = el('tr', {});
     for (const b of cols) {
       if (b.ini) tr.append(el('td', { class: `hs-plegada hs-ini${plegado(b.fecha) ? '' : ' hs-oculta'}`, 'data-dia': b.fecha }));
-      const [pid, rol] = b.iniciales[i] ?? [null, null]; const x = nuevaCelda(b, i, pid, rol); b.filas.push(x); tr.append(x.td);
+      const g = b.iniciales[i]; const x = nuevaCelda(b, i, g?.persona_id ?? null, g?.rol ?? null); b.filas.push(x); tr.append(x.td);
     }
     cuerpo.append(tr);
   };
@@ -316,9 +331,9 @@ export function hojaSemana(ctx, { lunes, base, semana, editable }) {
       try {
         if (id) {
           const plan_id = await asegurarPlan(x.b);
-          const { error } = await ctx.api.from('ope_plan_personas').insert({ plan_id, empresa_id: e, persona_id: id, rol });
+          const { error } = await ctx.api.from('ope_plan_personas').insert({ plan_id, empresa_id: e, persona_id: id, rol, orden: x.i });
           if (error) throw error;
-          puesto = true;
+          puesto = true; x.b.orden.set(id, x.i);
         }
         if (anterior) {
           const { data, error } = await ctx.api.from('ope_plan_personas').delete().eq('plan_id', x.b.plan.id).eq('persona_id', anterior).select('persona_id');
@@ -378,6 +393,105 @@ export function hojaSemana(ctx, { lunes, base, semana, editable }) {
     });
   }
 
+  // ---- Mover personas con su cargo: la celda (o lo marcado) va a otra fila, faena o día; quien estaba ahí pasa al lugar que quedó
+  // pasos: [celda de origen, celda de destino]. Se pinta al tiro y se guarda de una vez; si la base no deja, vuelve atrás.
+  function moverCeldas(pasos) {
+    const origenes = pasos.map(([o]) => o); const destinos = pasos.map(([, d]) => d);
+    const tocadas = [...new Set([...origenes, ...destinos])];
+    if (tocadas.some((x) => x.b.bloqueada)) { avisar('Hay una faena ya enviada: reábrela para mover a su gente.', 'error'); return false; }
+    if (tocadas.some((x) => x.error)) { avisar('Hay una celda en rojo sin guardar: corrígela antes de mover.', 'error'); return false; }
+    const valor = (x) => ({ persona_id: x.persona_id, rol: x.rol });
+    const nuevo = new Map(pasos.map(([o, d]) => [d, valor(o)]));
+    // Lo que había en los destinos ocupa, en orden, las celdas que quedan vacías
+    const desplazadas = destinos.filter((d) => !origenes.includes(d)).map(valor);
+    origenes.filter((o) => !destinos.includes(o)).forEach((o, k) => nuevo.set(o, desplazadas[k] ?? { persona_id: null, rol: null }));
+    const bs = [...new Set(tocadas.map((x) => x.b))];
+    for (const b of bs) {
+      const vistas = new Set();
+      for (const x of b.filas) { const id = (nuevo.get(x) ?? x).persona_id; if (!id) continue; if (vistas.has(id)) { avisar(`${mostrar(id)} ya está en ${b.f.titulo}.`, 'error'); return false; } vistas.add(id); }
+    }
+    const antes = new Map(tocadas.map((x) => [x, valor(x)]));
+    const gente = (b, m) => new Map(b.filas.map((x) => [x, m?.get(x) ?? valor(x)]).filter(([, v]) => v.persona_id).map(([x, v]) => [v.persona_id, { rol: v.rol, i: x.i }]));
+    const cambio = bs.map((b) => ({ b, de: gente(b), a: gente(b, nuevo) }));
+    const pasaDeFaena = cambio.some(({ de, a }) => [...de.keys()].some((id) => !a.has(id)));
+    if (pasaDeFaena && !(puedeQuitar && ctx.puede('ope', 'crear'))) { avisar('Tu rol no permite pasar a alguien a otra faena (solo cambiarlo de fila).', 'error'); return false; }
+    for (const [x, v] of nuevo) Object.assign(x, v);
+    asegurarFilaLibre();
+    const fechas = [...new Set(bs.map((b) => b.fecha))];
+    fechas.forEach(refrescarDia);
+    const espera = Promise.all(bs.flatMap((b) => b.filas.map((x) => x.cola)));   // primero lo que ya se estaba guardando
+    const guardar = espera.then(async () => {
+      tocadas.forEach((x) => x.td.classList.add('hs-guardando'));
+      try {
+        const envio = [];
+        for (const { b, de, a } of cambio) {
+          const plan = a.size || b.plan ? await asegurarPlan(b) : null; if (!plan) continue;
+          for (const id of de.keys()) if (!a.has(id)) envio.push({ plan, persona: id, accion: 'quitar' });
+          for (const [id, v] of a) {
+            if (!de.has(id)) envio.push({ plan, persona: id, accion: 'poner', rol: v.rol, orden: v.i });
+            else if (b.orden.get(id) !== v.i) envio.push({ plan, persona: id, accion: 'orden', orden: v.i });
+          }
+        }
+        if (envio.length) { const { error } = await ctx.api.rpc('ope_acomodar', { p_cambios: envio }); if (error) throw error; }
+        for (const { b, a } of cambio) b.orden = new Map([...a].map(([id, v]) => [id, v.i]));
+        cambios += 1;
+      } catch (err) {
+        for (const [x, v] of antes) Object.assign(x, v);
+        avisar(`No se pudo mover: ${err.message}`, 'error');
+      } finally {
+        tocadas.forEach((x) => x.td.classList.remove('hs-guardando'));
+        fechas.forEach(refrescarDia);
+      }
+    });
+    for (const b of bs) for (const x of b.filas) x.cola = guardar;   // lo que se cambie después espera a que termine
+    return true;
+  }
+  function arrastrarPersona(x, ev) {
+    if (ev.button !== 0 || !x.persona_id) return;
+    ev.preventDefault(); ev.stopPropagation();
+    document.activeElement?.blur?.();
+    const r = rango();
+    const enBloque = varias() && x.i >= r.i0 && x.i <= r.i1 && x.b.j >= r.j0 && x.b.j <= r.j1;
+    if (!enBloque) { sel.a = sel.b = { i: x.i, j: x.b.j }; pintarSel(); }
+    const visibles = cols.map((_, j) => j).filter(visible);
+    const pos = (j) => visibles.indexOf(j);
+    const origen = [];
+    const q = enBloque ? r : { i0: x.i, i1: x.i, j0: x.b.j, j1: x.b.j };
+    for (let i = q.i0; i <= q.i1; i++) for (let j = q.j0; j <= q.j1; j++) if (visible(j) && celda(i, j)) origen.push(celda(i, j));
+    let fin = null; let pasos = null;
+    const limpiar = () => cuerpo.querySelectorAll('.hs-destino').forEach((n) => n.classList.remove('hs-destino'));
+    const mover = (e2) => {
+      fantasma.style.transform = `translate(${e2.clientX + 12}px, ${e2.clientY + 8}px)`;
+      // Cerca del borde la hoja se corre sola
+      const caja = tabla.parentElement; const c = caja.getBoundingClientRect();
+      if (e2.clientX > c.right - 36) caja.scrollLeft += 18; else if (e2.clientX < c.left + 36) caja.scrollLeft -= 18;
+      if (e2.clientY > c.bottom - 48) caja.scrollTop += 14; else if (e2.clientY < c.top + 120) caja.scrollTop -= 14;
+      const p = posDe(document.elementFromPoint(e2.clientX, e2.clientY)?.closest('td.hs-c')?.querySelector('.hs-persona'));
+      if (!p || (fin && p.i === fin.i && p.j === fin.j)) return;
+      fin = p; limpiar();
+      const di = p.i - x.i; const dj = pos(p.j) - pos(x.b.j);
+      const lista = origen.map((o) => [o, celda(o.i + di, visibles[pos(o.b.j) + dj])]);
+      pasos = (di || dj) && lista.every(([, d]) => d) ? lista : null;
+      for (const [, d] of pasos ?? []) d.td.classList.add('hs-destino');
+    };
+    const terminar = (e2) => {
+      x.mano.removeEventListener('pointermove', mover); x.mano.removeEventListener('pointerup', terminar); x.mano.removeEventListener('pointercancel', terminar);
+      document.removeEventListener('keydown', escape, true);
+      fantasma.remove(); limpiar(); origen.forEach((o) => o.td.classList.remove('hs-moviendo'));
+      if (e2?.type !== 'pointerup' || !pasos) return;
+      if (moverCeldas(pasos)) { const ds = pasos.map(([, d]) => d); sel.a = { i: ds[0].i, j: ds[0].b.j }; sel.b = { i: ds.at(-1).i, j: ds.at(-1).b.j }; pintarSel(); }
+    };
+    const escape = (e2) => { if (e2.key === 'Escape') { e2.preventDefault(); e2.stopPropagation(); terminar(null); } };
+    const n = origen.filter((o) => o.persona_id).length;
+    const fantasma = el('div', { class: 'hs-fantasma' }, n > 1 ? `${n} personas` : `${mostrar(x.persona_id)} · ${CORTO[x.rol]}`);
+    fantasma.style.transform = `translate(${ev.clientX + 12}px, ${ev.clientY + 8}px)`;
+    document.body.append(fantasma);
+    origen.forEach((o) => o.td.classList.add('hs-moviendo'));
+    try { x.mano.setPointerCapture(ev.pointerId); } catch { /* */ }
+    x.mano.addEventListener('pointermove', mover); x.mano.addEventListener('pointerup', terminar); x.mano.addEventListener('pointercancel', terminar);
+    document.addEventListener('keydown', escape, true);
+  }
+
   // Pone a una persona como si se escribiera (pegar, rellenar, Supr). repetidos: quien ya está en esa faena se salta.
   function poner(x, texto, repetidos = null, rol = null) {
     if (!editable || x.b.bloqueada) return;
@@ -425,7 +539,7 @@ export function hojaSemana(ctx, { lunes, base, semana, editable }) {
   });
   tabla.addEventListener('focusin', (ev) => { if (sel.nav) return; const p = posDe(ev.target); if (p) { sel.a = sel.b = p; pintarSel(); } });
   tabla.addEventListener('mousedown', (ev) => {
-    if (ev.target === asa || ev.target.classList?.contains('hs-rol')) return;
+    if (ev.target === asa || ev.target.classList?.contains('hs-rol') || ev.target.closest?.('.hs-mano')) return;
     const p = posDe(ev.target); if (!p) return;
     if (ev.shiftKey && sel.a) { ev.preventDefault(); sel.b = p; pintarSel(); return; }
     sel.arrastrando = true; sel.a = sel.b = p; pintarSel();
@@ -473,14 +587,14 @@ export function hojaSemana(ctx, { lunes, base, semana, editable }) {
 
   tabla.addEventListener('copy', (ev) => {
     const n = document.activeElement; const p = posDe(n); if (!p) return;
-    let t;
+    let t; const roles = [];
     if (varias()) {
       const r = rango(); const lineas = [];
-      for (let i = r.i0; i <= r.i1; i++) { const f = []; for (let j = r.j0; j <= r.j1; j++) if (visible(j)) f.push(textoDe(celda(i, j))); lineas.push(f.join('\t')); }
+      for (let i = r.i0; i <= r.i1; i++) { const f = []; const c = []; for (let j = r.j0; j <= r.j1; j++) if (visible(j)) { f.push(textoDe(celda(i, j))); c.push(celda(i, j).rol); } lineas.push(f.join('\t')); roles.push(c); }
       t = lineas.join('\n');
-    } else if (n.selectionStart === n.selectionEnd || (n.selectionStart === 0 && n.selectionEnd === n.value.length)) t = textoDe(celda(p.i, p.j));
+    } else if (n.selectionStart === n.selectionEnd || (n.selectionStart === 0 && n.selectionEnd === n.value.length)) { t = textoDe(celda(p.i, p.j)); roles.push([celda(p.i, p.j).rol]); }
     else return;
-    ev.preventDefault(); ev.clipboardData.setData('text/plain', t); avisar(varias() ? 'Copiado.' : 'Celda copiada.');
+    ev.preventDefault(); ev.clipboardData.setData('text/plain', t); copiado = { texto: t.trim(), roles }; avisar(varias() ? 'Copiado.' : 'Celda copiada.');
   });
   tabla.addEventListener('paste', (ev) => {
     const p = posDe(ev.target); if (!p) return;
@@ -491,21 +605,22 @@ export function hojaSemana(ctx, { lunes, base, semana, editable }) {
     const rep = { n: 0 }; let malos = 0; let enviadas = 0;
     const r = varias() ? rango() : null;
     const uno = bloque.length === 1 && bloque[0].length === 1;
-    const aplicar = (x, v) => {
+    const roles = copiado && copiado.texto === t.replace(/\r/g, '').trim() ? copiado.roles : null;   // copiado de la hoja: con su cargo
+    const aplicar = (x, v, rol = null) => {
       if (!x) return;
       const s = String(v ?? '').trim();
       if (!s && !x.persona_id) return;
       if (x.b.bloqueada) { enviadas += 1; return; }
       if (s && resolver(s) === false) malos += 1;
-      poner(x, s, rep);
+      poner(x, s, rep, rol);
     };
     if (uno && r) {   // un valor sobre varias celdas marcadas: se repite en todas (como Excel)
-      for (let i = r.i0; i <= r.i1; i++) for (let j = r.j0; j <= r.j1; j++) if (visible(j)) aplicar(celda(i, j), bloque[0][0]);
+      for (let i = r.i0; i <= r.i1; i++) for (let j = r.j0; j <= r.j1; j++) if (visible(j)) aplicar(celda(i, j), bloque[0][0], roles?.[0]?.[0]);
     } else {          // un bloque: desde la celda de arriba a la izquierda (agrega filas si faltan)
       const i0 = r ? r.i0 : p.i; const j0 = r ? r.j0 : p.j;
       while (i0 + bloque.length > filasN) { agregarFilaTabla(); filasN += 1; }
       const destino = []; for (let j = j0; j < cols.length; j++) if (visible(j)) destino.push(j);   // los días plegados se saltan
-      bloque.forEach((fila, a) => fila.forEach((v, b) => { if (b < destino.length) aplicar(celda(i0 + a, destino[b]), v); }));
+      bloque.forEach((fila, a) => fila.forEach((v, b) => { if (b < destino.length) aplicar(celda(i0 + a, destino[b]), v, roles?.[a]?.[b]); }));
       sel.a = { i: i0, j: j0 }; sel.b = { i: i0 + bloque.length - 1, j: destino[Math.min(destino.length, Math.max(...bloque.map((f) => f.length))) - 1] ?? j0 }; pintarSel();
     }
     asegurarFilaLibre();
@@ -558,7 +673,7 @@ export function hojaSemana(ctx, { lunes, base, semana, editable }) {
         todo,
         el('details', { class: 'hs-atajos' }, el('summary', {}, 'Atajos'), el('p', { class: 'pl-ayuda' },
         el('kbd', {}, '↑↓←→'), ' moverse · ', el('kbd', {}, 'Enter'), ' elige y baja · ', el('kbd', {}, 'Tab'), ' elige y pasa a la faena siguiente · ', el('kbd', {}, 'Shift'), ' + flechas o arrastrar: marcar · ',
-        el('kbd', {}, 'Ctrl'), ' + ', el('kbd', {}, 'C'), ' / ', el('kbd', {}, 'V'), ' copiar y pegar (también un bloque desde Excel) · ', el('kbd', {}, 'Supr'), ' quita a las marcadas · el cuadrito copia a la persona hacia el lado o hacia abajo · el cargo (Op, Cap, Sup, Prev) se cambia con un clic en él · clic en el día lo pliega · se guarda solo')))),
+        el('kbd', {}, 'Ctrl'), ' + ', el('kbd', {}, 'C'), ' / ', el('kbd', {}, 'V'), ' copiar y pegar (también un bloque desde Excel) · ', el('kbd', {}, 'Supr'), ' quita a las marcadas · las dos rayitas mueven a la persona con su cargo (o todo lo marcado) a otra fila, faena o día; si hay alguien, se cambian · el cuadrito copia a la persona hacia el lado o hacia abajo · el cargo (Op, Cap, Sup, Prev) se cambia con un clic en él · clic en el día lo pliega · se guarda solo')))),
     huboCambios: () => cambios > 0,
     terminar: async () => { cerrarMenuRol(); document.activeElement?.blur?.(); document.removeEventListener('mouseup', soltar); await new Promise((r) => setTimeout(r, 200)); await Promise.all(cols.flatMap((b) => b.filas.map((x) => x.cola))); },
   };

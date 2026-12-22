@@ -6,13 +6,13 @@
 // las horas se ponen después. "Agregar persona en esta faena" hace lo mismo con esa faena.
 // Mismos datos y reglas que la planilla de escritorio (horas.js): las del marcaje se corrigen en Marcajes y los fijos con
 // turno quedan presentes "según horario".
-import { el } from '../../../core/ui/dom.js?v=1dce645';
-import { icono } from '../../../core/ui/iconos.js?v=1dce645';
-import { boton } from '../../../core/ui/tabla.js?v=1dce645';
-import { avisar } from '../../../core/ui/aviso.js?v=1dce645';
-import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=1dce645';
-import { panelSugeridas } from '../sugeridas.js?v=1dce645';
-import { estado, minutosRegistro, ausente, eliminar, campoFiltroFaena, pasaFiltroFaena, resumenDia, vinculosAsistencia, horaTs, registrarSalida, anularEntrada, personasVueltas } from './horas.js?v=1dce645';
+import { el } from '../../../core/ui/dom.js?v=0c67976';
+import { icono } from '../../../core/ui/iconos.js?v=0c67976';
+import { boton } from '../../../core/ui/tabla.js?v=0c67976';
+import { avisar } from '../../../core/ui/aviso.js?v=0c67976';
+import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=0c67976';
+import { panelSugeridas } from '../sugeridas.js?v=0c67976';
+import { estado, minutosRegistro, ausente, eliminar, campoFiltroFaena, pasaFiltroFaena, resumenDia, vinculosAsistencia, horaTs, registrarSalida, anularEntrada, personasVueltas, generarFijos, COLUMNAS } from './horas.js?v=0c67976';
 
 const pantalla = { pestana: null, buscar: '', marcados: new Set(), abiertas: new Set(), diaAbierto: null, faenaDestino: null, nuevas: [], enfocar: null, verSinFaena: new Set() };   // verSinFaena: días con "Sin faena" (fijos) a la vista   // faenaDestino: faena a la que se agrega desde Sin horas; nuevas: filas vacías por llenar   // abiertas: faenas desplegadas a mano (día|faena); parten plegadas (Enzo, 2026-12-02: buscar primero y desplegar)
 const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -41,10 +41,10 @@ export default async function asistenciaMovil(ctx) {
   const puedeEditar = ctx.puede('asistencia', 'editar');
   const puedeEliminar = ctx.puede('asistencia', 'eliminar');
 
-  await ctx.api.rpc('asis_generar_fijos', { p_empresa: ctx.empresa.id }).then(() => {}, () => {});
-  const [regs, vinculos, ausencias, faenas, colores, planes, conVueltasSet] = await Promise.all([
-    ctx.api.from('asis_horas').select('id, persona_id, fecha, entrada, salida, faena, vueltas, notas, origen')
-      .eq('empresa_id', ctx.empresa.id).is('deleted_at', null).gte('fecha', desde).lte('fecha', hasta).order('entrada'),
+  await generarFijos(ctx);
+  const [regs, vinculos, ausencias, faenas, colores, planes, conVueltasSet, marcasAbiertas] = await Promise.all([
+    ctx.api.from('asis_horas').select(COLUMNAS)
+      .eq('empresa_id', ctx.empresa.id).is('deleted_at', null).gte('fecha', desde).lte('fecha', hasta).order('created_at').order('id'),   // por orden de carga: las filas no se mueven
     vinculosAsistencia(ctx),
     ctx.api.from('asis_horas').select('id, persona_id, fecha, notas').eq('empresa_id', ctx.empresa.id).eq('origen', 'horario')
       .not('deleted_at', 'is', null).like('notas', 'Ausente%').gte('fecha', desde).lte('fecha', hasta),
@@ -54,13 +54,13 @@ export default async function asistenciaMovil(ctx) {
     verOpe ? ctx.api.from('ope_plan').select('faena_id, fecha, hora_inicio, hora_fin, ope_plan_personas(persona_id)')
       .eq('empresa_id', ctx.empresa.id).gte('fecha', desde).lte('fecha', hasta) : { data: [] },
     personasVueltas(ctx),
+    ctx.api.from('asis_marcas').select('id, persona_id, ts, origen, motivo').eq('empresa_id', ctx.empresa.id).eq('tipo', 'entrada')
+      .is('horas_id', null).is('anulada_at', null).gte('ts', new Date(`${desde}T00:00:00`).toISOString()).lt('ts', new Date(`${sumarDias(hasta, 1)}T00:00:00`).toISOString())
+      .then((r) => r.data ?? [], () => []),
   ]);
   if (regs.error) throw regs.error;
   // Entradas del marcaje sin salida (tablet o terreno): se ven en el día como "En curso", igual que en el PC (2026-11-16:
   // en el teléfono no salía quien había marcado entrada y aún no salida). Sin el módulo Marcaje no hay nada.
-  const marcasAbiertas = await ctx.api.from('asis_marcas').select('id, persona_id, ts, origen, motivo').eq('empresa_id', ctx.empresa.id).eq('tipo', 'entrada')
-    .is('horas_id', null).is('anulada_at', null).gte('ts', new Date(`${desde}T00:00:00`).toISOString()).lt('ts', new Date(`${sumarDias(hasta, 1)}T00:00:00`).toISOString())
-    .then((r) => r.data ?? [], () => []);
   for (const m of marcasAbiertas) regs.data.push({ id: `marca:${m.id}`, persona_id: m.persona_id, fecha: diaLocal(m.ts), entrada: horaTs(m.ts), salida: null, faena: null, vueltas: 0,
     notas: m.origen === 'terreno' ? 'terreno' : 'tablet', origen: 'marcaje', marca: m });
   if (vinculos.error) throw vinculos.error;
@@ -99,6 +99,8 @@ export default async function asistenciaMovil(ctx) {
 
   const dias = [0, 1, 2, 3, 4, 5, 6].map((i) => sumarDias(desde, i));
   const recargar = () => { pantalla.marcados.clear(); ctx.refrescar(); };
+  // Lo guardado se anota aquí y se repinta sin volver a pedir todo (2026-12-22: la recarga cortaba lo que se escribía)
+  const enMemoria = (filas = []) => { regs.data.push(...filas); pantalla.marcados.clear(); pintarSemana(); };
   const mover = (n) => { estado.lunes = sumarDias(estado.lunes, n * 7); estado.dia = estado.lunes; pantalla.pestana = null; pantalla.diaAbierto = null; recargar(); };
 
   // Lo planificado el día: persona → { faena, entrada, salida }
@@ -162,9 +164,9 @@ export default async function asistenciaMovil(ctx) {
       let res;
       if (r) {
         const corregido = r.origen === 'horario' && !(r.notas ?? '').startsWith('Corregido') && (hhmm(r.entrada) !== entrada.value || hhmm(r.salida) !== salida.value);
-        res = await ctx.api.from('asis_horas').update({ ...datos, ...(corregido ? { notas: 'Corregido (retraso u horas extra)' } : {}) }).eq('id', r.id).select('id');
+        res = await ctx.api.from('asis_horas').update({ ...datos, ...(corregido ? { notas: 'Corregido (retraso u horas extra)' } : {}) }).eq('id', r.id).select(COLUMNAS);
       } else {
-        res = await ctx.api.from('asis_horas').insert(ids.map((persona_id) => ({ ...datos, persona_id, fecha: d, empresa_id: ctx.empresa.id }))).select('id');
+        res = await ctx.api.from('asis_horas').insert(ids.map((persona_id) => ({ ...datos, persona_id, fecha: d, empresa_id: ctx.empresa.id }))).select(COLUMNAS);
       }
       btn.disabled = false; btn.classList.remove('cargando');
       if (res.error || !res.data?.length) { error.textContent = res.error?.message ?? 'No tienes permiso para guardar.'; error.hidden = false; return; }
@@ -172,14 +174,13 @@ export default async function asistenciaMovil(ctx) {
       const choque = varias ? null : chocaCon(r?.persona_id ?? ids[0], d, entrada.value, salida.value, r?.id);
       if (choque) avisarChoque(choque);
       else avisar(r ? 'Guardado.' : varias ? `Horas registradas a ${ids.length} personas.` : 'Horas registradas.');
-      if (!r) pantalla.pestana = 'con';
-      recargar();
+      if (r) { Object.assign(r, res.data[0]); enMemoria(); } else { pantalla.pestana = 'con'; enMemoria(res.data); }
     };
 
     const btn = boton(r ? 'Guardar' : varias ? `Registrar a ${ids.length}` : 'Registrar', { tipo: 'primario', type: 'submit' });
     const extras = r && !desdeMarcaje ? [
       r.origen === 'horario' && puedeEditar ? boton('Marcar ausente', { onclick: () => { cerrar(); ausente(ctx, r, v); } }) : null,
-      r.origen !== 'horario' && puedeEliminar ? boton('Eliminar', { icono: 'basura', onclick: () => { cerrar(); eliminar(ctx, r); } }) : null,
+      r.origen !== 'horario' && puedeEliminar ? boton('Eliminar', { icono: 'basura', onclick: () => { cerrar(); eliminar(ctx, r, () => { regs.data = regs.data.filter((x) => x.id !== r.id); enMemoria(); }); } }) : null,
       puedeCrear ? boton('Otra hora', { icono: 'mas', onclick: () => { cerrar(); hoja({ ids: [r.persona_id], plan: { faena: r.faena ?? '', entrada: hhmm(r.salida) || hhmm(r.entrada), salida: '', sinSalida: true } }); } }) : null,
     ].filter(Boolean) : [];
     const form = el('form', { class: 'modal-cuerpo asm-form', onsubmit: guardar },
@@ -265,11 +266,10 @@ export default async function asistenciaMovil(ctx) {
     if (btnEl) { btnEl.disabled = true; btnEl.classList.add('cargando'); }
     const res = await ctx.api.from('asis_horas').insert(ids.map((persona_id) => ({
       persona_id, fecha: estado.dia, empresa_id: ctx.empresa.id, entrada: null, salida: null, faena: pantalla.faenaDestino || planDe(persona_id)?.faena || null, vueltas: 0,
-    }))).select('id');
-    // Si se guardó, el botón sigue deshabilitado hasta que la recarga rearme la lista (un segundo toque duplicaba las filas)
+    }))).select(COLUMNAS);
     if (res.error || !res.data?.length) { if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('cargando'); } avisar(res.error?.message ?? 'No tienes permiso para agregar.', 'error'); return; }
     avisar(ids.length === 1 ? 'Agregado. Toca su nombre en Con horas para ponerle las horas.' : `${ids.length} personas agregadas. Toca cada nombre en Con horas para ponerle las horas.`);
-    recargar();
+    enMemoria(res.data);
   }
 
   // Fila en línea (como el PC y InnovaGestión): el nombre y, en la misma fila, entrada y salida que se guardan al salir
@@ -310,9 +310,11 @@ export default async function asistenciaMovil(ctx) {
       if (e && sa && e === sa) { avisar('La entrada y la salida no pueden ser iguales.', 'error'); return; }
       if (!e && sa) { avisar('Pon la entrada primero.', 'error'); return; }
       const corregido = r.origen === 'horario' && !(r.notas ?? '').startsWith('Corregido');
+      const antes = { entrada: r.entrada, salida: r.salida, notas: r.notas };
+      Object.assign(r, { entrada: e, salida: sa, ...(corregido ? { notas: 'Corregido (retraso u horas extra)' } : {}) });   // si la lista se repinta mientras guarda, ya sale lo escrito
+      pintarTotal();
       const { data, error } = await ctx.api.from('asis_horas').update({ entrada: e, salida: sa, ...(corregido ? { notas: 'Corregido (retraso u horas extra)' } : {}) }).eq('id', r.id).select('id');
-      if (error || !data?.length) { avisar(error?.message ?? 'No tienes permiso para guardar.', 'error'); return; }
-      r.entrada = e; r.salida = sa; pintarTotal();
+      if (error || !data?.length) { Object.assign(r, antes); avisar(error?.message ?? 'No tienes permiso para guardar.', 'error'); return; }
       avisarChoque(chocaCon(r.persona_id, r.fecha, e, sa, r.id));
     };
     entrada.addEventListener('change', guardar); salida.addEventListener('change', guardar);
@@ -343,13 +345,12 @@ export default async function asistenciaMovil(ctx) {
       const v = activos.find((x) => clave(nombre(x.personas)) === k);
       if (!v) { avisar('Elige un nombre de la lista.', 'error'); return; }
       guardando = true; nombreIn.disabled = true;
-      const { data, error } = await ctx.api.from('asis_horas').insert({ persona_id: v.persona_id, fecha: estado.dia, empresa_id: ctx.empresa.id, entrada: null, salida: null, faena: n.faena || null, vueltas: 0 }).select('id');
-      // Si se guardó, sigue deshabilitado hasta que la recarga cambie la fila nueva por la guardada (se podía insertar dos veces)
+      const { data, error } = await ctx.api.from('asis_horas').insert({ persona_id: v.persona_id, fecha: estado.dia, empresa_id: ctx.empresa.id, entrada: null, salida: null, faena: n.faena || null, vueltas: 0 }).select(COLUMNAS);
       if (error || !data?.length) { guardando = false; nombreIn.disabled = false; avisar(error?.message ?? 'No tienes permiso para agregar.', 'error'); return; }
       pantalla.nuevas = pantalla.nuevas.filter((x) => x !== n);
       pantalla.enfocar = data[0].id;
       if (regs.data.some((r) => r.persona_id === v.persona_id && r.fecha === estado.dia)) avisar(`${nombre(v.personas)} ya tenía horas este día: queda una línea más.`, 'aviso');
-      recargar();
+      enMemoria(data);
     });
     return el('div', { class: 'asm-fila asm-fila-nueva' },
       el('div', { class: 'asm-fila-nombre' }, nombreIn,
@@ -491,8 +492,10 @@ export default async function asistenciaMovil(ctx) {
   }
   // Agrega una fila vacía (como el PC) en la faena indicada y pone el cursor en el nombre
   function nuevaFila(faena, desplazar = true) {
-    const n = { id: `nueva-${Date.now()}-${pantalla.nuevas.length}`, faena };
-    pantalla.nuevas.push(n);
+    // Con una fila en blanco ya puesta en esa faena, se va a esa (varios toques no agregan varias)
+    const libre = pantalla.nuevas.find((x) => clave(x.faena) === clave(faena) && !x.texto?.trim());
+    const n = libre ?? { id: `nueva-${Date.now()}-${pantalla.nuevas.length}`, faena };
+    if (!libre) pantalla.nuevas.push(n);
     pantalla.pestana = 'con'; pantalla.faenaDestino = null; pantalla.enfocar = n.id;
     pantalla.abiertas.add(`${estado.dia}|${clave(faena)}`);
     pintarSemana();
