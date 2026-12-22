@@ -1,15 +1,15 @@
 // Cotizaciones: listado con filtro por estado y búsqueda; nueva cotización. Cada fila dice quién la creó y quién la
 // editó por última vez (como el OS; updated_by lo pone la base).
-import { el } from '../../../core/ui/dom.js?v=bddf058';
-import { listado, boton } from '../../../core/ui/tabla.js?v=bddf058';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=bddf058';
-import { dinero, fechaLarga, fechaCorta, hoyISO, diaLocal, nombrePropio } from '../../../core/ui/formato.js?v=bddf058';
-import { avance, colorAvance } from '../../taller/seguimiento.js?v=bddf058';
-import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=bddf058';
-import { costosDeGrupos, costoFuera, sinRepetir, yaTraidos, enTrozos } from '../costos-orden.js?v=bddf058';
-import { cargarPorSeguir, chipSeguir, tocaSeguir, anotarContacto, waSeguimiento } from '../seguir.js?v=bddf058';
-import { icono } from '../../../core/ui/iconos.js?v=bddf058';
-import { ESTADOS, nombreEstado, CHIP_ESTADO, SELECT_COT, totales, costoLinea, numeroTexto, nombreTercero, verPatente, siguienteNumero, cargarConfig, datosCliente } from '../datos.js?v=bddf058';
+import { el } from '../../../core/ui/dom.js?v=a133427';
+import { listado, boton } from '../../../core/ui/tabla.js?v=a133427';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=a133427';
+import { dinero, fechaLarga, fechaCorta, hoyISO, diaLocal, nombrePropio } from '../../../core/ui/formato.js?v=a133427';
+import { avance, colorAvance } from '../../taller/seguimiento.js?v=a133427';
+import { nombreEstado as estadoOrden } from '../../taller/datos.js?v=a133427';
+import { costosDeGrupos, costoFuera, sinRepetir, yaTraidos, enTrozos } from '../costos-orden.js?v=a133427';
+import { cargarPorSeguir, chipSeguir, tocaSeguir, anotarContacto, waSeguimiento } from '../seguir.js?v=a133427';
+import { icono } from '../../../core/ui/iconos.js?v=a133427';
+import { ESTADOS, nombreEstado, CHIP_ESTADO, SELECT_COT, totales, costoLinea, numeroTexto, nombreTercero, verPatente, siguienteNumero, cargarConfig, datosCliente } from '../datos.js?v=a133427';
 
 const filtro = { estado: 'todas', buscar: '' };
 

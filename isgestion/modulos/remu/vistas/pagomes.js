@@ -1,14 +1,14 @@
 // Pago mensual (IS Performance): calendario del mes, bono por autos y pago por trabajador
 // (sueldo base de los fijos, horas, vueltas, bono por autos, extras y descuentos del mes, aguinaldo y anticipo de los
 // fijos, que se agregan en Resumen mensual → Para remuneraciones). Total = a pagar (el anticipo ya se pagó).
-import { el } from '../../../core/ui/dom.js?v=bddf058';
-import { icono } from '../../../core/ui/iconos.js?v=bddf058';
-import { boton } from '../../../core/ui/tabla.js?v=bddf058';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=bddf058';
-import { avisar } from '../../../core/ui/aviso.js?v=bddf058';
-import { dinero, horas, hoyISO, rangoMes, moverMes, nombreMes, sumarDias, diaSemana, fechaLarga } from '../../../core/ui/formato.js?v=bddf058';
-import { cargarBase, resumenMes, nombreCompleto } from '../datos.js?v=bddf058';
-import { tablaGrupo, exportarGrupos } from '../grupos.js?v=bddf058';
+import { el } from '../../../core/ui/dom.js?v=a133427';
+import { icono } from '../../../core/ui/iconos.js?v=a133427';
+import { boton } from '../../../core/ui/tabla.js?v=a133427';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=a133427';
+import { avisar } from '../../../core/ui/aviso.js?v=a133427';
+import { dinero, horas, hoyISO, rangoMes, moverMes, nombreMes, sumarDias, diaSemana, fechaLarga } from '../../../core/ui/formato.js?v=a133427';
+import { cargarBase, resumenMes, nombreCompleto } from '../datos.js?v=a133427';
+import { tablaGrupo, exportarGrupos } from '../grupos.js?v=a133427';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];

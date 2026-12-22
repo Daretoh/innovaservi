@@ -33,6 +33,13 @@ a.en-fila, a.en-fila strong { color: var(--texto); }
 .en-detalle h3 { margin: 0; font-size: 1rem; }
 .en-tabla td, .en-tabla th { padding: 7px 10px; }
 .en-det-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.en-columna { display: grid; gap: 12px; min-width: 0; }
+.en-viejas > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); color: var(--texto); cursor: pointer; list-style: none; }
+.en-viejas > summary::-webkit-details-marker { display: none; }
+.en-viejas > summary > span { display: grid; flex: 1; min-width: 0; }
+.en-viejas[open] > summary > svg:last-child { transform: rotate(180deg); }
+.en-viejas .en-lista { margin-top: 8px; }
+.en-atras { display: inline-flex; align-items: center; gap: 6px; justify-self: start; }
 @media (max-width: 760px) {
   .en-fila { grid-template-columns: auto 1fr auto auto; }
   .en-fila .en-cuenta, .en-fila > svg:last-child { display: none; }

@@ -2,23 +2,23 @@
 // acciones. Al abrirla, quien edita Cotizaciones la deja "En revisión" (sale de la burbuja del menú). "Crear cotización"
 // usa la misma creación que la lista (cliente existente o nuevo con sus datos de contacto, un grupo con el servicio y el
 // lugar y una línea con lo que pidió) y la deja Cotizada y ligada.
-import { el } from '../../../core/ui/dom.js?v=bddf058';
-import { icono } from '../../../core/ui/iconos.js?v=bddf058';
-import { boton } from '../../../core/ui/tabla.js?v=bddf058';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=bddf058';
-import { avisar } from '../../../core/ui/aviso.js?v=bddf058';
-import { telefono, nombrePropio } from '../../../core/ui/formato.js?v=bddf058';
-import { nombreTercero, numeroTexto } from '../datos.js?v=bddf058';
-import { nombrePagina } from '../visitas-web.js?v=bddf058';
-import { nueva } from './lista.js?v=bddf058';
-import { codigoSol, chipSol, cambiarEstado, glosaSol } from '../solicitudes.js?v=bddf058';
+import { el } from '../../../core/ui/dom.js?v=a133427';
+import { icono } from '../../../core/ui/iconos.js?v=a133427';
+import { boton } from '../../../core/ui/tabla.js?v=a133427';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=a133427';
+import { avisar } from '../../../core/ui/aviso.js?v=a133427';
+import { telefono, nombrePropio } from '../../../core/ui/formato.js?v=a133427';
+import { nombreTercero, numeroTexto } from '../datos.js?v=a133427';
+import { nombrePagina } from '../visitas-web.js?v=a133427';
+import { nueva } from './lista.js?v=a133427';
+import { codigoSol, chipSol, cambiarEstado, glosaSol } from '../solicitudes.js?v=a133427';
 
 const fechaHora = (ts) => new Date(ts).toLocaleString('es-CL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const digitos = (t) => String(t ?? '').replace(/\D/g, '');
 
 function cargarCss() {
   if (document.getElementById('cot-solicitudes-css')) return;
-  document.head.append(el('link', { id: 'cot-solicitudes-css', rel: 'stylesheet', href: new URL('../solicitudes.css?v=bddf058', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-solicitudes-css', rel: 'stylesheet', href: new URL('../solicitudes.css?v=a133427', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {
