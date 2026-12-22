@@ -1,11 +1,11 @@
 // Visitas web (Marketing 019): cuánta gente entra a la web de la empresa, de dónde llega, qué mira y cuántos terminan
 // escribiendo. Cuenta visitas, no personas: es anónimo. Los números los arma la base con mkt_web_resumen.
-import { el } from '../../../core/ui/dom.js?v=1c7183aa';
-import { icono } from '../../../core/ui/iconos.js?v=1c7183aa';
-import { boton } from '../../../core/ui/tabla.js?v=1c7183aa';
-import { hoyISO, rangoMes, moverMes, nombreMes } from '../../../core/ui/formato.js?v=1c7183aa';
-import { nuevoExcel } from '../../../core/excel.js?v=1c7183aa';
-import { cargarBase, cargarCss } from '../datos.js?v=1c7183aa';
+import { el } from '../../../core/ui/dom.js?v=5557880f';
+import { icono } from '../../../core/ui/iconos.js?v=5557880f';
+import { boton } from '../../../core/ui/tabla.js?v=5557880f';
+import { hoyISO, rangoMes, moverMes, nombreMes } from '../../../core/ui/formato.js?v=5557880f';
+import { nuevoExcel } from '../../../core/excel.js?v=5557880f';
+import { cargarBase, cargarCss } from '../datos.js?v=5557880f';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const ORIGEN = { directo: 'Directo (escribió la dirección o desde un chat)', google: 'Google', instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', whatsapp: 'WhatsApp', youtube: 'YouTube', 'otro buscador': 'Otro buscador' };

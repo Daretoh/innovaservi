@@ -1,11 +1,11 @@
 // Clientes con cierre mensual: sus órdenes del taller se cobran en un cierre por mes (no una a una).
 // Los precios salen de la lista de precios del cliente (Cotizaciones → Listas de precios).
-import { el } from '../../../core/ui/dom.js?v=1c7183aa';
-import { icono } from '../../../core/ui/iconos.js?v=1c7183aa';
-import { boton } from '../../../core/ui/tabla.js?v=1c7183aa';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=1c7183aa';
-import { avisar } from '../../../core/ui/aviso.js?v=1c7183aa';
-import { nombreTercero } from '../datos.js?v=1c7183aa';
+import { el } from '../../../core/ui/dom.js?v=5557880f';
+import { icono } from '../../../core/ui/iconos.js?v=5557880f';
+import { boton } from '../../../core/ui/tabla.js?v=5557880f';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=5557880f';
+import { avisar } from '../../../core/ui/aviso.js?v=5557880f';
+import { nombreTercero } from '../datos.js?v=5557880f';
 
 export default async function vista(ctx) {
   const e = ctx.empresa.id;

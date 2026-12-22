@@ -2,11 +2,11 @@
 // anticipadas, ausencias, días sin marca (solo "según horario") y entradas sin salida, comparando el Registro de horas con
 // su turno de Remuneraciones → Condiciones. La base lo calcula (asis_puntualidad, permiso asistencia ver) y no entrega
 // montos. Tocar una fila muestra el detalle por día. Las horas extra están en Resumen del mes.
-import { el } from '../../../core/ui/dom.js?v=1c7183aa';
-import { icono } from '../../../core/ui/iconos.js?v=1c7183aa';
-import { boton } from '../../../core/ui/tabla.js?v=1c7183aa';
-import { avisar } from '../../../core/ui/aviso.js?v=1c7183aa';
-import { hoyISO, rangoMes, nombreMes, moverMes, fechaCorta, nombreDia, horas, hhmm } from '../../../core/ui/formato.js?v=1c7183aa';
+import { el } from '../../../core/ui/dom.js?v=5557880f';
+import { icono } from '../../../core/ui/iconos.js?v=5557880f';
+import { boton } from '../../../core/ui/tabla.js?v=5557880f';
+import { avisar } from '../../../core/ui/aviso.js?v=5557880f';
+import { hoyISO, rangoMes, nombreMes, moverMes, fechaCorta, nombreDia, horas, hhmm } from '../../../core/ui/formato.js?v=5557880f';
 
 const estado = { mes: hoyISO().slice(0, 7), abierto: null };
 const ESTADOS = {
@@ -81,7 +81,7 @@ export default async function vista(ctx) {
   pintar();
 
   const exportar = async () => {
-    const { exportarExcel } = await import('../../../core/excel.js?v=1c7183aa');
+    const { exportarExcel } = await import('../../../core/excel.js?v=5557880f');
     await exportarExcel(ctx, {
       titulo: 'Atrasos y ausencias', subtitulo: nombreMes(estado.mes), nombre: `atrasos-${estado.mes}`,
       columnas: ['Trabajador', 'Fecha', 'Turno', 'Entrada', 'Salida', { t: 'Atraso', tipo: 'horas' }, { t: 'Salió antes', tipo: 'horas' }, 'Estado', 'Nota'],

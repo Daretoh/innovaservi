@@ -3,11 +3,11 @@
 // supervisor, trabajadores (nombre, RUT y cargo), quién ingresa al estanque, vigía, operador del medidor y rescate.
 // Las firmas y lo que se mide en terreno quedan en blanco. Se arma un PDF nuevo desde el contenido de la versión vigente;
 // la versión guardada no cambia.
-import { abrirFormulario } from '../../core/ui/modal.js?v=1c7183aa';
-import { fechaLarga } from '../../core/ui/formato.js?v=1c7183aa';
-import { datosDeFaena, datosDeFaenas, camposVariasFaenas } from './formatos.js?v=1c7183aa';
-import { exportarPdf } from './revisar-ia.js?v=1c7183aa';
-import { vinculosTerreno } from '../terreno/datos.js?v=1c7183aa';
+import { abrirFormulario } from '../../core/ui/modal.js?v=5557880f';
+import { fechaLarga } from '../../core/ui/formato.js?v=5557880f';
+import { datosDeFaena, datosDeFaenas, camposVariasFaenas } from './formatos.js?v=5557880f';
+import { exportarPdf } from './revisar-ia.js?v=5557880f';
+import { vinculosTerreno } from '../terreno/datos.js?v=5557880f';
 
 const vacia = (cols) => cols.map(() => '');
 const idx = (cols, re) => cols.findIndex((c) => re.test(String(c)));

@@ -1,15 +1,15 @@
 // Pagar un saldo al tiro (Remuneraciones 025, 2026-12-22): la diferencia de una semana ya pagada se puede pagar de
 // inmediato, sin esperar otra semana. Si el saldo ya estaba puesto en otra semana, al pagarlo sale solo de ella (lo
 // hace la base en remu_pagar_saldo). Lo usan Pago semanal (vistas/semana.js) y el detalle de una persona.
-import { el } from '../../core/ui/dom.js?v=1c7183aa';
-import { icono } from '../../core/ui/iconos.js?v=1c7183aa';
-import { boton } from '../../core/ui/tabla.js?v=1c7183aa';
-import { abrirFormulario } from '../../core/ui/modal.js?v=1c7183aa';
-import { avisar } from '../../core/ui/aviso.js?v=1c7183aa';
-import { dinero, hoyISO, sumarDias, fechaCorta, fechaLarga, numSemana } from '../../core/ui/formato.js?v=1c7183aa';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=1c7183aa';
-import { nombreCompleto } from './datos.js?v=1c7183aa';
-import { ensayo, permisosVb } from './vb.js?v=1c7183aa';
+import { el } from '../../core/ui/dom.js?v=5557880f';
+import { icono } from '../../core/ui/iconos.js?v=5557880f';
+import { boton } from '../../core/ui/tabla.js?v=5557880f';
+import { abrirFormulario } from '../../core/ui/modal.js?v=5557880f';
+import { avisar } from '../../core/ui/aviso.js?v=5557880f';
+import { dinero, hoyISO, sumarDias, fechaCorta, fechaLarga, numSemana } from '../../core/ui/formato.js?v=5557880f';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=5557880f';
+import { nombreCompleto } from './datos.js?v=5557880f';
+import { ensayo, permisosVb } from './vb.js?v=5557880f';
 
 export const MEDIOS = [['transferencia', 'Transferencia'], ['efectivo', 'Efectivo'], ['cheque', 'Cheque'], ['otro', 'Otro']];
 export const TIPOS_COMPROBANTE = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
@@ -67,6 +67,31 @@ async function guardarComprobanteSaldo(ctx, id, archivo) {
 }
 
 export const botonPagarSaldo = (ctx, datos) => boton('Pagar saldo', { icono: 'dinero', onclick: () => pagarSaldo(ctx, datos) });
+
+// Origen de los saldos puestos en una semana: ¿esa semana de la persona ya tiene su pago? → Set de "semana|persona".
+// Con pago, el saldo es una diferencia (se puede pagar al tiro); sin pago, es la semana completa sumada (se puede quitar).
+export async function origenesPagados(ctx, items) {
+  const semanas = [...new Set(items.map((it) => it.origen_semana).filter(Boolean))];
+  if (!semanas.length) return new Set();
+  const { data } = await ctx.api.from('remu_pagos_semana').select('semana, persona_id').eq('empresa_id', ctx.empresa.id).in('semana', semanas).is('anulado_at', null);
+  return new Set((data ?? []).map((x) => `${x.semana}|${x.persona_id}`));
+}
+
+// Lo que quedó sin pagar de una semana se suma al pago de otra (Remuneraciones 026)
+export async function sumarSemana(ctx, { personaId, origen, semana, monto }) {
+  const e = ctx.empresa.id;
+  const [pg, it] = await Promise.all([
+    ctx.api.from('remu_pagos_semana').select('semana').eq('empresa_id', e).eq('persona_id', personaId).in('semana', [origen, semana]).is('anulado_at', null),
+    ctx.api.from('remu_items').select('id').eq('empresa_id', e).eq('persona_id', personaId).eq('origen_semana', origen).eq('monto', monto),
+  ]);
+  if (pg.error || it.error) throw new Error((pg.error ?? it.error).message);
+  if (pg.data.length || it.data.length) throw new Error('Esto cambió recién: recarga la página para ver cómo quedó.');
+  const { error } = await ctx.api.from('remu_items').insert({
+    empresa_id: e, persona_id: personaId, semana, tipo: 'extra', monto, origen_semana: origen,
+    concepto: `Saldo semana ${numSemana(origen)} (${rangoSemana(origen)})`, nota: `Quedó sin pagar en la semana ${numSemana(origen)}`,
+  });
+  if (error) throw new Error(error.message);
+}
 
 // Un saldo ya pagado: chip con la fecha (abre el pago) y su comprobante
 export function chipSaldo(ctx, s, persona, puede) {
