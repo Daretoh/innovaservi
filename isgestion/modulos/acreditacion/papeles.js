@@ -2,14 +2,15 @@
 //   · cada documento de RRHH se abre con un toque para revisar que se vea bien (cédula, examen…);
 //   · lo que la persona firmó en Prevención SST (RC, PTS, entregas) se busca para cada requisito que falta: si el título
 //     calza (p. ej. "Registro de capacitación · Primeros auxilios" con "Primeros auxilios"), se ofrece y con
-//     "Pasar a la ficha" queda como su documento de RRHH (copia del PDF firmado). Nunca se marca solo: alguien lo revisa.
+//     "Pasar a la ficha" queda como su documento de RRHH (copia del PDF firmado). Los PTS con código (rrhh_tipos_doc.codigos) cuentan solos;
+//     el resto lo revisa alguien.
 // Los exámenes, la cédula, la licencia y los antecedentes no se sacan de Prevención (no son algo que se firme ahí).
-import { el } from '../../core/ui/dom.js?v=ef7317f';
-import { icono } from '../../core/ui/iconos.js?v=ef7317f';
-import { abrirFormulario } from '../../core/ui/modal.js?v=ef7317f';
-import { avisar } from '../../core/ui/aviso.js?v=ef7317f';
-import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=ef7317f';
-import { fechaLarga, fechaCorta } from '../../core/ui/formato.js?v=ef7317f';
+import { el } from '../../core/ui/dom.js?v=373918d';
+import { icono } from '../../core/ui/iconos.js?v=373918d';
+import { abrirFormulario } from '../../core/ui/modal.js?v=373918d';
+import { avisar } from '../../core/ui/aviso.js?v=373918d';
+import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=373918d';
+import { fechaLarga, fechaCorta } from '../../core/ui/formato.js?v=373918d';
 
 const normal = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const VACIAS = new Set(['registro', 'capacitacion', 'trabajo', 'trabajos', 'seguro', 'segura', 'acorde', 'sobre', 'para', 'manejo', 'procedimiento']);
@@ -56,6 +57,21 @@ export async function firmadosSst(ctx) {
   return porPersona;
 }
 
+// Entregas de Prevención SST hechas para la acreditación de este mandante, por persona: Map → [{ titulo, fecha, ruta, firmado }]
+export async function entregadoPara(ctx, terceroId) {
+  const m = new Map();
+  if (!ctx.puede('sst', 'ver')) return m;
+  const { data, error } = await ctx.api.from('sst_entregas').select('tema, fecha, estado, archivo, documentos, sst_entrega_personas(persona_id)')
+    .eq('empresa_id', ctx.empresa.id).eq('acr_tercero_id', terceroId).is('deleted_at', null).order('fecha', { ascending: false }).limit(1000);
+  if (error) return m;
+  for (const r of data) {
+    const docs = r.documentos?.length ? r.documentos.map((d) => ({ titulo: d.titulo, ruta: d.archivo_firmado ?? d.archivo, firmado: !!d.archivo_firmado || r.estado === 'firmado' }))
+      : [{ titulo: r.tema, ruta: r.archivo, firmado: r.estado === 'firmado' }];
+    for (const p of r.sst_entrega_personas ?? []) m.set(p.persona_id, [...(m.get(p.persona_id) ?? []), ...docs.map((d) => ({ ...d, fecha: r.fecha }))]);
+  }
+  return m;
+}
+
 // Lo firmado que calza con un tipo de documento de RRHH (el más reciente primero)
 export function firmadoPara(tipo, firmados = []) {
   if (NO_DE_SST.test(tipo.slug) || NO_DE_SST.test(normal(tipo.nombre))) return null;
@@ -78,6 +94,7 @@ export function chipRequisito(ctx, { tipo, doc, estado, clase, firmados, persona
   const chip = doc?.archivo
     ? el('button', { type: 'button', class: `chip ${clase} chip-ver`, title: `${titulo} · tocar para verlo`, onclick: () => verArchivo(ctx, doc.archivo) }, icono('ojo', { tam: 12 }), texto)
     : el('span', { class: `chip ${clase}`, title: titulo }, texto);
+  if (doc?.desde_sst) { chip.title = `${tipo.nombre} · ${doc.nota} · del ${fechaLarga(cargado)} · tocar para verlo`; chip.firstChild.replaceWith(icono('chat', { tam: 12 })); }
   if (estado.k !== 'pend' && estado.k !== 'venc') return chip;
   const f = firmadoPara(tipo, firmados);
   if (!f || (cargado && cargado >= f.fecha)) return chip;

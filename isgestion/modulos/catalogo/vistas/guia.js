@@ -2,12 +2,12 @@
 // sin saber de equipamiento: qué es, a quién le conviene, qué preguntarle al cliente y ojo con. Con crear y editar se
 // escriben y corrigen; "Ver productos" abre el catálogo filtrado por ese tipo. La tienda web muestra solo lo público.
 // Ruta: #/catalogo.guia
-import { el } from '../../../core/ui/dom.js?v=ef7317f';
-import { icono } from '../../../core/ui/iconos.js?v=ef7317f';
-import { boton } from '../../../core/ui/tabla.js?v=ef7317f';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=ef7317f';
-import { avisar } from '../../../core/ui/aviso.js?v=ef7317f';
-import { cargarCatalogo, cargarEstilos } from '../datos.js?v=ef7317f';
+import { el } from '../../../core/ui/dom.js?v=373918d';
+import { icono } from '../../../core/ui/iconos.js?v=373918d';
+import { boton } from '../../../core/ui/tabla.js?v=373918d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=373918d';
+import { avisar } from '../../../core/ui/aviso.js?v=373918d';
+import { cargarCatalogo, cargarEstilos } from '../datos.js?v=373918d';
 
 let buscar = '';   // se mantiene al refrescar
 

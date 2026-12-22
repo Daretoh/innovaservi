@@ -1,22 +1,27 @@
 // Ficha de un trabajador: documentación (con archivos privados) y datos personales.
 // Ruta: #/rrhh.ficha?p=<persona_id>
-import { el } from '../../../core/ui/dom.js?v=ef7317f';
-import { icono } from '../../../core/ui/iconos.js?v=ef7317f';
-import { boton } from '../../../core/ui/tabla.js?v=ef7317f';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=ef7317f';
-import { leerVence } from '../../../core/ui/leer-vence.js?v=ef7317f';
-import { avisar } from '../../../core/ui/aviso.js?v=ef7317f';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=ef7317f';
-import { cargarActividad, resumen, panelActividad } from '../actividad.js?v=ef7317f';
-import { panelPractica } from '../practica.js?v=ef7317f';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=ef7317f';
-import { cargarLicencias, filaLicencia, formularioLicencia, diasLicencia, puedeLicencias } from '../../../core/licencias.js?v=ef7317f';
-import { modoPorDefecto } from '../../remu/datos.js?v=ef7317f';
-import { cargarRrhh, cumplimiento, estadoDoc, chipEstado, avatar, nombreCompleto, nivel, VINCULOS, nombreVinculo } from '../datos.js?v=ef7317f';
+import { el } from '../../../core/ui/dom.js?v=373918d';
+import { icono } from '../../../core/ui/iconos.js?v=373918d';
+import { boton } from '../../../core/ui/tabla.js?v=373918d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=373918d';
+import { leerVence } from '../../../core/ui/leer-vence.js?v=373918d';
+import { avisar } from '../../../core/ui/aviso.js?v=373918d';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=373918d';
+import { cargarActividad, resumen, panelActividad } from '../actividad.js?v=373918d';
+import { panelPractica } from '../practica.js?v=373918d';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=373918d';
+import { cargarLicencias, filaLicencia, formularioLicencia, diasLicencia, puedeLicencias } from '../../../core/licencias.js?v=373918d';
+import { modoPorDefecto } from '../../remu/datos.js?v=373918d';
+import { cargarRrhh, cumplimiento, avatar, nombreCompleto, VINCULOS, nombreVinculo } from '../datos.js?v=373918d';
+
+import { ponerCss, documentosPorTipo, contacto, resumenFicha } from '../orden.js?v=373918d';
+import { documentosFirmados } from '../firmados.js?v=373918d';
+import { cambiarEstado, marcarBuk } from './trabajadores.js?v=373918d';
 
 const TIPOS_ARCHIVO = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const MAX_ARCHIVO = 10 * 1024 * 1024;
-let pestana = 'docs';
+let pestana = 'resumen';
+let persona = null;   // la última abierta: al pasar a otra se parte en Resumen
 
 const fecha = (d) => (d ? new Date(`${d}T12:00`).toLocaleDateString('es-CL') : '');
 
@@ -29,40 +34,43 @@ export default async function vista(ctx) {
       el('p', { class: 'texto-suave' }, 'No tiene vínculo con esta empresa o tu rol no puede verla.'),
       el('a', { href: ctx.ruta('rrhh.trabajadores') }, 'Volver a Trabajadores'));
   }
-  const p = v.personas;
   const c = cumplimiento(datos, personaId);
+  await ponerCss();
+  const p = v.personas; const id = v.persona_id;
+  const puede = ctx.puede('rrhh', 'editar') || ctx.puede('rrhh', 'crear');
+  const puedeEstado = ctx.puede('rrhh', 'editar') && ctx.puede('personas', 'editar');
+  const lista = [['resumen', 'Resumen'], ['docs', 'Documentos'],
+    ['trabajo', 'Trabajo y licencias'], ...(v.tipo_vinculo === 'practica' ? [['practica', 'Práctica']] : []), ['datos', 'Datos personales']];
+  if (persona !== id) { persona = id; pestana = lista[0][0]; }   // cada persona parte en la primera
+  if (!lista.some(([x]) => x === pestana)) pestana = lista[0][0];
+  const barra = el('div', { class: 'pestanas', role: 'tablist' }, lista.map(([x, t]) =>
+    el('button', { type: 'button', role: 'tab', 'aria-selected': String(pestana === x), onclick: () => { pestana = x; ctx.refrescar(); } }, t)));
 
-  const pestanas = [['docs', 'Documentación'], ...(v.tipo_vinculo === 'practica' ? [['practica', 'Práctica']] : []),
-    ['licencias', 'Licencias'], ['actividad', 'Actividad'], ['datos', 'Datos personales']];
-  if (pestana === 'practica' && v.tipo_vinculo !== 'practica') pestana = 'docs';
-  const barra = el('div', { class: 'pestanas', role: 'tablist' }, pestanas.map(([id, t]) =>
-    el('button', {
-      type: 'button', role: 'tab', 'aria-selected': String(pestana === id),
-      onclick: () => { pestana = id; ctx.refrescar(); },
-    }, t)));
+  let cuerpo;
+  if (pestana === 'resumen') {
+    const [act, lic, avisos] = await Promise.all([cargarActividad(ctx, { persona: id }), cargarLicencias(ctx, { personaId: id }), avisosIA(ctx, { origen: 'rrhh', persona: id })]);
+    const anio = String(new Date().getFullYear());
+    cuerpo = resumenFicha({ datos, personaId: id, c, a: resumen(act.get(id)), avisos,
+      diasLic: lic.filter((l) => l.desde.startsWith(anio)).reduce((n, l) => n + diasLicencia(l), 0), subir: puede ? (t, d) => editarDoc(ctx, t, d, v) : null });
+  } else if (pestana === 'docs') cuerpo = documentosPorTipo({ ctx, datos, personaId: id, acciones: (t, d) => accionesDoc(ctx, t, d, v, puede), firmados: await documentosFirmados(ctx, id) });
+  else if (pestana === 'trabajo') {
+    const [act, lic] = await Promise.all([cargarActividad(ctx, { persona: id }), licencias(ctx, id)]);
+    cuerpo = [panelActividad(resumen(act.get(id))), lic];
+  } else if (pestana === 'practica') cuerpo = await panelPractica(ctx, v);
+  else cuerpo = datosPersonales(ctx, v);
 
-  return el('section', { class: 'listado' },
-    el('a', { class: 'volver', href: ctx.ruta('rrhh.trabajadores') }, icono('volver', { tam: 16 }), 'Trabajadores'),
-    el('header', { class: 'ficha-cabecera' },
-      avatar(p, c.pct, 68),
-      el('div', {},
-        el('h1', {}, nombreCompleto(p)),
-        el('p', { class: 'texto-suave' }, [v.cargo, nombreVinculo[v.tipo_vinculo], p.rut].filter(Boolean).join(' · ')),
-        el('p', {},
-          el('strong', { class: `pct-${nivel(c.pct)}` }, `${c.pct}% de documentación al día`),
-          el('span', { class: 'texto-suave' }, ` · ${c.ok} de ${c.n} vigentes`),
-          c.venc ? el('span', { class: 'pct-mal' }, ` · ${c.venc} vencido${c.venc === 1 ? '' : 's'}`) : null,
-          c.prox ? el('span', { class: 'pct-medio' }, ` · ${c.prox} por vencer`) : null)),
-      el('div', { class: 'tp-chips' },
-        ctx.config.usa_buk ? el('span', { class: `chip chip-buk ${v.buk ? 'activo' : ''}` }, v.buk ? icono('check', { tam: 14 }) : null, v.buk ? 'En Buk' : 'Sin Buk') : null,
-        el('span', { class: `chip ${v.estado === 'activo' ? 'chip-ok' : 'chip-na'}` }, v.estado === 'activo' ? 'Activo' : 'Inactivo'))),
-    barra,
-    pestana === 'docs' ? [await avisosIA(ctx, { origen: 'rrhh', persona: personaId }), documentacion(ctx, datos, v)]
-      : pestana === 'practica' ? await panelPractica(ctx, v)
-      : pestana === 'licencias' ? await licencias(ctx, personaId)
-      : pestana === 'actividad' ? panelActividad(resumen((await cargarActividad(ctx, { persona: personaId })).get(personaId)))
-        : datosPersonales(ctx, v),
-  );
+  const activo = v.estado === 'activo';
+  const acciones = [...contacto(p),
+    ctx.config.usa_buk ? el(puedeEstado ? 'button' : 'span', { ...(puedeEstado ? { type: 'button', onclick: () => marcarBuk(ctx, v) } : {}), class: `chip chip-buk ${v.buk ? 'activo' : ''}` }, v.buk ? icono('check', { tam: 14 }) : null, v.buk ? 'En Buk' : 'Sin Buk') : null,
+    el(puedeEstado ? 'button' : 'span', { ...(puedeEstado ? { type: 'button', title: 'Cambiar estado', onclick: () => cambiarEstado(ctx, v) } : {}), class: `chip ${puedeEstado ? 'chip-boton' : ''} ${activo ? 'chip-ok' : 'chip-na'}` }, activo ? 'Activo' : 'Inactivo', puedeEstado ? icono('abajo', { tam: 12 }) : null)];
+  const volver = el('a', { class: 'volver', href: ctx.ruta('rrhh.trabajadores') }, icono('volver', { tam: 16 }), 'Trabajadores');
+  const sub = [v.cargo, nombreVinculo[v.tipo_vinculo]].filter(Boolean).join(' · ');
+
+  return el('section', { class: 'listado' }, volver,
+      el('header', { class: 'pr-cab' }, avatar(p, c.pct, 56),
+        el('div', {}, el('h1', {}, nombreCompleto(p)), el('p', { class: 'texto-suave' }, [sub, p.rut].filter(Boolean).join(' · '))),
+        el('div', { class: 'pr-cab-acc' }, acciones)),
+      barra, el('div', { class: 'pr-ficha' }, cuerpo));
 }
 
 // ---------------------------------------------------------------- Licencias (core/licencias.js)
@@ -82,93 +90,29 @@ async function licencias(ctx, personaId) {
 
 // ---------------------------------------------------------------- Documentación
 
-function documentacion(ctx, datos, v) {
-  const puede = ctx.puede('rrhh', 'editar') || ctx.puede('rrhh', 'crear');
-  if (!datos.tiposActivos.length) {
-    return el('p', { class: 'texto-suave' }, 'No hay tipos de documento configurados en esta empresa.');
-  }
-  const grupos = [['documento', 'Documentos'], ['capacitacion', 'Capacitaciones y cursos']];
-  // Registros de Prevención SST en que participa (charlas, checklist, capacitaciones…), con su firma
-  const registros = ctx.puede('sst', 'ver') ? el('div', { class: 'ficha doc-grupo' }, el('h2', {}, 'Registros de Prevención'), el('p', { class: 'texto-suave texto-chico' }, 'Cargando…')) : null;
-  if (registros) registrosSst(ctx, v.persona_id).then((x) => registros.replaceWith(x)).catch(() => registros.remove());
-  return el('div', { class: 'doc-grupos' }, registros, grupos.map(([cat, titulo]) => {
-    const tipos = datos.tiposActivos.filter((t) => t.categoria === cat);
-    if (!tipos.length) return null;
-    return el('div', { class: 'ficha doc-grupo' },
-      el('h2', {}, titulo),
-      tipos.map((t) => filaDoc(ctx, t, datos.doc(v.persona_id, t.slug), v, puede)));
-  }));
-}
-
-async function registrosSst(ctx, personaId) {
-  const [{ data: regs }, { data: sols }] = await Promise.all([
-    ctx.api.from('sst_entrega_personas').select('entrega_id, sst_entregas!inner(id, tema, fecha, tipo, estado, archivo, deleted_at)')
-      .eq('empresa_id', ctx.empresa.id).eq('persona_id', personaId).is('sst_entregas.deleted_at', null).limit(200),
-    ctx.api.from('firma_solicitudes').select('entrega_id, estado, firmado_at, archivo_firmado').eq('empresa_id', ctx.empresa.id).eq('persona_id', personaId)
-      .eq('origen', 'sst_entrega').neq('estado', 'anulada'),
-  ]);
-  const firma = new Map((sols ?? []).filter((x) => x.estado === 'firmada').map((x) => [x.entrega_id, x]));
-  const lista = (regs ?? []).map((r) => r.sst_entregas).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
-  const ver = (ruta) => el('button', { type: 'button', class: 'boton-enlace', onclick: async () => {
-    try { window.open(await urlFirmada(ctx.api, ruta, 120), '_blank', 'noopener'); } catch (err) { avisar(err.message, 'error'); }
-  } }, icono('ojo', { tam: 15 }), 'Ver');
-  return el('div', { class: 'ficha doc-grupo' },
-    el('h2', {}, `Registros de Prevención (${lista.length})`),
-    lista.length ? lista.map((e) => {
-      const f = firma.get(e.id); const firmo = !!f || e.estado === 'firmado';
-      const ruta = e.estado === 'firmado' ? e.archivo : f?.archivo_firmado ?? e.archivo;
-      return el('div', { class: 'doc-fila' },
-        el('div', { class: 'doc-nombre' }, el('a', { href: ctx.ruta('sst.entrega', { id: e.id }) }, e.tema), el('span', { class: 'texto-suave texto-chico' }, fecha(e.fecha))),
-        el('span', { class: `chip ${firmo ? 'chip-ok' : 'chip-prox'}` }, f ? 'Firmó por WhatsApp' : firmo ? 'Firmado' : 'Por firmar'),
-        el('div', { class: 'doc-acciones' }, ruta ? ver(ruta) : null));
-    }) : el('p', { class: 'texto-suave' }, 'No participa en registros de Prevención.'));
-}
-
-function filaDoc(ctx, tipo, doc, v, puede) {
-  const e = estadoDoc(tipo, doc);
-  const detalle = [
-    doc?.fecha ? `Entregado ${fecha(doc.fecha)}` : null,
-    doc?.vence ? `Vence ${fecha(doc.vence)}` : null,
-    doc?.nota || null,
-  ].filter(Boolean).join(' · ');
-  const ver = (ruta, texto) => el('button', {
-    type: 'button', class: 'boton-enlace',
-    onclick: async () => {
-      try { window.open(await urlFirmada(ctx.api, ruta, 120), '_blank', 'noopener'); } catch (err) { avisar(err.message, 'error'); }
-    },
-  }, icono('ojo', { tam: 15 }), texto);
-
-  return el('div', { class: 'doc-fila' },
-    el('div', { class: 'doc-nombre' },
-      el('strong', {}, tipo.nombre),
-      tipo.ambito === 'persona'
-        ? el('span', { class: 'etiqueta', title: 'Se sube una vez y sirve para todas las empresas del grupo' }, 'Personal')
-        : null,
-      !tipo.cuenta ? el('span', { class: 'etiqueta etiqueta-apagada', title: 'No suma al % de cumplimiento' }, 'No cuenta') : null),
-    chipEstado(e),
-    detalle ? el('span', { class: 'texto-suave doc-detalle' }, detalle) : null,
-    el('div', { class: 'doc-acciones' },
-      doc?.archivo ? ver(doc.archivo, tipo.slug === 'cedula' ? 'Frente' : 'Ver') : null,
-      doc?.archivo2 ? ver(doc.archivo2, 'Reverso') : null,
-      // Generador de documentos (si la empresa lo tiene): contrato, perfil, ficha de datos, EPP, IRL y entregas de PTS
-      ctx.puede('documentos', 'ver') && /^(contrato|perfil|datos|epp|odi|pts_)/.test(tipo.slug) ? el('button', {
-        type: 'button', class: 'boton-icono', title: 'Generar con el formato de la empresa', 'aria-label': `Generar ${tipo.nombre}`,
-        onclick: async () => {
-          try {
-            const { generarParaTrabajador, sePuedeGenerar } = await import('../../documentos/integracion.js?v=ef7317f');
-            if (!sePuedeGenerar(ctx, tipo.slug)) { avisar('No hay formato para este documento.', 'error'); return; }
-            await generarParaTrabajador(ctx, tipo.slug, v.persona_id);
-          } catch (err) { avisar(err.message, 'error'); }
-        },
-      }, icono('documento', { tam: 16 })) : null,
-      puede ? el('button', {
-        type: 'button', class: 'boton-icono', title: 'Actualizar documento', 'aria-label': `Actualizar ${tipo.nombre}`,
-        onclick: () => editarDoc(ctx, tipo, doc, v),
-      }, icono('editar', { tam: 16 })) : null),
-  );
+// Botones de un documento: generar con el formato de la empresa y actualizar
+function accionesDoc(ctx, tipo, doc, v, puede) {
+  return [
+    // Generador de documentos (si la empresa lo tiene): contrato, perfil, ficha de datos, EPP, IRL y entregas de PTS
+    ctx.puede('documentos', 'ver') && /^(contrato|perfil|datos|epp|odi|pts_)/.test(tipo.slug) ? el('button', {
+      type: 'button', class: 'boton-icono', title: 'Generar con el formato de la empresa', 'aria-label': `Generar ${tipo.nombre}`,
+      onclick: async () => {
+        try {
+          const { generarParaTrabajador, sePuedeGenerar } = await import('../../documentos/integracion.js?v=373918d');
+          if (!sePuedeGenerar(ctx, tipo.slug)) { avisar('No hay formato para este documento.', 'error'); return; }
+          await generarParaTrabajador(ctx, tipo.slug, v.persona_id);
+        } catch (err) { avisar(err.message, 'error'); }
+      },
+    }, icono('documento', { tam: 16 })) : null,
+    puede ? el('button', {
+      type: 'button', class: 'boton-icono', title: 'Actualizar documento', 'aria-label': `Actualizar ${tipo.nombre}`,
+      onclick: () => editarDoc(ctx, tipo, doc, v),
+    }, icono('editar', { tam: 16 })) : null,
+  ];
 }
 
 function editarDoc(ctx, tipo, doc, v) {
+  if (doc?.desde_sst) doc = doc.real;   // lo firmado en SST no es una fila: se sube o corrige el documento propio
   const personal = tipo.ambito === 'persona';
   const estados = [['pendiente', 'Pendiente'], ['entregado', 'Entregado'], ...(tipo.permite_na ? [['no_aplica', 'No aplica']] : [])];
   const campos = [

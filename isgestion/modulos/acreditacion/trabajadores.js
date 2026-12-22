@@ -2,15 +2,15 @@
 // cada trabajador (general o por lugar), estado de cada uno (Validado, Por vencer, Listo para enviar, Enviado, Faltan
 // documentos), marca de validación con vigencia, "a quién validar" (faenas de los próximos 14 días y validaciones por
 // vencer) y ZIP con lo que pide el cliente (LEEME con faltantes y lo que va desde Buk; fotos achicadas; partes de 20 MB).
-import { el } from '../../core/ui/dom.js?v=ef7317f';
-import { icono } from '../../core/ui/iconos.js?v=ef7317f';
-import { boton } from '../../core/ui/tabla.js?v=ef7317f';
-import { abrirFormulario } from '../../core/ui/modal.js?v=ef7317f';
-import { avisar } from '../../core/ui/aviso.js?v=ef7317f';
-import { urlsFirmadas } from '../../core/adjuntos.js?v=ef7317f';
-import { comprimirFoto } from '../../core/imagenes.js?v=ef7317f';
-import { cargarScript } from '../../core/cargar-script.js?v=ef7317f';
-import { fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../core/ui/formato.js?v=ef7317f';
+import { el } from '../../core/ui/dom.js?v=373918d';
+import { icono } from '../../core/ui/iconos.js?v=373918d';
+import { boton } from '../../core/ui/tabla.js?v=373918d';
+import { abrirFormulario } from '../../core/ui/modal.js?v=373918d';
+import { avisar } from '../../core/ui/aviso.js?v=373918d';
+import { urlsFirmadas } from '../../core/adjuntos.js?v=373918d';
+import { comprimirFoto } from '../../core/imagenes.js?v=373918d';
+import { cargarScript } from '../../core/cargar-script.js?v=373918d';
+import { fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../core/ui/formato.js?v=373918d';
 
 const CHIP_DOC = { ok: 'chip-ok', prox: 'chip-prox', venc: 'chip-venc', pend: 'chip-venc', na: 'chip-na' };
 export const ESTADOS = { validado: ['Validado', 'chip-ok'], por_vencer: ['Por vencer', 'chip-prox'], listo: ['Listo para enviar', 'chip-pend'], enviado: ['Enviado', 'chip-pend'], rechazado: ['Rechazado', 'chip-venc'], faltan: ['Faltan documentos', 'chip-venc'] };
@@ -21,7 +21,7 @@ const MAX_PARTE = 20 * 1024 * 1024;
 // Datos de acreditación de trabajadores de la empresa (todos los clientes)
 export async function cargarAcreditacion(ctx) {
   const e = ctx.empresa.id;
-  const m = await import('../rrhh/datos.js?v=ef7317f');
+  const m = await import('../rrhh/datos.js?v=373918d');
   const [rrhh, req, val, sit] = await Promise.all([
     m.cargarRrhh(ctx),
     ctx.api.from('acr_req_trabajador').select('*').eq('empresa_id', e).order('orden'),
@@ -60,7 +60,7 @@ export function estadoTrabajador(d, terceroId, sitioId, personaId) {
 
 // Sección en la ficha del mandante
 export async function seccionTrabajadores(ctx, cliente) {
-  const [d, firmados] = await Promise.all([cargarAcreditacion(ctx), import('./papeles.js?v=ef7317f').then((m) => m.firmadosSst(ctx).then((f) => ({ ...m, f })))]);
+  const [d, firmados] = await Promise.all([cargarAcreditacion(ctx), import('./papeles.js?v=373918d').then((m) => Promise.all([m.firmadosSst(ctx), m.entregadoPara(ctx, cliente.id)]).then(([f, para]) => ({ ...m, f, para })))]);
   const editable = ctx.puede('acreditacion', 'editar');
   const sitios = d.sitios.filter((s) => s.tercero_id === cliente.id);
   const reqs = d.req.filter((r) => r.tercero_id === cliente.id);
@@ -112,6 +112,13 @@ export async function seccionTrabajadores(ctx, cliente) {
     const f = firmados.firmadoPara(t, firmados.f.get(v.persona_id) ?? []);
     return f ? { tipo: t, firmado: f, personaId: v.persona_id, nombre: d.m.nombreCompleto(v.personas), doc: d.rrhh.doc(v.persona_id, t.slug) } : null;
   }).filter(Boolean));
+  // Lo que se le entregó en Prevención SST para esta acreditación, y cuánto ya firmó
+  const paraAqui = (v) => {
+    const l = firmados.para.get(v.persona_id) ?? []; if (!l.length) return null;
+    const n = l.filter((x) => x.firmado).length;
+    return el('button', { type: 'button', class: `chip ${n === l.length ? 'chip-ok' : 'chip-prox'} chip-ver`, title: 'Documentos de Prevención SST entregados para esta acreditación. Tocar para verlos.',
+      onclick: () => firmados.verFirmados(ctx, d.m.nombreCompleto(v.personas), l.filter((x) => x.firmado && x.ruta)) }, icono('chat', { tam: 12 }), n === l.length ? `${n} firmado${n === 1 ? '' : 's'}` : `${n} de ${l.length} firmados`);
+  };
   const orden = { faltan: 0, rechazado: 1, por_vencer: 2, listo: 3, enviado: 4, validado: 5 };
   filas.sort((a, b) => orden[a.est.k] - orden[b.est.k] || d.m.nombreCompleto(a.v.personas).localeCompare(d.m.nombreCompleto(b.v.personas)));
 
@@ -140,7 +147,7 @@ export async function seccionTrabajadores(ctx, cliente) {
           const doc = d.rrhh.doc(v.persona_id, t.slug); const e = d.m.estadoDoc(t, doc);
           return firmados.chipRequisito(ctx, { tipo: t, doc, estado: e, clase: CHIP_DOC[e.k] ?? 'chip-na', firmados: firmados.f.get(v.persona_id) ?? [],
             personaId: v.persona_id, nombre: d.m.nombreCompleto(v.personas), alCambiar: () => ctx.refrescar() });
-        }))),
+        }), paraAqui(v))),
       el('span', { class: `chip ${est.clase}` }, est.texto),
       el('div', { class: 'doc-acciones' },
         (firmados.f.get(v.persona_id) ?? []).length ? el('button', { type: 'button', class: 'boton boton-secundario boton-chico', title: 'Lo que firmó en Prevención SST (RC, PTS, IRL, EPP…)',
@@ -190,7 +197,7 @@ export async function descargarZip(ctx, d, cliente, vinculos, b) {
     const leeme = [`Acreditación para ${cliente.nombre_fantasia || cliente.razon_social} · ${fechaLarga(hoyISO())}`, ''];
     const archivos = [];   // { carpeta, nombre, ruta }
     // Todo lo firmado en Prevención SST (RC, PTS, IRL, EPP…) va también, en su subcarpeta (2026-12-18, pedido de Enzo)
-    const firmadosSst = await (await import('./papeles.js?v=ef7317f')).firmadosSst(ctx);
+    const firmadosSst = await (await import('./papeles.js?v=373918d')).firmadosSst(ctx);
     for (const v of vinculos) {
       const est = estadoTrabajador(d, cliente.id, null, v.persona_id);
       const carpeta = limpio(`${v.personas.apellido_paterno ?? ''} ${v.personas.nombres ?? ''} (${v.personas.rut ?? ''})`);

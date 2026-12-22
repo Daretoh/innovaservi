@@ -1,10 +1,10 @@
 // Tipos de documento de la empresa activa (antes estaban fijos en el código de InnovaGestión).
-import { el } from '../../../core/ui/dom.js?v=ef7317f';
-import { icono } from '../../../core/ui/iconos.js?v=ef7317f';
-import { listado, boton } from '../../../core/ui/tabla.js?v=ef7317f';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=ef7317f';
-import { avisar } from '../../../core/ui/aviso.js?v=ef7317f';
-import sugeridos from '../tipos-sugeridos.js?v=ef7317f';
+import { el } from '../../../core/ui/dom.js?v=373918d';
+import { icono } from '../../../core/ui/iconos.js?v=373918d';
+import { listado, boton } from '../../../core/ui/tabla.js?v=373918d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=373918d';
+import { avisar } from '../../../core/ui/aviso.js?v=373918d';
+import sugeridos from '../tipos-sugeridos.js?v=373918d';
 
 const SI_NO = [['true', 'Sí'], ['false', 'No']];
 const si = (b) => (b ? 'Sí' : 'No');
@@ -66,6 +66,7 @@ function editar(ctx, t, todos, clientes = []) {
       { id: 'cuenta', etiqueta: '¿Cuenta en el % de cumplimiento?', opciones: SI_NO, valor: String(t?.cuenta ?? true) },
       { id: 'fuente', etiqueta: 'Dónde se guarda', opciones: [['propio', 'Se sube aquí'], ['buk', 'Buk (se firma y guarda allá)']], valor: t?.fuente ?? 'propio' },
       { id: 'tercero_id', etiqueta: 'Set', opciones: [['', 'Set base (todos los clientes)'], ...clientes.map((c) => [c.id, `Propio de ${c.nombre_fantasia || c.razon_social}`])], valor: t?.tercero_id ?? '' },
+      { id: 'codigos', etiqueta: 'Se cumple al firmar (códigos de Prevención)', valor: (t?.codigos ?? []).join(', '), ayuda: 'Ej: PTS-PREV-11, PTS-PREV-20. PTS-FUN es el PTS de su cargo. No sirve si el documento vence.' },
       { id: 'orden', etiqueta: 'Orden', tipo: 'number', valor: String(t?.orden ?? (todos.length + 1)) },
       ...(t ? [{ id: 'activo', etiqueta: 'Estado', opciones: [['true', 'Activo'], ['false', 'Inactivo']], valor: String(t.activo) }] : []),
     ],
@@ -74,6 +75,7 @@ function editar(ctx, t, todos, clientes = []) {
         nombre: v.nombre.trim(), corto: v.corto.trim() || null, categoria: v.categoria,
         vence: v.vence === 'true', dias_aviso: Number(v.dias_aviso) || 0,
         permite_na: v.permite_na === 'true', cuenta: v.cuenta === 'true', orden: Number(v.orden) || 0, fuente: v.fuente, tercero_id: v.tercero_id || null,
+        codigos: [...new Set(v.codigos.toUpperCase().split(/[\s,;]+/).filter(Boolean))],
         ...(t ? { activo: v.activo === 'true' } : {}),
       };
       let r;

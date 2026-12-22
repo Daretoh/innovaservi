@@ -1,5 +1,5 @@
 // Empresas del usuario y la empresa activa (se recuerda la última usada).
-import { db } from './api.js?v=ef7317f';
+import { db } from './api.js?v=373918d';
 
 const CLAVE = 'isg.empresa';
 
@@ -15,13 +15,19 @@ export async function cargarEmpresas() {
 export async function cargarModulosEmpresa(empresaId) {
   const { data, error } = await db()
     .from('empresa_modulos')
-    .select('modulo_id, config, pantallas_ocultas')
+    .select('*')
     .eq('empresa_id', empresaId)
     .eq('activo', true);
   if (error) throw error;
   // Config de cada módulo activo; en .ocultas, las pantallas que el equipo ocultó para esta empresa (Consola)
   const mapa = new Map(data.map((m) => [m.modulo_id, m.config]));
   mapa.ocultas = new Set(data.flatMap((m) => m.pantallas_ocultas ?? []));
+  // Pantallas que en esta empresa ve solo el equipo de ISgestión (RRHH 008): para los demás, ocultas
+  const deEquipo = data.flatMap((m) => m.pantallas_equipo ?? []);
+  if (deEquipo.length) {
+    const { data: equipo } = await db().rpc('es_equipo');
+    if (!equipo) deEquipo.forEach((x) => mapa.ocultas.add(x));
+  }
   return mapa;
 }
 

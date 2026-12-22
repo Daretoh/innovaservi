@@ -1,6 +1,6 @@
 // Datos y reglas compartidas por las vistas de RRHH.
-import { el } from '../../core/ui/dom.js?v=ef7317f';
-import { icono } from '../../core/ui/iconos.js?v=ef7317f';
+import { el } from '../../core/ui/dom.js?v=373918d';
+import { icono } from '../../core/ui/iconos.js?v=373918d';
 
 export const VINCULOS = [['contrato', 'Contrato'], ['spot', 'Spot'], ['honorarios', 'Honorarios'], ['practica', 'Práctica'], ['externo', 'Servicio externo (factura)']];
 export const nombreVinculo = Object.fromEntries(VINCULOS);
@@ -23,10 +23,12 @@ export async function cargarRrhh(ctx, { personaId = null } = {}) {
     .is('deleted_at', null)
     .or(`empresa_id.eq.${ctx.empresa.id},empresa_id.is.null`);
   if (personaId) qDocs = qDocs.eq('persona_id', personaId);
-  const [vinculos, tipos, rDocs] = await Promise.all([
+  const [vinculos, tipos, rDocs, firmados] = await Promise.all([
     q,
     ctx.api.from('rrhh_tipos_doc').select('*').eq('empresa_id', ctx.empresa.id).order('orden').order('nombre'),
     qDocs,
+    // Lo firmado en Prevención SST que cumple un documento exigido (RRHH 007)
+    ctx.api.rpc('rrhh_firmados', { p_empresa: ctx.empresa.id, p_persona: personaId ?? null }),
   ]);
   if (vinculos.error) throw vinculos.error;
   if (tipos.error) throw tipos.error;
@@ -43,6 +45,13 @@ export async function cargarRrhh(ctx, { personaId = null } = {}) {
   for (const d of docs) {
     const personal = d.empresa_id === null;
     if ((ambito.get(d.tipo_slug) === 'persona') === personal) mapa.set(`${d.persona_id}|${d.tipo_slug}`, d);
+  }
+  // Si falta el documento y la persona ya lo firmó, cuenta como entregado: queda con el PDF firmado y marcado con
+  // desde_sst (no es una fila de rrhh_documentos; real = la fila que hubiera, para editarla)
+  for (const f of firmados.data ?? []) {
+    const k = `${f.persona_id}|${f.tipo_slug}`; const real = mapa.get(k) ?? null;
+    if (!porPersona.has(f.persona_id) || ['entregado', 'no_aplica'].includes(real?.estado)) continue;
+    mapa.set(k, { persona_id: f.persona_id, tipo_slug: f.tipo_slug, estado: 'entregado', fecha: f.fecha, vence: null, archivo: f.archivo, archivo2: null, nota: `Firmado en Prevención SST: ${f.titulo}`, desde_sst: true, real });
   }
   return {
     vinculos: lista,
