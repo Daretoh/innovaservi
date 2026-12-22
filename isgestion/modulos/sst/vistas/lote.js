@@ -1,14 +1,15 @@
 // Una entrega (lote, SST 006). Con ?doc=<clave>: un documento de la entrega (ej.: INV-PREV-08) con cada trabajador que lo
 // recibió, si lo firmó, su PDF y el ZIP de ese documento. Sin doc: la entrega completa, con una fila por documento.
 // Ruta: #/sst.lote?id=<lote_id>[&doc=<clave>]
-import { el } from '../../../core/ui/dom.js?v=0a003ad';
-import { icono } from '../../../core/ui/iconos.js?v=0a003ad';
-import { boton } from '../../../core/ui/tabla.js?v=0a003ad';
-import { avisar } from '../../../core/ui/aviso.js?v=0a003ad';
-import { urlFirmada } from '../../../core/adjuntos.js?v=0a003ad';
-import { fechaLarga } from '../../../core/ui/formato.js?v=0a003ad';
-import { cargarPersonas } from '../datos.js?v=0a003ad';
-import { cargarDestinos, agrupar, barraAvance, elegirAcreditacion, claveDoc } from '../acreditacion.js?v=0a003ad';
+import { el } from '../../../core/ui/dom.js?v=1dce645';
+import { icono } from '../../../core/ui/iconos.js?v=1dce645';
+import { boton } from '../../../core/ui/tabla.js?v=1dce645';
+import { avisar } from '../../../core/ui/aviso.js?v=1dce645';
+import { urlFirmada } from '../../../core/adjuntos.js?v=1dce645';
+import { fechaLarga } from '../../../core/ui/formato.js?v=1dce645';
+import { cargarPersonas } from '../datos.js?v=1dce645';
+import { cargarDestinos, agrupar, barraAvance, elegirAcreditacion, claveDoc } from '../acreditacion.js?v=1dce645';
+import { eliminarEntregas, listaNombres } from '../eliminar.js?v=1dce645';
 
 const chip = (ok, faltan = 0) => el('span', { class: `chip ${ok ? 'chip-ok' : 'chip-prox'}` }, ok ? 'Firmado' : faltan ? `Faltan ${faltan}` : 'Por firmar');
 
@@ -34,16 +35,25 @@ export default async function vista(ctx) {
 
   const zip = (nombre, soloDoc = null, regs = ids) => boton('Descargar ZIP', { icono: 'descargar', title: 'Una carpeta por trabajador (firmado si ya firmó), en partes de hasta 19 MB', onclick: async (ev) => {
     const b = ev.currentTarget;
-    const { descargarEntregasZip } = await import('../zip.js?v=0a003ad');
+    const { descargarEntregasZip } = await import('../zip.js?v=1dce645');
     await descargarEntregasZip(ctx, regs, { nombre, soloDoc, boton: b });
   } });
   const enviar = (regs) => regs.length && ctx.puede('sst', 'editar') ? boton(`Enviar a firmar (${regs.length})`, { icono: 'chat', tipo: 'primario', title: 'Cada uno firma una vez y su sello queda en todos sus documentos de esta entrega', onclick: async (ev) => {
     const b = ev.currentTarget; b.disabled = true;
     try {
-      const { enviarVarios } = await import('../../../core/firmas.js?v=0a003ad');
+      const { enviarVarios } = await import('../../../core/firmas.js?v=1dce645');
       await enviarVarios(ctx, regs.map((r) => ({ origen: 'sst_entrega', id: r.id, personas: [persona(r)], titulo: r.tema })), () => ctx.refrescar());
     } catch (e) { avisar(e.message, 'error'); } finally { b.disabled = false; }
   } }) : null;
+  // Eliminar (SST 016): un trabajador, o a todos los que no firmaron. En una entrega individual el registro es por persona
+  // y trae todos sus documentos.
+  const quedan = (quitados) => () => { if (quitados >= res.data.length) location.hash = lista; else ctx.refrescar(); };
+  const docsDe = (r) => (r.documentos?.length > 1 ? `Son sus ${r.documentos.length} documentos: ${listaNombres(r.documentos.map((d) => d.titulo), 4)}.` : '');
+  const quitarUno = (r) => ctx.puede('sst', 'eliminar') ? el('button', { type: 'button', class: 'boton-icono', title: r.estado === 'firmado' ? 'Eliminar lo firmado' : 'Ya no hace falta: eliminar', 'aria-label': `Eliminar la entrega de ${persona(r).nombre}`,
+    onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); eliminarEntregas(ctx, { ids: [r.id], que: `la entrega de ${persona(r).nombre} (${fechaLarga(r.fecha)})`, extra: docsDe(r), firmaron: r.estado === 'firmado' ? [persona(r).nombre] : [], alTerminar: quedan(1) }); } }, icono('basura', { tam: 16 })) : null;
+  const dejarFirmados = (regs) => regs.length && regs.length < res.data.length && ctx.puede('sst', 'eliminar')
+    ? boton('Dejar solo a quienes firmaron', { icono: 'check', onclick: () => eliminarEntregas(ctx, { ids: regs.map((r) => r.id), que: `la entrega de quienes no han firmado: ${listaNombres(regs.map((r) => persona(r).nombre), 12)}`,
+      extra: 'Lo que ya se firmó no cambia.', alTerminar: quedan(regs.length) }) }) : null;
   const bloquePara = el('div', { class: 'doc-fila' },
     el('div', { class: 'doc-nombre' }, el('strong', {}, 'Para la acreditación de'),
       el('span', { class: para ? '' : 'texto-suave' }, para ?? 'Sin asignar: elige el mandante para verla en Acreditación')),
@@ -67,7 +77,7 @@ export default async function vista(ctx) {
           el('p', { class: 'texto-suave' }, `Entrega individual del ${fechaLarga(g.fecha)}${g.primero.relator ? ` · Relator: ${g.primero.relator}` : ''} · ${doc.total} trabajador${doc.total === 1 ? '' : 'es'}`)),
         el('div', { class: 'listado-acciones' }, chip(doc.firmados === doc.total, doc.total - doc.firmados),
           zip(`${doc.codigo || doc.clave} ${fechaLarga(g.fecha)}${para ? ` ${para}` : ''}`, (d) => claveDoc(d) === doc.clave, items.map((i) => i.r.id)),
-          enviar(pendientes))),
+          enviar(pendientes), dejarFirmados(pendientes))),
       el('div', { class: 'ficha doc-grupo' },
         barraAvance(doc.firmados, doc.total, `${doc.firmados} de ${doc.total} firmados`),
         bloquePara),
@@ -80,7 +90,7 @@ export default async function vista(ctx) {
               el('span', { class: 'texto-suave texto-chico' }, [p.rut, p.cargo, d.codigo && d.codigo !== doc.clave ? d.codigo : null].filter(Boolean).join(' · '))),
             el('div', { class: 'doc-acciones' }, chip(firmado),
               boton(firmado ? 'Ver firmado' : 'Ver PDF', { icono: 'ojo', onclick: () => verPdf(d.archivo_firmado || d.archivo) }),
-              el('a', { class: 'boton-icono', href: ctx.ruta('sst.entrega', { id: r.id }), title: 'Registro de este trabajador', 'aria-label': `Registro de ${p.nombre}` }, icono('derecha', { tam: 16 }))));
+              el('a', { class: 'boton-icono', href: ctx.ruta('sst.entrega', { id: r.id }), title: 'Registro de este trabajador', 'aria-label': `Registro de ${p.nombre}` }, icono('derecha', { tam: 16 })), quitarUno(r)));
         })),
       el('p', { class: 'texto-suave texto-chico' }, 'Cada trabajador firma una sola vez la entrega completa: su sello queda en todos sus documentos.'));
   }
@@ -92,10 +102,10 @@ export default async function vista(ctx) {
     el('header', { class: 'listado-cabecera' },
       el('div', {}, el('h1', {}, g.documentos.length ? 'Entrega individual de documentos' : g.primero.tema),
         el('p', { class: 'texto-suave' }, `${fechaLarga(g.fecha)}${g.primero.relator ? ` · Relator: ${g.primero.relator}` : ''} · ${g.total} trabajador${g.total === 1 ? '' : 'es'}`)),
-      el('div', { class: 'listado-acciones' }, zip(`Entrega ${fechaLarga(g.fecha)}${para ? ` ${para}` : ''}`), enviar(pendientes),
+      el('div', { class: 'listado-acciones' }, zip(`Entrega ${fechaLarga(g.fecha)}${para ? ` ${para}` : ''}`), enviar(pendientes), dejarFirmados(pendientes),
         // Alguien que faltó (ej.: el supervisor): se agrega a esta misma entrega, con los documentos de su cargo
         ctx.puede('sst', 'crear') && g.documentos.length ? boton('Agregar trabajadores', { icono: 'mas', onclick: async () => {
-          try { const { abrirEntregaIndividual } = await import('../individual.js?v=0a003ad'); await abrirEntregaIndividual(ctx, { lote: ctx.params.id, destino: g.acr === 'varias' ? '' : g.acr || '', alGuardado: () => ctx.refrescar() }); }
+          try { const { abrirEntregaIndividual } = await import('../individual.js?v=1dce645'); await abrirEntregaIndividual(ctx, { lote: ctx.params.id, destino: g.acr === 'varias' ? '' : g.acr || '', alGuardado: () => ctx.refrescar() }); }
           catch (e) { avisar(e.message, 'error'); }
         } }) : null)),
     el('div', { class: 'ficha doc-grupo' },
@@ -113,6 +123,6 @@ export default async function vista(ctx) {
         return el('a', { class: 'doc-fila', href: ctx.ruta('sst.entrega', { id: r.id }) },
           el('div', { class: 'doc-nombre' }, el('strong', {}, p.nombre),
             el('span', { class: 'texto-suave texto-chico' }, [p.rut, p.cargo, r.documentos?.length ? `${r.documentos.length} documentos` : null].filter(Boolean).join(' · '))),
-          el('div', { class: 'doc-acciones' }, chip(r.estado === 'firmado'), icono('derecha', { tam: 16 })));
+          el('div', { class: 'doc-acciones' }, chip(r.estado === 'firmado'), quitarUno(r), icono('derecha', { tam: 16 })));
       })));
 }

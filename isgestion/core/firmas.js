@@ -2,13 +2,14 @@
 // ver quién firmó. La persona firma en /firmar/?t=… (Edge Function pública `firmar`).
 //   enviarAFirmar(ctx, { origen, id, personas: [{ id, nombre, telefono }], titulo, alTerminar })
 //   seccionFirmasEntrega(ctx, ent, participantes) → bloque para Prevención SST → registro de entrega
-import { el } from './ui/dom.js?v=0a003ad';
-import { icono } from './ui/iconos.js?v=0a003ad';
-import { boton } from './ui/tabla.js?v=0a003ad';
-import { avisar } from './ui/aviso.js?v=0a003ad';
-import { telefono } from './ui/formato.js?v=0a003ad';
-import { urlApp } from './api.js?v=0a003ad';
-import { urlFirmada } from './adjuntos.js?v=0a003ad';
+import { el } from './ui/dom.js?v=1dce645';
+import { icono } from './ui/iconos.js?v=1dce645';
+import { boton } from './ui/tabla.js?v=1dce645';
+import { avisar } from './ui/aviso.js?v=1dce645';
+import { abrirFormulario } from './ui/modal.js?v=1dce645';
+import { telefono } from './ui/formato.js?v=1dce645';
+import { urlApp } from './api.js?v=1dce645';
+import { urlFirmada } from './adjuntos.js?v=1dce645';
 
 const hora = (t) => new Date(t).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
 export function enlaceWhatsapp(tel, texto) {
@@ -132,15 +133,21 @@ export async function seccionFirmasEntrega(ctx, ent, participantes) {
     if (s?.estado === 'pendiente') return el('span', { class: 'chip chip-prox' }, `Enviado ${hora(s.created_at)}`);
     return el('span', { class: 'chip' }, 'Sin enviar');
   };
-  const terminar = boton(`Terminar con ${firmaron.length} firma${firmaron.length === 1 ? '' : 's'}`, { icono: 'check', onclick: async (ev) => {
-    if (!confirm(`El registro queda firmado solo con quienes ya firmaron (${firmaron.length} de ${participantes.length}). Los demás enlaces dejan de servir. ¿Seguir?`)) return;
-    const b = ev.currentTarget; b.disabled = true;
-    try {
+  // Ya no hace falta que firme el resto (SST 016): salen del registro antes de cerrarlo; si quedaran en la lista,
+  // contarían como firmados en su ficha
+  const nombres = (l) => l.map((p) => p.nombre ?? 'Persona').join(', ');
+  const terminar = boton(`Cerrar solo con ${firmaron.length === 1 ? 'quien firmó' : `los ${firmaron.length} que firmaron`}`, { icono: 'check', onclick: () => abrirFormulario({
+    titulo: 'Cerrar con quienes firmaron',
+    mensaje: `Las ${firmaron.length} firmas se conservan y el registro queda firmado. ${faltan.length === 1 ? 'Sale' : 'Salen'} del registro, porque no ${faltan.length === 1 ? 'firmó' : 'firmaron'}: ${nombres(faltan)}. ${faltan.length === 1 ? 'Su enlace deja' : 'Sus enlaces dejan'} de servir y no ${faltan.length === 1 ? 'le' : 'les'} cuenta como entregado.`,
+    campos: [], textoGuardar: 'Cerrar el registro',
+    alGuardar: async () => {
+      const { error: q } = await ctx.api.rpc('sst_quitar_participantes', { p_entrega: ent.id, p_personas: faltan.map((p) => p.id) });
+      if (q) throw new Error(q.message);
       const { data: r, error: e } = await ctx.api.functions.invoke('firmar', { body: { accion: 'cerrar', entrega_id: ent.id } });
-      if (e || r?.error) throw new Error(r?.error || e.message);
-      avisar('Registro firmado con las firmas electrónicas.'); ctx.refrescar();
-    } catch (e) { avisar(e.message, 'error'); b.disabled = false; }
-  } });
+      if (e || r?.error) { ctx.refrescar(); throw new Error(r?.error || e.message); }
+      avisar('Registro cerrado con quienes firmaron.'); ctx.refrescar();
+    },
+  }) });
   const armar = async (soloVer = false) => {
     const { data: r, error: e } = await ctx.api.functions.invoke('firmar', { body: { accion: 'armar', entrega_id: ent.id, solo_ver: soloVer } });
     if (e || r?.error) throw new Error(r?.error || e.message);

@@ -1,8 +1,8 @@
 // Sección desplegable (como las de InnovaGestión, 2026-11-04): cabecera con icono, título, resumen, barra de avance
 // y flecha; al tocarla se abre o cierra. Recuerda cuáles quedaron abiertas mientras dura la sesión (por clave), así
 // al refrescar la vista no se cierran. `abierta: true` la fuerza abierta (por ejemplo, al buscar).
-import { el } from './dom.js?v=0a003ad';
-import { icono } from './iconos.js?v=0a003ad';
+import { el } from './dom.js?v=1dce645';
+import { icono } from './iconos.js?v=1dce645';
 
 const abiertas = new Set();
 
