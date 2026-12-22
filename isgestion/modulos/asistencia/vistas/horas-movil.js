@@ -6,13 +6,13 @@
 // las horas se ponen después. "Agregar persona en esta faena" hace lo mismo con esa faena.
 // Mismos datos y reglas que la planilla de escritorio (horas.js): las del marcaje se corrigen en Marcajes y los fijos con
 // turno quedan presentes "según horario".
-import { el } from '../../../core/ui/dom.js?v=a032dd16';
-import { icono } from '../../../core/ui/iconos.js?v=a032dd16';
-import { boton } from '../../../core/ui/tabla.js?v=a032dd16';
-import { avisar } from '../../../core/ui/aviso.js?v=a032dd16';
-import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=a032dd16';
-import { panelSugeridas } from '../sugeridas.js?v=a032dd16';
-import { estado, minutosRegistro, ausente, eliminar, campoFiltroFaena, pasaFiltroFaena, resumenDia, vinculosAsistencia, horaTs, registrarSalida, anularEntrada, personasVueltas, generarFijos, COLUMNAS } from './horas.js?v=a032dd16';
+import { el } from '../../../core/ui/dom.js?v=49f505ca';
+import { icono } from '../../../core/ui/iconos.js?v=49f505ca';
+import { boton } from '../../../core/ui/tabla.js?v=49f505ca';
+import { avisar } from '../../../core/ui/aviso.js?v=49f505ca';
+import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=49f505ca';
+import { panelSugeridas } from '../sugeridas.js?v=49f505ca';
+import { estado, minutosRegistro, ausente, eliminar, campoFiltroFaena, pasaFiltroFaena, resumenDia, vinculosAsistencia, horaTs, registrarSalida, anularEntrada, personasVueltas, generarFijos, COLUMNAS } from './horas.js?v=49f505ca';
 
 const pantalla = { pestana: null, buscar: '', marcados: new Set(), abiertas: new Set(), diaAbierto: null, faenaDestino: null, nuevas: [], enfocar: null, verSinFaena: new Set() };   // verSinFaena: días con "Sin faena" (fijos) a la vista   // faenaDestino: faena a la que se agrega desde Sin horas; nuevas: filas vacías por llenar   // abiertas: faenas desplegadas a mano (día|faena); parten plegadas (Enzo, 2026-12-02: buscar primero y desplegar)
 const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];

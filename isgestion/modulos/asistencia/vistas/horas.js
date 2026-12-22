@@ -6,17 +6,17 @@
 // Fijos con turno (2026-10-30): cada día hábil quedan presentes "según horario" solos (asis_generar_fijos); aquí solo se
 // corrigen las excepciones: retraso o salida temprana (cambiar la hora), horas extra (cambiar la salida o agregar otra
 // fila) y ausencias (botón Ausente: el día deja de contar y no se vuelve a crear).
-import { el } from '../../../core/ui/dom.js?v=a032dd16';
-import { navSemana } from '../../../core/ui/semana.js?v=a032dd16';
-import { icono } from '../../../core/ui/iconos.js?v=a032dd16';
-import { boton } from '../../../core/ui/tabla.js?v=a032dd16';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=a032dd16';
-import { arrastrarHorario } from './arrastre.js?v=a032dd16';
-import { panelSugeridas } from '../sugeridas.js?v=a032dd16';
-import { campoHora } from '../../../core/ui/hora.js?v=a032dd16';
-import { avisar } from '../../../core/ui/aviso.js?v=a032dd16';
-import { esTelefono } from '../../../core/movil.js?v=a032dd16';
-import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=a032dd16';
+import { el } from '../../../core/ui/dom.js?v=49f505ca';
+import { navSemana } from '../../../core/ui/semana.js?v=49f505ca';
+import { icono } from '../../../core/ui/iconos.js?v=49f505ca';
+import { boton } from '../../../core/ui/tabla.js?v=49f505ca';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=49f505ca';
+import { arrastrarHorario } from './arrastre.js?v=49f505ca';
+import { panelSugeridas } from '../sugeridas.js?v=49f505ca';
+import { campoHora } from '../../../core/ui/hora.js?v=49f505ca';
+import { avisar } from '../../../core/ui/aviso.js?v=49f505ca';
+import { esTelefono } from '../../../core/movil.js?v=49f505ca';
+import { hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, horas, aMin, hhmm, diaLocal } from '../../../core/ui/formato.js?v=49f505ca';
 
 const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 export const estado = { lunes: lunesDe(hoyISO()), dia: hoyISO(), nuevas: [], abiertas: new Set(), diasAbiertos: new Set(), verSinFaena: new Set(), filtro: '', borradorLeido: new Set() };   // abiertas: faenas desplegadas (día|faena)   // nuevas: filas en blanco aún sin guardar
@@ -47,7 +47,7 @@ export function minutosRegistro(h) {
 const clave = (s) => String(s ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[·—-]+/g, ' ').replace(/\s+/g, ' ');
 
 export default async function vista(ctx) {
-  if (esTelefono()) return (await import('./horas-movil.js?v=a032dd16')).default(ctx);   // en el teléfono, lista de personas en vez de planilla
+  if (esTelefono()) return (await import('./horas-movil.js?v=49f505ca')).default(ctx);   // en el teléfono, lista de personas en vez de planilla
   const desde = estado.lunes;
   const hasta = sumarDias(desde, 6);
   const hoy = hoyISO();

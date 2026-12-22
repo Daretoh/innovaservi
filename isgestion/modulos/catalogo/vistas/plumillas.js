@@ -3,11 +3,11 @@
 // qué plumillas usa su auto y la orden del taller las sugiere con su stock. Ver y buscar: catalogo.ver; agregar y cambiar:
 // catalogo.editar; eliminar: catalogo.eliminar. La nota y la fuente son internas (no van a la web).
 // Ruta: #/catalogo.plumillas
-import { el } from '../../../core/ui/dom.js?v=a032dd16';
-import { listado, boton } from '../../../core/ui/tabla.js?v=a032dd16';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=a032dd16';
-import { avisar } from '../../../core/ui/aviso.js?v=a032dd16';
-import { cargarCatalogo, cargarEstilos } from '../datos.js?v=a032dd16';
+import { el } from '../../../core/ui/dom.js?v=49f505ca';
+import { listado, boton } from '../../../core/ui/tabla.js?v=49f505ca';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=49f505ca';
+import { avisar } from '../../../core/ui/aviso.js?v=49f505ca';
+import { cargarCatalogo, cargarEstilos } from '../datos.js?v=49f505ca';
 
 const anos = (w) => (w.anio_desde && w.anio_hasta ? (w.anio_desde === w.anio_hasta ? `${w.anio_desde}` : `${w.anio_desde} a ${w.anio_hasta}`)
   : w.anio_desde ? `${w.anio_desde} en adelante` : w.anio_hasta ? `hasta ${w.anio_hasta}` : 'Todos');

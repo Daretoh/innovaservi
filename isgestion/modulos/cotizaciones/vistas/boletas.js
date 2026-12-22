@@ -3,15 +3,16 @@
 // orden, ni en un abono o cobro de una cotización) se ligan aquí: Luisa las registra y, si al subirlas no quedaron
 // ligadas, las pone donde van. Un abono no reemplaza a otro: cada boleta queda en su propio abono.
 // Las facturas de la TUU por registrar están en Facturas (arriba, "Traer del SII").
-import { el } from '../../../core/ui/dom.js?v=a032dd16';
-import { icono } from '../../../core/ui/iconos.js?v=a032dd16';
-import { boton } from '../../../core/ui/tabla.js?v=a032dd16';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=a032dd16';
-import { avisar } from '../../../core/ui/aviso.js?v=a032dd16';
-import { dinero, fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../../core/ui/formato.js?v=a032dd16';
-import { llamarDte, estadoDte, ofrecerPdf } from '../../../core/dte.js?v=a032dd16';
-import { numeroTexto, verPatente, totales } from '../datos.js?v=a032dd16';
-import { totales as totalesOrden, esEmpresa } from '../../taller/datos.js?v=a032dd16';
+import { el } from '../../../core/ui/dom.js?v=49f505ca';
+import { icono } from '../../../core/ui/iconos.js?v=49f505ca';
+import { boton } from '../../../core/ui/tabla.js?v=49f505ca';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=49f505ca';
+import { avisar } from '../../../core/ui/aviso.js?v=49f505ca';
+import { dinero, fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../../core/ui/formato.js?v=49f505ca';
+import { llamarDte, estadoDte, ofrecerPdf } from '../../../core/dte.js?v=49f505ca';
+import { numeroTexto, verPatente, totales } from '../datos.js?v=49f505ca';
+import { porLigar, recordarCuenta, olvidarCuenta } from '../boletas-cuenta.js?v=49f505ca';
+import { totales as totalesOrden, esEmpresa } from '../../taller/datos.js?v=49f505ca';
 
 // Paga con factura (2026-12-22, pedido de Enzo): una empresa, o una orden marcada con factura. Una boleta de la máquina
 // casi nunca es de ellos, así que al ligar no se ofrecen salvo que se pidan
@@ -23,8 +24,18 @@ const estadoVacio = ({ icono: ic, titulo, texto }) => el('div', { class: 'estado
 // Boletas del SII de un rango. El SII entrega hasta dos meses por consulta: se pide por tramos (hasta 6).
 // La última respuesta de cada rango queda en la pestaña (sessionStorage) para mostrarla al tiro mientras se revisa
 // de nuevo (2026-12-11: la Bandeja esperaba el estado, luego las tablas y recién ahí el SII, ~4 s).
-const claveBoletas = (e, d, h) => `isg.sii.boletas.${e}.${d}.${h}`;
-async function pedirBoletas(ctx, desde, hasta) {
+export const claveBoletas = (e, d, h) => `isg.sii.boletas.${e}.${d}.${h}`;
+// Una boleta anotada en Costos → Otros ingresos (mismo N° y monto) ya está registrada: no falta ligarla (2026-12-22)
+async function marcarOtrosIngresos(ctx, todas) {
+  const libres = todas.filter((b) => !b.uso && !b.anulada);
+  if (!libres.length || !ctx.puede('costos', 'ver')) return;
+  const { data } = await ctx.api.from('fin_registros').select('doc_numero, total').eq('empresa_id', ctx.empresa.id).eq('tipo', 'ingreso').eq('doc_tipo', 'boleta')
+    .is('deleted_at', null).in('doc_numero', libres.map((b) => String(b.folio)));
+  const total = new Map((data ?? []).map((r) => [String(r.doc_numero), Number(r.total)]));
+  for (const b of libres) if (total.get(String(b.folio)) === Number(b.total)) { b.uso = 'Otros ingresos'; b.otro = true; }
+}
+
+export async function pedirBoletas(ctx, desde, hasta) {
   const tramos = [];
   for (let d = desde; d <= hasta; d = sumarDias(d, 61)) { const h = sumarDias(d, 60); tramos.push([d, h < hasta ? h : hasta]); }
   const todas = [];
@@ -33,14 +44,16 @@ async function pedirBoletas(ctx, desde, hasta) {
     const r = await llamarDte(ctx, 'boletas', { desde: d, hasta: h, tipo: 39 });
     todas.push(...r.boletas); completo &&= r.completo;
   }
+  await marcarOtrosIngresos(ctx, todas);
   const res = { todas, completo: completo && tramos.length <= 6 };
   try { sessionStorage.setItem(claveBoletas(ctx.empresa.id, desde, hasta), JSON.stringify(res)); } catch { /* sin espacio */ }
+  if (hasta === hoyISO() && desde === sumarDias(hasta, -60)) recordarCuenta(ctx.empresa.id, porLigar(todas));   // burbuja
   return res;
 }
 
 function cargarEstilos() {
   if (document.getElementById('cot-emitidas-css')) return;
-  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('../emitidas.css?v=a032dd16', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('../emitidas.css?v=49f505ca', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {
@@ -168,12 +181,13 @@ export default async function vista(ctx) {
         ofrecerPdf(r.pdf, { titulo: `Boleta N° ${r.folio}`, texto: r.prueba ? 'Ambiente de pruebas: no se guardó.' : 'Quedó ligada.' });
         if (r.aviso) avisar(r.aviso, 'error'); else if (!r.prueba) avisar(`Boleta N° ${r.folio} ligada.`);
         // Lo recordado ya no sirve: la boleta salió de la lista
-        if (!r.prueba) { try { sessionStorage.removeItem(claveBoletas(e, rango.desde, rango.hasta)); } catch { /* nada */ } ctx.refrescar(); }
+        if (!r.prueba) { try { sessionStorage.removeItem(claveBoletas(e, rango.desde, rango.hasta)); } catch { /* nada */ } olvidarCuenta(e); ctx.refrescar(); }
       },
     });
   };
 
   const enlaceUso = (b) => {
+    if (b.otro) return el('a', { href: ctx.ruta('costos.ingresos') }, b.uso);
     if (b.cotizacion_id) return el('a', { href: ctx.ruta('cotizaciones.editor', { id: b.cotizacion_id }) }, b.uso);
     if (b.orden_id) return el('a', { href: ctx.ruta('taller.orden', { id: b.orden_id, ir: 'cobro' }) }, b.uso);
     return el('span', {}, b.uso);

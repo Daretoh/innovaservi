@@ -7,10 +7,10 @@
 // Agrupado por día y faena (2026-12-21, Enzo): un bloque por día y faena con cuántos y "Agregar todos" (solo a quien no
 // tiene nada ese día) y "Descartar todos"; al abrirlo, cada persona con sus botones.
 // Se arma sola (no frena la pantalla) y no muestra nada si no hay pendientes o la tabla no existe.
-import { el } from '../../core/ui/dom.js?v=a032dd16';
-import { icono } from '../../core/ui/iconos.js?v=a032dd16';
-import { avisar } from '../../core/ui/aviso.js?v=a032dd16';
-import { nombreDia, fechaCorta, hhmm, horas, aMin } from '../../core/ui/formato.js?v=a032dd16';
+import { el } from '../../core/ui/dom.js?v=49f505ca';
+import { icono } from '../../core/ui/iconos.js?v=49f505ca';
+import { avisar } from '../../core/ui/aviso.js?v=49f505ca';
+import { nombreDia, fechaCorta, hhmm, horas, aMin } from '../../core/ui/formato.js?v=49f505ca';
 
 const minutos = (r) => { const m = aMin(r.salida) - aMin(r.entrada); return m <= 0 ? m + 1440 : m; };
 let css = false;
@@ -20,7 +20,7 @@ let css = false;
  * @param opts     { desde, hasta, regs: líneas de asis_horas de la semana, nombre: (persona_id) => texto, alCambiar }
  */
 export function panelSugeridas(ctx, { desde, hasta, regs, nombre, alCambiar }) {
-  if (!css) { css = true; document.head.append(el('link', { rel: 'stylesheet', href: new URL('./sugeridas.css?v=a032dd16', import.meta.url).href })); }
+  if (!css) { css = true; document.head.append(el('link', { rel: 'stylesheet', href: new URL('./sugeridas.css?v=49f505ca', import.meta.url).href })); }
   const caja = el('div', { class: 'sug', hidden: true });
   const puedeCrear = ctx.puede('asistencia', 'crear');
   const puedeEditar = ctx.puede('asistencia', 'editar');

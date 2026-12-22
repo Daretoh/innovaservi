@@ -3,11 +3,11 @@
 // turno en día hábil (el viernes desde su salida_viernes) y todo el sábado, domingo o feriado; con Artículo 22 no hay
 // extras. Un spot cobra todas sus horas: no tiene "extras". Al tocar una fila se ve el detalle por día.
 // Las condiciones (turno, modo, valor hora) son de Remuneraciones: sin permiso de verlas solo se muestran las horas.
-import { el } from '../../../core/ui/dom.js?v=a032dd16';
-import { icono } from '../../../core/ui/iconos.js?v=a032dd16';
-import { boton } from '../../../core/ui/tabla.js?v=a032dd16';
-import { avisar } from '../../../core/ui/aviso.js?v=a032dd16';
-import { hoyISO, rangoMes, nombreMes, fechaCorta, nombreDia, horas, hhmm, dinero } from '../../../core/ui/formato.js?v=a032dd16';
+import { el } from '../../../core/ui/dom.js?v=49f505ca';
+import { icono } from '../../../core/ui/iconos.js?v=49f505ca';
+import { boton } from '../../../core/ui/tabla.js?v=49f505ca';
+import { avisar } from '../../../core/ui/aviso.js?v=49f505ca';
+import { hoyISO, rangoMes, nombreMes, fechaCorta, nombreDia, horas, hhmm, dinero } from '../../../core/ui/formato.js?v=49f505ca';
 
 const estado = { mes: hoyISO().slice(0, 7), abierto: null };
 const nombre = (p) => [p.nombres, p.apellido_paterno, p.apellido_materno].filter(Boolean).join(' ');
@@ -17,7 +17,7 @@ export default async function vista(ctx) {
   const conRemu = ctx.puede('remu', 'ver');
   const verMonto = conRemu;
   const { desde, hasta } = rangoMes(estado.mes);
-  const d = await import('../../remu/datos.js?v=a032dd16');
+  const d = await import('../../remu/datos.js?v=49f505ca');
   const base0 = await d.cargarBase(ctx);
   // Externos que facturan (Remuneraciones 010): sus horas también se resumen aquí, como por hora
   const base = { ...base0, vinculos: [...base0.vinculos, ...(base0.externos ?? [])] };
@@ -70,7 +70,7 @@ export default async function vista(ctx) {
 
   const totalExtra = filas.reduce((s, x) => s + x.extra, 0);
   const exportar = async () => {
-    const { exportarExcel } = await import('../../../core/excel.js?v=a032dd16');
+    const { exportarExcel } = await import('../../../core/excel.js?v=49f505ca');
     await exportarExcel(ctx, {
       titulo: 'Resumen de horas del mes', subtitulo: nombreMes(estado.mes), nombre: `horas-${estado.mes}`,
       columnas: ['Trabajador', 'Tipo', { t: 'Días', tipo: 'numero' }, { t: 'Horas', tipo: 'horas' }, { t: 'Normales', tipo: 'horas' }, { t: 'Extra hábil', tipo: 'horas' }, { t: 'Extra fin de semana y feriado', tipo: 'horas' }, { t: 'Total extra', tipo: 'horas' }, ...(verMonto ? [{ t: 'Monto extra', tipo: 'dinero' }] : [])],

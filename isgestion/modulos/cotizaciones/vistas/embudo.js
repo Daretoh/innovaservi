@@ -4,12 +4,12 @@
 // Etapas: Borrador · Enviada sin respuesta · En conversación (el último contacto dice "lo piensa" o "pide cambios") ·
 // Ganada (aceptada) · Perdida (rechazada, con su motivo de cot_perdidas). Ganadas y perdidas, del periodo elegido.
 // Sin la migración 018 en la base: aviso arriba, responsable = quien la creó y sin botón Perdida.
-import { el } from '../../../core/ui/dom.js?v=a032dd16';
-import { icono } from '../../../core/ui/iconos.js?v=a032dd16';
-import { boton } from '../../../core/ui/tabla.js?v=a032dd16';
-import { dinero, fechaCorta, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=a032dd16';
-import { SELECT_COT, totales, numeroTexto, verPatente } from '../datos.js?v=a032dd16';
-import { cargarPorSeguir, anotarContacto, waSeguimiento, darPorPerdida, nombreMotivo } from '../seguir.js?v=a032dd16';
+import { el } from '../../../core/ui/dom.js?v=49f505ca';
+import { icono } from '../../../core/ui/iconos.js?v=49f505ca';
+import { boton } from '../../../core/ui/tabla.js?v=49f505ca';
+import { dinero, fechaCorta, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=49f505ca';
+import { SELECT_COT, totales, numeroTexto, verPatente } from '../datos.js?v=49f505ca';
+import { cargarPorSeguir, anotarContacto, waSeguimiento, darPorPerdida, nombreMotivo } from '../seguir.js?v=49f505ca';
 
 const ETAPAS = [
   ['borrador', 'Borrador', 'Sin enviar'], ['enviada', 'Enviada, sin respuesta', 'Esperando al cliente'],
@@ -19,11 +19,12 @@ const PERIODOS = [['30', 'Últimos 30 días'], ['90', 'Últimos 90 días'], ['36
 const VISIBLES = 8;   // tarjetas por columna antes de "Ver N más"
 const filtro = { responsable: '', periodo: '90', abiertas: new Set() };
 
+const haceDias = (que, d) => (d <= 0 ? `${que} hoy` : d === 1 ? `${que} ayer` : `${que} hace ${d} días`);
 const diasEntre = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 864e5);
 
 function cargarCss() {
   if (document.getElementById('cot-embudo-css')) return;
-  document.head.append(el('link', { id: 'cot-embudo-css', rel: 'stylesheet', href: new URL('../embudo.css?v=a032dd16', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-embudo-css', rel: 'stylesheet', href: new URL('../embudo.css?v=49f505ca', import.meta.url).href }));
 }
 
 // Etapa de una cotización según su estado y el último contacto anotado
@@ -43,8 +44,10 @@ function nivelAviso(c, seg) {
   return d >= 15 ? 3 : d >= 7 ? 2 : d >= 3 ? 1 : 0;
 }
 
-// Próximo paso: el anotado (018) o, si no hay, uno sugerido según cuántos contactos van
-function pasoDe(c, seg) {
+// Próximo paso: el anotado (018) o, si no hay, uno sugerido según cuántos contactos van. Si el auto ya está terminado
+// o entregado en el taller y nadie ha anotado nada, lo que falta es la aprobación (OC), no preguntar si la revisó.
+function pasoDe(c, seg, trabajoHecho = false) {
+  if (trabajoHecho && !(seg?.contactos > 0)) return 'Trabajo hecho: pedir la OC o la aprobación';
   if (seg?.paso) return seg.paso;
   const n = seg?.contactos ?? 0;
   if (etapaDe(c, seg) === 'conversa') return 'Mandar lo que pidió y confirmar';
@@ -64,6 +67,14 @@ export default async function vista(ctx) {
   ]);
   if (error) throw error;
   const con018 = !perd.error;
+  // Órdenes del taller ligadas (una enviada con orden ya tiene el auto en el taller: se muestra en su tarjeta)
+  const idsOrden = [...new Set((data ?? []).flatMap((c) => c.cot_grupos.map((g) => g.orden_id)).filter(Boolean))];
+  const ordenes = new Map();
+  if (idsOrden.length && ctx.puede('taller', 'ver')) {
+    const { data: os } = await ctx.api.from('tal_ordenes').select('id, numero, estado, cobrado').in('id', idsOrden);
+    for (const o of os ?? []) ordenes.set(o.id, o);
+  }
+  const ESTADO_OT = { agendado: 'agendada', espera: 'en espera', proceso: 'en proceso', terminado: 'terminada', entregado: 'entregada', anulada: 'anulada' };
   // Último motivo de cada perdida
   const motivoDe = new Map();
   for (const m of perd.data ?? []) if (!motivoDe.has(m.cotizacion_id)) motivoDe.set(m.cotizacion_id, m);
@@ -94,6 +105,8 @@ export default async function vista(ctx) {
     const abierta = ['enviada', 'conversa'].includes(c.etapa);
     const detalle = c.cot_grupos.map((g) => [g.titulo, verPatente(g.patente)].filter(Boolean).join(' · ')).filter(Boolean).join(', ');
     const wa = abierta ? waSeguimiento(ctx, c) : null;
+    const ots = [...new Set(c.cot_grupos.map((g) => g.orden_id).filter(Boolean))].map((id) => ordenes.get(id)).filter(Boolean);
+    const dEnv = c.enviada_at ? diasEntre(diaLocal(c.enviada_at), hoyISO()) : null;
     let fecha = null;
     if (abierta && s?.proximo) {
       const d = diasEntre(hoyISO(), s.proximo);
@@ -105,12 +118,13 @@ export default async function vista(ctx) {
         el('strong', {}, `N° ${numeroTexto(c.numero)}`), el('strong', {}, dinero(c.neto))),
       el('span', {}, c.cliente_nombre || 'Sin cliente'),
       detalle ? el('span', { class: 'texto-chico texto-suave' }, detalle.length > 70 ? `${detalle.slice(0, 70)}…` : detalle) : null,
-      c.etapa === 'borrador' ? el('span', { class: 'texto-chico texto-suave' }, `Creada hace ${diasEntre(c.fecha, hoyISO())} días`) : null,
-      abierta ? el('span', { class: 'texto-chico emb-paso' }, icono('flecha', { tam: 12 }), pasoDe(c, s)) : null,
+      c.etapa === 'borrador' ? el('span', { class: 'texto-chico texto-suave' }, haceDias('Creada', diasEntre(c.fecha, hoyISO()))) : null,
+      abierta && ots.length ? el('span', { class: 'texto-chico texto-suave' }, `Con OT ${ots.map((o) => `${o.numero} (${o.cobrado ? 'cobrada' : ESTADO_OT[o.estado] ?? o.estado})`).join(', ')}`) : null,
+      abierta ? el('span', { class: 'texto-chico emb-paso' }, icono('flecha', { tam: 12 }), pasoDe(c, s, ots.length > 0 && ots.every((o) => ['terminado', 'entregado'].includes(o.estado) || o.cobrado))) : null,
       abierta ? el('span', { class: 'texto-chico texto-suave' }, nombre.get(responsable(c)) ?? 'Sin responsable', ' · ',
         `${s?.contactos ?? 0} ${s?.contactos === 1 ? 'contacto' : 'contactos'}`) : null,
       abierta ? el('span', { class: 'emb-botones' }, fecha,
-        c.aviso ? el('span', { class: `chip ${c.aviso === 3 ? 'chip-venc' : 'chip-pend'}`, title: c.aviso === 3 ? 'A los 15 días el aviso también le llega al supervisor' : '' }, `Aviso ${c.aviso} de 3`) : null) : null,
+        dEnv != null ? el('span', { class: `chip ${c.aviso === 3 ? 'chip-venc' : c.aviso ? 'chip-prox' : 'chip-pend'}`, title: 'Avisos a los 3, 7 y 15 días de enviada (a los 15 también al supervisor)' }, haceDias('Enviada', dEnv)) : null) : null,
       c.etapa === 'perdida' ? el('span', { class: 'texto-chico texto-suave', title: motivoDe.get(c.id)?.nota ?? '' },
         motivoDe.get(c.id) ? `Motivo: ${nombreMotivo[motivoDe.get(c.id).motivo]}${motivoDe.get(c.id).nota ? ` · ${motivoDe.get(c.id).nota}` : ''}` : 'Sin motivo anotado') : null,
       abierta && editar ? el('span', { class: 'emb-botones' },
@@ -151,7 +165,7 @@ export default async function vista(ctx) {
       'Sin ella el responsable es quien creó la cotización y no se puede dar por perdida con su motivo.'),
     el('div', { class: 'resumen-chips' },
       el('span', { class: 'chip chip-prox' }, `En juego ${dinero(enJuego)} neto`),
-      atrasadas ? el('span', { class: 'chip chip-venc' }, `${atrasadas} atrasadas`) : null,
+      atrasadas ? el('span', { class: 'chip chip-venc' }, atrasadas === 1 ? '1 atrasada' : `${atrasadas} atrasadas`) : null,
       el('span', { class: 'texto-suave texto-chico' }, 'En juego = enviadas sin respuesta + en conversación')),
     el('div', { class: 'emb-tablero' }, ETAPAS.map(columna)));
 }

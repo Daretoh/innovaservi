@@ -6,26 +6,26 @@
 //     firmado adjunto. Antes estaba en En terreno, que quedó solo con la lista de carga.
 //   · Carpetas: lo listo, una carpeta por cliente con formato propio (p. ej. Cermaq) y "Nuestros formatos" para el resto.
 // La misma pantalla abre Faenas → AST y permisos (módulo terreno, capataces). Rellenar sigue en vistas/formatos.js (?id=).
-import { el } from '../../../core/ui/dom.js?v=a032dd16';
-import { icono } from '../../../core/ui/iconos.js?v=a032dd16';
-import { boton } from '../../../core/ui/tabla.js?v=a032dd16';
-import { avisar } from '../../../core/ui/aviso.js?v=a032dd16';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=a032dd16';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=a032dd16';
-import { hoyISO, lunesDe, sumarDias, fechaLarga, hhmm } from '../../../core/ui/formato.js?v=a032dd16';
-import { plegable } from '../../../core/ui/plegable.js?v=a032dd16';
-import { navSemana, cabeceraDia } from '../../../core/ui/semana.js?v=a032dd16';
-import { cargarDocsTerreno, bloqueDocsTerreno, estadoCarpeta, chipsCarpeta, formatosParaImprimir, bloqueFormatosImprimir } from '../../ope/terreno-docs.js?v=a032dd16';
-import { rutaFormatos, puedeRellenar, clientesTerreno } from '../../terreno/datos.js?v=a032dd16';
-import { detectarCampos } from '../formatos.js?v=a032dd16';
-import { TIPOS_FORMATO, abrirLlenado, elegirFaena } from './formatos.js?v=a032dd16';
+import { el } from '../../../core/ui/dom.js?v=49f505ca';
+import { icono } from '../../../core/ui/iconos.js?v=49f505ca';
+import { boton } from '../../../core/ui/tabla.js?v=49f505ca';
+import { avisar } from '../../../core/ui/aviso.js?v=49f505ca';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=49f505ca';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=49f505ca';
+import { hoyISO, lunesDe, sumarDias, fechaLarga, hhmm } from '../../../core/ui/formato.js?v=49f505ca';
+import { plegable } from '../../../core/ui/plegable.js?v=49f505ca';
+import { navSemana, cabeceraDia } from '../../../core/ui/semana.js?v=49f505ca';
+import { cargarDocsTerreno, bloqueDocsTerreno, estadoCarpeta, chipsCarpeta, formatosParaImprimir, bloqueFormatosImprimir } from '../../ope/terreno-docs.js?v=49f505ca';
+import { rutaFormatos, puedeRellenar, clientesTerreno } from '../../terreno/datos.js?v=49f505ca';
+import { detectarCampos } from '../formatos.js?v=49f505ca';
+import { TIPOS_FORMATO, abrirLlenado, elegirFaena } from './formatos.js?v=49f505ca';
 
 const estado = { lunes: null };
 const nombreTipo = { ast: 'AST', permiso: 'Permiso de trabajo', otro: 'Formato' };
 const DIAS_CARPETA = 90;
 
 export default async function vista(ctx) {
-  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=a032dd16', import.meta.url).href }));
+  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=49f505ca', import.meta.url).href }));
   const conFaenas = ctx.puede('ope', 'ver');
   const lunes = estado.lunes ?? lunesDe(hoyISO());
   const domingo = sumarDias(lunes, 6);
@@ -56,7 +56,7 @@ export default async function vista(ctx) {
 
 // ---------- La semana: lo que pide cada faena ----------
 async function cargarSemanaCarpeta(ctx, lunes, domingo) {
-  const ayudas = await import('../../ope/datos.js?v=a032dd16');
+  const ayudas = await import('../../ope/datos.js?v=49f505ca');
   const [base, semana, docs, llen] = await Promise.all([
     ayudas.cargarBase(ctx), ayudas.cargarSemana(ctx, lunes, domingo), cargarDocsTerreno(ctx, lunes, domingo),
     ctx.api.from('sst_formato_llenados').select('id, formato_id, faena_id, mas_faenas, fecha, archivo').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).gte('fecha', lunes).lte('fecha', domingo),
@@ -141,7 +141,7 @@ function bloqueFormatos(ctx, { formatos, nuestros, nomCli }) {
     el('div', { class: 'doc-acciones' },
       d.vigente?.contenido?.secciones?.length ? boton('Rellenar con una faena', { icono: 'editar', tipo: 'primario', onclick: () => elegirFaena(ctx, { nombre: d.titulo, tercero_id: null }, async (faenaId, fecha) => {
         if (!faenaId) { if (d.vigente?.archivo) await ver(d.vigente.archivo); return; }
-        const { imprimirConFaena } = await import('../formatos-propios.js?v=a032dd16');
+        const { imprimirConFaena } = await import('../formatos-propios.js?v=49f505ca');
         await imprimirConFaena(ctx, d, { faenaId, fecha });
       }).catch((e) => avisar(e.message, 'error')) }) : null,
       d.vigente?.archivo ? boton('En blanco', { icono: 'descargar', onclick: () => ver(d.vigente.archivo) }) : null,

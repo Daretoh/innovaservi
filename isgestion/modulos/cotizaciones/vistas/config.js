@@ -1,10 +1,10 @@
 // Diseño de la cotización: validez, información de pago, nota, firma y contactos del pie.
 // Logo y color salen de los datos de la empresa.
-import { el } from '../../../core/ui/dom.js?v=a032dd16';
-import { boton } from '../../../core/ui/tabla.js?v=a032dd16';
-import { avisar } from '../../../core/ui/aviso.js?v=a032dd16';
-import { cargarConfig } from '../datos.js?v=a032dd16';
-import { cargarResponsables } from '../seguir.js?v=a032dd16';
+import { el } from '../../../core/ui/dom.js?v=49f505ca';
+import { boton } from '../../../core/ui/tabla.js?v=49f505ca';
+import { avisar } from '../../../core/ui/aviso.js?v=49f505ca';
+import { cargarConfig } from '../datos.js?v=49f505ca';
+import { cargarResponsables } from '../seguir.js?v=49f505ca';
 
 const lineas = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
 
@@ -40,21 +40,25 @@ export default async function vista(ctx) {
   const segResp = selUsuario('seg_responsable', cfg.seg_responsable, 'Quien creó la cotización');
   const segSup = selUsuario('seg_supervisor', cfg.seg_supervisor, 'Nadie');
   const segAvisos = el('input', { type: 'checkbox', class: 'interruptor', id: 'k-seg_avisos', checked: !!cfg.seg_avisos, disabled: !editable });
+  const con019 = 'cobro_avisos' in cfg;
+  const cobroAvisos = el('input', { type: 'checkbox', class: 'interruptor', id: 'k-cobro_avisos', checked: !!cfg.cobro_avisos, disabled: !editable });
   const fichaSeguimiento = con018 ? el('div', { class: 'ficha doc-grupo' },
-    el('h3', {}, 'Seguimiento de las enviadas'),
+    el('h3', {}, 'Seguimiento y cobro'),
     el('div', { class: 'form-fila' }, el('label', { for: 'k-seg_responsable' }, 'Responsable por omisión'), segResp,
       el('span', { class: 'texto-suave texto-chico' }, 'Quien sigue cada cotización enviada mientras no se elija otro al anotar un contacto.')),
     el('div', { class: 'form-fila' }, el('label', { for: 'k-seg_supervisor' }, 'Supervisor'), segSup,
       el('span', { class: 'texto-suave texto-chico' }, 'Recibe un aviso cuando una cotización lleva 15 días sin respuesta.')),
     el('div', { class: 'form-fila' }, el('label', { class: 'casilla' }, segAvisos, 'Avisos al teléfono'),
-      el('span', { class: 'texto-suave texto-chico' }, 'A los 3, 7 y 15 días de enviada sin respuesta y el día del próximo paso: un aviso por persona al día con el resumen.'))) : null;
+      el('span', { class: 'texto-suave texto-chico' }, 'A los 3, 7 y 15 días de enviada sin respuesta y el día del próximo paso: un aviso por persona al día con el resumen.')),
+    con019 ? el('div', { class: 'form-fila' }, el('label', { class: 'casilla' }, cobroAvisos, 'Avisos de facturas vencidas'),
+      el('span', { class: 'texto-suave texto-chico' }, 'Al responsable a 1, 7 y 30 días de vencida y el día del próximo paso (Ventas y cobros → Por cobrar); a los 30 días también al supervisor.')) : null) : null;
   const guardar = async (ev) => {
     const b = ev.currentTarget; b.disabled = true;
     const v = {
       validez_dias: Math.min(365, Math.max(1, Number(f.validez_dias.c.value) || 7)),
       pago: lineas(f.pago.c.value), nota: f.nota.c.value.trim() || null, firma: f.firma.c.value.trim() || null, contactos: lineas(f.contactos.c.value),
       agrupar_secciones: agrupar.checked,
-      ...(con018 ? { seg_responsable: segResp.value || null, seg_supervisor: segSup.value || null, seg_avisos: segAvisos.checked } : {}),
+      ...(con018 ? { seg_responsable: segResp.value || null, seg_supervisor: segSup.value || null, seg_avisos: segAvisos.checked, ...(con019 ? { cobro_avisos: cobroAvisos.checked } : {}) } : {}),
     };
     // Actualizar o crear (la empresa del registro no se puede cambiar, por eso no se usa upsert)
     const u = await ctx.api.from('cot_config').update(v).eq('empresa_id', ctx.empresa.id).select('empresa_id');
