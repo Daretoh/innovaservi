@@ -1,21 +1,21 @@
 // Ficha de una salida médica (SST 017): su carpeta. Archivos (varios, con nombre), licencias, nota interna y datos.
 // Ruta: #/sst.salida?id=<salida>
-import { el } from '../../../core/ui/dom.js?v=fdcb2250';
-import { icono } from '../../../core/ui/iconos.js?v=fdcb2250';
-import { boton } from '../../../core/ui/tabla.js?v=fdcb2250';
-import { avisar } from '../../../core/ui/aviso.js?v=fdcb2250';
-import { fechaLarga, hhmm, sumarDias } from '../../../core/ui/formato.js?v=fdcb2250';
-import { tipoSalida, cargarPersonas } from '../datos.js?v=fdcb2250';
-import { cargarLicencias, filaLicencia, formularioLicencia, puedeLicencias } from '../../../core/licencias.js?v=fdcb2250';
-import { archivosDe, seccionArchivos, renombrar } from '../salida-archivos.js?v=fdcb2250';
-import { formularioSalida, generarDocumento, estilosSalidas, cargarResponsables } from '../salida.js?v=fdcb2250';
-import { firmasDe, seccionFirmas, confirmarRehacer } from '../salida-firmas.js?v=fdcb2250';
+import { el } from '../../../core/ui/dom.js?v=a871fc9a';
+import { icono } from '../../../core/ui/iconos.js?v=a871fc9a';
+import { boton } from '../../../core/ui/tabla.js?v=a871fc9a';
+import { avisar } from '../../../core/ui/aviso.js?v=a871fc9a';
+import { fechaLarga, hhmm, sumarDias } from '../../../core/ui/formato.js?v=a871fc9a';
+import { tipoSalida, cargarPersonas, nombreTercero } from '../datos.js?v=a871fc9a';
+import { cargarLicencias, filaLicencia, formularioLicencia, puedeLicencias } from '../../../core/licencias.js?v=a871fc9a';
+import { archivosDe, seccionArchivos, renombrar } from '../salida-archivos.js?v=a871fc9a';
+import { formularioSalida, generarDocumento, estilosSalidas, cargarResponsables } from '../salida.js?v=a871fc9a';
+import { firmasDe, seccionFirmas, confirmarRehacer } from '../salida-firmas.js?v=a871fc9a';
 
 export default async function vista(ctx) {
   estilosSalidas();
   const volver = el('a', { class: 'volver', href: ctx.ruta('sst.salidas') }, icono('volver', { tam: 16 }), 'Salidas médicas');
   const [{ data: s, error }, personas] = await Promise.all([
-    ctx.api.from('sst_salidas').select('*').eq('id', ctx.params.id).eq('empresa_id', ctx.empresa.id).is('deleted_at', null).maybeSingle(),
+    ctx.api.from('sst_salidas').select('*, terceros(razon_social, nombre_fantasia)').eq('id', ctx.params.id).eq('empresa_id', ctx.empresa.id).is('deleted_at', null).maybeSingle(),
     cargarPersonas(ctx, { todas: true }),
   ]);
   if (error) throw error;
@@ -44,7 +44,7 @@ export default async function vista(ctx) {
   const dato = (k, v) => (v ? [el('dt', {}, k), el('dd', {}, v)] : []);
   const datos = el('section', { class: 'ficha sm-sec' }, el('h2', {}, 'Datos'),
     el('dl', { class: 'sm-datos' },
-      dato('Fecha', fechaLarga(s.fecha)), dato('Cargo', s.cargo), dato('Área o faena', s.area), dato('Qué ocurrió', s.descripcion),
+      dato('Fecha', fechaLarga(s.fecha)), dato('Cargo', s.cargo), dato('Área o faena', s.area), dato('Cliente o mandante', nombreTercero(s.terceros)), dato('Qué ocurrió', s.descripcion),
       dato('Síntomas o lesión', [...s.sintomas, s.otro].filter(Boolean).join(', ')),
       dato('Hora de aviso', hhmm(s.hora_aviso)), dato('Hora de salida', hhmm(s.hora_salida)), dato('Centro médico', s.centro), dato('Traslado', s.traslado),
       dato(s.responsable_id ? 'Responsable' : 'Autorizado por', personas.de.get(s.responsable_id)?.nombre ?? s.autorizado_por), dato('Observaciones', s.observaciones)));

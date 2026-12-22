@@ -1,10 +1,10 @@
 // Salida médica: formulario y documento con membrete. Los usan la lista (vistas/salidas.js) y la ficha (vistas/salida.js).
-import { el } from '../../core/ui/dom.js?v=fdcb2250';
-import { abrirFormulario } from '../../core/ui/modal.js?v=fdcb2250';
-import { avisar } from '../../core/ui/aviso.js?v=fdcb2250';
-import { subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=fdcb2250';
-import { hoyISO, hhmm } from '../../core/ui/formato.js?v=fdcb2250';
-import { SINTOMAS, TRASLADOS, TIPOS_SALIDA, tipoSalida } from './datos.js?v=fdcb2250';
+import { el } from '../../core/ui/dom.js?v=a871fc9a';
+import { abrirFormulario } from '../../core/ui/modal.js?v=a871fc9a';
+import { avisar } from '../../core/ui/aviso.js?v=a871fc9a';
+import { subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=a871fc9a';
+import { hoyISO, hhmm } from '../../core/ui/formato.js?v=a871fc9a';
+import { SINTOMAS, TRASLADOS, TIPOS_SALIDA, tipoSalida, cargarClientes } from './datos.js?v=a871fc9a';
 
 const ahora = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(Math.floor(d.getMinutes() / 5) * 5).padStart(2, '0')}`; };
 
@@ -25,7 +25,7 @@ export function estilosSalidas() {
 
 // Genera el documento, lo guarda entre los archivos de la salida y reemplaza el anterior
 export async function generarDocumento(ctx, s, persona) {
-  const { pdfSalida } = await import('./documentos.js?v=fdcb2250');
+  const { pdfSalida } = await import('./documentos.js?v=a871fc9a');
   const doc = await pdfSalida(ctx, s, persona);
   const archivo = new File([doc.output('blob')], `Salida médica ${s.fecha}.pdf`, { type: 'application/pdf' });
   const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'sst', archivo, tabla: 'sst_salidas', registroId: s.id });
@@ -39,8 +39,8 @@ export async function generarDocumento(ctx, s, persona) {
 
 // firmaron: nombres de quienes ya firmaron el documento vigente (no se rehace solo)
 export async function formularioSalida(ctx, s, personas, { tipo = '', firmaron = [] } = {}) {
-  let responsables = [];
-  try { responsables = await cargarResponsables(ctx, personas); } catch (e) { avisar(e.message, 'error'); }
+  let responsables = []; let clientes = [];
+  try { [responsables, clientes] = await Promise.all([cargarResponsables(ctx, personas), cargarClientes(ctx)]); } catch (e) { avisar(e.message, 'error'); }
   const actual = personas.de.get(s?.responsable_id);
   if (actual && !responsables.includes(actual)) responsables.unshift(actual);
   const activas = personas.lista.filter((p) => p.estado === 'activo' || p.id === s?.persona_id);
@@ -52,6 +52,8 @@ export async function formularioSalida(ctx, s, personas, { tipo = '', firmaron =
       { id: 'persona_id', etiqueta: 'Trabajador', requerido: true, opciones: [['', 'Elige…'], ...activas.map((p) => [p.id, `${p.nombre}${p.rut ? ` · ${p.rut}` : ''}`])], valor: s?.persona_id ?? '' },
       { id: 'fecha', etiqueta: 'Fecha', tipo: 'date', requerido: true, valor: s?.fecha ?? hoyISO() },
       { id: 'area', etiqueta: 'Área o faena', valor: s?.area ?? '' },
+      { id: 'tercero_id', etiqueta: 'Cliente o mandante donde ocurrió', opciones: [['', 'Ninguno (fuera de una faena)'], ...clientes.map((c) => [c.id, c.nombre])], valor: s?.tercero_id ?? '',
+        ayuda: 'Los accidentes y la enfermedad profesional cuentan en la Estadística, también en la de este mandante.' },
       { id: 'descripcion', etiqueta: 'Qué ocurrió', tipo: 'textarea', valor: s?.descripcion ?? '', ayuda: 'Obligatorio en accidentes y enfermedad profesional.' },
       { id: 'sintomas', etiqueta: 'Síntomas informados', tipo: 'checks', opciones: SINTOMAS.map((x) => [x, x]), valor: s?.sintomas ?? [] },
       { id: 'otro', etiqueta: 'Otro síntoma o lesión', valor: s?.otro ?? '' },
@@ -69,7 +71,7 @@ export async function formularioSalida(ctx, s, personas, { tipo = '', firmaron =
       else if (!v.descripcion.trim()) throw new Error('Escribe qué ocurrió.');
       const p = personas.de.get(v.persona_id);
       const datos = {
-        tipo: v.tipo, persona_id: v.persona_id, fecha: v.fecha, cargo: s?.persona_id === v.persona_id ? s.cargo : p?.cargo ?? null, area: v.area.trim() || null, sintomas: v.sintomas, otro: v.otro.trim() || null,
+        tipo: v.tipo, persona_id: v.persona_id, fecha: v.fecha, cargo: s?.persona_id === v.persona_id ? s.cargo : p?.cargo ?? null, area: v.area.trim() || null, tercero_id: v.tercero_id || null, sintomas: v.sintomas, otro: v.otro.trim() || null,
         descripcion: v.descripcion.trim() || null, hora_aviso: v.hora_aviso || null, hora_salida: v.hora_salida || null, centro: v.centro.trim() || null,
         traslado: v.traslado || null, responsable_id: v.responsable_id || null, autorizado_por: personas.de.get(v.responsable_id)?.nombre ?? (s?.responsable_id ? null : s?.autorizado_por ?? null), observaciones: v.observaciones.trim() || null,
       };

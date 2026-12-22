@@ -1,6 +1,6 @@
 // Líneas y montos de una factura electrónica: lo que se muestra en el formulario (emitir.js), en el borrador y lo que
 // se envía al SII. Solo cálculo: recibe datos y devuelve datos, sin pantalla ni base.
-import { totales, totalLinea, numeroTexto, verPatente, IVA } from './datos.js?v=fdcb2250';
+import { totales, totalLinea, numeroTexto, verPatente, IVA } from './datos.js?v=a871fc9a';
 
 // El SII no acepta rayas largas, comillas tipográficas ni otros signos fuera de Latin-1 (OpenFactura los cambiaba y avisaba)
 export const textoSii = (t) => String(t ?? '').replace(/[\u2012-\u2015]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...')

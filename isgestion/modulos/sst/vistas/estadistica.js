@@ -5,13 +5,14 @@
 //  · Índice de frecuencia     = accidentes con tiempo perdido × 1.000.000 ÷ horas hombre
 //  · Índice de gravedad       = días perdidos × 1.000.000 ÷ horas hombre
 // Dotación del mes: personas con horas en el Registro de horas (si no hay horas, los vínculos vigentes del mes).
-// Trayecto e incidentes se muestran aparte (no entran en las tasas). Datos: sst_estadistica (base).
-import { el } from '../../../core/ui/dom.js?v=fdcb2250';
-import { icono } from '../../../core/ui/iconos.js?v=fdcb2250';
-import { boton } from '../../../core/ui/tabla.js?v=fdcb2250';
-import { avisar } from '../../../core/ui/aviso.js?v=fdcb2250';
-import { hoyISO, moverMes, nombreMes, rangoMes } from '../../../core/ui/formato.js?v=fdcb2250';
-import { cargarClientes } from '../datos.js?v=fdcb2250';
+// Trayecto e incidentes se muestran aparte (no entran en las tasas). Datos: sst_estadistica (base), que suma los
+// accidentes de la pantalla Accidentes y las salidas médicas de origen laboral (SST 018).
+import { el } from '../../../core/ui/dom.js?v=a871fc9a';
+import { icono } from '../../../core/ui/iconos.js?v=a871fc9a';
+import { boton } from '../../../core/ui/tabla.js?v=a871fc9a';
+import { avisar } from '../../../core/ui/aviso.js?v=a871fc9a';
+import { hoyISO, moverMes, nombreMes, rangoMes } from '../../../core/ui/formato.js?v=a871fc9a';
+import { cargarClientes } from '../datos.js?v=a871fc9a';
 
 const estado = { modo: 'anio', anio: Number(hoyISO().slice(0, 4)), tercero: '' };
 const num = (n, d = 2) => (n == null || !Number.isFinite(n) ? '—' : n.toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d }));
@@ -36,8 +37,16 @@ export default async function vista(ctx) {
   const clientes = await cargarClientes(ctx);
   const desde = estado.modo === 'anio' ? `${estado.anio}-01-01` : rangoMes(moverMes(hoy.slice(0, 7), -11)).desde;
   const hasta = estado.modo === 'anio' ? `${estado.anio}-12-31` : rangoMes(hoy.slice(0, 7)).hasta;
-  const { data, error } = await ctx.api.rpc('sst_estadistica', { p_empresa: ctx.empresa.id, p_desde: desde, p_hasta: hasta, p_tercero: estado.tercero || null });
+  const [{ data, error }, { data: salidas }] = await Promise.all([
+    ctx.api.rpc('sst_estadistica', { p_empresa: ctx.empresa.id, p_desde: desde, p_hasta: hasta, p_tercero: estado.tercero || null }),
+    ctx.api.from('sst_salidas').select('tipo, tercero_id').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).gte('fecha', desde).lte('fecha', hasta),
+  ]);
   if (error) throw error;
+  // Lo que puede faltar en estos números: salidas sin tipo y, con un mandante, casos laborales sin decir dónde ocurrieron
+  const sinTipo = (salidas ?? []).filter((s) => !s.tipo).length;
+  const sinLugar = estado.tercero ? (salidas ?? []).filter((s) => s.tipo && s.tipo !== 'comun' && !s.tercero_id).length : 0;
+  const falta = [sinTipo ? `${sinTipo} salida${sinTipo === 1 ? '' : 's'} médica${sinTipo === 1 ? '' : 's'} por clasificar: no cuenta${sinTipo === 1 ? '' : 'n'} todavía` : null,
+    sinLugar ? `${sinLugar} caso${sinLugar === 1 ? '' : 's'} laboral${sinLugar === 1 ? '' : 'es'} sin cliente o mandante: no sale${sinLugar === 1 ? '' : 'n'} en esta vista` : null].filter(Boolean);
   // Con un mandante, la dotación es solo la que trabajó en sus faenas (sin respaldo de vínculos de toda la empresa)
   const meses = data.filter((m) => m.mes <= hoy.slice(0, 7)).map((m) => (estado.tercero ? { ...m, vinculos: 0 } : m));
   const T = indicadores(meses);
@@ -75,7 +84,7 @@ export default async function vista(ctx) {
     ['Total', num(T.prom, 1), Math.round(T.hh), T.ctp, T.stp, T.trayecto, T.enfermedades, T.incidentes, T.dias, num(T.accidentabilidad), num(T.siniestralidad), num(T.frecuencia), num(T.gravedad, 1)]];
   const titulo = `Estadística de accidentabilidad${mandante ? ` · ${mandante}` : ''}`;
   const pdf = async () => {
-    const { nuevoPdf } = await import('../../../core/pdf.js?v=fdcb2250');
+    const { nuevoPdf } = await import('../../../core/pdf.js?v=a871fc9a');
     const p = await nuevoPdf(ctx, { titulo, subtitulo: `${periodo} · emitido el ${new Date().toLocaleDateString('es-CL')}`, horizontal: true });
     p.tabla({ columnas, filas: filasExport() });
     p.tabla({ columnas: ['Indicador', 'Fórmula'], filas: [
@@ -86,7 +95,7 @@ export default async function vista(ctx) {
     p.guardar(`estadistica-accidentabilidad-${estado.modo === 'anio' ? estado.anio : 'movil'}`);
   };
   const excel = async () => {
-    const { exportarExcel } = await import('../../../core/excel.js?v=fdcb2250');
+    const { exportarExcel } = await import('../../../core/excel.js?v=a871fc9a');
     const L = filasExport();
     await exportarExcel(ctx, { titulo, subtitulo: periodo, columnas: columnas.map((c, i) => (i ? { t: c, tipo: i <= 8 ? 'numero' : 'texto' } : c)),
       filas: L.slice(0, -1), total: L[L.length - 1], nombre: `estadistica-accidentabilidad-${estado.modo === 'anio' ? estado.anio : 'movil'}` });
@@ -98,7 +107,8 @@ export default async function vista(ctx) {
       el('div', {}, el('h1', {}, 'Estadística de accidentabilidad'), el('p', { class: 'texto-suave' }, `${periodo}${mandante ? ` · ${mandante}` : ''}`)),
       el('div', { class: 'listado-acciones' }, boton('PDF', { icono: 'descargar', onclick: accion(pdf) }), boton('Excel', { icono: 'descargar', onclick: accion(excel) }))),
     el('div', { class: 'listado-acciones' }, segmento, navAnio, filtro),
+    falta.length ? el('p', { class: 'aviso-bandeja', style: 'justify-content:flex-start' }, icono('alerta', { tam: 16 }), el('span', {}, `${falta.join('. ')}. `, el('a', { href: ctx.ruta('sst.salidas') }, 'Revisar Salidas médicas'))) : null,
     kpis, tabla,
-    el('p', { class: 'texto-suave texto-chico' }, 'Accidentes con tiempo perdido (CTP): del trabajo con al menos un día perdido o fatales. Dotación del mes: personas con horas registradas (si no hay, los vínculos vigentes). ',
+    el('p', { class: 'texto-suave texto-chico' }, 'Accidentes con tiempo perdido (CTP): del trabajo con al menos un día perdido o fatales. Cuentan los accidentes y enfermedades profesionales de Salidas médicas, con los días de su licencia u orden de reposo. Dotación del mes: personas con horas registradas (si no hay, los vínculos vigentes). ',
       'Con un mandante elegido: horas de sus faenas (la faena empieza con su nombre) y accidentes ocurridos ahí. Trayecto e incidentes no entran en las tasas.'));
 }

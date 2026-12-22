@@ -1,7 +1,7 @@
 // Datos comunes de Postulantes: etapas y procesos de la empresa, nombres y el formulario del postulante.
-import { abrirFormulario } from '../../core/ui/modal.js?v=fdcb2250';
-import { avisar } from '../../core/ui/aviso.js?v=fdcb2250';
-import { telefono, campoTelefono } from '../../core/ui/formato.js?v=fdcb2250';
+import { abrirFormulario } from '../../core/ui/modal.js?v=a871fc9a';
+import { avisar } from '../../core/ui/aviso.js?v=a871fc9a';
+import { telefono, campoTelefono } from '../../core/ui/formato.js?v=a871fc9a';
 
 export const FUENTES = [['directo', 'Contacto directo'], ['referido', 'Referido'], ['portal', 'Portal de empleo'], ['ficha', 'Ficha de ingreso'], ['otro', 'Otro']];
 export const nombreFuente = Object.fromEntries(FUENTES);

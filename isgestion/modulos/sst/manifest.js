@@ -12,29 +12,29 @@ export default {
   // Teléfono: AST y permisos en el abanico del "+" (2026-12-18, Enzo)
   movil: { extra: [{ label: 'AST y permisos', icono: 'documento', requiere: ['sst', 'crear'], ruta: 'sst.formatos', abrir: (ctx) => { location.hash = ctx.ruta('sst.formatos'); } }] },
   menu: [
-    { id: 'sst.documentos', label: 'Documentos preventivos', pestana: 'Documentos preventivos', vista: () => import('./vistas/documentos.js?v=fdcb2250') },
-    { id: 'sst.cargos', label: 'Documentos por cargo', oculto: true, padre: 'sst.documentos', icono: 'users', vista: () => import('./vistas/cargos.js?v=fdcb2250') },
-    { id: 'sst.editar', label: 'Editar documento', oculto: true, padre: 'sst.documentos', icono: 'editar', vista: () => import('./vistas/editar.js?v=fdcb2250') },
-    { id: 'sst.entregas', label: 'Registros de entrega', pestana: 'Entregas', vista: () => import('./vistas/entregas.js?v=fdcb2250') },
-    { id: 'sst.entrega', label: 'Registro de entrega', oculto: true, padre: 'sst.entregas', vista: () => import('./vistas/entrega.js?v=fdcb2250') },
-    { id: 'sst.lote', label: 'Entrega', oculto: true, padre: 'sst.entregas', vista: () => import('./vistas/lote.js?v=fdcb2250') },
-    { id: 'sst.terreno', label: 'Faenas en terreno', pestana: 'En terreno', icono: 'camion', vista: () => import('./vistas/terreno.js?v=fdcb2250') },
-    { id: 'sst.salidas', label: 'Salidas médicas', vista: () => import('./vistas/salidas.js?v=fdcb2250') },
-    { id: 'sst.salida', label: 'Salida médica', oculto: true, padre: 'sst.salidas', icono: 'carpeta', vista: () => import('./vistas/salida.js?v=fdcb2250') },
-    { id: 'sst.accidentes', label: 'Accidentes e incidentes', pestana: 'Accidentes', vista: () => import('./vistas/accidentes.js?v=fdcb2250') },
-    { id: 'sst.accidente', label: 'Accidente', oculto: true, padre: 'sst.accidentes', vista: () => import('./vistas/accidente.js?v=fdcb2250') },
-    { id: 'sst.informes', label: 'Informe mensual de accidentes', pestana: 'Informe mensual', vista: () => import('./vistas/informes.js?v=fdcb2250') },
+    { id: 'sst.documentos', label: 'Documentos preventivos', pestana: 'Documentos preventivos', vista: () => import('./vistas/documentos.js?v=a871fc9a') },
+    { id: 'sst.cargos', label: 'Documentos por cargo', oculto: true, padre: 'sst.documentos', icono: 'users', vista: () => import('./vistas/cargos.js?v=a871fc9a') },
+    { id: 'sst.editar', label: 'Editar documento', oculto: true, padre: 'sst.documentos', icono: 'editar', vista: () => import('./vistas/editar.js?v=a871fc9a') },
+    { id: 'sst.entregas', label: 'Registros de entrega', pestana: 'Entregas', vista: () => import('./vistas/entregas.js?v=a871fc9a') },
+    { id: 'sst.entrega', label: 'Registro de entrega', oculto: true, padre: 'sst.entregas', vista: () => import('./vistas/entrega.js?v=a871fc9a') },
+    { id: 'sst.lote', label: 'Entrega', oculto: true, padre: 'sst.entregas', vista: () => import('./vistas/lote.js?v=a871fc9a') },
+    { id: 'sst.terreno', label: 'Faenas en terreno', pestana: 'En terreno', icono: 'camion', vista: () => import('./vistas/terreno.js?v=a871fc9a') },
+    { id: 'sst.salidas', label: 'Salidas médicas', vista: () => import('./vistas/salidas.js?v=a871fc9a') },
+    { id: 'sst.salida', label: 'Salida médica', oculto: true, padre: 'sst.salidas', icono: 'carpeta', vista: () => import('./vistas/salida.js?v=a871fc9a') },
+    { id: 'sst.accidentes', label: 'Accidentes e incidentes', pestana: 'Accidentes', vista: () => import('./vistas/accidentes.js?v=a871fc9a') },
+    { id: 'sst.accidente', label: 'Accidente', oculto: true, padre: 'sst.accidentes', vista: () => import('./vistas/accidente.js?v=a871fc9a') },
+    { id: 'sst.informes', label: 'Informe mensual de accidentes', pestana: 'Informe mensual', vista: () => import('./vistas/informes.js?v=a871fc9a') },
     // AST y permisos (2026-12-18, sugerencia de Jocelyn): al final, junto a Datos y firmas; antes "Formatos del cliente" y la
     // carpeta de En terreno. Misma ruta (sst.formatos?id= rellena un formato)
-    { id: 'sst.formatos', label: 'AST y permisos', pestana: 'AST y permisos', icono: 'documento', vista: () => import('./vistas/formatos.js?v=fdcb2250') },
+    { id: 'sst.formatos', label: 'AST y permisos', pestana: 'AST y permisos', icono: 'documento', vista: () => import('./vistas/formatos.js?v=a871fc9a') },
     // Datos del representante y la prevencionista con sus firmas: los mismos de los documentos (gen_config)
-    { id: 'sst.config', ajustes: true, label: 'Datos y firmas', icono: 'ajustes', vista: () => import('../documentos/vistas/config.js?v=fdcb2250') },
-    { id: 'sst.mandantes', ajustes: true, label: 'Mandantes del informe mensual', oculto: true, padre: 'sst.informes', vista: () => import('./vistas/config.js?v=fdcb2250') },
-    { id: 'sst.estadistica', movil: false, label: 'Estadística de accidentabilidad', pestana: 'Estadística', icono: 'grafico', vista: () => import('./vistas/estadistica.js?v=fdcb2250') },
+    { id: 'sst.config', ajustes: true, label: 'Datos y firmas', icono: 'ajustes', vista: () => import('../documentos/vistas/config.js?v=a871fc9a') },
+    { id: 'sst.mandantes', ajustes: true, label: 'Mandantes del informe mensual', oculto: true, padre: 'sst.informes', vista: () => import('./vistas/config.js?v=a871fc9a') },
+    { id: 'sst.estadistica', movil: false, label: 'Estadística de accidentabilidad', pestana: 'Estadística', icono: 'grafico', vista: () => import('./vistas/estadistica.js?v=a871fc9a') },
   ],
   config: {
     // Núcleo 035: la IA revisa la última versión en PDF de cada documento preventivo (gasta crédito de IA; tope en la Consola)
     revision_ia: { tipo: 'bool', etiqueta: 'Revisión de documentos con IA', default: false },
   },
-  migraciones: ['db/001_sst.sql', 'db/002_documentos.sql', 'db/003_estadistica.sql', 'db/004_revisiones_ia.sql', 'db/005_documentos_entrega.sql', 'db/006_lote_acreditacion.sql', 'db/007_documento_editable.sql', 'db/008_categorias.sql', 'db/009_formatos_cliente.sql', 'db/010_documentos_por_cargo.sql', 'db/011_horario_capacitacion.sql', 'db/012_codigo_correlativo.sql', 'db/014_varias_faenas.sql', 'db/015_evaluacion_respondida.sql', 'db/016_cerrar_y_eliminar.sql', 'db/017_carpeta_salidas.sql'],
+  migraciones: ['db/001_sst.sql', 'db/002_documentos.sql', 'db/003_estadistica.sql', 'db/004_revisiones_ia.sql', 'db/005_documentos_entrega.sql', 'db/006_lote_acreditacion.sql', 'db/007_documento_editable.sql', 'db/008_categorias.sql', 'db/009_formatos_cliente.sql', 'db/010_documentos_por_cargo.sql', 'db/011_horario_capacitacion.sql', 'db/012_codigo_correlativo.sql', 'db/014_varias_faenas.sql', 'db/015_evaluacion_respondida.sql', 'db/016_cerrar_y_eliminar.sql', 'db/017_carpeta_salidas.sql', 'db/018_estadistica_salidas.sql'],
 };

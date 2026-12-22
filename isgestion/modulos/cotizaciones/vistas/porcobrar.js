@@ -7,19 +7,19 @@
 //   Cobrada (del periodo): facturas pagadas y órdenes cobradas, separando las que no tienen boleta ni factura.
 // Una boleta se paga en el momento: la orden pasa de "Sin cobrar" a "Cobrada" al registrar el cobro con su boleta.
 // Las boletas de la TUU sin ligar (Bandeja) se avisan arriba y en Cobrada, con enlace para ligarlas.
-import { el } from '../../../core/ui/dom.js?v=fdcb2250';
-import { icono } from '../../../core/ui/iconos.js?v=fdcb2250';
-import { boton } from '../../../core/ui/tabla.js?v=fdcb2250';
-import { avisar } from '../../../core/ui/aviso.js?v=fdcb2250';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=fdcb2250';
-import { dinero, fechaCorta, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=fdcb2250';
-import { SELECT_COT, totales as totalesCot, numeroTexto, nombreTercero, verPatente } from '../datos.js?v=fdcb2250';
-import { totales as totalesOrden, nombreVehiculo } from '../../taller/datos.js?v=fdcb2250';
-import { ordenesExternas } from '../../taller/vistas/cobros.js?v=fdcb2250';
-import { formPago } from '../facturas.js?v=fdcb2250';
-import { cargarResponsables } from '../seguir.js?v=fdcb2250';
-import { agruparOrdenes, agruparFacturas } from '../agrupar-cobro.js?v=fdcb2250';
-import { pedirBoletas, claveBoletas } from './boletas.js?v=fdcb2250';
+import { el } from '../../../core/ui/dom.js?v=a871fc9a';
+import { icono } from '../../../core/ui/iconos.js?v=a871fc9a';
+import { boton } from '../../../core/ui/tabla.js?v=a871fc9a';
+import { avisar } from '../../../core/ui/aviso.js?v=a871fc9a';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=a871fc9a';
+import { dinero, fechaCorta, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=a871fc9a';
+import { SELECT_COT, totales as totalesCot, numeroTexto, nombreTercero, verPatente } from '../datos.js?v=a871fc9a';
+import { totales as totalesOrden, nombreVehiculo } from '../../taller/datos.js?v=a871fc9a';
+import { ordenesExternas } from '../../taller/vistas/cobros.js?v=a871fc9a';
+import { formPago } from '../facturas.js?v=a871fc9a';
+import { cargarResponsables } from '../seguir.js?v=a871fc9a';
+import { agruparOrdenes, agruparFacturas } from '../agrupar-cobro.js?v=a871fc9a';
+import { pedirBoletas, claveBoletas } from './boletas.js?v=a871fc9a';
 
 const PERIODOS = [['30', 'Últimos 30 días'], ['90', 'Últimos 90 días'], ['365', 'Último año']];
 const VISIBLES = 8;
@@ -30,7 +30,7 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 function cargarCss() {
   if (document.getElementById('cot-embudo-css')) return;
-  document.head.append(el('link', { id: 'cot-embudo-css', rel: 'stylesheet', href: new URL('../embudo.css?v=fdcb2250', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-embudo-css', rel: 'stylesheet', href: new URL('../embudo.css?v=a871fc9a', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {

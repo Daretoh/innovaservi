@@ -1,15 +1,15 @@
 // Archivos de una salida médica (SST 017): los que haga falta, cada uno con su nombre. Se agregan con el botón, con la
 // cámara o arrastrándolos a la carpeta; cada archivo se guarda por separado (no se juntan en un PDF). Cambiar el nombre
 // no toca el archivo. Quitar es un borrado lógico: el equipo de ISgestión lo puede recuperar.
-import { el } from '../../core/ui/dom.js?v=fdcb2250';
-import { icono } from '../../core/ui/iconos.js?v=fdcb2250';
-import { boton } from '../../core/ui/tabla.js?v=fdcb2250';
-import { abrirFormulario } from '../../core/ui/modal.js?v=fdcb2250';
-import { avisar } from '../../core/ui/aviso.js?v=fdcb2250';
-import { elegirArchivos, tomarFotos } from '../../core/ui/camara.js?v=fdcb2250';
-import { aJpeg, esImagen } from '../../core/imagenes.js?v=fdcb2250';
-import { subirArchivo, urlFirmada, megas } from '../../core/adjuntos.js?v=fdcb2250';
-import { fechaLarga, diaLocal } from '../../core/ui/formato.js?v=fdcb2250';
+import { el } from '../../core/ui/dom.js?v=a871fc9a';
+import { icono } from '../../core/ui/iconos.js?v=a871fc9a';
+import { boton } from '../../core/ui/tabla.js?v=a871fc9a';
+import { abrirFormulario } from '../../core/ui/modal.js?v=a871fc9a';
+import { avisar } from '../../core/ui/aviso.js?v=a871fc9a';
+import { elegirArchivos, tomarFotos } from '../../core/ui/camara.js?v=a871fc9a';
+import { aJpeg, esImagen } from '../../core/imagenes.js?v=a871fc9a';
+import { subirArchivo, urlFirmada, megas } from '../../core/adjuntos.js?v=a871fc9a';
+import { fechaLarga, diaLocal } from '../../core/ui/formato.js?v=a871fc9a';
 
 const TIPOS = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel',

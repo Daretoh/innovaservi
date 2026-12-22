@@ -3,16 +3,16 @@
 // orden, ni en un abono o cobro de una cotización) se ligan aquí: Luisa las registra y, si al subirlas no quedaron
 // ligadas, las pone donde van. Un abono no reemplaza a otro: cada boleta queda en su propio abono.
 // Las facturas de la TUU por registrar están en Facturas (arriba, "Traer del SII").
-import { el } from '../../../core/ui/dom.js?v=fdcb2250';
-import { icono } from '../../../core/ui/iconos.js?v=fdcb2250';
-import { boton } from '../../../core/ui/tabla.js?v=fdcb2250';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=fdcb2250';
-import { avisar } from '../../../core/ui/aviso.js?v=fdcb2250';
-import { dinero, fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../../core/ui/formato.js?v=fdcb2250';
-import { llamarDte, estadoDte, ofrecerPdf } from '../../../core/dte.js?v=fdcb2250';
-import { numeroTexto, verPatente, totales } from '../datos.js?v=fdcb2250';
-import { porLigar, recordarCuenta, olvidarCuenta } from '../boletas-cuenta.js?v=fdcb2250';
-import { totales as totalesOrden, esEmpresa } from '../../taller/datos.js?v=fdcb2250';
+import { el } from '../../../core/ui/dom.js?v=a871fc9a';
+import { icono } from '../../../core/ui/iconos.js?v=a871fc9a';
+import { boton } from '../../../core/ui/tabla.js?v=a871fc9a';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=a871fc9a';
+import { avisar } from '../../../core/ui/aviso.js?v=a871fc9a';
+import { dinero, fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../../core/ui/formato.js?v=a871fc9a';
+import { llamarDte, estadoDte, ofrecerPdf } from '../../../core/dte.js?v=a871fc9a';
+import { numeroTexto, verPatente, totales } from '../datos.js?v=a871fc9a';
+import { porLigar, recordarCuenta, olvidarCuenta } from '../boletas-cuenta.js?v=a871fc9a';
+import { totales as totalesOrden, esEmpresa } from '../../taller/datos.js?v=a871fc9a';
 
 // Paga con factura (2026-12-22, pedido de Enzo): una empresa, o una orden marcada con factura. Una boleta de la máquina
 // casi nunca es de ellos, así que al ligar no se ofrecen salvo que se pidan
@@ -53,7 +53,7 @@ export async function pedirBoletas(ctx, desde, hasta) {
 
 function cargarEstilos() {
   if (document.getElementById('cot-emitidas-css')) return;
-  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('../emitidas.css?v=fdcb2250', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('../emitidas.css?v=a871fc9a', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {
