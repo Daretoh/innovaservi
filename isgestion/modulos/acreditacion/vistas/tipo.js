@@ -1,18 +1,18 @@
 // Un documento de empresa: versiones (la vigente arriba), subir una nueva y ajustes del documento.
 // Ruta: #/acreditacion.tipo?id=<tipo>
-import { el } from '../../../core/ui/dom.js?v=5557880f';
-import { icono } from '../../../core/ui/iconos.js?v=5557880f';
-import { boton } from '../../../core/ui/tabla.js?v=5557880f';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=5557880f';
-import { leerVence } from '../../../core/ui/leer-vence.js?v=5557880f';
-import { avisar } from '../../../core/ui/aviso.js?v=5557880f';
-import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=5557880f';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=5557880f';
-import { cargarDocumentos, estadoVersion, vigentes, CHIP, textoEstado } from '../datos.js?v=5557880f';
-import { abrir } from './documentos.js?v=5557880f';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=5557880f';
-import { ubicacion } from '../../../core/ui/ubicacion.js?v=5557880f';
-import { puedeVerPrevencion, sugerirPreventivo, nombrePreventivo, firmasDePreventivo } from '../preventivo.js?v=5557880f';
+import { el } from '../../../core/ui/dom.js?v=4ed0b47d';
+import { icono } from '../../../core/ui/iconos.js?v=4ed0b47d';
+import { boton } from '../../../core/ui/tabla.js?v=4ed0b47d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=4ed0b47d';
+import { leerVence } from '../../../core/ui/leer-vence.js?v=4ed0b47d';
+import { avisar } from '../../../core/ui/aviso.js?v=4ed0b47d';
+import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=4ed0b47d';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=4ed0b47d';
+import { cargarDocumentos, estadoVersion, vigentes, CHIP, textoEstado } from '../datos.js?v=4ed0b47d';
+import { abrir } from './documentos.js?v=4ed0b47d';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=4ed0b47d';
+import { ubicacion } from '../../../core/ui/ubicacion.js?v=4ed0b47d';
+import { puedeVerPrevencion, sugerirPreventivo, nombrePreventivo, firmasDePreventivo } from '../preventivo.js?v=4ed0b47d';
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png',
   'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

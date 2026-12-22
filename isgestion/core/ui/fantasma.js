@@ -5,7 +5,7 @@
 //
 //   fantasmaVista(tipo, { pestanas })   pantalla completa: 'tabla' | 'tarjetas' | 'ficha' | 'calendario'
 //   fantasmaBloque(tipo, n)             dentro de un bloque que se llena después: 'filas' | 'tarjetas' | 'cifras'
-import { el } from './dom.js?v=5557880f';
+import { el } from './dom.js?v=4ed0b47d';
 
 const barra = (ancho, clase = '') => el('span', { class: `fantasma-barra ${clase}`, style: `width:${ancho}` });
 // Anchos que varían un poco, para que no se vea como un patrón repetido

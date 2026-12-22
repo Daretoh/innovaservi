@@ -7,11 +7,13 @@
 // Agrupado por día y faena (2026-12-21, Enzo): un bloque por día y faena con cuántos y "Agregar todos" (solo a quien no
 // tiene nada ese día) y "Descartar todos"; al abrirlo, cada persona con sus botones.
 // Se arma sola (no frena la pantalla) y no muestra nada si no hay pendientes o la tabla no existe.
-import { el } from '../../core/ui/dom.js?v=5557880f';
-import { icono } from '../../core/ui/iconos.js?v=5557880f';
-import { avisar } from '../../core/ui/aviso.js?v=5557880f';
-import { nombreDia, fechaCorta, hhmm, horas, aMin } from '../../core/ui/formato.js?v=5557880f';
+import { el } from '../../core/ui/dom.js?v=4ed0b47d';
+import { icono } from '../../core/ui/iconos.js?v=4ed0b47d';
+import { avisar } from '../../core/ui/aviso.js?v=4ed0b47d';
+import { nombreDia, fechaCorta, hhmm, horas, aMin } from '../../core/ui/formato.js?v=4ed0b47d';
 
+// Sin salida (Marcaje 013): lo anotado todavía está incompleto. No entra en "Agregar todos"; uno por uno sí se puede.
+const salidaDe = (r) => (r.salida ? hhmm(r.salida) : 'sin salida');
 const minutos = (r) => { const m = aMin(r.salida) - aMin(r.entrada); return m <= 0 ? m + 1440 : m; };
 let css = false;
 
@@ -20,7 +22,7 @@ let css = false;
  * @param opts     { desde, hasta, regs: líneas de asis_horas de la semana, nombre: (persona_id) => texto, alCambiar }
  */
 export function panelSugeridas(ctx, { desde, hasta, regs, nombre, alCambiar }) {
-  if (!css) { css = true; document.head.append(el('link', { rel: 'stylesheet', href: new URL('./sugeridas.css?v=5557880f', import.meta.url).href })); }
+  if (!css) { css = true; document.head.append(el('link', { rel: 'stylesheet', href: new URL('./sugeridas.css?v=4ed0b47d', import.meta.url).href })); }
   const caja = el('div', { class: 'sug', hidden: true });
   const puedeCrear = ctx.puede('asistencia', 'crear');
   const puedeEditar = ctx.puede('asistencia', 'editar');
@@ -61,7 +63,7 @@ export function panelSugeridas(ctx, { desde, hasta, regs, nombre, alCambiar }) {
       const pintarCuenta = () => {
         const n = detalle.querySelectorAll('.sug-fila').length;
         if (!n) { bloque.remove(); if (!cuerpo.querySelector('.sug-fila')) caja.hidden = true; return; }
-        const hs = [...new Set(filas.filter((r) => detalle.querySelector(`[data-id="${r.id}"]`)).map((r) => `${hhmm(r.entrada)} → ${hhmm(r.salida)}`))];
+        const hs = [...new Set(filas.filter((r) => detalle.querySelector(`[data-id="${r.id}"]`)).map((r) => `${hhmm(r.entrada)} → ${salidaDe(r)}`))];
         const vtas = filas.filter((r) => detalle.querySelector(`[data-id="${r.id}"]`)).reduce((t, r) => t + (r.vueltas || 0), 0);
         contar.textContent = `${n} persona${n > 1 ? 's' : ''} · ${hs.length === 1 ? hs[0] : `${hs.length} horarios`}${vtas ? ` · ${vtas} vuelta${vtas > 1 ? 's' : ''}` : ''}`;
         btnTodos.hidden = !acciones.some((a) => a.agregar && detalle.contains(a.fila));
@@ -77,7 +79,7 @@ export function panelSugeridas(ctx, { desde, hasta, regs, nombre, alCambiar }) {
         avisar(`${tipo === 'descartar' ? 'Descartadas' : 'Agregadas al registro'}: ${ok} de ${lote.length}.`, ok === lote.length ? undefined : 'error');
         pintarCuenta(); alCambiar?.();
       };
-      const btnTodos = el('button', { type: 'button', class: 'boton boton-primario boton-chico', title: 'Agrega al registro a quienes no tienen nada ese día; los demás se revisan uno por uno', onclick: (ev) => { ev.preventDefault(); enLote('agregar'); } }, 'Agregar todos');
+      const btnTodos = el('button', { type: 'button', class: 'boton boton-primario boton-chico', title: 'Agrega al registro a quienes no tienen nada ese día y ya tienen salida; los demás se revisan uno por uno', onclick: (ev) => { ev.preventDefault(); enLote('agregar'); } }, 'Agregar todos');
       const btnDescartar = el('button', { type: 'button', class: 'boton-enlace boton-chico', onclick: (ev) => { ev.preventDefault(); enLote('descartar'); } }, 'Descartar todos');
       bloque.append(
         el('summary', {},
@@ -90,7 +92,7 @@ export function panelSugeridas(ctx, { desde, hasta, regs, nombre, alCambiar }) {
     for (const r of filas) {
       const delDia = regs.filter((h) => h.persona_id === r.persona_id && h.fecha === r.fecha && !String(h.id).startsWith('marca:'));   // sin las entradas abiertas del marcaje
       const unaSola = delDia.length === 1 ? delDia[0] : null;
-      const coincide = delDia.some((h) => hhmm(h.entrada) === hhmm(r.entrada) && hhmm(h.salida) === hhmm(r.salida));
+      const coincide = delDia.some((h) => hhmm(h.entrada) === hhmm(r.entrada) && (!r.salida || hhmm(h.salida) === hhmm(r.salida)));
       const fila = el('div', { class: 'sug-fila', 'data-id': r.id });
       const ocupado = (b) => { for (const x of fila.querySelectorAll('button')) x.disabled = b; };
       const listo = (msg, callado) => { if (!callado) avisar(msg); fila.remove(); if (!callado) { pintarCuenta(); alCambiar?.(); } return true; };
@@ -106,23 +108,23 @@ export function panelSugeridas(ctx, { desde, hasta, regs, nombre, alCambiar }) {
       };
       const usarHorario = async () => {
         ocupado(true);
-        const { data, error } = await ctx.api.from('asis_horas').update({ entrada: r.entrada, salida: r.salida, ...(r.vueltas > 0 ? { vueltas: r.vueltas } : {}) }).eq('id', unaSola.id).select('id');
+        const { data, error } = await ctx.api.from('asis_horas').update({ entrada: r.entrada, ...(r.salida ? { salida: r.salida } : {}), ...(r.vueltas > 0 ? { vueltas: r.vueltas } : {}) }).eq('id', unaSola.id).select('id');
         if (error || !data?.length) { ocupado(false); avisar(error?.message ?? 'No se pudo cambiar esa línea.', 'error'); return; }
         if (await revisar(r, 'tomada', unaSola.id)) listo('Horario cambiado en el registro.'); else ocupado(false);
       };
       const estaBien = async () => { ocupado(true); if (await revisar(r, 'tomada', unaSola?.id ?? null)) listo('Revisado.'); else ocupado(false); };
       const descartar = async (callado = false) => { ocupado(true); if (await revisar(r, 'descartada')) return listo('Descartado.', callado); ocupado(false); return false; };
-      acciones.push({ fila, agregar: puedeCrear && !delDia.length ? agregar : null, descartar });
+      acciones.push({ fila, agregar: puedeCrear && !delDia.length && r.salida ? agregar : null, descartar });
 
       fila.append(
         el('div', { class: 'sug-quien' }, el('strong', {}, nombre(r.persona_id)), r.anotado_por ? el('span', { class: 'texto-suave texto-chico' }, `Anotó ${r.anotado_por}`) : null),
         el('div', { class: 'sug-dato' },
-          el('span', { class: 'sug-horario' }, `${hhmm(r.entrada)} → ${hhmm(r.salida)}`, el('span', { class: 'texto-suave' }, ` · ${horas(minutos(r))}`),
+          el('span', { class: 'sug-horario' }, `${hhmm(r.entrada)} → ${salidaDe(r)}`, r.salida ? el('span', { class: 'texto-suave' }, ` · ${horas(minutos(r))}`) : null,
             r.vueltas > 0 ? el('span', { class: 'texto-suave' }, ` · ${r.vueltas} vuelta${r.vueltas > 1 ? 's' : ''}`) : null),
           r.nota ? el('span', { class: 'texto-suave texto-chico sug-nota' }, `“${r.nota}”`) : null),
         el('div', { class: 'sug-registro texto-chico' },
           el('span', { class: 'texto-suave' }, 'En el registro: '),
-          delDia.length ? delDia.map((h, i) => el('span', { class: coincide && hhmm(h.entrada) === hhmm(r.entrada) && hhmm(h.salida) === hhmm(r.salida) ? 'sug-igual' : '' },
+          delDia.length ? delDia.map((h, i) => el('span', { class: coincide && hhmm(h.entrada) === hhmm(r.entrada) && (!r.salida || hhmm(h.salida) === hhmm(r.salida)) ? 'sug-igual' : '' },
             `${i ? ', ' : ''}${h.entrada ? hhmm(h.entrada) : '—'} → ${h.salida ? hhmm(h.salida) : '—'}`)) : el('span', { class: 'sug-nada' }, 'nada ese día')),
         puedeRevisar ? el('div', { class: 'sug-acciones' },
           puedeCrear && !coincide ? el('button', { type: 'button', class: 'boton boton-primario boton-chico', onclick: () => agregar() }, 'Agregar al registro') : null,

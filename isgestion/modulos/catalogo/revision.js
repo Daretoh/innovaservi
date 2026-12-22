@@ -2,9 +2,9 @@
 // de una cotización, calcula cuánto costaba (lo anotado en la línea o, si no hay, el costo del catálogo con envío
 // e instalación), cuánto dejó y qué le faltó. Lo usan la pestaña Revisión de cotizaciones y el semáforo del editor
 // de Cotizaciones. Solo lectura: no escribe nada.
-import { costearOferta } from './costeo.js?v=5557880f';
-import { cargarCatalogo, cargarCosteo, preciosPara, todas } from './datos.js?v=5557880f';
-import { reglasDe } from './precios-ui.js?v=5557880f';
+import { costearOferta } from './costeo.js?v=4ed0b47d';
+import { cargarCatalogo, cargarCosteo, preciosPara, todas } from './datos.js?v=4ed0b47d';
+import { reglasDe } from './precios-ui.js?v=4ed0b47d';
 
 // ---------------------------------------------------------------- Reconocer el producto de un texto
 const RELLENO = new Set(('de la el los las del para con sin y en un una por al su sus pick up pickup cabina doble simple extendida '

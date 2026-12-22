@@ -3,16 +3,19 @@
 // Asistencia → Registro de horas le llega como sugerencia ("Según los trabajadores", modulos/asistencia/sugeridas.js)
 // y quien carga las horas lo agrega, usa ese horario o lo descarta. Lo revisado ya no se cambia aquí.
 // Debajo siguen las marcas de la tablet o de terreno, si las hay (mar_mias).
-import { el } from '../../../core/ui/dom.js?v=5557880f';
-import { icono } from '../../../core/ui/iconos.js?v=5557880f';
-import { boton } from '../../../core/ui/tabla.js?v=5557880f';
-import { avisar } from '../../../core/ui/aviso.js?v=5557880f';
-import { horas, hoyISO, rangoMes, moverMes, nombreMes, fechaLarga, nombreDia, sumarDias, aMin, hhmm } from '../../../core/ui/formato.js?v=5557880f';
+import { el } from '../../../core/ui/dom.js?v=4ed0b47d';
+import { icono } from '../../../core/ui/iconos.js?v=4ed0b47d';
+import { boton } from '../../../core/ui/tabla.js?v=4ed0b47d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=4ed0b47d';
+import { avisar } from '../../../core/ui/aviso.js?v=4ed0b47d';
+import { horas, hoyISO, rangoMes, moverMes, nombreMes, fechaLarga, nombreDia, sumarDias, aMin, hhmm } from '../../../core/ui/formato.js?v=4ed0b47d';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const hora = (ts) => new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const dia = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-export const minutosReporte = (r) => { const m = aMin(r.salida) - aMin(r.entrada); return m < 0 ? m + 1440 : m; };
+// Sin hora de salida todavía (Marcaje 013): cuenta 0 hasta completarla
+export const minutosReporte = (r) => { if (!r.salida) return 0; const m = aMin(r.salida) - aMin(r.entrada); return m < 0 ? m + 1440 : m; };
+const horario = (r) => `${hhmm(r.entrada)} – ${r.salida ? hhmm(r.salida) : 'sin salida'}`;
 const ESTADO = { pendiente: ['Por revisar', 'chip-prox'], tomada: ['En el registro', 'chip-ok'], descartada: ['Descartada', 'chip-venc'] };
 const OTRA = '';
 let css = false;
@@ -46,7 +49,7 @@ export default async function vista(ctx) {
   const otra = el('input', { type: 'text', class: 'campo', maxlength: 120, placeholder: 'Ej: Bodega, taller, traslado…' });
   const filaOtra = el('div', { class: 'form-fila' }, el('label', {}, 'Dónde o qué'), otra);
   const entrada = el('input', { type: 'time', class: 'campo', required: true });
-  const salida = el('input', { type: 'time', class: 'campo', required: true });
+  const salida = el('input', { type: 'time', class: 'campo' });
   const nota = el('textarea', { class: 'campo', rows: 2, maxlength: 500, placeholder: 'Opcional: qué hiciste, si saliste antes, colación…' });
   const duracion = el('span', { class: 'texto-suave texto-chico' });
   const vueltasUno = el('input', { type: 'number', class: 'campo', min: 0, max: 60, step: 1, inputmode: 'numeric', placeholder: '0' });
@@ -125,7 +128,7 @@ export default async function vista(ctx) {
   }
   function editar(r) {
     editando = r.id; titulo.textContent = `Corregir ${nombreDia(r.fecha)} ${fechaLarga(r.fecha)}${r.persona_id !== persona ? ` · ${quien(r)}` : ''}`; cancelar.hidden = false; filaQuienes.hidden = true;
-    fecha.value = r.fecha; entrada.value = hhmm(r.entrada); salida.value = hhmm(r.salida); nota.value = r.nota ?? '';
+    fecha.value = r.fecha; entrada.value = hhmm(r.entrada); salida.value = r.salida ? hhmm(r.salida) : ''; nota.value = r.nota ?? '';
     editandoPersona = r.persona_id; vueltasUno.value = r.vueltas || ''; filaVueltas.hidden = !(hacen.has(r.persona_id) || r.vueltas > 0);
     otra.value = r.faena_id ? '' : r.faena ?? '';
     cargarFaenas(r.faena_id ?? OTRA).then(() => { if (!r.faena_id) { faena.value = OTRA; pintarOtra(); } });
@@ -140,7 +143,7 @@ export default async function vista(ctx) {
       el('div', { class: 'form-fila' }, el('label', {}, 'Faena'), faena),
       filaOtra,
       el('div', { class: 'form-fila' }, el('label', {}, 'Entrada'), entrada),
-      el('div', { class: 'form-fila' }, el('label', {}, 'Salida'), salida, duracion),
+      el('div', { class: 'form-fila' }, el('label', {}, 'Salida (la puedes poner después)'), salida, duracion),
       filaVueltas,
       el('div', { class: 'form-fila' }, el('label', {}, 'Observación'), nota),
       filaQuienes),
@@ -153,7 +156,7 @@ export default async function vista(ctx) {
     if (!editando && !elegidos.size) { avisar('Marca a quién anotar.', 'error'); return; }
     guardar.disabled = true;
     const { error } = await ctx.api.rpc('mar_reporte_guardar', {
-      p_empresa: ctx.empresa.id, p_id: editando, p_fecha: fecha.value, p_entrada: entrada.value, p_salida: salida.value,
+      p_empresa: ctx.empresa.id, p_id: editando, p_fecha: fecha.value, p_entrada: entrada.value, p_salida: salida.value || null,
       p_faena: faena.value === OTRA ? null : faena.value, p_texto: faena.value === OTRA ? otra.value : null, p_nota: nota.value,
       p_personas: editando ? null : [...elegidos],
       p_vueltas: editando
@@ -191,8 +194,8 @@ export default async function vista(ctx) {
     const [txt, cls] = ESTADO[r.estado] ?? ESTADO.pendiente;
     return el('tr', {},
       el('td', {}, quien(r), r.created_by !== ctx.usuario.id && r.anotado_por ? el('div', { class: 'texto-suave texto-chico' }, `Anotó ${r.anotado_por}`) : null),
-      el('td', {}, `${hhmm(r.entrada)} – ${hhmm(r.salida)}`),
-      el('td', { class: 'num' }, horas(minutosReporte(r)), r.vueltas > 0 ? el('div', { class: 'texto-suave texto-chico' }, `${r.vueltas} vuelta${r.vueltas > 1 ? 's' : ''}`) : null),
+      el('td', {}, r.salida ? horario(r) : [`${hhmm(r.entrada)} – `, el('span', { class: 'pct-medio' }, 'sin salida')]),
+      el('td', { class: 'num' }, r.salida ? horas(minutosReporte(r)) : '—', r.vueltas > 0 ? el('div', { class: 'texto-suave texto-chico' }, `${r.vueltas} vuelta${r.vueltas > 1 ? 's' : ''}`) : null),
       el('td', {}, r.nota ? el('span', { class: 'texto-suave texto-chico' }, r.nota) : '—'),
       el('td', {}, el('span', { class: `chip ${cls}` }, txt)),
       el('td', { class: 'num' }, r.estado === 'pendiente' && r.created_by === ctx.usuario.id ? [
@@ -200,6 +203,25 @@ export default async function vista(ctx) {
         el('button', { type: 'button', class: 'boton-icono', title: 'Eliminar', 'aria-label': 'Eliminar', onclick: () => eliminar(r) }, icono('basura', { tam: 16 })),
       ] : null));
   };
+  // Poner la salida a todos los que falten del día y faena (lo anotado por esta cuenta y aún por revisar)
+  const ponerSalida = (g, faltan) => abrirFormulario({
+    titulo: 'Poner la salida',
+    mensaje: `${nombreDia(g.fecha)} ${fechaLarga(g.fecha)} · ${g.faena}: ${faltan.length === 1 ? quien(faltan[0]) : `${faltan.length} personas sin hora de salida`}.`,
+    campos: [{ id: 'salida', etiqueta: 'Hora de salida', tipo: 'time', requerido: true }],
+    textoGuardar: 'Guardar',
+    alGuardar: async (v) => {
+      const malos = [];
+      for (const r of faltan) {
+        const { error } = await ctx.api.rpc('mar_reporte_guardar', { p_empresa: ctx.empresa.id, p_id: r.id, p_fecha: r.fecha, p_entrada: r.entrada, p_salida: v.salida,
+          p_faena: r.faena_id, p_texto: r.faena_id ? null : r.faena, p_nota: r.nota, p_personas: null, p_vueltas: null });
+        if (error) malos.push(`${quien(r)}: ${error.message}`);
+      }
+      if (malos.length === faltan.length) throw new Error(malos[0]);
+      const n = faltan.length - malos.length;
+      avisar(`${n === 1 ? 'Salida guardada.' : `Salida guardada para ${n} personas.`}${malos.length ? ` Quedó pendiente ${malos.join('; ')}` : ''}`, malos.length ? 'error' : undefined);
+      ctx.refrescar();
+    },
+  });
   const grupos = new Map();
   for (const r of rep.data) {
     const k = `${r.fecha}|${r.faena_id ?? `t:${r.faena ?? ''}`}`;
@@ -210,9 +232,10 @@ export default async function vista(ctx) {
     const vivos = g.filas.filter((r) => r.estado !== 'descartada');
     const min = vivos.reduce((t, r) => t + minutosReporte(r), 0);
     const vueltas = vivos.reduce((t, r) => t + (r.vueltas || 0), 0);
-    const horarios = [...new Set(g.filas.map((r) => `${hhmm(r.entrada)} – ${hhmm(r.salida)}`))];
+    const horarios = [...new Set(g.filas.map(horario))];
     const cuenta = (e) => g.filas.filter((r) => r.estado === e).length;
     const n = g.filas.length;
+    const faltan = g.filas.filter((r) => !r.salida && r.estado === 'pendiente' && r.created_by === ctx.usuario.id);
     return el('details', { class: 'ficha mh-grupo', open: n === 1 },
       el('summary', {},
         el('div', { class: 'mh-grupo-tit' }, el('strong', {}, `${nombreDia(g.fecha)} ${fechaLarga(g.fecha)}`), el('span', {}, g.faena)),
@@ -221,7 +244,8 @@ export default async function vista(ctx) {
           el('span', {}, horarios.length === 1 ? horarios[0] : `${horarios.length} horarios`),
           el('span', {}, horas(min)),
           vueltas ? el('span', {}, `${vueltas} vuelta${vueltas > 1 ? 's' : ''}`) : null),
-        el('div', { class: 'mh-grupo-est' }, Object.keys(ESTADO).filter(cuenta).map((e) => el('span', { class: `chip ${ESTADO[e][1]}` }, `${cuenta(e)} ${ESTADO[e][0].toLowerCase()}`))),
+        el('div', { class: 'mh-grupo-est' }, Object.keys(ESTADO).filter(cuenta).map((e) => el('span', { class: `chip ${ESTADO[e][1]}` }, `${cuenta(e)} ${ESTADO[e][0].toLowerCase()}`)),
+          faltan.length ? el('button', { type: 'button', class: 'boton boton-secundario boton-chico', onclick: (ev) => { ev.preventDefault(); ponerSalida(g, faltan); } }, 'Poner salida') : null),
         icono('abajo', { tam: 16 })),
       el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla' },
         el('thead', {}, el('tr', {}, ['Quién', 'Horario', 'Horas', 'Observación', 'Estado', ''].map((t) => el('th', { class: t === 'Horas' ? 'num' : '' }, t)))),
