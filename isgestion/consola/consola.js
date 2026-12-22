@@ -1,23 +1,23 @@
 // Consola de la plataforma (solo el equipo ISgestión, es_equipo()): clientes, empresas y módulos, uso y cobro.
 // Usa la misma sesión que la app (mismo dominio); si no hay sesión, se ingresa primero en ISgestión.
 // Rutas: #/clientes · #/cliente?id= · #/empresas · #/cobro · #/salud (?e= una revisión, ?ver=problemas) · #/ia (?mes=AAAA-MM) · #/almacenamiento · #/sugerencias (?estado=) · #/novedades (?nueva=1, ?id=, ?punto=)
-import { iniciarApi, db } from '../core/api.js?v=373918d';
-import { sesionActual, cerrarSesion } from '../core/auth.js?v=373918d';
-import { el } from '../core/ui/dom.js?v=373918d';
-import { icono } from '../core/ui/iconos.js?v=373918d';
+import { iniciarApi, db } from '../core/api.js?v=bddf058';
+import { sesionActual, cerrarSesion } from '../core/auth.js?v=bddf058';
+import { el } from '../core/ui/dom.js?v=bddf058';
+import { icono } from '../core/ui/iconos.js?v=bddf058';
 
 const raiz = document.getElementById('app');
 const MENU = [
-  ['clientes', 'Clientes', 'building', () => import('./vistas/clientes.js?v=373918d')],
-  ['empresas', 'Empresas y módulos', 'ajustes', () => import('./vistas/empresas.js?v=373918d')],
-  ['cobro', 'Uso y cobro', 'dinero', () => import('./vistas/cobro.js?v=373918d')],
-  ['salud', 'Salud', 'escudo', () => import('./vistas/salud.js?v=373918d')],
-  ['ia', 'Consumo de IA', 'grafico', () => import('./vistas/ia.js?v=373918d')],
-  ['almacenamiento', 'Almacenamiento', 'carpeta', () => import('./vistas/almacenamiento.js?v=373918d')],
-  ['sugerencias', 'Sugerencias', 'chat', () => import('./vistas/sugerencias.js?v=373918d')],
-  ['novedades', 'Novedades', 'brillo', () => import('./vistas/novedades.js?v=373918d')],
+  ['clientes', 'Clientes', 'building', () => import('./vistas/clientes.js?v=bddf058')],
+  ['empresas', 'Empresas y módulos', 'ajustes', () => import('./vistas/empresas.js?v=bddf058')],
+  ['cobro', 'Uso y cobro', 'dinero', () => import('./vistas/cobro.js?v=bddf058')],
+  ['salud', 'Salud', 'escudo', () => import('./vistas/salud.js?v=bddf058')],
+  ['ia', 'Consumo de IA', 'grafico', () => import('./vistas/ia.js?v=bddf058')],
+  ['almacenamiento', 'Almacenamiento', 'carpeta', () => import('./vistas/almacenamiento.js?v=bddf058')],
+  ['sugerencias', 'Sugerencias', 'chat', () => import('./vistas/sugerencias.js?v=bddf058')],
+  ['novedades', 'Novedades', 'brillo', () => import('./vistas/novedades.js?v=bddf058')],
 ];
-const OCULTAS = { cliente: ['clientes', () => import('./vistas/cliente.js?v=373918d')] };
+const OCULTAS = { cliente: ['clientes', () => import('./vistas/cliente.js?v=bddf058')] };
 const estado = { contenido: null, menu: null, usuario: null, vista: null };
 
 const ruta = (id, params = {}) => { const q = new URLSearchParams(params).toString(); return `#/${id}${q ? `?${q}` : ''}`; };
