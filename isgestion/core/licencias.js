@@ -4,13 +4,13 @@
 // (común) o la mutual (laboral), no la empresa.
 // Archivos en `adjuntos` (tabla 'licencias'): van a la carpeta de RRHH si quien sube puede crear en RRHH (así RRHH los
 // abre), si no a la de SST.
-import { el } from './ui/dom.js?v=49f505ca';
-import { icono } from './ui/iconos.js?v=49f505ca';
-import { boton } from './ui/tabla.js?v=49f505ca';
-import { abrirFormulario } from './ui/modal.js?v=49f505ca';
-import { avisar } from './ui/aviso.js?v=49f505ca';
-import { fechaLarga, hoyISO, sumarDias } from './ui/formato.js?v=49f505ca';
-import { subirArchivo, urlFirmada } from './adjuntos.js?v=49f505ca';
+import { el } from './ui/dom.js?v=53b87a42';
+import { icono } from './ui/iconos.js?v=53b87a42';
+import { boton } from './ui/tabla.js?v=53b87a42';
+import { abrirFormulario } from './ui/modal.js?v=53b87a42';
+import { avisar } from './ui/aviso.js?v=53b87a42';
+import { fechaLarga, hoyISO } from './ui/formato.js?v=53b87a42';
+import { subirArchivo, urlFirmada } from './adjuntos.js?v=53b87a42';
 
 export const TIPOS_LICENCIA = [
   ['comun', 'Enfermedad común', 'Paga la ISAPRE o FONASA (si es de 10 días o menos, los 3 primeros no se pagan)'],
@@ -42,12 +42,12 @@ const subir = (ctx, licenciaId, archivo) => subirArchivo(ctx.api, {
   empresaId: ctx.empresa.id, modulo: ctx.puede('rrhh', 'crear') ? 'rrhh' : 'sst', archivo, tabla: 'licencias', registroId: licenciaId, tipos: ARCHIVOS });
 
 // Registrar o cambiar una licencia. desde: día por omisión (la fecha de la salida médica).
-export function formularioLicencia(ctx, { personaId, salidaId = null, licencia = null, desde = hoyISO(), alGuardar }) {
+export function formularioLicencia(ctx, { personaId, salidaId = null, licencia = null, desde = hoyISO(), tipo = 'comun', alGuardar }) {
   abrirFormulario({
     titulo: licencia ? 'Licencia médica' : 'Registrar licencia médica',
     mensaje: 'Los días de licencia no se pagan como trabajados: Asistencia no los marca a los fijos y el cierre de remuneraciones se los descuenta.',
     campos: [
-      { id: 'tipo', etiqueta: 'Tipo', opciones: TIPOS_LICENCIA.map(([k, n]) => [k, n]), valor: licencia?.tipo ?? 'comun' },
+      { id: 'tipo', etiqueta: 'Tipo', opciones: TIPOS_LICENCIA.map(([k, n]) => [k, n]), valor: licencia?.tipo ?? tipo },
       { id: 'desde', etiqueta: 'Desde', tipo: 'date', requerido: true, valor: licencia?.desde ?? desde },
       { id: 'hasta', etiqueta: 'Hasta (incluido)', tipo: 'date', requerido: true, valor: licencia?.hasta ?? desde },
       { id: 'folio', etiqueta: 'Folio de la licencia (opcional)', valor: licencia?.folio ?? '' },
@@ -95,8 +95,8 @@ const eliminar = (ctx, l, alGuardar) => abrirFormulario({
 
 const ver = async (ctx, ruta) => { try { window.open(await urlFirmada(ctx.api, ruta, 300), '_blank', 'noopener'); } catch (e) { avisar(e.message, 'error'); } };
 
-// Una licencia con sus archivos y acciones
-export function filaLicencia(ctx, l, alCambiar) {
+// Una licencia con sus archivos y acciones. alRenombrar(archivo): agrega el lápiz para cambiarle el nombre
+export function filaLicencia(ctx, l, alCambiar, { alRenombrar = null } = {}) {
   const editar = puedeLicencias(ctx, 'editar');
   const n = diasLicencia(l);
   return el('div', { class: 'lic-fila' },
@@ -111,33 +111,8 @@ export function filaLicencia(ctx, l, alCambiar) {
         el('button', { type: 'button', class: 'boton-icono', title: 'Eliminar licencia', 'aria-label': 'Eliminar licencia', onclick: () => eliminar(ctx, l, alCambiar) }, icono('basura', { tam: 16 }))) : null),
     quienPaga[l.tipo] || l.nota ? el('div', { class: 'texto-suave texto-chico' }, [quienPaga[l.tipo], l.nota].filter(Boolean).join(' · ')) : null,
     el('div', { class: 'lic-archivos' }, l.archivos.length
-      ? l.archivos.map((a) => el('button', { type: 'button', class: 'lic-archivo', title: a.nombre, onclick: () => ver(ctx, a.ruta) }, icono('documento', { tam: 14 }), el('span', {}, a.nombre)))
+      ? l.archivos.map((a) => el('span', { class: 'lic-archivo-g' },
+        el('button', { type: 'button', class: 'lic-archivo', title: a.nombre, onclick: () => ver(ctx, a.ruta) }, icono('documento', { tam: 14 }), el('span', {}, a.nombre)),
+        alRenombrar && editar ? el('button', { type: 'button', class: 'boton-icono', title: 'Cambiar nombre', 'aria-label': `Cambiar nombre de ${a.nombre}`, onclick: () => alRenombrar(a) }, icono('editar', { tam: 14 })) : null))
       : el('span', { class: 'texto-suave texto-chico' }, 'Sin archivos.')));
 }
-
-// Ventana con las licencias de una salida médica (y el botón para registrar otra, p. ej. una prórroga)
-export async function ventanaLicencias(ctx, { salida, nombre, alCambiar }) {
-  const fondo = el('div', { class: 'seg-modal' });
-  const caja = el('div', { class: 'seg-caja lic-caja' });
-  fondo.append(caja);
-  let cambio = false;
-  const cerrar = () => { fondo.remove(); document.removeEventListener('keydown', tecla); if (cambio) alCambiar?.(); };
-  const tecla = (ev) => { if (ev.key === 'Escape' && !document.querySelector('dialog[open]')) cerrar(); };
-  fondo.addEventListener('click', (ev) => { if (ev.target === fondo) cerrar(); });
-  document.addEventListener('keydown', tecla);
-  document.body.append(fondo);
-  const pintar = async () => {
-    const lista = await cargarLicencias(ctx, { salidaIds: [salida.id] });
-    const otra = () => { cambio = true; pintar(); };
-    caja.replaceChildren(
-      el('div', { class: 'seg-cab' },
-        el('div', {}, el('h2', {}, 'Licencias médicas'), el('p', { class: 'texto-suave' }, `${nombre} · salida del ${fechaLarga(salida.fecha)}`)),
-        el('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Cerrar', onclick: cerrar }, icono('cerrar'))),
-      lista.length ? el('div', { class: 'lic-lista' }, lista.map((l) => filaLicencia(ctx, l, otra))) : el('p', { class: 'texto-suave' }, 'Sin licencia registrada para esta salida.'),
-      puedeLicencias(ctx, 'crear') ? el('div', {}, boton(lista.length ? 'Registrar otra (prórroga)' : 'Registrar licencia', { icono: 'mas', tipo: 'primario',
-        onclick: () => formularioLicencia(ctx, { personaId: salida.persona_id, salidaId: salida.id, desde: lista[0] ? siguiente(lista[0].hasta) : salida.fecha, alGuardar: otra }) })) : null,
-      el('p', { class: 'texto-suave texto-chico' }, 'La licencia y sus archivos quedan también en la ficha del trabajador (RRHH → Licencias).'));
-  };
-  await pintar();
-}
-const siguiente = (iso) => sumarDias(iso, 1);

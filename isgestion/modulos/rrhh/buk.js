@@ -1,7 +1,7 @@
 // Exportación "Datos para Buk": una fila por trabajador con sus datos personales y del vínculo.
 // CSV para Excel (separador, tildes y protección contra fórmulas en core/csv.js).
-import { nombreVinculo } from './datos.js?v=49f505ca';
-import { csv, descargar } from '../../core/csv.js?v=49f505ca';
+import { nombreVinculo } from './datos.js?v=53b87a42';
+import { csv, descargar } from '../../core/csv.js?v=53b87a42';
 
 const COLUMNAS = [
   ['RUT', (p) => p.rut],

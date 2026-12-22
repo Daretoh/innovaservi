@@ -2,11 +2,11 @@
 // cada empresa con Costos en una fila con sus pasos (Bandeja, Cuadre SII, Recurrentes, Pagos del mes, Respaldo, Banco),
 // si está cerrado y el año de un vistazo. Cada empresa se calcula con los permisos del usuario en ella
 // (modulos/costos/vistas/cierre.js: revisarMes, revisarSii); "Abrir" lleva al Cierre de mes de esa empresa.
-import { el } from '../../../core/ui/dom.js?v=49f505ca';
-import { icono } from '../../../core/ui/iconos.js?v=49f505ca';
-import { hoyISO, nombreMes, moverMes, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=49f505ca';
-import { revisarMes, revisarSii, resumenPasos, mesPorDefecto, cargarCss } from '../../costos/vistas/cierre.js?v=49f505ca';
-import { empresasCon, ctxDe, marcaEmpresa, enlaceEmpresa } from '../empresas.js?v=49f505ca';
+import { el } from '../../../core/ui/dom.js?v=53b87a42';
+import { icono } from '../../../core/ui/iconos.js?v=53b87a42';
+import { hoyISO, nombreMes, moverMes, fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=53b87a42';
+import { revisarMes, revisarSii, resumenPasos, mesPorDefecto, cargarCss } from '../../costos/vistas/cierre.js?v=53b87a42';
+import { empresasCon, ctxDe, marcaEmpresa, enlaceEmpresa } from '../empresas.js?v=53b87a42';
 
 const estado = { mes: mesPorDefecto() };
 const MES_CORTO = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];

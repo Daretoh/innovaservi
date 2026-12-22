@@ -4,13 +4,13 @@
 // enlaces a cada pantalla, 5) prueba corta con respuestas explicadas. Todo se calcula con las mismas funciones de la
 // página (datos.js), así lo que se aprende es exactamente lo que hace la lista.
 // Ruta: #/remates.aprender
-import { el } from '../../../core/ui/dom.js?v=49f505ca';
-import { icono } from '../../../core/ui/iconos.js?v=49f505ca';
-import { dinero } from '../../../core/ui/formato.js?v=49f505ca';
+import { el } from '../../../core/ui/dom.js?v=53b87a42';
+import { icono } from '../../../core/ui/iconos.js?v=53b87a42';
+import { dinero } from '../../../core/ui/formato.js?v=53b87a42';
 import {
   cargarEstilos, contexto, cargarOportunidades, calcular, puntaje, pct, chipPuntaje, minimoSobreAvaluo, REVISION, RIESGOS,
   fechaRemate, distanciaKm, km, nombreDe, ESTUDIO_ESTADOS,
-} from '../datos.js?v=49f505ca';
+} from '../datos.js?v=53b87a42';
 
 // ---- 1. Las palabras: qué es, de dónde sale y dónde se ve
 const PALABRAS = [

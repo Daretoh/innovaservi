@@ -1,112 +1,70 @@
-// Salidas a atención médica por malestar (no laboral): registro y documento con membrete para firmar. Desde aquí se
-// registra la licencia médica con sus archivos (core/licencias.js), que queda también en la ficha del trabajador.
-import { el } from '../../../core/ui/dom.js?v=49f505ca';
-import { listado, boton } from '../../../core/ui/tabla.js?v=49f505ca';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=49f505ca';
-import { avisar } from '../../../core/ui/aviso.js?v=49f505ca';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=49f505ca';
-import { hoyISO, fechaLarga, hhmm } from '../../../core/ui/formato.js?v=49f505ca';
-import { SINTOMAS, TRASLADOS, cargarPersonas } from '../datos.js?v=49f505ca';
-import { cargarLicencias, ventanaLicencias, formularioLicencia, diasLicencia, puedeLicencias } from '../../../core/licencias.js?v=49f505ca';
-
-const ahora = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(Math.floor(d.getMinutes() / 5) * 5).padStart(2, '0')}`; };
+// Salidas médicas (SST 017, pedido de Enzo del 2026-12-22): cada tipo en su grupo (los accidentes graves y fatales aparte
+// de los demás) y cada salida es una carpeta con sus archivos, licencias y nota (vistas/salida.js).
+import { el } from '../../../core/ui/dom.js?v=53b87a42';
+import { icono } from '../../../core/ui/iconos.js?v=53b87a42';
+import { boton } from '../../../core/ui/tabla.js?v=53b87a42';
+import { fechaLarga, hhmm } from '../../../core/ui/formato.js?v=53b87a42';
+import { TIPOS_SALIDA, tipoSalida, cargarPersonas } from '../datos.js?v=53b87a42';
+import { cargarLicencias, diasLicencia } from '../../../core/licencias.js?v=53b87a42';
+import { archivosDe } from '../salida-archivos.js?v=53b87a42';
+import { formularioSalida, estilosSalidas } from '../salida.js?v=53b87a42';
+import { firmasDe, firmada } from '../salida-firmas.js?v=53b87a42';
 
 export default async function vista(ctx) {
+  estilosSalidas();
   const [{ data, error }, personas] = await Promise.all([
-    ctx.api.from('sst_salidas').select('*').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).order('fecha', { ascending: false }).limit(500),
+    ctx.api.from('sst_salidas').select('*').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(500),
     cargarPersonas(ctx, { todas: true }),
   ]);
   if (error) throw error;
-  const editable = ctx.puede('sst', 'editar');
-  const licencias = await cargarLicencias(ctx, { salidaIds: data.map((s) => s.id) }).catch(() => []);
-  const licDe = (s) => licencias.filter((l) => l.salida_id === s.id);
+  const ids = data.map((s) => s.id);
+  const [licencias, archivos, firmas] = await Promise.all([cargarLicencias(ctx, { salidaIds: ids }).catch(() => []), archivosDe(ctx, ids).catch(() => []), firmasDe(ctx, data).catch(() => new Map())]);
+  const crear = ctx.puede('sst', 'crear');
+  const nombre = (s) => personas.de.get(s.persona_id)?.nombre ?? 'Persona';
+  const norm = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-  const acciones = ctx.puede('sst', 'crear') ? [boton('Nueva salida', { icono: 'mas', tipo: 'primario', onclick: () => formulario(ctx, null, personas) })] : [];
-  const lista = listado({
-    titulo: 'Salidas médicas',
-    filas: data,
-    acciones,
-    vacio: 'Sin salidas registradas.',
-    columnas: [
-      { titulo: 'Fecha', valor: (s) => `${fechaLarga(s.fecha)}${s.hora_salida ? ` · ${hhmm(s.hora_salida)}` : ''}` },
-      { titulo: 'Trabajador', valor: (s) => editable
-        ? el('a', { href: '#', onclick: (ev) => { ev.preventDefault(); formulario(ctx, s, personas); } }, personas.de.get(s.persona_id)?.nombre ?? 'Persona')
-        : personas.de.get(s.persona_id)?.nombre ?? 'Persona' },
-      { titulo: 'Síntomas', valor: (s) => [...s.sintomas, s.otro].filter(Boolean).join(', ') },
-      { titulo: 'Documento', valor: (s) => el('div', { class: 'acciones-fila' },
-        s.pdf_ruta ? boton('Ver PDF', { icono: 'ojo', onclick: () => abrirPdf(ctx, s.pdf_ruta) }) : el('span', { class: 'chip chip-pend' }, 'Sin PDF'),
-        editable ? boton(s.pdf_ruta ? 'Rehacer' : 'Generar', { icono: 'descargar', onclick: (ev) => generar(ctx, s, personas, ev.currentTarget) }) : null) },
-      { titulo: 'Licencia', valor: (s) => {
-        const ls = licDe(s);
-        const nombre = personas.de.get(s.persona_id)?.nombre ?? 'Persona';
-        if (ls.length) {
-          const dias = ls.reduce((n, l) => n + diasLicencia(l), 0); const archivos = ls.reduce((n, l) => n + l.archivos.length, 0);
-          return boton(`${dias} día${dias === 1 ? '' : 's'}${ls.length > 1 ? ` (${ls.length} licencias)` : ''} · ${archivos} archivo${archivos === 1 ? '' : 's'}`, { icono: 'documento', onclick: () => ventanaLicencias(ctx, { salida: s, nombre, alCambiar: () => ctx.refrescar() }) });
-        }
-        return puedeLicencias(ctx, 'crear')
-          ? boton('Registrar licencia', { icono: 'mas', onclick: () => formularioLicencia(ctx, { personaId: s.persona_id, salidaId: s.id, desde: s.fecha, alGuardar: () => ctx.refrescar() }) })
-          : el('span', { class: 'texto-suave' }, 'Sin licencia');
-      } },
-    ],
-  });
-  lista.append(el('p', { class: 'texto-suave texto-chico' }, 'Para malestar no relacionado con el trabajo. Si el malestar tiene origen laboral, regístralo en Accidentes e incidentes y haz la denuncia al organismo administrador.'));
-  return lista;
-}
+  const fila = (s) => {
+    const ir = ctx.ruta('sst.salida', { id: s.id });
+    const ls = licencias.filter((l) => l.salida_id === s.id);
+    const dias = ls.reduce((n, l) => n + diasLicencia(l), 0);
+    const nArch = archivos.filter((a) => a.registro_id === s.id).length + ls.reduce((n, l) => n + l.archivos.length, 0);
+    return el('a', { class: 'sm-fila', href: ir },
+      icono('carpeta', { tam: 20 }),
+      el('span', { class: 'sm-fila-n' }, el('strong', {}, nombre(s)),
+        el('span', { class: 'texto-suave texto-chico' }, [`${fechaLarga(s.fecha)}${s.hora_salida ? ` · ${hhmm(s.hora_salida)}` : ''}`, [...s.sintomas, s.otro].filter(Boolean).join(', ') || s.descripcion].filter(Boolean).join(' · '))),
+      el('span', { class: 'sm-fila-d' },
+        s.nota ? el('span', { class: 'sd-cuenta', title: s.nota }, 'Con nota') : null,
+        firmada(s, firmas.get(s.id) ?? new Map()) ? el('span', { class: 'chip chip-ok' }, 'Firmada') : firmas.get(s.id)?.size ? el('span', { class: 'chip chip-prox' }, 'Falta firma') : null,
+        ls.length ? el('span', { class: 'chip chip-prox' }, `Licencia ${dias} día${dias === 1 ? '' : 's'}`) : null,
+        el('span', { class: 'sd-cuenta' }, `${nArch} archivo${nArch === 1 ? '' : 's'}`)),
+      icono('derecha', { tam: 16 }));
+  };
 
-async function abrirPdf(ctx, ruta) {
-  try { window.open(await urlFirmada(ctx.api, ruta, 300), '_blank', 'noopener'); } catch (e) { avisar(e.message, 'error'); }
-}
-
-// Genera el PDF, lo guarda en el bucket privado y reemplaza el anterior
-async function generar(ctx, s, personas, b) {
-  if (b) b.disabled = true;
-  try {
-    const { pdfSalida } = await import('../documentos.js?v=49f505ca');
-    const doc = await pdfSalida(ctx, s, personas.de.get(s.persona_id));
-    const archivo = new File([doc.output('blob')], `salida-medica-${s.fecha}.pdf`, { type: 'application/pdf' });
-    const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'sst', archivo, tabla: 'sst_salidas', registroId: s.id });
-    const { error } = await ctx.api.from('sst_salidas').update({ pdf_ruta: ruta }).eq('id', s.id);
-    if (error) { await eliminarArchivo(ctx.api, ruta).catch(() => {}); throw new Error(error.message); }
-    if (s.pdf_ruta) await eliminarArchivo(ctx.api, s.pdf_ruta).catch(() => {});
-    window.open(doc.output('bloburl'), '_blank', 'noopener');
-    avisar('Documento generado. Imprímelo para la firma del trabajador y de quien autoriza.');
-    ctx.refrescar();
-  } catch (e) { avisar(`No se pudo generar: ${e.message}`, 'error'); if (b) b.disabled = false; }
-}
-
-function formulario(ctx, s, personas) {
-  const activas = personas.lista.filter((p) => p.estado === 'activo' || p.id === s?.persona_id);
-  abrirFormulario({
-    titulo: s ? 'Salida a atención médica' : 'Nueva salida a atención médica',
-    campos: [
-      { id: 'persona_id', etiqueta: 'Trabajador', requerido: true, opciones: [['', 'Elige…'], ...activas.map((p) => [p.id, `${p.nombre}${p.rut ? ` · ${p.rut}` : ''}`])], valor: s?.persona_id ?? '' },
-      { id: 'fecha', etiqueta: 'Fecha', tipo: 'date', requerido: true, valor: s?.fecha ?? hoyISO() },
-      { id: 'area', etiqueta: 'Área o faena', valor: s?.area ?? '' },
-      { id: 'sintomas', etiqueta: 'Síntomas informados', tipo: 'checks', opciones: SINTOMAS.map((x) => [x, x]), valor: s?.sintomas ?? [] },
-      { id: 'otro', etiqueta: 'Otro síntoma', valor: s?.otro ?? '' },
-      { id: 'descripcion', etiqueta: 'Descripción breve', tipo: 'textarea', valor: s?.descripcion ?? '' },
-      { id: 'hora_aviso', etiqueta: 'Hora de aviso del malestar', tipo: 'time', valor: hhmm(s?.hora_aviso) || ahora() },
-      { id: 'hora_salida', etiqueta: 'Hora de salida autorizada', tipo: 'time', valor: hhmm(s?.hora_salida) || ahora() },
-      { id: 'centro', etiqueta: 'Centro médico (si corresponde)', valor: s?.centro ?? '' },
-      { id: 'traslado', etiqueta: 'Traslado', opciones: [['', 'Elige…'], ...TRASLADOS.map((t) => [t, t])], valor: s?.traslado ?? '' },
-      { id: 'autorizado_por', etiqueta: 'Autorizado por', valor: s?.autorizado_por ?? '' },
-      { id: 'observaciones', etiqueta: 'Observaciones', valor: s?.observaciones ?? '' },
-    ],
-    textoGuardar: s ? 'Guardar' : 'Guardar y generar documento',
-    alGuardar: async (v) => {
-      if (!v.sintomas.length && !v.otro.trim()) throw new Error('Marca al menos un síntoma.');
-      const p = personas.de.get(v.persona_id);
-      const datos = {
-        persona_id: v.persona_id, fecha: v.fecha, cargo: p?.cargo ?? null, area: v.area.trim() || null, sintomas: v.sintomas, otro: v.otro.trim() || null,
-        descripcion: v.descripcion.trim() || null, hora_aviso: v.hora_aviso || null, hora_salida: v.hora_salida || null, centro: v.centro.trim() || null,
-        traslado: v.traslado || null, autorizado_por: v.autorizado_por.trim() || null, observaciones: v.observaciones.trim() || null,
-      };
-      const r = s
-        ? await ctx.api.from('sst_salidas').update(datos).eq('id', s.id).select('*').single()
-        : await ctx.api.from('sst_salidas').insert({ ...datos, empresa_id: ctx.empresa.id }).select('*').single();
-      if (r.error) throw new Error(r.error.message);
-      if (s) { avisar(s.pdf_ruta ? 'Guardado. Usa "Rehacer" para actualizar el documento.' : 'Guardado.'); ctx.refrescar(); }
-      else await generar(ctx, r.data, personas, null);
-    },
-  });
+  let texto = '';
+  const cuerpo = el('div', { class: 'sd-carpetas' });
+  const abiertos = new Map();   // lo que se abrió o cerró a mano se respeta al buscar
+  const pintar = () => {
+    const vis = texto ? data.filter((s) => norm([nombre(s), s.area, s.otro, s.descripcion, s.nota, ...s.sintomas, fechaLarga(s.fecha)].join(' ')).includes(texto)) : data;
+    const grupos = [...(data.some((s) => !s.tipo) ? [tipoSalida(null)] : []), ...TIPOS_SALIDA];
+    const bloques = grupos.map((t) => {
+      const ss = vis.filter((s) => (s.tipo ?? null) === t.k);
+      if (texto && !ss.length) return null;
+      const det = el('details', { class: `sd-carpeta${t.critico ? ' sm-critico' : ''}`, open: texto ? true : abiertos.get(t.k) ?? !!ss.length },
+        el('summary', {}, el('span', { class: 'sd-flecha' }, icono('derecha', { tam: 16 })), icono(t.critico ? 'alerta' : 'carpeta', { tam: 18 }),
+          el('span', { class: 'sd-nombre' }, t.nombre), el('span', { class: 'sd-cuenta' }, String(ss.length)), el('span', { class: 'sm-hueco' }),
+          crear && t.k ? el('button', { type: 'button', class: 'boton-icono', title: `Nueva salida: ${t.nombre}`, 'aria-label': `Nueva salida: ${t.nombre}`,
+            onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); formularioSalida(ctx, null, personas, { tipo: t.k }); } }, icono('mas', { tam: 16 })) : null),
+        ss.length ? el('div', { class: 'sm-filas' }, ss.map(fila)) : el('p', { class: 'texto-suave texto-chico sd-vacia' }, 'Sin registros.'));
+      det.addEventListener('toggle', () => { if (!texto) abiertos.set(t.k, det.open); });
+      return det;
+    }).filter(Boolean);
+    cuerpo.replaceChildren(...(bloques.length ? bloques : [el('p', { class: 'texto-suave sd-vacia' }, 'Ninguna salida coincide.')]));
+  };
+  pintar();
+  return el('section', { class: 'listado' },
+    el('header', { class: 'listado-cabecera' }, el('h1', {}, 'Salidas médicas'),
+      crear ? el('div', { class: 'listado-acciones' }, boton('Nueva salida', { icono: 'mas', tipo: 'primario', onclick: () => formularioSalida(ctx, null, personas) })) : null),
+    data.length ? el('div', { class: 'sd-barra' }, el('label', { class: 'sd-buscar-caja' }, icono('buscar', { tam: 16 }),
+      el('input', { type: 'search', class: 'campo sd-buscar', placeholder: 'Buscar por trabajador, motivo o fecha…', 'aria-label': 'Buscar salidas', oninput: (ev) => { texto = norm(ev.currentTarget.value.trim()); pintar(); } }))) : null,
+    cuerpo);
 }

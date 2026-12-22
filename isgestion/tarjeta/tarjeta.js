@@ -1,10 +1,10 @@
 // Tarjeta de cliente (Marketing 007): sellos, premio, hora pedida y visitas del cliente, sin app ni cuenta.
 // URL: /tarjeta/?t=<token de la tarjeta>. Lee la Edge Function pública mkt-tarjeta. El cliente la guarda en la pantalla
 // de inicio del celular (se explica cómo según el teléfono).
-import { el } from '../core/ui/dom.js?v=49f505ca';
-import { icono } from '../core/ui/iconos.js?v=49f505ca';
-import { nombreDia, fechaCorta, fechaLarga, dinero } from '../core/ui/formato.js?v=49f505ca';
-import { comoGuardar } from './guardar.js?v=49f505ca';
+import { el } from '../core/ui/dom.js?v=53b87a42';
+import { icono } from '../core/ui/iconos.js?v=53b87a42';
+import { nombreDia, fechaCorta, fechaLarga, dinero } from '../core/ui/formato.js?v=53b87a42';
+import { comoGuardar } from './guardar.js?v=53b87a42';
 
 const raiz = document.getElementById('app');
 const token = new URLSearchParams(location.search).get('t') ?? '';

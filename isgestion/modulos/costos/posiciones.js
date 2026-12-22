@@ -7,14 +7,14 @@
 // total (IVA incluido), y siempre suman el total del documento (la diferencia de redondeo va en el grupo más grande).
 // bloquePosiciones() le suma el cuadro de inventario y entrega las partes como las pide la base (Costos 025:
 // fin_registrar_repartido y fin_repartir). Lo usan el lector, la ficha del gasto (repartir.js) y la Bandeja (rapido.js).
-import { el } from '../../core/ui/dom.js?v=49f505ca';
-import { boton } from '../../core/ui/tabla.js?v=49f505ca';
-import { icono } from '../../core/ui/iconos.js?v=49f505ca';
-import { dinero, fechaLarga, hoyISO, sumarDias } from '../../core/ui/formato.js?v=49f505ca';
-import { normalizar } from '../../core/ui/combo.js?v=49f505ca';
+import { el } from '../../core/ui/dom.js?v=53b87a42';
+import { boton } from '../../core/ui/tabla.js?v=53b87a42';
+import { icono } from '../../core/ui/iconos.js?v=53b87a42';
+import { dinero, fechaLarga, hoyISO, sumarDias } from '../../core/ui/formato.js?v=53b87a42';
+import { normalizar } from '../../core/ui/combo.js?v=53b87a42';
 
 if (!document.getElementById('costos-pos-css')) {
-  document.head.append(el('link', { id: 'costos-pos-css', rel: 'stylesheet', href: new URL('./posiciones.css?v=49f505ca', import.meta.url).href }));
+  document.head.append(el('link', { id: 'costos-pos-css', rel: 'stylesheet', href: new URL('./posiciones.css?v=53b87a42', import.meta.url).href }));
 }
 let secuencia = 0;
 // Posiciones encendidas para todos (VB de Enzo, 2026-12-15); false vuelve al ingreso con un solo destino
@@ -329,7 +329,7 @@ export async function cargarDestinos(ctx, base) {
   const e = ctx.empresa.id; const nada = Promise.resolve({ data: [] }); const dias = (n) => sumarDias(hoyISO(), n);
   const conInv = ctx.puede('inventario', 'crear');
   const [inv, veh, ord, cot, fae, cta] = await Promise.all([
-    conInv ? import('../inventario/entrada-gasto.js?v=49f505ca').then(async (m) => ({ mod: m, datos: await m.datosEntrada(ctx) })) : null,
+    conInv ? import('../inventario/entrada-gasto.js?v=53b87a42').then(async (m) => ({ mod: m, datos: await m.datosEntrada(ctx) })) : null,
     ctx.puede('taller', 'ver') ? ctx.api.from('tal_vehiculos').select('id, patente, marca, modelo, terceros(razon_social, nombre_fantasia)').eq('empresa_id', e).is('deleted_at', null).order('patente') : nada,
     ctx.puede('taller', 'ver') ? ctx.api.from('tal_ordenes').select('id, vehiculo_id').eq('empresa_id', e).not('estado', 'in', '(entregado,anulada)') : nada,
     ctx.puede('cotizaciones', 'ver') ? ctx.api.from('cot_grupos').select('id, titulo, patente, orden_id, cot_cotizaciones!inner(id, numero, cliente_nombre, estado, fecha, madre_id, deleted_at)').eq('empresa_id', e)

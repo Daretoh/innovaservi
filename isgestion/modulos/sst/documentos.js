@@ -1,10 +1,10 @@
 // Documentos PDF de Prevención SST con el membrete de la empresa: salida a atención médica,
 // formulario de investigación de accidentes (informe mensual) y registro de entrega para firmar.
 // Formatos tomados de InnovaGestión; los datos de la empresa salen de la empresa y de sst_config.
-import { cargarJsPdf, cargarLogo, rgb, sellar, contactoEmpresa } from '../../core/pdf.js?v=49f505ca';
-import { nombreEmpresa } from '../../core/empresas.js?v=49f505ca';
-import { fechaLarga, hhmm } from '../../core/ui/formato.js?v=49f505ca';
-import { SINTOMAS, TIPOS_ACC, GRAVEDAD, mesTexto, nombreDe } from './datos.js?v=49f505ca';
+import { cargarJsPdf, cargarLogo, rgb, sellar, contactoEmpresa } from '../../core/pdf.js?v=53b87a42';
+import { nombreEmpresa } from '../../core/empresas.js?v=53b87a42';
+import { fechaLarga, hhmm } from '../../core/ui/formato.js?v=53b87a42';
+import { SINTOMAS, tipoSalida, TIPOS_ACC, GRAVEDAD, mesTexto, nombreDe } from './datos.js?v=53b87a42';
 
 const M = 15;
 const TEXTO = [28, 35, 48];
@@ -106,7 +106,8 @@ async function nuevoDoc(ctx, titulo, subtitulo = '') {
       });
       y += 1;
     },
-    // Firmas al pie: [{titulo, nombre, imagenes:[{dataUrl, formato, ancho, alto}]}]
+    // Firmas al pie: [{titulo, nombre, imagenes:[{dataUrl, formato, ancho, alto}], persona_id}]. Con persona_id la línea queda
+    // anotada en doc.__firmas: ahí va su sello al firmar por WhatsApp
     firmas(lista) {
       u.espacio(34);
       const ancho = (W - 2 * M - 10 * (lista.length - 1)) / lista.length;
@@ -121,6 +122,7 @@ async function nuevoDoc(ctx, titulo, subtitulo = '') {
           xi += img.ancho * k + 4;
         }
         doc.setDrawColor(...TEXTO).setLineWidth(0.3).line(x, base, x + ancho, base);
+        if (f.persona_id) (doc.__firmas ??= []).push({ persona_id: f.persona_id, pagina: doc.internal.getCurrentPageInfo().pageNumber - 1, x: +x.toFixed(2), y: +base.toFixed(2), w: +ancho.toFixed(2), h: 0, encima: true });
         doc.setFont('helvetica', 'bold').setFontSize(8.5).setTextColor(...TEXTO).text(f.titulo, x + ancho / 2, base + 4, { align: 'center' });
         if (f.nombre) doc.setFont('helvetica', 'normal').text(doc.splitTextToSize(f.nombre, ancho), x + ancho / 2, base + 8, { align: 'center' });
       });
@@ -148,21 +150,27 @@ export async function cargarFirmas(ctx, cfg) {
 
 // ---------------------------------------------------------------- Salida a atención médica
 export async function pdfSalida(ctx, s, persona) {
-  const u = await nuevoDoc(ctx, 'REGISTRO DE SALIDA A ATENCIÓN MÉDICA', 'Por síntomas leves o malestar general');
+  // Con origen laboral (SST 017) el documento es otro: no puede declarar que no tiene relación con el trabajo
+  const t = tipoSalida(s.tipo); const laboral = !!s.tipo && s.tipo !== 'comun';
+  const u = laboral ? await nuevoDoc(ctx, 'REGISTRO DE DERIVACIÓN A ATENCIÓN MÉDICA', t.nombre) : await nuevoDoc(ctx, 'REGISTRO DE SALIDA A ATENCIÓN MÉDICA', 'Por síntomas leves o malestar general');
   const e = ctx.empresa;
   u.seccion('1. Datos del trabajador');
   u.datos([['Empresa', `${e.razon_social} · RUT ${e.rut}`], ['Fecha', fechaLarga(s.fecha)], ['Nombre completo', persona?.nombre], ['RUT', persona?.rut],
     ['Cargo', s.cargo], ['Área / faena', s.area]]);
   u.seccion('2. Motivo de la salida');
-  u.parrafo('El trabajador informa presentar el siguiente malestar o síntoma:');
-  u.casillas([...SINTOMAS, `Otro: ${s.otro ?? '________________'}`], [...(s.sintomas ?? []), ...(s.otro ? [`Otro: ${s.otro}`] : [])]);
-  u.datos([['Descripción breve', s.descripcion]]);
+  if (laboral) u.datos([['Tipo', t.nombre], ['Qué ocurrió', s.descripcion], ['Síntomas o lesión', [...(s.sintomas ?? []), s.otro].filter(Boolean).join(', ')]]);
+  else {
+    u.parrafo('El trabajador informa presentar el siguiente malestar o síntoma:');
+    u.casillas([...SINTOMAS, `Otro: ${s.otro ?? '________________'}`], [...(s.sintomas ?? []), ...(s.otro ? [`Otro: ${s.otro}`] : [])]);
+    u.datos([['Descripción breve', s.descripcion]]);
+  }
   u.seccion('3. Horario y destino');
-  u.datos([['Hora de aviso del malestar', s.hora_aviso ? `${hhmm(s.hora_aviso)} hrs.` : ''], ['Hora de salida autorizada', s.hora_salida ? `${hhmm(s.hora_salida)} hrs.` : ''],
+  u.datos([[laboral ? 'Hora de aviso' : 'Hora de aviso del malestar', s.hora_aviso ? `${hhmm(s.hora_aviso)} hrs.` : ''], ['Hora de salida autorizada', s.hora_salida ? `${hhmm(s.hora_salida)} hrs.` : ''],
     ['Centro médico', s.centro], ['Traslado', s.traslado], ...(s.observaciones ? [['Observaciones', s.observaciones]] : [])], 58);
   u.seccion('4. Declaración');
-  u.parrafo('El trabajador declara que los síntomas informados no tienen relación con un accidente del trabajo ni con las labores que desempeña, y que la salida se autoriza para que acuda a atención médica por cuenta de su sistema de salud. Si el malestar tuviera origen laboral, deberá informarlo de inmediato a su jefatura para efectuar la denuncia correspondiente ante el organismo administrador de la Ley N° 16.744. El trabajador se compromete a informar el resultado de la atención y a presentar la licencia médica o comprobante de atención, si corresponde.');
-  u.firmas([{ titulo: 'Firma del trabajador', nombre: persona?.nombre }, { titulo: 'Autorizado por', nombre: s.autorizado_por || 'Jefatura / supervisor' }]);
+  if (laboral) u.parrafo(`El trabajador declara que lo descrito es lo que informó a la empresa. La empresa deja constancia de su derivación a atención médica por ${t.nombre.toLowerCase()} y de que corresponde efectuar la denuncia (${s.tipo === 'profesional' ? 'DIEP' : 'DIAT'}) ante el organismo administrador de la Ley N° 16.744, que determina el origen y otorga las prestaciones. El trabajador se compromete a informar el resultado de la atención y a presentar la orden de reposo o el certificado de alta, si corresponde.`);
+  else u.parrafo('El trabajador declara que los síntomas informados no tienen relación con un accidente del trabajo ni con las labores que desempeña, y que la salida se autoriza para que acuda a atención médica por cuenta de su sistema de salud. Si el malestar tuviera origen laboral, deberá informarlo de inmediato a su jefatura para efectuar la denuncia correspondiente ante el organismo administrador de la Ley N° 16.744. El trabajador se compromete a informar el resultado de la atención y a presentar la licencia médica o comprobante de atención, si corresponde.');
+  u.firmas([{ titulo: 'Firma del trabajador', nombre: persona?.nombre, persona_id: s.persona_id }, { titulo: laboral ? 'Responsable de la empresa' : 'Autorizado por', nombre: s.autorizado_por || 'Jefatura / supervisor', persona_id: s.responsable_id }]);
   return u.terminar();
 }
 
