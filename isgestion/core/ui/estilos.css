@@ -2968,10 +2968,10 @@ html.cam-abierta, html.cam-abierta body { overflow: hidden; }
 .est-leyenda { display: flex; gap: 14px; margin-bottom: 4px; }
 .est-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
 .est-leyenda .est-barra { width: 12px; height: 12px; border-radius: 3px; }
-.est-fila { display: grid; grid-template-columns: minmax(120px, 1.2fr) 2fr auto 3.5rem; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--borde); }
+.ven-fila { display: grid; grid-template-columns: minmax(120px, 1.2fr) 2fr auto 3.5rem; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--borde); }
 .est-medidor { height: 8px; border-radius: 4px; background: var(--fondo-hundido); overflow: hidden; }
 .est-medidor i { display: block; height: 100%; background: var(--empresa); }
-@media (max-width: 600px) { .est-fila { grid-template-columns: 1fr auto; } .est-medidor { grid-column: 1 / -1; } }
+@media (max-width: 600px) { .ven-fila { grid-template-columns: 1fr auto; } .est-medidor { grid-column: 1 / -1; } }
 /* Grupo → Caja del grupo (2026-11-24): tres respuestas con semáforo por empresa */
 .caja-bloque { margin-bottom: 14px; }
 .caja-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 10px; }

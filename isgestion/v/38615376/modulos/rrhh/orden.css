@@ -1,0 +1,92 @@
+/* Trabajadores: lista por vínculo y ficha por tipo de documento (orden.js). Solo variables del tema. */
+.pr-lista, .pr-ficha { display: grid; gap: 16px; }
+.pr-quien { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-ico { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--empresa); background: color-mix(in srgb, var(--empresa) 12%, var(--superficie)); }
+.pr-avance { display: block; width: 100%; height: 6px; border-radius: 3px; overflow: hidden; background: var(--fondo-hundido); }
+.pr-avance i { display: block; height: 100%; border-radius: 3px; background: var(--ok); }
+.pr-medio i { background: #e8a33d; }   /* el mismo del anillo (.avatar-medio) */
+.pr-mal i { background: var(--venc); }
+
+/* Lista */
+.pr-grupo { border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); overflow: hidden; box-shadow: var(--sombra, none); }
+.pr-grupo > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; transition: background var(--transicion); }
+.pr-grupo > summary::-webkit-details-marker { display: none; }
+.pr-grupo > summary:hover { background: var(--hover); }
+.pr-grupo > summary > .icono:last-child { flex: none; transition: transform var(--transicion); }
+.pr-grupo[open] > summary > .icono:last-child { transform: rotate(180deg); }
+.pr-gtit { font-size: 1.05rem; }
+.pr-num { display: inline-block; min-width: 22px; padding: 0 7px; margin-left: 4px; border-radius: 11px; font-size: .8rem; text-align: center; color: var(--sobre-empresa); background: var(--empresa); }
+.pr-gdatos { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 16px; }
+.pr-lista a.pr-fila { position: relative; display: grid; grid-template-columns: 50px minmax(0, 1.5fr) minmax(0, 1.3fr) minmax(0, 1fr) 20px; gap: 6px 18px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--borde); color: var(--texto); text-decoration: none; transition: background var(--transicion); }
+.pr-fila::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--empresa); transform: scaleY(0); transition: transform var(--transicion); }
+.pr-fila:hover, .pr-fila:focus-visible { background: var(--hover); }
+.pr-fila:hover::before, .pr-fila:focus-visible::before { transform: scaleY(1); }
+.pr-lista a.pr-fila strong { color: var(--texto); }
+.pr-nombre { font-size: 1rem; overflow-wrap: anywhere; }
+.pr-act, .pr-docs { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: .85rem; }
+.pr-flecha { color: var(--texto-suave); transition: transform var(--transicion); }
+.pr-fila:hover .pr-flecha { transform: translateX(3px); color: var(--empresa); }
+.pr-inactiva .avatar { filter: grayscale(1); }
+
+/* Ficha */
+.pr-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.pr-cab h1 { margin: 0; }
+.pr-cab p { margin: 2px 0 0; }
+.pr-cab-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.pr-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.pr-kpi { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); }
+.pr-kpi strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.pr-caja { max-width: none; gap: 0; }
+.pr-caja h2 { margin: 0; }
+.pr-sec { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-bottom: 12px; }
+.pr-sec .pr-chips { margin-left: auto; }
+.pr-bloque { margin-top: 14px; }
+.pr-sub { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: var(--fondo-sutil); }
+.pr-sub .icono { color: var(--empresa); }
+.pr-res { display: flex; align-items: center; gap: 6px 12px; padding: 9px 10px; border-top: 1px solid var(--borde); }
+.pr-sub + .pr-res { border-top: 0; }
+.pr-res strong { flex: 1 1 0; min-width: 0; font-weight: 500; }
+.pr-res .chip, .pr-res .boton { flex: none; }
+.pr-tipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.pr-tipo { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 12px 14px; font: inherit; text-align: left; color: var(--texto); border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); cursor: pointer; transition: border-color var(--transicion), background var(--transicion); }
+.pr-tipo:hover { background: var(--hover); }
+.pr-tipo[aria-pressed="true"] { border-color: var(--empresa); box-shadow: inset 0 0 0 1px var(--empresa); }
+.pr-tipo .pr-avance { margin-top: auto; }
+@media (max-width: 860px) {
+  .pr-lista a.pr-fila { grid-template-columns: 50px minmax(0, 1fr) 20px; padding: 12px 14px; gap: 8px 12px; }
+  .pr-fila > .pr-act, .pr-fila > .pr-docs { grid-column: 2; }
+  .pr-fila > .pr-flecha { grid-column: 3; grid-row: 1; }
+  .pr-grupo > summary { flex-wrap: wrap; padding: 12px 14px; }
+  .pr-grupo > summary > .pr-quien { flex: 1; }
+  .pr-gdatos { order: 5; flex-basis: 100%; margin-left: 48px; justify-content: flex-start; }
+  .pr-cab-acc { margin-left: 0; }
+  .pr-tipos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Documentos en columnas fijas: documento, estado, fecha, vence, archivos y botones */
+.pr-doc { display: grid; grid-template-columns: minmax(0, 1fr) 168px 92px 92px 176px 76px; gap: 4px 14px; align-items: center; min-height: 52px; padding: 7px 0; border-top: 1px solid var(--borde); }
+.pr-doc[hidden] { display: none; }
+.pr-doc-n { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pr-doc-n strong { font-weight: 600; overflow-wrap: anywhere; }
+.pr-doc-f { white-space: nowrap; font-size: .88rem; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.pr-doc-a { display: grid; grid-template-columns: 80px 1fr; align-items: center; }
+.pr-doc-a > .boton-enlace { justify-self: start; padding-left: 0; }
+.pr-doc-a > span { grid-column: 1 / -1; }
+.pr-doc-b { display: flex; justify-content: flex-end; gap: 4px; }
+.pr-doc-cab { min-height: 0; padding: 6px 0; border-top: 0; font-size: .78rem; color: var(--texto-suave); }
+.pr-doc-vieja { background: var(--fondo-sutil); }
+.pr-doc-vieja .pr-doc-n { padding-left: 14px; }
+@media (max-width: 1000px) {
+  .pr-doc { grid-template-columns: minmax(0, 1fr) 80px 84px; column-gap: 10px; padding: 10px 0; }
+  .pr-doc-cab { display: none; }
+  .pr-doc-n { grid-column: 1 / 3; }
+  .pr-doc-b { grid-column: 3; grid-row: 1; }
+  .pr-doc-e { grid-column: 1; grid-row: 2; }
+  .pr-doc-f { grid-column: 2; grid-row: 2; }
+  .pr-doc-f { font-size: .8rem; }
+  .pr-doc-v { grid-column: 2; grid-row: 3; }
+  .pr-doc-v:not(:empty)::before { content: "Vence "; display: block; font-size: .75rem; }
+  .pr-doc-v:empty { display: none; }
+  .pr-doc-a { grid-column: 3; grid-row: 2; display: flex; flex-direction: column; align-items: flex-start; }
+}

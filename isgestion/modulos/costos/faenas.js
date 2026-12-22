@@ -4,7 +4,7 @@
 // Las horas se anotan con el texto de la faena ("Cliente · Lugar · Título", como el Registro de horas) y los gastos con
 // su id: se juntan por ese mismo texto (sin distinguir mayúsculas ni espacios), así una faena que se repite en varios
 // días o meses suma todo.
-import { periodo, libroPeriodo, sumar, SIN_FAENA } from '../remu/manoobra.js?v=a871fc9a';
+import { periodo, libroPeriodo, sumar, SIN_FAENA } from '../remu/manoobra.js?v=38615376';
 
 export { periodo, SIN_FAENA };
 export const textoFaena = (f) => [f.terceros?.nombre_fantasia || f.terceros?.razon_social || 'Interno', f.ope_sitios?.nombre, f.titulo].filter(Boolean).join(' · ');
@@ -32,7 +32,7 @@ export async function cargarCostoFaenas(ctx, P) {
       .eq('empresa_id', e).eq('tipo', 'gasto').is('deleted_at', null).not('faena_id', 'is', null).gte('fecha', P.ini).lte('fecha', P.fin).order('fecha'),
     ctx.api.from('terceros').select('id, razon_social, nombre_fantasia').eq('empresa_id', e).is('deleted_at', null),
     conMO ? (async () => {
-      const { cargarBase, nombreCompleto, modoPorDefecto } = await import('../remu/datos.js?v=a871fc9a');
+      const { cargarBase, nombreCompleto, modoPorDefecto } = await import('../remu/datos.js?v=38615376');
       const base = await cargarBase(ctx);
       const L = await libroPeriodo(ctx, base, { ...P, prev: [] });
       const personas = new Map();
