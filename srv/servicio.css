@@ -162,7 +162,7 @@ body .pie-sitio{position:relative}
   .parada figure,.parada>div{opacity:1;transform:none;transition:none}
 }
 @media (max-width:900px){
-  .v-camara{object-position:95% 50%}.v-fachada{object-position:86% 50%}
+  .v-camara{object-position:95% 50%}.v-fachada{object-position:44% 50%}
   .pies,.amb .txt{bottom:15vh}
   .via b{font-size:14px;overflow-wrap:normal}
 }

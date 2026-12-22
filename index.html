@@ -871,7 +871,7 @@ a.gr:hover{box-shadow:var(--sombra);transform:translateY(-2px)}
 <script>document.body.dataset.portada="bruma"</script>
 <section class="portada" id="inicio">
   <picture><source srcset="img/portada-m.jpg?v=cca8aba9" media="(max-width:640px) and (orientation:portrait)"><img class="poster" fetchpriority="high" src="img/portada.jpg?v=091ee696" alt=""></picture>
-  <video id="vid" muted loop playsinline preload="none" data-poster-m="img/portada-m.jpg?v=cca8aba9"><source data-src="img/portada-m.mp4?v=074ff366" type="video/mp4" media="(max-width:640px) and (orientation:portrait)"><source data-src="img/portada-hd.mp4?v=b9f27519" type="video/mp4" media="(min-width:1600px), (min-width:1200px) and (min-resolution:1.25dppx)"><source data-src="img/portada.mp4?v=a05920bf" type="video/mp4"></video>
+  <video id="vid" muted loop playsinline preload="none" data-poster-m="img/portada-m.jpg?v=cca8aba9"><source data-src="img/portada-m.mp4?v=ec1f291c" type="video/mp4" media="(max-width:640px) and (orientation:portrait)"><source data-src="img/portada-hd.mp4?v=f1dc558e" type="video/mp4" media="(min-width:1600px), (min-width:1200px) and (min-resolution:1.25dppx)"><source data-src="img/portada.mp4?v=8bea6ac9" type="video/mp4"></video>
   <div class="velo"></div><div class="velo esc"></div>
   <h1>InnovaServi: limpieza industrial, servicios generales y obras menores en Puerto Montt</h1>
   <div class="centro"><div class="marca-p entra"><img class="is" src="img/is-color.png" alt=""><img class="pal" src="img/palabra-color.png" alt="InnovaServi"></div></div>
@@ -1031,7 +1031,7 @@ a.gr:hover{box-shadow:var(--sombra);transform:translateY(-2px)}
 </section>
 
 <section class="noche" aria-labelledby="noche-t">
-  <video id="v-letras" muted loop playsinline preload="none" poster="srv/img/letras.jpg" data-src="srv/vid/letras.mp4" data-m="srv/vid/letras-m.mp4"></video>
+  <video id="v-letras" muted loop playsinline preload="none" poster="srv/img/letras.jpg" data-src="srv/vid/letras.mp4?v=10df0ec7" data-m="srv/vid/letras-m.mp4?v=d148fedc"></video>
   <div class="cont"><span class="etiqueta">Montaje en altura</span><h2 class="titulo" id="noche-t">Estas letras las instalamos nosotros</h2><p>Montaje de letras volumétricas metálicas en la planta de Cermaq en Chinquihue, con iluminación proyectada desde la cubierta. Video nocturno grabado con nuestro dron.</p></div>
 </section>
 <section class="montaje" aria-label="Así se hizo el montaje">
@@ -1039,8 +1039,8 @@ a.gr:hover{box-shadow:var(--sombra);transform:translateY(-2px)}
     <ol class="mj">
       <li><img src="img/t/letras-corporativas-1.jpg" alt="Brazo articulado con dos trabajadores junto a la cubierta de la planta" loading="lazy"><b>1. Acceso</b><span>Brazo articulado y personal con arnés sobre la cubierta.</span></li>
       <li><img src="img/t/letras-corporativas-2.jpg" alt="Trabajador presentando la letra A sobre la fachada" loading="lazy"><b>2. Presentación</b><span>Cada letra se presenta y alinea sobre el revestimiento metálico.</span></li>
-      <li><img src="img/t/letras-corporativas-5.jpg" alt="Cuadrilla fijando la letra Q" loading="lazy"><b>3. Fijación</b><span>Anclaje a la fachada, letra por letra.</span></li>
-      <li><img src="img/t/letras-corporativas-0.jpg" alt="Letras instaladas al atardecer" loading="lazy"><b>4. Terminación</b><span>Ajuste de la última letra, al atardecer.</span></li>
+      <li><img src="img/t/letras-corporativas-4.jpg" alt="Trabajador fijando la letra M sobre la fachada" loading="lazy"><b>3. Fijación</b><span>Anclaje a la fachada, letra por letra.</span></li>
+      <li><img src="img/t/letras-corporativas-5.jpg" alt="Letras instaladas e iluminadas de noche" loading="lazy"><b>4. Terminación</b><span>Letras instaladas e iluminadas desde la cubierta.</span></li>
     </ol>
     <a class="mj-v" href="trabajos/#letras-corporativas">Ver todas las fotos del montaje</a>
   </div>
@@ -1232,7 +1232,7 @@ const T=[
  ['mastiles','obras','Mástiles y banderas','Confección e instalación de mástiles para banderas corporativas.']
 ];
 const ic='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-8 8"/></svg>';
-const NF=t=>({'tolvas-visceras':9,'cerco-perimetral':9,'pintura-fachada':7,'letras-corporativas':10,'planta-alimento':12,'tunel-congelado':8,'tuneles-frio':8,'estanque-hormigon':6,'limpieza-camaras':3,'limpieza-fachadas':8,'demarcacion-senaletica':9,'topes-estacionamiento':6,'techos-canaletas':4,'sanitizacion-plantas':11,'estanque-salmuera':9,'porton-automatico':6,'limpieza-planta':10}[t[0]]||5);
+const NF=t=>({'tolvas-visceras':9,'cerco-perimetral':9,'pintura-fachada':7,'letras-corporativas':6,'planta-alimento':12,'tunel-congelado':8,'tuneles-frio':8,'estanque-hormigon':6,'limpieza-camaras':3,'limpieza-fachadas':6,'demarcacion-senaletica':9,'topes-estacionamiento':6,'techos-canaletas':4,'sanitizacion-plantas':11,'estanque-salmuera':9,'porton-automatico':6,'limpieza-planta':10}[t[0]]||5);
 const flecha='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
 $('galeria').innerHTML=T.map((t,i)=>`<button class="trabajo${i%3===0?' ancho':''}" data-i="${i}" data-c="${t[1]}" data-k="${t[0]}" data-nf="${NF(t)}"><span class="foto"><img src="img/t/${t[0]}-c.jpg" alt="" loading="lazy"><span class="n">${ic}${NF(t)} fotos</span></span><span class="puntos">${'<i></i>'.repeat(NF(t))}</span><span><small>${CAT[t[1]]}</small><b>${t[2]}</b><span class="ver-t">Ver el trabajo ${flecha}</span></span></button>`).join('');
 const btns=[...$('filtros').children],tarjetas=[...$('galeria').children];
@@ -1403,7 +1403,8 @@ async function iniciar3D(){
 
 /* ---------- Letras de noche: el video se pide y corre solo cuando está a la vista ---------- */
 (function(){const v=$('v-letras');if(!v||!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData))return;
-  new IntersectionObserver(es=>{const a=es[es.length-1].isIntersecting;if(a){if(!v.src)v.src=innerWidth<=640?v.dataset.m:v.dataset.src;v.play().catch(()=>{})}else v.pause()},{rootMargin:'200px 0px'}).observe(v)})();
+  let falla=false;v.addEventListener('error',()=>{if(falla)return;falla=true;v.removeAttribute('src');v.load()}); /* si el equipo no puede con el video, queda la foto */
+  new IntersectionObserver(es=>{if(falla)return;const a=es[es.length-1].isIntersecting;if(a){if(!v.src)v.src=innerWidth<=640?v.dataset.m:v.dataset.src;v.play().catch(()=>{})}else v.pause()},{rootMargin:'200px 0px'}).observe(v)})();
 /* ---------- Franja: la foto se mueve un poco al bajar ---------- */
 const ff=$('franja-foto');
 if(ff&&!matchMedia('(prefers-reduced-motion: reduce)').matches){let pend=false;
