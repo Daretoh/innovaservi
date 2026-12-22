@@ -6,11 +6,11 @@
 // sitio está ubicado (Clientes y sitios), la marca queda con su distancia y "fuera del sitio" si pasa el radio. No bloquea.
 // Inasistencia (Faenas 011): con la opción "alerta_inasistencia" de Faenas, los planificados sin marcar X minutos
 // después del inicio salen "Sin marcar · atrasado" (y el supervisor recibe un aviso).
-import { el } from '../../../core/ui/dom.js?v=53b87a42';
-import { icono } from '../../../core/ui/iconos.js?v=53b87a42';
-import { boton } from '../../../core/ui/tabla.js?v=53b87a42';
-import { avisar } from '../../../core/ui/aviso.js?v=53b87a42';
-import { hoyISO, fechaLarga, nombreDia, hhmm } from '../../../core/ui/formato.js?v=53b87a42';
+import { el } from '../../../core/ui/dom.js?v=fdcb2250';
+import { icono } from '../../../core/ui/iconos.js?v=fdcb2250';
+import { boton } from '../../../core/ui/tabla.js?v=fdcb2250';
+import { avisar } from '../../../core/ui/aviso.js?v=fdcb2250';
+import { hoyISO, fechaLarga, nombreDia, hhmm } from '../../../core/ui/formato.js?v=fdcb2250';
 
 const CLAVE = 'isg.terreno.faena';
 const hora = (ts) => new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

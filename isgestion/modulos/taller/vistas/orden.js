@@ -2,33 +2,33 @@
 // Cabecera con placa y línea de avance por estado (con la hora de cada paso); checklist táctil con avance;
 // fotos con zona para arrastrar y soltar.
 // Ruta: #/taller.orden?id=<id>
-import { el } from '../../../core/ui/dom.js?v=53b87a42';
-import { icono } from '../../../core/ui/iconos.js?v=53b87a42';
-import { boton } from '../../../core/ui/tabla.js?v=53b87a42';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=53b87a42';
-import { avisar } from '../../../core/ui/aviso.js?v=53b87a42';
-import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada, limiteVideo, megas } from '../../../core/adjuntos.js?v=53b87a42';
-import { prepararVideo } from '../../../core/video.js?v=53b87a42';
-import { panelSubida } from '../../../core/ui/subida.js?v=53b87a42';
-import { comprimirFoto } from '../../../core/imagenes.js?v=53b87a42';
-import { dinero, fechaLarga, fechaCorta, hhmm, diaLocal } from '../../../core/ui/formato.js?v=53b87a42';
+import { el } from '../../../core/ui/dom.js?v=fdcb2250';
+import { icono } from '../../../core/ui/iconos.js?v=fdcb2250';
+import { boton } from '../../../core/ui/tabla.js?v=fdcb2250';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=fdcb2250';
+import { avisar } from '../../../core/ui/aviso.js?v=fdcb2250';
+import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada, limiteVideo, megas } from '../../../core/adjuntos.js?v=fdcb2250';
+import { prepararVideo } from '../../../core/video.js?v=fdcb2250';
+import { panelSubida } from '../../../core/ui/subida.js?v=fdcb2250';
+import { comprimirFoto } from '../../../core/imagenes.js?v=fdcb2250';
+import { dinero, fechaLarga, fechaCorta, hhmm, diaLocal } from '../../../core/ui/formato.js?v=fdcb2250';
 import {
   ESTADOS, nombreEstado, PRIORIDADES, TIPOS_VENTA, MODOS_PAGO, CATEGORIAS_MEDIA, SELECT_ORDEN,
   verPatente, nombreVehiculo, nombreTercero, precioTalla, totales, minutosTrabajo, textoMinutos, cargarServicios, cargarTrabajadores, hora,
-} from '../datos.js?v=53b87a42';
-import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=53b87a42';
-import { formPedirFactura, quitarPedido } from '../factura.js?v=53b87a42';
-import { tarjetaTuu, traerDeTuu } from '../boleta-tuu.js?v=53b87a42';
-import { cargarAbonos, seccionAbonos } from '../abonos.js?v=53b87a42';
-import { seccionInsumos } from '../insumos.js?v=53b87a42';
-import { cargarProductosVenta, venderProducto, avisoIva, sugerenciaPlumillas } from '../productos.js?v=53b87a42';
-import { seccionPlanificacion, textoEstimado } from '../planificacion.js?v=53b87a42';
-import { seccionCostosPatente } from '../costos.js?v=53b87a42';
-import { pasosEtapa, tiempoOrden } from '../movil.js?v=53b87a42';
-import { avisoTarjeta } from '../pedidas.js?v=53b87a42';
-import { avance as avanceOrden, detalleVehiculo } from '../seguimiento.js?v=53b87a42';
-import { placa } from '../../../core/ui/placa.js?v=53b87a42';
-import { esTelefono } from '../../../core/movil.js?v=53b87a42';
+} from '../datos.js?v=fdcb2250';
+import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=fdcb2250';
+import { formPedirFactura, quitarPedido } from '../factura.js?v=fdcb2250';
+import { tarjetaTuu, traerDeTuu } from '../boleta-tuu.js?v=fdcb2250';
+import { cargarAbonos, seccionAbonos } from '../abonos.js?v=fdcb2250';
+import { seccionInsumos } from '../insumos.js?v=fdcb2250';
+import { cargarProductosVenta, venderProducto, avisoIva, sugerenciaPlumillas } from '../productos.js?v=fdcb2250';
+import { seccionPlanificacion, textoEstimado } from '../planificacion.js?v=fdcb2250';
+import { seccionCostosPatente } from '../costos.js?v=fdcb2250';
+import { pasosEtapa, tiempoOrden } from '../movil.js?v=fdcb2250';
+import { avisoTarjeta } from '../pedidas.js?v=fdcb2250';
+import { avance as avanceOrden, detalleVehiculo } from '../seguimiento.js?v=fdcb2250';
+import { placa } from '../../../core/ui/placa.js?v=fdcb2250';
+import { esTelefono } from '../../../core/movil.js?v=fdcb2250';
 
 let categoriaSubida = 'exterior';
 // Panel abierto (Fotos, Insumos, Tiempos, Planificación) al refrescar la misma orden: subir una foto o registrar un
@@ -63,7 +63,7 @@ export default async function vista(ctx) {
     // Lista de precios del cliente (Cotizaciones): manda sobre el precio del catálogo
     o.tercero_id && ctx.puede('cotizaciones', 'ver') ? ctx.api.from('cot_precios').select('*').eq('tercero_id', o.tercero_id) : Promise.resolve({ data: [] }),
     // ¿Se cobra en un cierre mensual o una cuenta corriente?
-    ctx.puede('cierres', 'ver') ? import('../../cierres/taller.js?v=53b87a42').then((m) => m.cobroExterno(ctx, o)) : Promise.resolve(null),
+    ctx.puede('cierres', 'ver') ? import('../../cierres/taller.js?v=fdcb2250').then((m) => m.cobroExterno(ctx, o)) : Promise.resolve(null),
     // Factura ligada a la orden, cliente y a quién se factura (Cotizaciones 008)
     ctx.puede('cotizaciones', 'ver') ? ctx.api.from('cot_facturas').select('id, numero, fecha_pago').eq('orden_id', o.id).is('deleted_at', null).maybeSingle() : Promise.resolve({ data: null }),
     [o.tercero_id, o.factura_tercero_id].some(Boolean) ? ctx.api.from('terceros').select('id, rut, razon_social, nombre_fantasia, giro, direccion, email').in('id', [o.tercero_id, o.factura_tercero_id].filter(Boolean)) : Promise.resolve({ data: [] }),
@@ -87,7 +87,9 @@ export default async function vista(ctx) {
   const t = totales(o, lineas);
   const anulada = o.estado === 'anulada';
   const editable = ctx.puede('taller', 'editar') && !o.cobrado && !anulada;
-  const editableTrabajo = ctx.puede('taller', 'editar') && !anulada;   // tareas, tiempos y fotos (también cobrada)
+  const editableTrabajo = ctx.puede('taller', 'editar') && !anulada;   // tareas y tiempos (también cobrada)
+  // Fotos y videos: basta crear, igual que la base (tal_media_ins); quien recibe el vehículo no edita la orden (2026-12-22)
+  const puedeSubir = (ctx.puede('taller', 'crear') || ctx.puede('taller', 'editar')) && !anulada;
 
   const guardar = async (cambios, aviso = 'Guardado.') => {
     const { error: e } = await ctx.api.from('tal_ordenes').update(cambios).eq('id', o.id);
@@ -219,6 +221,9 @@ export default async function vista(ctx) {
     if (ok) { avisar(ok === 1 ? 'Se subió 1 archivo.' : `Se subieron ${ok}.`); ctx.refrescar(); }
   };
   entrada.addEventListener('change', () => subir([...entrada.files]));
+  // Grabar: abre directo la cámara de video del teléfono (con fotos, videos y PDF juntos, algunos Android solo ofrecen fotos)
+  const entradaVideo = el('input', { type: 'file', accept: 'video/*', capture: 'environment', hidden: true });
+  entradaVideo.addEventListener('change', () => subir([...entradaVideo.files]));
   const tarjetaMedia = (m) => el('div', { class: 'media-tarjeta' },
     m.tipo === 'foto'
       ? el('a', { href: urls.get(m.ruta), target: '_blank', rel: 'noopener' }, el('img', { src: urls.get(m.ruta), alt: m.nombre ?? 'Foto', loading: 'lazy' }))
@@ -395,8 +400,8 @@ export default async function vista(ctx) {
       el('label', { class: 'orden-muerto' }, 'Tiempo muerto',
         campo('t_muerto_min', '', { tipo: 'number', puede: editableTrabajo && !o.cobrado, refrescar: true }).querySelector('.campo'), 'min')));
   // Zona para soltar fotos y documentos
-  const zona = el('div', { class: 'orden-zona', hidden: !editableTrabajo }, icono('camara', { tam: 22 }), el('span', {}, 'Suelta aquí fotos, videos o PDF, o usa "Subir"'));
-  if (editableTrabajo) {
+  const zona = el('div', { class: 'orden-zona', hidden: !puedeSubir }, icono('camara', { tam: 22 }), el('span', {}, 'Suelta aquí fotos, videos o PDF, o usa "Subir"'));
+  if (puedeSubir) {
     zona.addEventListener('dragover', (ev) => { ev.preventDefault(); zona.classList.add('activa'); });
     zona.addEventListener('dragleave', () => zona.classList.remove('activa'));
     zona.addEventListener('drop', (ev) => { ev.preventDefault(); zona.classList.remove('activa'); if (ev.dataTransfer.files.length) subir([...ev.dataTransfer.files]); });
@@ -424,7 +429,9 @@ export default async function vista(ctx) {
   const fotos = el('div', { class: 'ficha doc-grupo', id: 'orden-fotos' },
     el('div', { class: 'listado-cabecera' },
       el('h2', {}, `Fotos y documentos (${media.data?.length ?? 0})`),
-      editableTrabajo ? el('div', { class: 'listado-acciones' }, selCat, boton('Subir', { icono: 'camara', tipo: 'primario', onclick: () => entrada.click() }), entrada) : null),
+      puedeSubir ? el('div', { class: 'listado-acciones' }, selCat,
+        telefono ? boton('Grabar video', { icono: 'video', onclick: () => entradaVideo.click() }) : null,
+        boton('Subir', { icono: 'camara', tipo: 'primario', onclick: () => entrada.click() }), entrada, entradaVideo) : null),
     media.data?.length ? filtroMedia : null,
     media.data?.length ? galeria : el('p', { class: 'texto-suave' }, 'Fotos del vehículo al ingresar y al entregar. La boleta del cobro se adjunta en Cobro.'),
     zona);
@@ -447,8 +454,9 @@ export default async function vista(ctx) {
     acciones.length ? el('div', { class: 'om-acciones' }, acciones) : null,
     el('section', { class: 'ficha doc-grupo om-tareas' }, bloqueTareas),
   ] : null;
-  const pieMovil = telefono && (editableTrabajo || siguiente) ? el('footer', { class: 'om-pie' },
-    el('button', { type: 'button', class: 'om-fotos', onclick: () => (editableTrabajo ? entrada.click() : abrirPanel('fotos')) }, icono('camara', { tam: 20 }), `Fotos${media.data?.length ? ` (${media.data.length})` : ''}`),
+  const pieMovil = telefono && (puedeSubir || siguiente) ? el('footer', { class: 'om-pie' },
+    el('button', { type: 'button', class: 'om-fotos', onclick: () => (puedeSubir ? entrada.click() : abrirPanel('fotos')) }, icono('camara', { tam: 20 }), `Fotos${media.data?.length ? ` (${media.data.length})` : ''}`),
+    puedeSubir ? el('button', { type: 'button', class: 'om-fotos', 'aria-label': 'Grabar video', onclick: () => entradaVideo.click() }, icono('video', { tam: 20 }), siguiente ? null : 'Video') : null,
     siguiente) : null;
   // Desde Cobros: ir directo a la sección de cobro
   if (ctx.params.ir === 'cobro') setTimeout(() => document.getElementById('orden-cobro')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
@@ -609,18 +617,18 @@ export default async function vista(ctx) {
 async function cotizar(ctx, o, lineas, b) {
   b.disabled = true;
   try {
-    const { nueva } = await import('../../cotizaciones/vistas/lista.js?v=53b87a42');
+    const { nueva } = await import('../../cotizaciones/vistas/lista.js?v=fdcb2250');
     const { data: t } = o.tercero_id ? await ctx.api.from('terceros').select('*').eq('id', o.tercero_id).maybeSingle() : { data: null };
     const v = o.tal_vehiculos;
     // Sin servicios con precio ("Pendiente de cotización"): las tareas, con la lista de precios del cliente y la talla
-    const { trabajosOrden, listaCliente } = await import('../../cotizaciones/trabajos-orden.js?v=53b87a42');
+    const { trabajosOrden, listaCliente } = await import('../../cotizaciones/trabajos-orden.js?v=fdcb2250');
     const trabajos = trabajosOrden(o, lineas, await listaCliente(ctx, o.tercero_id), v.talla);
     await nueva(ctx, {
       tercero: t ?? null,
       grupo: { titulo: [v.marca, v.modelo].filter(Boolean).join(' ') || null, patente: v.patente, anio: v.anio, talla: v.talla, vehiculo_id: v.id },
       // Más los costos de la orden (trabajo de terceros, compras con la patente, insumos) como ítems con costo y precio 0
       lineas: [...trabajos.map((x) => ({ tipo: 'item', descripcion: x.descripcion, cantidad: 1, precio: x.precio })),
-        ...await import('../../cotizaciones/costos-orden.js?v=53b87a42').then(async (m) => m.lineasCosto((await m.costosDeOrdenes(ctx, [{ ...o, patente: v.patente }])).get(o.id) ?? []))],
+        ...await import('../../cotizaciones/costos-orden.js?v=fdcb2250').then(async (m) => m.lineasCosto((await m.costosDeOrdenes(ctx, [{ ...o, patente: v.patente }])).get(o.id) ?? []))],
       ordenId: o.id,
     });
   } catch (e) { avisar(e.message, 'error'); b.disabled = false; }

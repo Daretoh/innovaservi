@@ -11,7 +11,7 @@ export default {
   movil: {
     // unir (2026-11-17): también junto a un "+" de una sola acción, como "Agendar vehículo" del taller (Administrativa de
     // Performance: taller.crear y costos.crear). Quien no puede crear en Costos no la ve.
-    extra: [{ label: 'Escanear', icono: 'camara', requiere: ['costos', 'crear'], ruta: 'costos.bandeja', unir: true, abrir: (ctx) => import('./vistas/bandeja.js?v=53b87a42').then((m) => m.escanearABandeja(ctx)) }],
+    extra: [{ label: 'Escanear', icono: 'camara', requiere: ['costos', 'crear'], ruta: 'costos.bandeja', unir: true, abrir: (ctx) => import('./vistas/bandeja.js?v=fdcb2250').then((m) => m.escanearABandeja(ctx)) }],
   },
   // Orden de Finanzas (2026-11-24, pedido de Enzo), separado como el SII:
   // - Compras y gastos (este módulo): todo entra por la Bandeja → queda en Gastos → se sigue a los proveedores que
@@ -27,35 +27,35 @@ export default {
   cargaSinVer: ['costos.bandeja', 'costos.lector', 'costos.registro'],
   apartados: { finventas: { label: 'Ventas y cobros', icono: 'documento' }, finest: { label: 'Estadísticas', icono: 'grafico' }, finsii: { label: 'Cierre y SII', icono: 'candado' } },
   menu: [
-    { id: 'costos.bandeja', label: 'Bandeja de compras', pestana: 'Bandeja', icono: 'lista', vista: () => import('./vistas/bandeja.js?v=53b87a42'),
+    { id: 'costos.bandeja', label: 'Bandeja de compras', pestana: 'Bandeja', icono: 'lista', vista: () => import('./vistas/bandeja.js?v=fdcb2250'),
       contador: async (api, empresaId) => (await api.from('fin_bandeja').select('id', { count: 'exact', head: true }).eq('empresa_id', empresaId).eq('estado', 'pendiente')).count },
-    { id: 'costos.registros', label: 'Gastos', pestana: 'Gastos', vista: () => import('./vistas/registros.js?v=53b87a42') },
-    { id: 'costos.registro', label: 'Registro', oculto: true, padre: 'costos.registros', compartida: true, vista: () => import('./vistas/registro.js?v=53b87a42') },
-    { id: 'costos.pagos', label: 'Proveedores y cuentas', pestana: 'Proveedores', icono: 'users', vista: () => import('./vistas/pagos.js?v=53b87a42') },
-    { id: 'costos.cuenta', label: 'Cuenta del proveedor', oculto: true, padre: 'costos.pagos', vista: () => import('./vistas/cuenta.js?v=53b87a42') },
+    { id: 'costos.registros', label: 'Gastos', pestana: 'Gastos', vista: () => import('./vistas/registros.js?v=fdcb2250') },
+    { id: 'costos.registro', label: 'Registro', oculto: true, padre: 'costos.registros', compartida: true, vista: () => import('./vistas/registro.js?v=fdcb2250') },
+    { id: 'costos.pagos', label: 'Proveedores y cuentas', pestana: 'Proveedores', icono: 'users', vista: () => import('./vistas/pagos.js?v=fdcb2250') },
+    { id: 'costos.cuenta', label: 'Cuenta del proveedor', oculto: true, padre: 'costos.pagos', vista: () => import('./vistas/cuenta.js?v=fdcb2250') },
     // Vale de entrega de material del taller a un contratista con cuenta (Costos 016)
-    { id: 'costos.vale', label: 'Vale de material', oculto: true, padre: 'costos.pagos', vista: () => import('./vistas/vale.js?v=53b87a42') },
-    { id: 'costos.proveedores', ajustes: true, oculto: true, padre: 'costos.pagos', label: 'Todos los proveedores', vista: () => import('./vistas/proveedores.js?v=53b87a42') },
-    { id: 'costos.recurrentes', ajustes: true, label: 'Recurrentes', pestana: 'Recurrentes', vista: () => import('./vistas/recurrentes.js?v=53b87a42') },
-    { id: 'costos.config', ajustes: true, label: 'Categorías y centros', pestana: 'Categorías', vista: () => import('./vistas/config.js?v=53b87a42') },
+    { id: 'costos.vale', label: 'Vale de material', oculto: true, padre: 'costos.pagos', vista: () => import('./vistas/vale.js?v=fdcb2250') },
+    { id: 'costos.proveedores', ajustes: true, oculto: true, padre: 'costos.pagos', label: 'Todos los proveedores', vista: () => import('./vistas/proveedores.js?v=fdcb2250') },
+    { id: 'costos.recurrentes', ajustes: true, label: 'Recurrentes', pestana: 'Recurrentes', vista: () => import('./vistas/recurrentes.js?v=fdcb2250') },
+    { id: 'costos.config', ajustes: true, label: 'Categorías y centros', pestana: 'Categorías', vista: () => import('./vistas/config.js?v=fdcb2250') },
     // Las ventas del SII por registrar ya salen arriba en Facturas: esta ruta (antes pestaña Ventas de la Bandeja) lleva allá
-    { id: 'costos.ventas', oculto: true, padre: 'costos.ingresos', compartida: true, label: 'Ventas por registrar', vista: () => import('./vistas/bandeja.js?v=53b87a42').then((m) => ({ default: m.vistaVentas })) },
-    { id: 'costos.ingresos', apartado: 'finventas', orden: 3, label: 'Otros ingresos', pestana: 'Otros ingresos', icono: 'dinero', vista: () => import('./vistas/ingresos.js?v=53b87a42') },
+    { id: 'costos.ventas', oculto: true, padre: 'costos.ingresos', compartida: true, label: 'Ventas por registrar', vista: () => import('./vistas/bandeja.js?v=fdcb2250').then((m) => ({ default: m.vistaVentas })) },
+    { id: 'costos.ingresos', apartado: 'finventas', orden: 3, label: 'Otros ingresos', pestana: 'Otros ingresos', icono: 'dinero', vista: () => import('./vistas/ingresos.js?v=fdcb2250') },
     // Estadísticas: opción propia de Finanzas (apartado finest) con Gastos, y Ventas y Comparación de Resultados
-    { id: 'costos.estadisticas', movil: false, apartado: 'finest', orden: 1, label: 'Estadísticas de gastos', pestana: 'Gastos', icono: 'grafico', vista: () => import('./vistas/estadisticas.js?v=53b87a42') },
+    { id: 'costos.estadisticas', movil: false, apartado: 'finest', orden: 1, label: 'Estadísticas de gastos', pestana: 'Gastos', icono: 'grafico', vista: () => import('./vistas/estadisticas.js?v=fdcb2250') },
     // Costo por faena (2026-12-14): mano de obra (como Remuneraciones → Mano de obra) + compras y gastos ligados a la faena
-    { id: 'costos.faenas', movil: false, apartado: 'finest', orden: 4, label: 'Costo por faena', pestana: 'Por faena', icono: 'grafico', vista: () => import('./vistas/faenas.js?v=53b87a42') },
-    { id: 'costos.faena', label: 'Costo de una faena', oculto: true, padre: 'costos.faenas', vista: () => import('./vistas/faena.js?v=53b87a42') },
+    { id: 'costos.faenas', movil: false, apartado: 'finest', orden: 4, label: 'Costo por faena', pestana: 'Por faena', icono: 'grafico', vista: () => import('./vistas/faenas.js?v=fdcb2250') },
+    { id: 'costos.faena', label: 'Costo de una faena', oculto: true, padre: 'costos.faenas', vista: () => import('./vistas/faena.js?v=fdcb2250') },
     // Cierre de mes guiado (2026-12-14): bandeja, SII, recurrentes, pagos y respaldo en verde o rojo; cerrar (fin_cierres) y Excel para la contadora
-    { id: 'costos.cierre', movil: false, apartado: 'finsii', orden: 1, label: 'Cierre de mes', pestana: 'Cierre de mes', icono: 'candado', vista: () => import('./vistas/cierre.js?v=53b87a42') },
+    { id: 'costos.cierre', movil: false, apartado: 'finsii', orden: 1, label: 'Cierre de mes', pestana: 'Cierre de mes', icono: 'candado', vista: () => import('./vistas/cierre.js?v=fdcb2250') },
     // Cuadre con el SII (OpenFactura, Núcleo 021): RCV y diferencias documento a documento; costos.aprobar
-    { id: 'costos.sii', movil: false, apartado: 'finsii', orden: 2, label: 'Cuadre SII', pestana: 'Cuadre SII', icono: 'escudo', vista: () => import('./vistas/sii.js?v=53b87a42') },
+    { id: 'costos.sii', movil: false, apartado: 'finsii', orden: 2, label: 'Cuadre SII', pestana: 'Cuadre SII', icono: 'escudo', vista: () => import('./vistas/sii.js?v=fdcb2250') },
     // Cartola del banco y conciliación (2026-12-14, Costos 022)
-    { id: 'costos.banco', movil: false, apartado: 'finsii', orden: 3, label: 'Banco', pestana: 'Banco', icono: 'dinero', requiere: 'aprobar', vista: () => import('./vistas/banco.js?v=53b87a42') },
-    { id: 'costos.flujo', label: 'Flujo de caja', oculto: true, padre: 'costos.registros', icono: 'grafico', vista: () => import('./vistas/flujo.js?v=53b87a42') },
-    { id: 'costos.balance', label: 'Balance de gestión', oculto: true, padre: 'costos.registros', icono: 'columnas', vista: () => import('./vistas/balance.js?v=53b87a42') },
-    { id: 'costos.subir', label: 'Subir documentos', oculto: true, padre: 'costos.bandeja', vista: () => import('./vistas/subir.js?v=53b87a42') },
-    { id: 'costos.lector', label: 'Leer boleta o factura', oculto: true, padre: 'costos.bandeja', compartida: true, vista: () => import('./vistas/lector.js?v=53b87a42') },
+    { id: 'costos.banco', movil: false, apartado: 'finsii', orden: 3, label: 'Banco', pestana: 'Banco', icono: 'dinero', requiere: 'aprobar', vista: () => import('./vistas/banco.js?v=fdcb2250') },
+    { id: 'costos.flujo', label: 'Flujo de caja', oculto: true, padre: 'costos.registros', icono: 'grafico', vista: () => import('./vistas/flujo.js?v=fdcb2250') },
+    { id: 'costos.balance', label: 'Balance de gestión', oculto: true, padre: 'costos.registros', icono: 'columnas', vista: () => import('./vistas/balance.js?v=fdcb2250') },
+    { id: 'costos.subir', label: 'Subir documentos', oculto: true, padre: 'costos.bandeja', vista: () => import('./vistas/subir.js?v=fdcb2250') },
+    { id: 'costos.lector', label: 'Leer boleta o factura', oculto: true, padre: 'costos.bandeja', compartida: true, vista: () => import('./vistas/lector.js?v=fdcb2250') },
   ],
   config: {
     // Centros de costo (2026-11-05): apagado, el gasto se ordena por categoría (y faena en Innova). Para clientes que
