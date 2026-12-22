@@ -3,15 +3,19 @@
 // orden, ni en un abono o cobro de una cotización) se ligan aquí: Luisa las registra y, si al subirlas no quedaron
 // ligadas, las pone donde van. Un abono no reemplaza a otro: cada boleta queda en su propio abono.
 // Las facturas de la TUU por registrar están en Facturas (arriba, "Traer del SII").
-import { el } from '../../../core/ui/dom.js?v=0c67976';
-import { icono } from '../../../core/ui/iconos.js?v=0c67976';
-import { boton } from '../../../core/ui/tabla.js?v=0c67976';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=0c67976';
-import { avisar } from '../../../core/ui/aviso.js?v=0c67976';
-import { dinero, fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../../core/ui/formato.js?v=0c67976';
-import { llamarDte, estadoDte, ofrecerPdf } from '../../../core/dte.js?v=0c67976';
-import { numeroTexto, verPatente, totales } from '../datos.js?v=0c67976';
-import { totales as totalesOrden } from '../../taller/datos.js?v=0c67976';
+import { el } from '../../../core/ui/dom.js?v=a032dd16';
+import { icono } from '../../../core/ui/iconos.js?v=a032dd16';
+import { boton } from '../../../core/ui/tabla.js?v=a032dd16';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=a032dd16';
+import { avisar } from '../../../core/ui/aviso.js?v=a032dd16';
+import { dinero, fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../../core/ui/formato.js?v=a032dd16';
+import { llamarDte, estadoDte, ofrecerPdf } from '../../../core/dte.js?v=a032dd16';
+import { numeroTexto, verPatente, totales } from '../datos.js?v=a032dd16';
+import { totales as totalesOrden, esEmpresa } from '../../taller/datos.js?v=a032dd16';
+
+// Paga con factura (2026-12-22, pedido de Enzo): una empresa, o una orden marcada con factura. Una boleta de la máquina
+// casi nunca es de ellos, así que al ligar no se ofrecen salvo que se pidan
+const conFactura = (t, o) => (t?.clase ? t.clase === 'empresa' : esEmpresa(t)) || o?.doc_tipo === 'factura' || !!o?.factura_tercero_id;
 
 const rango = { desde: null, hasta: null, solo: 'libres' };
 const estadoVacio = ({ icono: ic, titulo, texto }) => el('div', { class: 'estado-vacio' }, el('span', { class: 'estado-vacio-icono' }, icono(ic, { tam: 28 })), el('h2', {}, titulo), texto ? el('p', { class: 'texto-suave' }, texto) : null);
@@ -36,7 +40,7 @@ async function pedirBoletas(ctx, desde, hasta) {
 
 function cargarEstilos() {
   if (document.getElementById('cot-emitidas-css')) return;
-  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('../emitidas.css?v=0c67976', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('../emitidas.css?v=a032dd16', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {
@@ -59,10 +63,10 @@ export default async function vista(ctx) {
   // Dónde se puede ligar: cotizaciones enviadas o aceptadas sin orden ni cobro, y órdenes abiertas o cobradas sin boleta
   const [est, rc, ro] = await Promise.all([
     estadoDte(ctx),
-    ctx.api.from('cot_cotizaciones').select('id, numero, fecha, estado, cliente_nombre, factura_numero, cobro_fecha, con_iva, desc_adic_pct, cot_grupos(id, orden_id, patente, titulo), cot_lineas(grupo_id, tipo, cantidad, precio, desc_pct), cot_pagos(tipo, monto, deleted_at)')
+    ctx.api.from('cot_cotizaciones').select('id, numero, fecha, estado, cliente_nombre, factura_numero, cobro_fecha, con_iva, desc_adic_pct, terceros(rut, clase), cot_grupos(id, orden_id, patente, titulo), cot_lineas(grupo_id, tipo, cantidad, precio, desc_pct), cot_pagos(tipo, monto, deleted_at)')
       .eq('empresa_id', e).is('deleted_at', null).is('madre_id', null).is('cobro_fecha', null).in('estado', ['enviada', 'aceptada'])
       .gte('fecha', sumarDias(hoy, -365)).order('numero', { ascending: false }).limit(300),
-    verTaller ? ctx.api.from('tal_ordenes').select('id, numero, estado, cobrado, cobrado_at, boleta_ruta, doc_tipo, tipo_venta, descuento, abono, created_at, tal_vehiculos(patente, marca, modelo), terceros(razon_social, nombre_fantasia), tal_orden_servicios(precio)')
+    verTaller ? ctx.api.from('tal_ordenes').select('id, numero, estado, cobrado, cobrado_at, boleta_ruta, doc_tipo, factura_tercero_id, tipo_venta, descuento, abono, created_at, tal_vehiculos(patente, marca, modelo), terceros!tal_ordenes_tercero_id_fkey(razon_social, nombre_fantasia, rut, clase), tal_orden_servicios(precio)')
       .eq('empresa_id', e).eq('tipo_venta', 'normal').neq('estado', 'anulada').gte('created_at', `${sumarDias(hoy, -180)}T00:00:00`).order('numero', { ascending: false }).limit(500)
       : Promise.resolve({ data: [] }),
   ]);
@@ -94,23 +98,25 @@ export default async function vista(ctx) {
     for (const x of cots) {
       const dd = dias(x.c.fecha);
       if (dd < -120 || dd > 15) continue;
+      const factura = !!x.c.factura_numero || conFactura(x.c.terceros);
       const nom = [`Cot. ${numeroTexto(x.c.numero)}`, x.c.cot_grupos.map((g) => verPatente(g.patente) || g.titulo).filter(Boolean).join(', ') || x.c.cliente_nombre, x.c.cliente_nombre].filter(Boolean);
       const base = [...new Set(nom)].join(' · ');
-      if (ligarCot) op.push({ v: `ca:${x.c.id}`, t: `${base} · abono (total ${dinero(x.total)}${x.abonado ? `, abonado ${dinero(x.abonado)}` : ''})`, peso: mismo(x.total) || mismo(x.saldo) ? 2 : 0, dd, x });
-      if (ligarCot && !x.c.factura_numero && !x.conSaldo) op.push({ v: `cs:${x.c.id}`, t: `${base} · cobro final (saldo ${dinero(x.saldo)})`, peso: mismo(x.saldo) ? 3 : 0, dd, x });
+      if (ligarCot) op.push({ v: `ca:${x.c.id}`, t: `${base} · abono (total ${dinero(x.total)}${x.abonado ? `, abonado ${dinero(x.abonado)}` : ''})`, peso: mismo(x.total) || mismo(x.saldo) ? 2 : 0, dd, x, factura });
+      if (ligarCot && !x.c.factura_numero && !x.conSaldo) op.push({ v: `cs:${x.c.id}`, t: `${base} · cobro final (saldo ${dinero(x.saldo)})`, peso: mismo(x.saldo) ? 3 : 0, dd, x, factura });
     }
     for (const y of ords) {
       if (!ligarOrden) break;
       const v = y.o.tal_vehiculos;
+      const factura = conFactura(y.o.terceros, y.o);
       const base = [`Orden ${y.o.numero}`, `${verPatente(v?.patente) || 'S/P'} ${[v?.marca, v?.modelo].filter(Boolean).join(' ')}`.trim(), y.o.terceros?.nombre_fantasia || y.o.terceros?.razon_social].filter(Boolean).join(' · ');
       if (!y.o.cobrado) {
         const dd = dias(diaLocal(y.o.created_at));
         if (dd < -120 || dd > 15) continue;
-        op.push({ v: `oa:${y.o.id}`, t: `${base} · abono (saldo ${dinero(y.t.saldo)})`, peso: mismo(y.t.saldo) ? 2 : 0, dd, y });
+        op.push({ v: `oa:${y.o.id}`, t: `${base} · abono (saldo ${dinero(y.t.saldo)})`, peso: mismo(y.t.saldo) ? 2 : 0, dd, y, factura });
       } else {
         const dd = dias(diaLocal(y.o.cobrado_at));
         if (Math.abs(dd) > 20) continue;
-        op.push({ v: `oc:${y.o.id}`, t: `${base} · cobro del ${fechaCorta(diaLocal(y.o.cobrado_at))} sin boleta`, peso: mismo(y.t.saldo) || mismo(y.t.total) ? 3 : 1, dd, y });
+        op.push({ v: `oc:${y.o.id}`, t: `${base} · cobro del ${fechaCorta(diaLocal(y.o.cobrado_at))} sin boleta`, peso: mismo(y.t.saldo) || mismo(y.t.total) ? 3 : 1, dd, y, factura });
       }
     }
     return op.sort((a, z) => z.peso - a.peso || Math.abs(a.dd) - Math.abs(z.dd));
@@ -118,11 +124,15 @@ export default async function vista(ctx) {
 
   const ligar = (b) => {
     const ops = opcionesPara(b);
+    const conBoleta = ops.filter((o) => !o.factura);
+    const lista = (l) => [['', l.length ? 'Elegir…' : 'No hay cotizaciones ni órdenes donde ligarla'], ...l.map((o) => [o.v, `${o.t}${o.peso >= 2 ? ' · mismo monto' : ''}`])];
     abrirFormulario({
       titulo: `Ligar la boleta N° ${b.folio}`,
       mensaje: `${fechaLarga(b.fecha)}${b.hora ? ` ${b.hora}` : ''} · ${dinero(b.total)}. Arriba, lo que tiene el mismo monto. Un abono queda aparte: no reemplaza a otro.`,
       campos: [
-        { id: 'destino', etiqueta: 'A qué va', requerido: true, opciones: [['', ops.length ? 'Elegir…' : 'No hay cotizaciones ni órdenes donde ligarla'], ...ops.map((o) => [o.v, `${o.t}${o.peso >= 2 ? ' · mismo monto' : ''}`])] },
+        { id: 'destino', etiqueta: 'A qué va', requerido: true, opciones: lista(conBoleta) },
+        ...(conBoleta.length < ops.length ? [{ id: 'quienes', etiqueta: 'Clientes', opciones: [['boleta', 'Solo los que pagan con boleta'], ['todos', 'Todos, también los que pagan con factura']], valor: 'boleta',
+          alCambiar: ({ valor, opciones }) => opciones('destino', lista(valor === 'todos' ? ops : conBoleta)) }] : []),
         { id: 'medio', etiqueta: 'Medio de pago', opciones: [['debito', 'Débito'], ['credito', 'Crédito'], ['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['otro', 'Otro']], valor: 'debito',
           ayuda: 'Para el abono o el cobro que se registra con la boleta.' },
       ],
