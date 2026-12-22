@@ -4,15 +4,15 @@
 // Permisos (módulo "Servicios, pasos y químicos"): editar = pasos y químicos; aprobar = datos y precios del servicio.
 // Un paso se define una vez por empresa: si está en varios servicios, sus químicos valen para todos.
 // Ruta: #/taller.servicio?id=<id>
-import { el } from '../../../core/ui/dom.js?v=a133427';
-import { icono } from '../../../core/ui/iconos.js?v=a133427';
-import { boton } from '../../../core/ui/tabla.js?v=a133427';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=a133427';
-import { avisar } from '../../../core/ui/aviso.js?v=a133427';
-import { plegable } from '../../../core/ui/plegable.js?v=a133427';
-import { dinero } from '../../../core/ui/formato.js?v=a133427';
-import { TALLAS } from '../datos.js?v=a133427';
-import { formulario } from './servicios.js?v=a133427';
+import { el } from '../../../core/ui/dom.js?v=0a003ad';
+import { icono } from '../../../core/ui/iconos.js?v=0a003ad';
+import { boton } from '../../../core/ui/tabla.js?v=0a003ad';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=0a003ad';
+import { avisar } from '../../../core/ui/aviso.js?v=0a003ad';
+import { plegable } from '../../../core/ui/plegable.js?v=0a003ad';
+import { dinero } from '../../../core/ui/formato.js?v=0a003ad';
+import { TALLAS } from '../datos.js?v=0a003ad';
+import { formulario } from './servicios.js?v=0a003ad';
 
 export default async function vista(ctx) {
   const e = ctx.empresa.id;
@@ -22,7 +22,7 @@ export default async function vista(ctx) {
     ctx.api.from('tal_servicios').select('id, nombre, tareas').eq('empresa_id', e),
     ctx.api.from('tal_pasos').select('*').eq('empresa_id', e).order('nombre'),
     ctx.api.from('tal_paso_quimicos').select('*').eq('empresa_id', e),
-    conInv ? import('../../inventario/datos.js?v=a133427').then((m) => m.cargarProductos(ctx)) : Promise.resolve([]),
+    conInv ? import('../../inventario/datos.js?v=0a003ad').then((m) => m.cargarProductos(ctx)) : Promise.resolve([]),
   ]);
   if (error) throw error;
   for (const r of [servicios, pasos, quimicos]) if (r.error) throw r.error;
@@ -173,7 +173,7 @@ export default async function vista(ctx) {
 
 // Producto nuevo del inventario (tipo Químico si existe) agregado al paso
 async function nuevoQuimico(ctx, paso) {
-  const inv = await import('../../inventario/datos.js?v=a133427');
+  const inv = await import('../../inventario/datos.js?v=0a003ad');
   const base = await inv.cargarBase(ctx);
   const tipos = base.tipos.filter((t) => t.activo && t.categoria === 'insumo');
   const quimico = tipos.find((t) => /qu[ií]mic/i.test(t.nombre));

@@ -3,16 +3,16 @@
 // (Costos 008) con su archivo en R2 (<empresa>/costos/…). "Cargar" abre el lector con la foto ya puesta; al registrar
 // el gasto la foto pasa a ser su archivo y el lector sigue con la siguiente de la bandeja.
 // Ruta: #/costos.bandeja
-import { el } from '../../../core/ui/dom.js?v=a133427';
-import { icono } from '../../../core/ui/iconos.js?v=a133427';
-import { boton } from '../../../core/ui/tabla.js?v=a133427';
-import { avisar } from '../../../core/ui/aviso.js?v=a133427';
-import { subirArchivo, urlsFirmadas, eliminarArchivo } from '../../../core/adjuntos.js?v=a133427';
-import { botonesFotos, tomarFotos } from '../../../core/ui/camara.js?v=a133427';
-import { comprimirFoto, esImagen, esPdf } from '../../../core/imagenes.js?v=a133427';
-import { fechaLarga, fechaCorta, diaLocal, dinero, hoyISO } from '../../../core/ui/formato.js?v=a133427';
-import { llamarDte, estadoDte, NOMBRE_DTE } from '../../../core/dte.js?v=a133427';
-import { CON_POSICIONES } from '../posiciones.js?v=a133427';
+import { el } from '../../../core/ui/dom.js?v=0a003ad';
+import { icono } from '../../../core/ui/iconos.js?v=0a003ad';
+import { boton } from '../../../core/ui/tabla.js?v=0a003ad';
+import { avisar } from '../../../core/ui/aviso.js?v=0a003ad';
+import { subirArchivo, urlsFirmadas, eliminarArchivo } from '../../../core/adjuntos.js?v=0a003ad';
+import { botonesFotos, tomarFotos } from '../../../core/ui/camara.js?v=0a003ad';
+import { comprimirFoto, esImagen, esPdf } from '../../../core/imagenes.js?v=0a003ad';
+import { fechaLarga, fechaCorta, diaLocal, dinero, hoyISO } from '../../../core/ui/formato.js?v=0a003ad';
+import { llamarDte, estadoDte, NOMBRE_DTE } from '../../../core/dte.js?v=0a003ad';
+import { CON_POSICIONES } from '../posiciones.js?v=0a003ad';
 
 // Pendientes de la empresa en orden de llegada (RLS: quien solo carga ve las suyas)
 // Las compras del SII (origen 'sii', Núcleo 021) traen además su XML y sus datos (dte)
@@ -276,7 +276,7 @@ export default async function vista(ctx) {
       el('div', {}, el('strong', {}, 'Subir'),
         el('p', { class: 'texto-suave texto-chico' }, 'Saca o elige todas las fotos o PDF de una vez (ej.: las boletas al volver de terreno); se leen y se cargan al tiro, una tras otra (Cargar documento). Si sales antes, quedan aquí.')),
       el('div', { class: 'listado-acciones' }, fotos.camara, fotos.galeria,
-        boton('Gasto sin papel', { icono: 'dinero', title: 'Solo si no hay boleta, factura ni ticket (ej.: propina, feria). No es declarable.', onclick: () => import('./subir.js?v=a133427').then((m) => m.sinDocumento(ctx)) }),
+        boton('Gasto sin papel', { icono: 'dinero', title: 'Solo si no hay boleta, factura ni ticket (ej.: propina, feria). No es declarable.', onclick: () => import('./subir.js?v=0a003ad').then((m) => m.sinDocumento(ctx)) }),
         el('a', { class: 'boton boton-secundario', href: ctx.ruta('costos.registro', { tipo: 'gasto' }), title: 'Escribir todos los datos, sin foto' }, icono('editar', { tam: 16 }), 'A mano'),
         progreso)) : null,
     el('div', { class: 'listado-acciones ban-barra' },
@@ -297,7 +297,7 @@ export default async function vista(ctx) {
   function pintar() { zona.replaceChildren(...compras().filter(Boolean)); }
   pintar();
   if (CON_POSICIONES && puedeCrear && puedeSii && delSii.length) {
-    import('../rapido.js?v=a133427').then((m) => m.prepararRapido(ctx, registrada)).then((r) => { rapido = r; pintar(); }).catch((err) => console.warn('Bandeja: destino directo', err));
+    import('../rapido.js?v=0a003ad').then((m) => m.prepararRapido(ctx, registrada)).then((r) => { rapido = r; pintar(); }).catch((err) => console.warn('Bandeja: destino directo', err));
   }
 
   return el('section', { class: 'listado' },

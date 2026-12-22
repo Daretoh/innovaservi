@@ -6,13 +6,13 @@
 //   boleta → su PDF queda como boleta de la orden (y el cobro se registra si faltaba);
 //   factura → queda en Cotizaciones → Facturas, ligada a la orden y pagada (la base deja la orden cobrada).
 // En el ambiente de pruebas solo se muestra el PDF (documentos de la empresa de pruebas de Haulmer).
-import { el } from '../../core/ui/dom.js?v=a133427';
-import { icono } from '../../core/ui/iconos.js?v=a133427';
-import { boton } from '../../core/ui/tabla.js?v=a133427';
-import { abrirFormulario } from '../../core/ui/modal.js?v=a133427';
-import { avisar } from '../../core/ui/aviso.js?v=a133427';
-import { dinero, diaLocal, hoyISO, fechaLarga, sumarDias } from '../../core/ui/formato.js?v=a133427';
-import { llamarDte, estadoDte, ofrecerPdf } from '../../core/dte.js?v=a133427';
+import { el } from '../../core/ui/dom.js?v=0a003ad';
+import { icono } from '../../core/ui/iconos.js?v=0a003ad';
+import { boton } from '../../core/ui/tabla.js?v=0a003ad';
+import { abrirFormulario } from '../../core/ui/modal.js?v=0a003ad';
+import { avisar } from '../../core/ui/aviso.js?v=0a003ad';
+import { dinero, diaLocal, hoyISO, fechaLarga, sumarDias } from '../../core/ui/formato.js?v=0a003ad';
+import { llamarDte, estadoDte, ofrecerPdf } from '../../core/dte.js?v=0a003ad';
 
 const limpio = (r) => String(r ?? '').replace(/[^0-9kK]/g, '').toUpperCase();
 
@@ -61,9 +61,9 @@ export async function traerDeTuu(ctx, o, { tipo = 39, total = null, rut = null, 
     try {
       const r = await llamarDte(ctx, 'boletas', { desde, hasta, tipo });
       const coincide = (b) => b.total === total && (!factura || !rut || limpio(b.rut) === limpio(rut));
-      const libres = r.boletas.filter((b) => !b.uso)
+      const libres = r.boletas.filter((b) => !b.uso && !b.anulada)
         .sort((a, b) => (Number(coincide(b)) - Number(coincide(a))) || `${b.fecha}${b.hora}`.localeCompare(`${a.fecha}${a.hora}`) * -1);
-      const usadas = r.boletas.filter((b) => b.uso);
+      const usadas = r.boletas.filter((b) => b.uso || b.anulada);   // anuladas con nota de crédito: tampoco se eligen
       lista = libres;
       const texto = (b) => `N° ${b.folio} · ${fechaLarga(b.fecha)}${b.hora ? ` ${b.hora}` : ''} · ${dinero(b.total)}${factura && b.razon ? ` · ${b.razon}` : ''}`;
       // En la lista solo las libres; las ya usadas van debajo, en rojo, con enlace a donde están (pedido de Enzo)
@@ -80,6 +80,7 @@ export async function traerDeTuu(ctx, o, { tipo = 39, total = null, rut = null, 
         caja.after(el('div', { class: 'tuu-usadas' },
           el('p', { class: 'texto-chico' }, `Ya usadas (${usadas.length}):`),
           el('ul', {}, usadas.map((b) => {
+            if (b.anulada && !b.uso) return el('li', {}, icono('alerta', { tam: 13 }), ` ${texto(b)} · anulada con la nota de crédito N° ${b.anulada.nc}`);
             const href = destino(b);
             return el('li', {}, icono('alerta', { tam: 13 }), ` ${texto(b)} · ya está en `,
               href ? el('a', { href, target: '_blank', rel: 'noopener', title: 'Abrir en otra pestaña' }, b.uso) : el('strong', {}, b.orden_id === o.id ? `${b.uso} (esta misma orden)` : b.uso));

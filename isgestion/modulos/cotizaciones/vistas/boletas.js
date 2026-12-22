@@ -3,15 +3,15 @@
 // orden, ni en un abono o cobro de una cotización) se ligan aquí: Luisa las registra y, si al subirlas no quedaron
 // ligadas, las pone donde van. Un abono no reemplaza a otro: cada boleta queda en su propio abono.
 // Las facturas de la TUU por registrar están en Facturas (arriba, "Traer del SII").
-import { el } from '../../../core/ui/dom.js?v=a133427';
-import { icono } from '../../../core/ui/iconos.js?v=a133427';
-import { boton } from '../../../core/ui/tabla.js?v=a133427';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=a133427';
-import { avisar } from '../../../core/ui/aviso.js?v=a133427';
-import { dinero, fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../../core/ui/formato.js?v=a133427';
-import { llamarDte, estadoDte, ofrecerPdf } from '../../../core/dte.js?v=a133427';
-import { numeroTexto, verPatente, totales } from '../datos.js?v=a133427';
-import { totales as totalesOrden } from '../../taller/datos.js?v=a133427';
+import { el } from '../../../core/ui/dom.js?v=0a003ad';
+import { icono } from '../../../core/ui/iconos.js?v=0a003ad';
+import { boton } from '../../../core/ui/tabla.js?v=0a003ad';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=0a003ad';
+import { avisar } from '../../../core/ui/aviso.js?v=0a003ad';
+import { dinero, fechaLarga, fechaCorta, hoyISO, sumarDias, diaLocal } from '../../../core/ui/formato.js?v=0a003ad';
+import { llamarDte, estadoDte, ofrecerPdf } from '../../../core/dte.js?v=0a003ad';
+import { numeroTexto, verPatente, totales } from '../datos.js?v=0a003ad';
+import { totales as totalesOrden } from '../../taller/datos.js?v=0a003ad';
 
 const rango = { desde: null, hasta: null, solo: 'libres' };
 const estadoVacio = ({ icono: ic, titulo, texto }) => el('div', { class: 'estado-vacio' }, el('span', { class: 'estado-vacio-icono' }, icono(ic, { tam: 28 })), el('h2', {}, titulo), texto ? el('p', { class: 'texto-suave' }, texto) : null);
@@ -34,7 +34,13 @@ async function pedirBoletas(ctx, desde, hasta) {
   return res;
 }
 
+function cargarEstilos() {
+  if (document.getElementById('cot-emitidas-css')) return;
+  document.head.append(el('link', { id: 'cot-emitidas-css', rel: 'stylesheet', href: new URL('../emitidas.css?v=0a003ad', import.meta.url).href }));
+}
+
 export default async function vista(ctx) {
+  cargarEstilos();
   const e = ctx.empresa.id;
   const hoy = hoyISO();
   rango.desde ??= sumarDias(hoy, -60); rango.hasta ??= hoy;
@@ -184,11 +190,22 @@ export default async function vista(ctx) {
   const pintar = ({ todas: lista0, completo }, extra = '') => {
       const todas = [...lista0];
       todas.sort((a, z) => `${z.fecha}${z.hora ?? ''}`.localeCompare(`${a.fecha}${a.hora ?? ''}`));
-      const libres = todas.filter((b) => !b.uso);
-      const lista = rango.solo === 'libres' ? libres : todas;
-      estado.textContent = `${libres.length === 1 ? '1 boleta por ligar' : `${libres.length} boletas por ligar`} del ${fechaLarga(rango.desde)} al ${fechaLarga(rango.hasta)} (de ${todas.length} emitidas).${completo ? '' : ' (Se revisó solo una parte: acorta el rango.)'}${est.prueba ? ' Ambiente de pruebas: son de la empresa de pruebas de Haulmer.' : ''}${extra}`;
+      // Anuladas con nota de crédito (2026-12-22, pedido de Enzo): no son por ligar; se muestran tachadas aparte
+      const anuladas = todas.filter((b) => b.anulada);
+      const libres = todas.filter((b) => !b.uso && !b.anulada);
+      const lista = rango.solo === 'libres' ? libres : todas.filter((b) => !b.anulada);
+      estado.textContent = `${libres.length === 1 ? '1 boleta por ligar' : `${libres.length} boletas por ligar`} del ${fechaLarga(rango.desde)} al ${fechaLarga(rango.hasta)} (de ${todas.length} emitidas${anuladas.length ? `, ${anuladas.length === 1 ? '1 anulada' : `${anuladas.length} anuladas`}` : ''}).${completo ? '' : ' (Se revisó solo una parte: acorta el rango.)'}${est.prueba ? ' Ambiente de pruebas: son de la empresa de pruebas de Haulmer.' : ''}${extra}`;
+      const tablaAnuladas = anuladas.length ? el('div', { class: 'emi-notas' },
+        el('h3', { class: 'emi-notas-titulo' }, icono('alerta', { tam: 16 }), `Anuladas con nota de crédito (${anuladas.length})`),
+        el('p', { class: 'texto-suave texto-chico' }, 'No se ligan: la venta se anuló en el SII (por ejemplo, para hacer una factura en su lugar).'),
+        el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla' },
+          el('tbody', {}, anuladas.map((b) => el('tr', { class: 'emi-anulada' },
+            el('td', {}, el('strong', { class: 'emi-tachado' }, `N° ${b.folio}`)),
+            el('td', {}, `${fechaLarga(b.fecha)}${b.hora ? ` ${b.hora}` : ''}`),
+            el('td', { class: 'num emi-tachado' }, dinero(b.total)),
+            el('td', {}, el('span', { class: 'chip emi-chip-nc' }, `Anulada con NC N° ${b.anulada.nc} del ${fechaCorta(b.anulada.fecha)}`)))))))) : null;
       if (!lista.length) {
-        zona.replaceChildren(estadoVacio({ icono: 'check', titulo: rango.solo === 'libres' ? 'Nada por ligar' : 'Sin boletas en esas fechas', texto: rango.solo === 'libres' ? 'Todas las boletas de la TUU de esas fechas ya están en un cobro o un abono.' : '' }));
+        zona.replaceChildren(estadoVacio({ icono: 'check', titulo: rango.solo === 'libres' ? 'Nada por ligar' : 'Sin boletas en esas fechas', texto: rango.solo === 'libres' ? 'Todas las boletas de la TUU de esas fechas ya están en un cobro o un abono.' : '' }), tablaAnuladas ?? '');
         return;
       }
       zona.replaceChildren(el('div', { class: 'tabla-contenedor' }, el('table', { class: 'tabla' },
@@ -198,7 +215,7 @@ export default async function vista(ctx) {
           el('td', {}, `${fechaLarga(b.fecha)}${b.hora ? ` ${b.hora}` : ''}`),
           el('td', { class: 'num' }, dinero(b.total)),
           el('td', {}, b.uso ? enlaceUso(b) : el('span', { class: 'chip chip-pend' }, 'Por ligar')),
-          el('td', {}, b.uso || !(ligarCot || ligarOrden) ? null : boton('Ligar', { icono: 'enlace', class: 'boton boton-primario boton-chico', onclick: () => ligar(b) }))))))));
+          el('td', {}, b.uso || !(ligarCot || ligarOrden) ? null : boton('Ligar', { icono: 'enlace', class: 'boton boton-primario boton-chico', onclick: () => ligar(b) }))))))), tablaAnuladas ?? '');
   };
   for (const x of [desde, hasta, solo]) x.addEventListener('change', buscar);
   setTimeout(buscar, 0);

@@ -1,0 +1,66 @@
+/* Tareas → lista agrupada por tipo (modulos/tareas/vistas/lista.js). Sin colores fijos: solo variables del tema. */
+.tar3-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 4px 0 10px; }
+.tar3-ind { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid var(--tarjeta-borde, var(--borde)); border-radius: var(--radio); background: var(--superficie); }
+.tar3-ind strong { font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tar3-ind span { font-size: 13px; color: var(--texto-suave); }
+.tar3-ind-venc strong { color: var(--venc); }
+.tar3-ind-venc { border-color: color-mix(in srgb, var(--venc) 40%, var(--borde)); }
+.tar3-ind-prox strong { color: var(--prox); }
+
+.tar3-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.tar3-filtros .campo:not(.combo-nativo) { width: auto; flex: 0 1 185px; min-width: 0; }
+.tar3-filtros .buscador { flex: 1 1 220px; margin-left: auto; max-width: 340px; }
+.tar3-grupos { display: flex; flex-direction: column; gap: 12px; }
+.tar3-grupo { border: 1px solid var(--tarjeta-borde, var(--borde)); border-radius: var(--radio); background: var(--superficie); overflow: hidden; box-shadow: var(--sombra-suave); }
+.tar3-grupo-cab { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; background: var(--fondo-sutil); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.tar3-grupo-cab:hover { background: var(--hover); }
+.tar3-grupo-icono { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: color-mix(in srgb, var(--empresa) 14%, transparent); color: var(--empresa); flex: none; }
+.tar3-grupo-nombre { font-weight: 600; }
+.tar3-grupo-n { min-width: 22px; padding: 1px 8px; border-radius: 999px; background: var(--fondo-hundido); color: var(--texto-suave); font-size: 12px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.tar3-chevron { margin-left: auto; display: inline-flex; color: var(--texto-suave); transition: transform var(--transicion, .15s); }
+.tar3-grupo-cab[aria-expanded="false"] .tar3-chevron { transform: rotate(-90deg); }
+.tar3-grupo-cab[aria-expanded="true"] { border-bottom: 1px solid var(--borde); }
+.tar3-cuerpo[hidden] { display: none; }
+
+.tar3-fila { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; padding: 11px 14px 11px 11px; border: 0; border-left: 3px solid transparent; border-bottom: 1px solid var(--borde); background: none; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.tar3-cuerpo > .tar3-fila:last-child { border-bottom: 0; }
+.tar3-fila:hover { background: var(--hover); }
+.tar3-fila:focus-visible { outline: 2px solid var(--empresa); outline-offset: -2px; }
+.tar3-fila.tar3-alta { border-left-color: var(--venc); }
+.tar3-fila.tar3-media { border-left-color: var(--prox); }
+.tar3-fila.tar3-hecha { opacity: .7; }
+.tar3-fila.tar3-hecha .tar3-titulo strong { text-decoration: line-through; text-decoration-color: var(--texto-suave); }
+.tar3-prio { justify-self: start; }
+.tar3-titulo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tar3-titulo strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.tar3-sub { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--texto-suave); }
+.tar3-resp { display: inline-flex; align-items: center; gap: 6px; }
+.tar3-resp .tar3-avatar + .tar3-avatar { margin-left: -10px; }
+.tar3-avatar { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--empresa); color: var(--sobre-empresa); font-size: 10px; font-weight: 700; letter-spacing: .02em; border: 2px solid var(--superficie); flex: none; }
+.tar3-dato::before { content: '·'; margin-right: 10px; }
+.tar3-meta { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
+.tar3-cuenta { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; color: var(--texto-suave); }
+.tar3-vence { display: inline-flex; align-items: center; gap: 4px; min-width: 96px; justify-content: flex-end; font-size: 12.5px; color: var(--texto-suave); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tar3-vence.tar3-sin { opacity: .75; }
+.tar3-vence.tar3-pronto { color: var(--prox); font-weight: 600; }
+.tar3-vence.tar3-vencida { color: var(--venc); font-weight: 600; }
+
+.tar3-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 40px 16px; border: 1px dashed var(--borde); border-radius: var(--radio); color: var(--texto-suave); text-align: center; }
+.tar3-vacio p { margin: 0; }
+.tar3-nota { margin-top: 10px; }
+
+@media (max-width: 640px) {
+  .tar3-resumen { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: -2px; padding: 0 2px 2px; }
+  .tar3-ind { flex: 0 0 auto; min-width: 88px; padding: 8px 10px; }
+  .tar3-grupo-cab .texto-suave { display: none; }
+  .tar3-ind strong { font-size: 18px; }
+  .tar3-ind span { font-size: 11.5px; }
+  .tar3-filtros .campo:not(.combo-nativo) { flex: 1 1 120px; }
+  .tar3-filtros .buscador { max-width: none; flex-basis: 100%; }
+  .tar3-fila { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .tar3-prio { display: none; }
+  .tar3-titulo strong { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .tar3-meta { flex-direction: column; align-items: flex-end; gap: 4px; }
+  .tar3-meta .tar3-cuenta { display: none; }
+  .tar3-vence { min-width: 0; }
+}

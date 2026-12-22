@@ -3,14 +3,14 @@
 // del SII), factura de la TUU (queda en Facturas como factura del abono) o una foto o PDF. Un abono no reemplaza al
 // anterior. Si la venta tiene factura, el cobro final es el pago de esa factura (Facturas); los abonos se suman.
 // Con orden de trabajo se cobra en la orden (y si la cotización pasa a orden, la base lleva sus abonos allá).
-import { el } from '../../core/ui/dom.js?v=a133427';
-import { icono } from '../../core/ui/iconos.js?v=a133427';
-import { boton } from '../../core/ui/tabla.js?v=a133427';
-import { abrirFormulario } from '../../core/ui/modal.js?v=a133427';
-import { avisar } from '../../core/ui/aviso.js?v=a133427';
-import { dinero, fechaLarga, hoyISO, sumarDias } from '../../core/ui/formato.js?v=a133427';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=a133427';
-import { llamarDte, estadoDte, ofrecerPdf } from '../../core/dte.js?v=a133427';
+import { el } from '../../core/ui/dom.js?v=0a003ad';
+import { icono } from '../../core/ui/iconos.js?v=0a003ad';
+import { boton } from '../../core/ui/tabla.js?v=0a003ad';
+import { abrirFormulario } from '../../core/ui/modal.js?v=0a003ad';
+import { avisar } from '../../core/ui/aviso.js?v=0a003ad';
+import { dinero, fechaLarga, hoyISO, sumarDias } from '../../core/ui/formato.js?v=0a003ad';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=0a003ad';
+import { llamarDte, estadoDte, ofrecerPdf } from '../../core/dte.js?v=0a003ad';
 
 export const MEDIOS_PAGO = [['debito', 'Débito'], ['credito', 'Crédito'], ['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['cheque', 'Cheque'], ['otro', 'Otro']];
 const nombreMedio = Object.fromEntries(MEDIOS_PAGO);
@@ -47,7 +47,7 @@ export async function elegirDeTuu(ctx, { tipo = 39, total = null, rut = null, fe
     try {
       const r = await llamarDte(ctx, 'boletas', { desde, hasta, tipo });
       const coincide = (b) => total != null && b.total === total && (!factura || !rut || limpio(b.rut) === limpio(rut));
-      lista = r.boletas.filter((b) => !b.uso && !b.registrada).sort((a, b) => Number(coincide(b)) - Number(coincide(a)) || `${b.fecha}${b.hora}`.localeCompare(`${a.fecha}${a.hora}`));
+      lista = r.boletas.filter((b) => !b.uso && !b.registrada && !b.anulada).sort((a, b) => Number(coincide(b)) - Number(coincide(a)) || `${b.fecha}${b.hora}`.localeCompare(`${a.fecha}${a.hora}`));
       const usadas = r.boletas.filter((b) => b.uso || b.registrada);
       opciones('doc', [['', lista.length ? 'Elegir…' : `No hay ${nombre}s libres en esas fechas`], ...lista.map((b) => [b.token, `${texto(b)}${coincide(b) ? ' · mismo monto' : ''}`])]);
       const igual = lista.filter(coincide);
