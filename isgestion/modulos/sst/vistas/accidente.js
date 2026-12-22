@@ -1,12 +1,12 @@
 // Detalle e investigación de un accidente o incidente. Los campos se guardan al salir de cada uno.
 // Ruta: #/sst.accidente?id=<id>
-import { el } from '../../../core/ui/dom.js?v=38615376';
-import { icono } from '../../../core/ui/iconos.js?v=38615376';
-import { boton } from '../../../core/ui/tabla.js?v=38615376';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=38615376';
-import { avisar } from '../../../core/ui/aviso.js?v=38615376';
-import { fechaLarga, hhmm } from '../../../core/ui/formato.js?v=38615376';
-import { TIPOS_ACC, GRAVEDAD, nombreDe, cargarPersonas, cargarClientes } from '../datos.js?v=38615376';
+import { el } from '../../../core/ui/dom.js?v=1c7183aa';
+import { icono } from '../../../core/ui/iconos.js?v=1c7183aa';
+import { boton } from '../../../core/ui/tabla.js?v=1c7183aa';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=1c7183aa';
+import { avisar } from '../../../core/ui/aviso.js?v=1c7183aa';
+import { fechaLarga, hhmm } from '../../../core/ui/formato.js?v=1c7183aa';
+import { TIPOS_ACC, GRAVEDAD, nombreDe, cargarPersonas, cargarClientes } from '../datos.js?v=1c7183aa';
 
 export default async function vista(ctx) {
   const [{ data: a, error }, personas, clientes] = await Promise.all([

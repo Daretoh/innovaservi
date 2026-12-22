@@ -1,9 +1,9 @@
 // Almacenes y tipos de producto de la empresa (en el OS estaban fijos en el código).
-import { el } from '../../../core/ui/dom.js?v=38615376';
-import { boton } from '../../../core/ui/tabla.js?v=38615376';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=38615376';
-import { avisar } from '../../../core/ui/aviso.js?v=38615376';
-import { cargarBase } from '../datos.js?v=38615376';
+import { el } from '../../../core/ui/dom.js?v=1c7183aa';
+import { boton } from '../../../core/ui/tabla.js?v=1c7183aa';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=1c7183aa';
+import { avisar } from '../../../core/ui/aviso.js?v=1c7183aa';
+import { cargarBase } from '../datos.js?v=1c7183aa';
 
 const ALMACENES = [['BOD', 'Bodega', false], ['MES', 'Mesón de venta', true]];
 const TIPOS = [['insumo', 'Químico', '31'], ['insumo', 'Insumo', '32'], ['insumo', 'Herramienta', '33'], ['insumo', 'Repuesto', '34'], ['venta', 'Equipamiento', '41'], ['venta', 'Accesorios', '42']];

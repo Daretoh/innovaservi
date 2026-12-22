@@ -3,15 +3,15 @@
 // paga: ISgestión sugiere el gasto por pagar con el mismo monto y fecha cercana, y al conciliar queda pagado con la fecha
 // real del banco (fin_conciliar; se deshace con fin_desconciliar). Un cargo sin gasto: "Crear gasto" (ej.: comisiones)
 // o "No es gasto" (traspaso entre cuentas…). Abonos con ingresos de Costos o "No es gasto". Solo con costos.aprobar.
-import { el } from '../../../core/ui/dom.js?v=38615376';
-import { icono } from '../../../core/ui/iconos.js?v=38615376';
-import { boton } from '../../../core/ui/tabla.js?v=38615376';
-import { avisar } from '../../../core/ui/aviso.js?v=38615376';
-import { dinero, hoyISO, nombreMes, moverMes, fechaLarga, rangoMes } from '../../../core/ui/formato.js?v=38615376';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=38615376';
-import { nombreTercero, MEDIOS } from '../datos.js?v=38615376';
-import { sinPermiso } from './flujo.js?v=38615376';
-import { cargarCss, mesPorDefecto } from './cierre.js?v=38615376';
+import { el } from '../../../core/ui/dom.js?v=1c7183aa';
+import { icono } from '../../../core/ui/iconos.js?v=1c7183aa';
+import { boton } from '../../../core/ui/tabla.js?v=1c7183aa';
+import { avisar } from '../../../core/ui/aviso.js?v=1c7183aa';
+import { dinero, hoyISO, nombreMes, moverMes, fechaLarga, rangoMes } from '../../../core/ui/formato.js?v=1c7183aa';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=1c7183aa';
+import { nombreTercero, MEDIOS } from '../datos.js?v=1c7183aa';
+import { sinPermiso } from './flujo.js?v=1c7183aa';
+import { cargarCss, mesPorDefecto } from './cierre.js?v=1c7183aa';
 
 const estado = { mes: mesPorDefecto(), cuenta: null, todos: false };
 const dias = (a, b) => Math.abs((new Date(a) - new Date(b)) / 86400000);
@@ -134,7 +134,7 @@ export default async function vista(ctx) {
     input.addEventListener('change', async () => {
       const f = input.files[0]; if (!f) return;
       let leidos;
-      try { const { leerCartola } = await import('../cartola.js?v=38615376'); leidos = await leerCartola(f); } catch (err) { avisar(err.message, 'error'); return; }
+      try { const { leerCartola } = await import('../cartola.js?v=1c7183aa'); leidos = await leerCartola(f); } catch (err) { avisar(err.message, 'error'); return; }
       const cargos = leidos.filter((x) => x.monto < 0); const abonos = leidos.filter((x) => x.monto > 0);
       abrirFormulario({
         titulo: 'Subir cartola',

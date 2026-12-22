@@ -1,6 +1,6 @@
 // Carga lo necesario para calcular pagos de la empresa activa en un rango.
-import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=38615376';
-import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=38615376';
+import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=1c7183aa';
+import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=1c7183aa';
 
 // Externo: trabaja como cualquiera (horas, faenas) pero cobra con factura, no por planilla (Remuneraciones 010)
 // Modo cuando no hay condiciones guardadas: contrato = fijo, "Servicio externo (factura)" en RRHH = externo, el resto por hora
@@ -150,7 +150,8 @@ export async function resumenMes(ctx, base, mes) {
       const R = await calcularRango(ctx, base, {
         desde, hasta, incluirFijosSinActividad: true,
         itemsDesde: lunesDe(sumarDias(desde, -6)), itemsHasta: hasta,
-        filtroItems: (it) => semanaEnMes(it.semana, mes),
+        // Un saldo traído de otra semana (origen_semana) no es costo nuevo: sus horas ya cuentan en su propia semana
+        filtroItems: (it) => semanaEnMes(it.semana, mes) && !it.origen_semana,
       });
       return { R, autos: [], valorAuto: 0, tope: 0, filas: R.filas.map((f) => { const sueldo = sueldoDelMes(f, mes); return { ...f, sueldo, bonoAutos: 0, totalMes: f.total + sueldo, realMes: f.real + sueldo }; }) };
     })(),

@@ -5,12 +5,12 @@
 //     "Pasar a la ficha" queda como su documento de RRHH (copia del PDF firmado). Los PTS con código (rrhh_tipos_doc.codigos) cuentan solos;
 //     el resto lo revisa alguien.
 // Los exámenes, la cédula, la licencia y los antecedentes no se sacan de Prevención (no son algo que se firme ahí).
-import { el } from '../../core/ui/dom.js?v=38615376';
-import { icono } from '../../core/ui/iconos.js?v=38615376';
-import { abrirFormulario } from '../../core/ui/modal.js?v=38615376';
-import { avisar } from '../../core/ui/aviso.js?v=38615376';
-import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=38615376';
-import { fechaLarga, fechaCorta } from '../../core/ui/formato.js?v=38615376';
+import { el } from '../../core/ui/dom.js?v=1c7183aa';
+import { icono } from '../../core/ui/iconos.js?v=1c7183aa';
+import { abrirFormulario } from '../../core/ui/modal.js?v=1c7183aa';
+import { avisar } from '../../core/ui/aviso.js?v=1c7183aa';
+import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=1c7183aa';
+import { fechaLarga, fechaCorta } from '../../core/ui/formato.js?v=1c7183aa';
 
 const normal = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const VACIAS = new Set(['registro', 'capacitacion', 'trabajo', 'trabajos', 'seguro', 'segura', 'acorde', 'sobre', 'para', 'manejo', 'procedimiento']);

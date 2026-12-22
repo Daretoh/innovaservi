@@ -1,19 +1,19 @@
 // Finanzas → Ventas y cobros → Ventas (2026-12-22, pedido de Enzo): registro general de ventas con lo esencial: fecha,
 // boleta o factura, cliente, vehículo, detalle, monto, cómo se pagó y si está cobrada. Por mes o por año, con filtros,
 // búsqueda y Excel. De dónde sale cada fila y cómo se evita contar dos veces: ../registro-ventas.js
-import { el } from '../../../core/ui/dom.js?v=38615376';
-import { icono } from '../../../core/ui/iconos.js?v=38615376';
-import { boton } from '../../../core/ui/tabla.js?v=38615376';
-import { avisar } from '../../../core/ui/aviso.js?v=38615376';
-import { normalizar } from '../../../core/ui/combo.js?v=38615376';
-import { dinero, fechaCorta, fechaLarga, hoyISO, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=38615376';
-import { cargarVentas, textoDocumento, textoPatentes, DOCS, ESTADOS_VENTA, MEDIOS } from '../registro-ventas.js?v=38615376';
+import { el } from '../../../core/ui/dom.js?v=1c7183aa';
+import { icono } from '../../../core/ui/iconos.js?v=1c7183aa';
+import { boton } from '../../../core/ui/tabla.js?v=1c7183aa';
+import { avisar } from '../../../core/ui/aviso.js?v=1c7183aa';
+import { normalizar } from '../../../core/ui/combo.js?v=1c7183aa';
+import { dinero, fechaCorta, fechaLarga, hoyISO, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=1c7183aa';
+import { cargarVentas, textoDocumento, textoPatentes, DOCS, ESTADOS_VENTA, MEDIOS } from '../registro-ventas.js?v=1c7183aa';
 
 const filtro = { modo: 'mes', mes: hoyISO().slice(0, 7), doc: '', estado: '', buscar: '' };
 const junto = (t) => normalizar(t ?? '').replace(/[^a-z0-9ñ]/g, '');
 
 export default async function vista(ctx) {
-  if (!document.getElementById('cot-ventas-css')) document.head.append(el('link', { id: 'cot-ventas-css', rel: 'stylesheet', href: new URL('../ventas.css?v=38615376', import.meta.url).href }));
+  if (!document.getElementById('cot-ventas-css')) document.head.append(el('link', { id: 'cot-ventas-css', rel: 'stylesheet', href: new URL('../ventas.css?v=1c7183aa', import.meta.url).href }));
   const anual = filtro.modo === 'anio'; const anio = filtro.mes.slice(0, 4);
   const { desde, hasta } = anual ? { desde: `${anio}-01-01`, hasta: `${anio}-12-31` } : rangoMes(filtro.mes);
   const periodo = anual ? anio : nombreMes(filtro.mes);
@@ -66,7 +66,7 @@ export default async function vista(ctx) {
     const btn = ev.currentTarget; btn.disabled = true;
     try {
       const lista = visibles();
-      const { exportarExcel } = await import('../../../core/excel.js?v=38615376');
+      const { exportarExcel } = await import('../../../core/excel.js?v=1c7183aa');
       await exportarExcel(ctx, { titulo: 'Registro de ventas', subtitulo: `${periodo} · ${n(lista)}`, nombre: `ventas-${anual ? anio : filtro.mes}`,
         columnas: [{ t: 'Fecha', tipo: 'fecha' }, 'Documento', 'N°', 'Cliente', 'Patente', 'Vehículo', 'Detalle', 'Origen', { t: 'Neto', tipo: 'dinero' }, { t: 'IVA', tipo: 'dinero' }, { t: 'Total', tipo: 'dinero' }, 'Estado', 'Medio de pago'],
         filas: lista.map((f) => [f.fecha, DOCS.find((d) => d[0] === f.doc)[1], f.numero ?? '', f.cliente ?? '', textoPatentes(f), f.vehiculo ?? '', f.detalle, f.ref, f.neto, f.total - f.neto, f.total, estadoDe(f.estado)[1], MEDIOS[f.medio] ?? f.medio ?? '']),
