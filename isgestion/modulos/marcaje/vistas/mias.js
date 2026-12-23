@@ -3,12 +3,12 @@
 // Asistencia → Registro de horas le llega como sugerencia ("Según los trabajadores", modulos/asistencia/sugeridas.js)
 // y quien carga las horas lo agrega, usa ese horario o lo descarta. Lo revisado ya no se cambia aquí.
 // Debajo siguen las marcas de la tablet o de terreno, si las hay (mar_mias).
-import { el } from '../../../core/ui/dom.js?v=9615797d';
-import { icono } from '../../../core/ui/iconos.js?v=9615797d';
-import { boton } from '../../../core/ui/tabla.js?v=9615797d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=9615797d';
-import { avisar } from '../../../core/ui/aviso.js?v=9615797d';
-import { horas, hoyISO, rangoMes, moverMes, nombreMes, fechaLarga, nombreDia, sumarDias, aMin, hhmm } from '../../../core/ui/formato.js?v=9615797d';
+import { el } from '../../../core/ui/dom.js?v=611b4517';
+import { icono } from '../../../core/ui/iconos.js?v=611b4517';
+import { boton } from '../../../core/ui/tabla.js?v=611b4517';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=611b4517';
+import { avisar } from '../../../core/ui/aviso.js?v=611b4517';
+import { horas, hoyISO, rangoMes, moverMes, nombreMes, fechaLarga, nombreDia, sumarDias, aMin, hhmm } from '../../../core/ui/formato.js?v=611b4517';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const hora = (ts) => new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

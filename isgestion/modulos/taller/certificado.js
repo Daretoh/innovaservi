@@ -2,7 +2,7 @@
 // Dos formatos de IS Performance: guantera (tarjeta de 9,5 × 13 cm, frente negro y reverso) y el clásico en hoja carta. Lo mínimo que pide el DS 22/2006 art. 16
 // (agregado por el DS 70/2019): patente, certificado de flamabilidad, filtro UV si tiene, factor de transmisión de luz,
 // vidrios, instalador con RUT, domicilio, correo y teléfono, fecha, firma y timbre.
-import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=9615797d';
+import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=611b4517';
 
 export const VIDRIOS = [{ nombre: 'Laterales Traseros', pct: '28%' }, { nombre: 'Luneta Trasera', pct: '28%' }, { nombre: 'Laterales Delanteros', pct: '70%' }];
 export const CAMPOS_BASE = ['vidrios', 'instalador', 'rut', 'direccion', 'telefono', 'correo', 'flama1', 'flama2', 'uv', 'norma', 'timbre', 'cuidados', 'web'];
@@ -35,11 +35,10 @@ const cargarFuentes = () => (fuentes ??= Promise.all(FUENTES.map(async ([familia
 
 const rutPuntos = (r) => { const [n, d] = String(r ?? '').replace(/\./g, '').split('-'); return d ? `${n.replace(/\B(?=(\d{3})+$)/g, '.')}-${d}` : String(r ?? ''); };
 
-// Timbre digital de la empresa: redondo, en azul de tinta y apenas girado, con su nombre, razón social y RUT.
+// Timbre digital de la empresa: redondo, en azul de tinta (negro en la versión en blanco y negro) y apenas girado, con su nombre, razón social y RUT.
 // x, y y r en mm de la hoja; familia: la letra ya cargada en el documento.
-function timbre(doc, e, x, y, r, familia) {
+function timbre(doc, e, x, y, r, familia, TINTA = [28, 58, 150]) {
   const giro = 8 * Math.PI / 180;
-  const TINTA = [28, 58, 150];
   doc.setDrawColor(...TINTA).setTextColor(...TINTA);
   doc.setLineWidth(r * 0.045).circle(x, y, r);
   doc.setLineWidth(r * 0.02).circle(x, y, r * 0.9).circle(x, y, r * 0.62);
@@ -79,11 +78,31 @@ function timbre(doc, e, x, y, r, familia) {
 
 const logos = new Map();   // logo de cada empresa, para no bajarlo en cada cambio de la vista previa
 
-export async function pdfCertificado(ctx, c, { tamano = 'guantera', imprimir = false } = {}) {
+// El logo en negro pleno: en una impresora en blanco y negro el color sale gris y punteado
+const logosNegros = new Map();
+async function logoNegro(logo) {
+  if (!logo || logo.formato !== 'PNG') return logo;   // sin transparencia quedaría un rectángulo negro
+  if (!logosNegros.has(logo)) {
+    const img = new Image();
+    img.src = logo.dataUrl;
+    await img.decode();
+    const lienzo = Object.assign(document.createElement('canvas'), { width: logo.ancho, height: logo.alto });
+    const g = lienzo.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillRect(0, 0, logo.ancho, logo.alto);
+    logosNegros.set(logo, { ...logo, dataUrl: lienzo.toDataURL('image/png') });
+  }
+  return logosNegros.get(logo);
+}
+
+// bn: para impresora en blanco y negro (fondo blanco, logo y timbre en negro, sin marca de agua)
+export async function pdfCertificado(ctx, c, { tamano = 'guantera', bn = false, imprimir = false } = {}) {
   const e = ctx.empresa;
   if (!logos.has(e.logo_url)) logos.set(e.logo_url, await cargarLogo(ctx.api, e.logo_url));
   const [jsPDF, letras] = await Promise.all([cargarJsPdf(), cargarFuentes()]);
-  const logo = logos.get(e.logo_url);
+  const logo = bn ? await logoNegro(logos.get(e.logo_url)) : logos.get(e.logo_url);
+  const TINTA = bn ? [0, 0, 0] : undefined;
   const W = 215.9; const H = 279.4;
   const doc = new jsPDF({ unit: 'mm', format: [W, H] });
   for (const [familia, estilo, datos] of letras ?? []) { doc.addFileToVFS(`${familia}-${estilo}.ttf`, datos); doc.addFont(`${familia}-${estilo}.ttf`, familia, estilo); }
@@ -94,7 +113,7 @@ export async function pdfCertificado(ctx, c, { tamano = 'guantera', imprimir = f
     if (imprimir) doc.autoPrint();
     return doc;
   };
-  if (tamano !== 'carta') { await guantera(doc, e, c, { logo, TEXTO, TITULO, copias: tamano === 'guantera2' ? 2 : 1 }); return cerrar(); }
+  if (tamano !== 'carta') { await guantera(doc, e, c, { logo, TEXTO, TITULO, bn, copias: tamano === 'guantera2' ? 2 : 1 }); return cerrar(); }
 
   // Todo en la medida del formato (210 × 280) y a escala, centrado, con margen para la impresora
   const k = Math.min((W - 10) / 210, (H - 16) / 280);
@@ -110,7 +129,7 @@ export async function pdfCertificado(ctx, c, { tamano = 'guantera', imprimir = f
   };
 
   // Marca de agua y marco
-  if (logo) {
+  if (logo && !bn) {
     const a = 122; const alto = a * logo.alto / logo.ancho;
     doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: 0.09 }));
     doc.addImage(logo.dataUrl, logo.formato, X(105 - a / 2 + 2), Y(134 - alto / 2), a * k, alto * k, 'logo');
@@ -122,7 +141,7 @@ export async function pdfCertificado(ctx, c, { tamano = 'guantera', imprimir = f
   if (logo) {
     const f = Math.min(56 / logo.ancho, 34 / logo.alto);
     doc.addImage(logo.dataUrl, logo.formato, X(46 - logo.ancho * f / 2), Y(35 - logo.alto * f / 2), logo.ancho * f * k, logo.alto * f * k, 'logo');
-  } else escribir(e.nombre_fantasia || e.razon_social, 46, 37, { tam: 20, negrita: true, color: rgb(e.color), alinear: 'center', max: 56 });
+  } else escribir(e.nombre_fantasia || e.razon_social, 46, 37, { tam: 20, negrita: true, color: bn ? [0, 0, 0] : rgb(e.color), alinear: 'center', max: 56 });
   doc.setLineWidth(0.4 * k).line(X(81), Y(19.5), X(81), Y(50.5));
   escribir('CERTIFICADO DE INSTALACIÓN', 88, 36.5, { tam: 33, negrita: true, familia: TITULO, max: 110 });
   escribir('DE LÁMINAS DE CONTROL SOLAR', 88, 46, { tam: 19.5, max: 110 });
@@ -160,7 +179,7 @@ export async function pdfCertificado(ctx, c, { tamano = 'guantera', imprimir = f
   escribir(fechaTexto(c.fecha), 105, 237, { alinear: 'center' });
 
   // Firma y timbre (los pide la norma): la firma va a mano; el timbre sale impreso o, si se apaga, se pone a mano
-  if (c.timbre !== false) timbre(doc, e, X(174), Y(249.5), 19.5 * k, TEXTO);
+  if (c.timbre !== false) timbre(doc, e, X(174), Y(249.5), 19.5 * k, TEXTO, TINTA);
   doc.setDrawColor(15, 15, 15).setLineWidth(0.5 * k).line(X(71), Y(256.5), X(139), Y(256.5));
   escribir(c.instalador, 105, 262.5, { tam: 14, negrita: true, alinear: 'center', max: 68 });
   escribir(c.rut ? `Rut: ${c.rut}` : '', 105, 269, { alinear: 'center' });
@@ -172,8 +191,9 @@ export async function pdfCertificado(ctx, c, { tamano = 'guantera', imprimir = f
 // ---- Guantera: reverso y frente juntos por la misma cara (se corta, se dobla al medio y se plastifica).
 // Cada mitad mide 95 × 130 mm; caben dos certificados en una hoja carta.
 const AW = 95; const AH = 130; const NEGRO = [13, 13, 13]; const GRIS = [85, 85, 85];
-async function guantera(doc, e, c, { logo, TEXTO, TITULO, copias }) {
-  const color = rgb(e.color);
+async function guantera(doc, e, c, { logo, TEXTO, TITULO, copias, bn }) {
+  const color = bn ? [0, 0, 0] : rgb(e.color);
+  const TENUE = bn ? [40, 40, 40] : GRIS;
   const W = doc.internal.pageSize.getWidth();
   const web = String(c.web ?? '').trim();
   const { default: qrcode } = web ? await import('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm') : {};
@@ -192,24 +212,27 @@ async function guantera(doc, e, c, { logo, TEXTO, TITULO, copias }) {
   const vidrios = (c.vidrios ?? []).filter((v) => v.nombre || v.pct);
 
   const frente = () => {
-    const BLANCO = [255, 255, 255];
-    caja(0, 0, AW, AH, NEGRO);
-    if (logo) {
+    const BLANCO = bn ? [0, 0, 0] : [255, 255, 255];   // el color de lo escrito sobre el frente
+    // Espacios para escribir: blancos sobre el negro, con borde sobre el blanco
+    const hueco = (x, y, w, h, r) => { if (bn) doc.setDrawColor(0, 0, 0).setLineWidth(0.5).roundedRect(ox + x, oy + y, w, h, r, r); else caja(x, y, w, h, BLANCO, r); };
+    if (bn) caja(0, 0, AW, 3, color); else caja(0, 0, AW, AH, NEGRO);
+    if (logo && !bn) {
       doc.saveGraphicsState();
       doc.rect(ox, oy, AW, AH, null).clip().discardPath();
       doc.setGState(new doc.GState({ opacity: 0.1 }));
       poner(5, 22, 120);
       doc.restoreGraphicsState();
-      poner(8, 8, 31);
-    } else t(e.nombre_fantasia || e.razon_social, 8, 17, { tam: 17, negrita: true, col: color, max: 44 });
+    }
+    if (logo) poner(8, 8, 31);
+    else t(e.nombre_fantasia || e.razon_social, 8, 17, { tam: 17, negrita: true, col: color, max: 44 });
     t('Instalado el', 87, 13, { tam: 7.4, col: BLANCO, alinear: 'right' });
     if (c.fecha) t(c.fecha.split('-').reverse().join('-'), 87, 17.6, { tam: 10, negrita: true, col: BLANCO, alinear: 'right' });
-    else caja(59, 14.8, 28, 7, BLANCO, 0.8);
+    else hueco(59, 14.8, 28, 7, 0.8);
     t('CERTIFICADO', 8, 42.6, { tam: 25, negrita: true, familia: TITULO, col: BLANCO });
     t('DE INSTALACIÓN', 8, 51, { tam: 25, negrita: true, familia: TITULO, col: BLANCO });
     t('LÁMINAS DE CONTROL SOLAR', 8, 57.8, { tam: 9.6, negrita: true, col: color });
     // Patente; lo que venga vacío queda en blanco para escribirlo a mano
-    caja(8, 63, 46, 13, BLANCO, 1.6);
+    hueco(8, 63, 46, 13, 1.6);
     t(c.patente, 31, 72.6, { tam: 25, negrita: true, familia: TITULO, alinear: 'center', max: 42 });
     const auto = [c.marca, c.modelo].filter(Boolean).join(' ');
     if (auto) {
@@ -217,7 +240,7 @@ async function guantera(doc, e, c, { logo, TEXTO, TITULO, copias }) {
       const lineas = doc.splitTextToSize(auto, 29).slice(0, 2);
       lineas.forEach((l, i) => t(l, 58, (c.color && lineas.length > 1 ? 66.6 : 68.4) + i * 3.9, { tam: 9, negrita: true, col: BLANCO, max: 29 }));
       t(c.color, 58, lineas.length > 1 ? 74.8 : 72.8, { tam: 9, col: BLANCO, max: 29 });
-    } else { caja(58, 63, 29, 13, BLANCO, 1.6); t('Vehículo', 59.5, 66, { tam: 5.5, col: GRIS }); }
+    } else { hueco(58, 63, 29, 13, 1.6); t('Vehículo', 59.5, 66, { tam: 5.5, col: TENUE }); }
     // Un porcentaje por vidrio, de a tres por fila
     const dos = vidrios.length > 3; const an = (79 - 5) / 3;
     vidrios.slice(0, 6).forEach((v, i) => {
@@ -227,8 +250,8 @@ async function guantera(doc, e, c, { logo, TEXTO, TITULO, copias }) {
       doc.setFont(TEXTO, 'normal').setFontSize(7.2);
       doc.splitTextToSize(String(v.nombre ?? ''), an).slice(0, 2).forEach((l, j) => t(l, x, y + (dos ? 11.6 : 14.2) + j * 3.1, { tam: 7.2, col: BLANCO }));
     });
-    t('Paso de luz del conjunto vidrio y lámina.', 8, 119.6, { tam: 6.8, col: [207, 207, 207] });
-    t(c.norma, 8, 122.8, { tam: 6.8, col: [207, 207, 207], max: 79 });
+    t('Paso de luz del conjunto vidrio y lámina.', 8, 119.6, { tam: 6.8, col: bn ? TENUE : [207, 207, 207] });
+    t(c.norma, 8, 122.8, { tam: 6.8, col: bn ? TENUE : [207, 207, 207], max: 79 });
   };
 
   const reverso = () => {
@@ -236,18 +259,19 @@ async function guantera(doc, e, c, { logo, TEXTO, TITULO, copias }) {
     t('INSTALADOR', 8, 12.6, { tam: 14, negrita: true, familia: TITULO });
     [['Instalador', c.instalador], ['RUT', c.rut], ['Dirección', c.direccion], ['Teléfono', c.telefono], ['Correo', c.correo]].forEach(([n, v], i) => {
       const y = 18.9 + i * 5.6;
-      t(n, 8, y, { tam: 8.2, col: GRIS }); t(v, 30, y, { tam: 8.2, negrita: true, max: 57 });
-      doc.setDrawColor(204, 204, 204).setLineWidth(0.2).line(ox + 8, oy + y + 1.9, ox + 87, oy + y + 1.9);
+      t(n, 8, y, { tam: 8.2, col: TENUE }); t(v, 30, y, { tam: 8.2, negrita: true, max: 57 });
+      doc.setDrawColor(...(bn ? [110, 110, 110] : [204, 204, 204])).setLineWidth(0.2).line(ox + 8, oy + y + 1.9, ox + 87, oy + y + 1.9);
     });
     const franja = [c.flama1, c.flama2, c.uv].filter(Boolean);
     if (franja.length) {
-      caja(8, 46, 79, 3.4 + franja.length * 2.9, NEGRO, 1);
-      franja.forEach((l, i) => t(l, 47.5, 49.7 + i * 2.9, { tam: 6.6, col: [255, 255, 255], alinear: 'center', max: 75 }));
+      if (bn) doc.setDrawColor(0, 0, 0).setLineWidth(0.4).roundedRect(ox + 8, oy + 46, 79, 3.4 + franja.length * 2.9, 1, 1);
+      else caja(8, 46, 79, 3.4 + franja.length * 2.9, NEGRO, 1);
+      franja.forEach((l, i) => t(l, 47.5, 49.7 + i * 2.9, { tam: 6.6, negrita: bn, col: bn ? [0, 0, 0] : [255, 255, 255], alinear: 'center', max: 75 }));
     }
     doc.setDrawColor(17, 17, 17).setLineWidth(0.3).line(ox + 8, oy + 80, ox + 50, oy + 80);
     t(c.instalador, 29, 83.4, { tam: 8, negrita: true, alinear: 'center', max: 42 });
     t('Firma y timbre del instalador', 29, 86.6, { tam: 6.6, alinear: 'center' });
-    if (c.timbre !== false) timbre(doc, e, ox + 71.5, oy + 74, 13.6, TEXTO);
+    if (c.timbre !== false) timbre(doc, e, ox + 71.5, oy + 74, 13.6, TEXTO, bn ? [0, 0, 0] : undefined);
     const cuidados = (c.cuidados ?? []).filter((x) => x?.trim());
     const conQr = qrcode && web;
     if (cuidados.length) {
@@ -270,7 +294,7 @@ async function guantera(doc, e, c, { logo, TEXTO, TITULO, copias }) {
       for (let f = 0; f < n; f++) for (let k = 0; k < n; k++) if (q.isDark(f, k)) doc.rect(ox + 66 + k * m, oy + 92.5 + f * m, m + 0.02, m + 0.02, 'F');
       t(web.replace(/^https?:\/\//i, '').replace(/\/$/, ''), 76.5, 117, { tam: 7, negrita: true, alinear: 'center', max: 27 });
     }
-    t('Mantén este certificado dentro del vehículo.', 8, 126.2, { tam: 6.4, col: GRIS });
+    t('Mantén este certificado dentro del vehículo.', 8, 126.2, { tam: 6.4, col: TENUE });
   };
 
   doc.setFont('helvetica', 'normal').setFontSize(6.5).setTextColor(136, 136, 136)

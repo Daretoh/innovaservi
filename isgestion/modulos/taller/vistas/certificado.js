@@ -1,14 +1,14 @@
 // Un certificado de láminas (Taller 024): formulario a la izquierda y la hoja tal como se imprime a la derecha.
 // Parámetros: id (uno hecho), orden (el de esa orden, o uno nuevo con los datos de su vehículo) o ninguno (en blanco).
-import { el } from '../../../core/ui/dom.js?v=9615797d';
-import { icono } from '../../../core/ui/iconos.js?v=9615797d';
-import { boton } from '../../../core/ui/tabla.js?v=9615797d';
-import { avisar } from '../../../core/ui/aviso.js?v=9615797d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=9615797d';
-import { hoyISO, diaLocal } from '../../../core/ui/formato.js?v=9615797d';
-import { esTelefono } from '../../../core/movil.js?v=9615797d';
-import { verPatente } from '../datos.js?v=9615797d';
-import { pdfCertificado, VIDRIOS, CAMPOS_BASE, TAMANOS, CUIDADOS } from '../certificado.js?v=9615797d';
+import { el } from '../../../core/ui/dom.js?v=611b4517';
+import { icono } from '../../../core/ui/iconos.js?v=611b4517';
+import { boton } from '../../../core/ui/tabla.js?v=611b4517';
+import { avisar } from '../../../core/ui/aviso.js?v=611b4517';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=611b4517';
+import { hoyISO, diaLocal } from '../../../core/ui/formato.js?v=611b4517';
+import { esTelefono } from '../../../core/movil.js?v=611b4517';
+import { verPatente } from '../datos.js?v=611b4517';
+import { pdfCertificado, VIDRIOS, CAMPOS_BASE, TAMANOS, CUIDADOS } from '../certificado.js?v=611b4517';
 
 export default async function vista(ctx) {
   const tabla = () => ctx.api.from('tal_certificados');
@@ -36,6 +36,7 @@ export default async function vista(ctx) {
   // Formato de impresión: se recuerda en este navegador
   const recordado = (() => { try { return localStorage.getItem('isg.certificado'); } catch { return null; } })();
   let tamano = TAMANOS.some(([t]) => t === recordado) ? recordado : TAMANOS[0][0];
+  let bn = (() => { try { return localStorage.getItem('isg.certificado.bn') !== '0'; } catch { return true; } })();
   c.cuidados = [0, 1, 2].map((i) => (c.cuidados ?? CUIDADOS)[i] ?? '');
   c.web ??= ctx.empresa.web ?? '';
   c.timbre = c.timbre !== false;
@@ -47,7 +48,7 @@ export default async function vista(ctx) {
     if (esTelefono()) return;
     const mio = ++turno;
     try {
-      const doc = await pdfCertificado(ctx, c, { tamano });
+      const doc = await pdfCertificado(ctx, c, { tamano, bn });
       if (mio !== turno) return;
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(doc.output('blob'));
@@ -122,11 +123,11 @@ export default async function vista(ctx) {
     const ventana = window.open('', '_blank');   // se abre al tocar: después el navegador la bloquearía
     try {
       if (edita && sucio) await guardar();
-      const doc = await pdfCertificado(ctx, c, { tamano, imprimir: true });
+      const doc = await pdfCertificado(ctx, c, { tamano, bn, imprimir: true });
       if (ventana) ventana.location = URL.createObjectURL(doc.output('blob')); else doc.save(nombre());
     } catch (e) { ventana?.close(); throw e; }
   }) });
-  const descargar = boton('Descargar PDF', { icono: 'descargar', onclick: conBoton(async () => { if (edita && sucio) await guardar(); (await pdfCertificado(ctx, c, { tamano })).save(nombre()); }) });
+  const descargar = boton('Descargar PDF', { icono: 'descargar', onclick: conBoton(async () => { if (edita && sucio) await guardar(); (await pdfCertificado(ctx, c, { tamano, bn })).save(nombre()); }) });
   const quitar = fila && ctx.puede('taller', 'eliminar') ? boton('Eliminar', { icono: 'basura', onclick: () => abrirFormulario({
     titulo: 'Eliminar certificado', mensaje: 'Deja de verse en la lista.', campos: [], textoGuardar: 'Eliminar',
     alGuardar: async () => {
@@ -137,13 +138,15 @@ export default async function vista(ctx) {
   }) }) : null;
   const selTamano = el('select', { class: 'campo campo-filtro', 'aria-label': 'Formato de impresión' }, TAMANOS.map(([k, t]) => el('option', { value: k, selected: k === tamano }, t)));
   selTamano.addEventListener('change', () => { tamano = selTamano.value; try { localStorage.setItem('isg.certificado', tamano); } catch { /* no se recuerda */ } pintar(); });
+  const enNegro = el('input', { type: 'checkbox', checked: bn });
+  enNegro.addEventListener('change', () => { bn = enNegro.checked; try { localStorage.setItem('isg.certificado.bn', bn ? '1' : '0'); } catch { /* no se recuerda */ } pintar(); });
   const conTimbre = el('input', { type: 'checkbox', checked: c.timbre, disabled: !edita });
   conTimbre.addEventListener('change', () => { c.timbre = conTimbre.checked; cambio(); });
 
   pintar();
   return el('section', { class: 'listado' }, volver,
     el('header', { class: 'listado-cabecera' }, el('h1', {}, 'Certificado de láminas'),
-      el('div', { class: 'listado-acciones' }, selTamano, quitar, botonGuardar, descargar, imprimir)),
+      el('div', { class: 'listado-acciones' }, el('label', { class: 'casilla' }, enNegro, el('span', {}, 'Blanco y negro')), selTamano, quitar, botonGuardar, descargar, imprimir)),
     el('div', { class: 'cert-editor' },
       el('div', { class: 'cert-form' },
         el('div', { class: 'ficha doc-grupo' }, el('h2', {}, 'Vehículo'),

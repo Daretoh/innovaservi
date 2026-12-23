@@ -1,14 +1,14 @@
 // Salidas médicas (SST 017, pedido de Enzo del 2026-12-22): cada tipo en su grupo (los accidentes graves y fatales aparte
 // de los demás) y cada salida es una carpeta con sus archivos, licencias y nota (vistas/salida.js).
-import { el } from '../../../core/ui/dom.js?v=9615797d';
-import { icono } from '../../../core/ui/iconos.js?v=9615797d';
-import { boton } from '../../../core/ui/tabla.js?v=9615797d';
-import { fechaLarga, hhmm } from '../../../core/ui/formato.js?v=9615797d';
-import { TIPOS_SALIDA, tipoSalida, cargarPersonas } from '../datos.js?v=9615797d';
-import { cargarLicencias, diasLicencia } from '../../../core/licencias.js?v=9615797d';
-import { archivosDe } from '../salida-archivos.js?v=9615797d';
-import { formularioSalida, estilosSalidas } from '../salida.js?v=9615797d';
-import { firmasDe, firmada } from '../salida-firmas.js?v=9615797d';
+import { el } from '../../../core/ui/dom.js?v=611b4517';
+import { icono } from '../../../core/ui/iconos.js?v=611b4517';
+import { boton } from '../../../core/ui/tabla.js?v=611b4517';
+import { fechaLarga, hhmm } from '../../../core/ui/formato.js?v=611b4517';
+import { TIPOS_SALIDA, tipoSalida, cargarPersonas } from '../datos.js?v=611b4517';
+import { cargarLicencias, diasLicencia } from '../../../core/licencias.js?v=611b4517';
+import { archivosDe } from '../salida-archivos.js?v=611b4517';
+import { formularioSalida, estilosSalidas } from '../salida.js?v=611b4517';
+import { firmasDe, firmada } from '../salida-firmas.js?v=611b4517';
 
 export default async function vista(ctx) {
   estilosSalidas();
