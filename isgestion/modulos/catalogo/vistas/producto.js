@@ -3,17 +3,17 @@
 // (Catálogo 005) Proveedores y precio: precios de varios proveedores, el vigente, envío, instalación, margen y precio sugerido.
 // Los costos y márgenes solo se ven con el permiso aprobar. Los datos se guardan al salir del campo.
 // Ruta: #/catalogo.producto?id=<id>&p=<pestaña>
-import { el } from '../../../core/ui/dom.js?v=611b4517';
-import { icono } from '../../../core/ui/iconos.js?v=611b4517';
-import { boton } from '../../../core/ui/tabla.js?v=611b4517';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=611b4517';
-import { avisar } from '../../../core/ui/aviso.js?v=611b4517';
-import { dinero } from '../../../core/ui/formato.js?v=611b4517';
+import { el } from '../../../core/ui/dom.js?v=7092fa90';
+import { icono } from '../../../core/ui/iconos.js?v=7092fa90';
+import { boton } from '../../../core/ui/tabla.js?v=7092fa90';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=7092fa90';
+import { avisar } from '../../../core/ui/aviso.js?v=7092fa90';
+import { dinero } from '../../../core/ui/formato.js?v=7092fa90';
 import {
   cargarCatalogo, cargarProducto, cajaTipo, chipTipo, cargarCosteo, urlsFotos, subirFoto, cargarEstilos, margen, nombreVersion, anios,
   traerDesdeEnlace, abrirCarrusel, disponible, MARCAS_VEHICULO, CABINAS,
-} from '../datos.js?v=611b4517';
-import { seccionProveedores } from '../precios-ui.js?v=611b4517';
+} from '../datos.js?v=7092fa90';
+import { seccionProveedores } from '../precios-ui.js?v=7092fa90';
 
 let pestana = 'datos';   // se mantiene al refrescar
 

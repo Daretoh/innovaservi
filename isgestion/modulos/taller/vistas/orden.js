@@ -2,34 +2,34 @@
 // Cabecera con placa y línea de avance por estado (con la hora de cada paso); checklist táctil con avance;
 // fotos con zona para arrastrar y soltar.
 // Ruta: #/taller.orden?id=<id>
-import { el } from '../../../core/ui/dom.js?v=611b4517';
-import { icono } from '../../../core/ui/iconos.js?v=611b4517';
-import { boton } from '../../../core/ui/tabla.js?v=611b4517';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=611b4517';
-import { avisar } from '../../../core/ui/aviso.js?v=611b4517';
-import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada, limiteVideo, megas } from '../../../core/adjuntos.js?v=611b4517';
-import { prepararVideo } from '../../../core/video.js?v=611b4517';
-import { panelSubida } from '../../../core/ui/subida.js?v=611b4517';
-import { comprimirFoto } from '../../../core/imagenes.js?v=611b4517';
-import { dinero, fechaLarga, fechaCorta, hhmm, diaLocal } from '../../../core/ui/formato.js?v=611b4517';
+import { el } from '../../../core/ui/dom.js?v=7092fa90';
+import { icono } from '../../../core/ui/iconos.js?v=7092fa90';
+import { boton } from '../../../core/ui/tabla.js?v=7092fa90';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=7092fa90';
+import { avisar } from '../../../core/ui/aviso.js?v=7092fa90';
+import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada, limiteVideo, megas } from '../../../core/adjuntos.js?v=7092fa90';
+import { prepararVideo } from '../../../core/video.js?v=7092fa90';
+import { panelSubida } from '../../../core/ui/subida.js?v=7092fa90';
+import { comprimirFoto } from '../../../core/imagenes.js?v=7092fa90';
+import { dinero, fechaLarga, fechaCorta, hhmm, diaLocal } from '../../../core/ui/formato.js?v=7092fa90';
 import {
   ESTADOS, nombreEstado, PRIORIDADES, TIPOS_VENTA, MODOS_PAGO, CATEGORIAS_MEDIA, SELECT_ORDEN,
   verPatente, nombreVehiculo, nombreTercero, precioTalla, totales, minutosTrabajo, textoMinutos, cargarServicios, cargarTrabajadores, hora,
-} from '../datos.js?v=611b4517';
-import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=611b4517';
-import { formPedirFactura, quitarPedido } from '../factura.js?v=611b4517';
-import { tarjetaTuu, traerDeTuu } from '../boleta-tuu.js?v=611b4517';
-import { cargarAbonos, seccionAbonos } from '../abonos.js?v=611b4517';
-import { seccionInsumos } from '../insumos.js?v=611b4517';
-import { llevaLaminas } from '../certificado.js?v=611b4517';
-import { cargarProductosVenta, venderProducto, avisoIva, sugerenciaPlumillas } from '../productos.js?v=611b4517';
-import { seccionPlanificacion, textoEstimado } from '../planificacion.js?v=611b4517';
-import { seccionCostosPatente } from '../costos.js?v=611b4517';
-import { pasosEtapa, tiempoOrden } from '../movil.js?v=611b4517';
-import { avisoTarjeta } from '../pedidas.js?v=611b4517';
-import { avance as avanceOrden, detalleVehiculo } from '../seguimiento.js?v=611b4517';
-import { placa } from '../../../core/ui/placa.js?v=611b4517';
-import { esTelefono } from '../../../core/movil.js?v=611b4517';
+} from '../datos.js?v=7092fa90';
+import { mover, textoAvance, puedeVolver, esperaPagoFactura } from '../acciones.js?v=7092fa90';
+import { formPedirFactura, quitarPedido } from '../factura.js?v=7092fa90';
+import { tarjetaTuu, traerDeTuu } from '../boleta-tuu.js?v=7092fa90';
+import { cargarAbonos, seccionAbonos } from '../abonos.js?v=7092fa90';
+import { seccionInsumos } from '../insumos.js?v=7092fa90';
+import { llevaLaminas } from '../certificado.js?v=7092fa90';
+import { cargarProductosVenta, venderProducto, avisoIva, sugerenciaPlumillas } from '../productos.js?v=7092fa90';
+import { seccionPlanificacion, textoEstimado } from '../planificacion.js?v=7092fa90';
+import { seccionCostosPatente } from '../costos.js?v=7092fa90';
+import { pasosEtapa, tiempoOrden } from '../movil.js?v=7092fa90';
+import { avisoTarjeta } from '../pedidas.js?v=7092fa90';
+import { avance as avanceOrden, detalleVehiculo } from '../seguimiento.js?v=7092fa90';
+import { placa } from '../../../core/ui/placa.js?v=7092fa90';
+import { esTelefono } from '../../../core/movil.js?v=7092fa90';
 
 let categoriaSubida = 'exterior';
 // Panel abierto (Fotos, Insumos, Tiempos, Planificación) al refrescar la misma orden: subir una foto o registrar un
@@ -64,7 +64,7 @@ export default async function vista(ctx) {
     // Lista de precios del cliente (Cotizaciones): manda sobre el precio del catálogo
     o.tercero_id && ctx.puede('cotizaciones', 'ver') ? ctx.api.from('cot_precios').select('*').eq('tercero_id', o.tercero_id) : Promise.resolve({ data: [] }),
     // ¿Se cobra en un cierre mensual o una cuenta corriente?
-    ctx.puede('cierres', 'ver') ? import('../../cierres/taller.js?v=611b4517').then((m) => m.cobroExterno(ctx, o)) : Promise.resolve(null),
+    ctx.puede('cierres', 'ver') ? import('../../cierres/taller.js?v=7092fa90').then((m) => m.cobroExterno(ctx, o)) : Promise.resolve(null),
     // Factura ligada a la orden, cliente y a quién se factura (Cotizaciones 008)
     ctx.puede('cotizaciones', 'ver') ? ctx.api.from('cot_facturas').select('id, numero, fecha_pago').eq('orden_id', o.id).is('deleted_at', null).maybeSingle() : Promise.resolve({ data: null }),
     [o.tercero_id, o.factura_tercero_id].some(Boolean) ? ctx.api.from('terceros').select('id, rut, razon_social, nombre_fantasia, giro, direccion, email').in('id', [o.tercero_id, o.factura_tercero_id].filter(Boolean)) : Promise.resolve({ data: [] }),
@@ -620,18 +620,18 @@ export default async function vista(ctx) {
 async function cotizar(ctx, o, lineas, b) {
   b.disabled = true;
   try {
-    const { nueva } = await import('../../cotizaciones/vistas/lista.js?v=611b4517');
+    const { nueva } = await import('../../cotizaciones/vistas/lista.js?v=7092fa90');
     const { data: t } = o.tercero_id ? await ctx.api.from('terceros').select('*').eq('id', o.tercero_id).maybeSingle() : { data: null };
     const v = o.tal_vehiculos;
     // Sin servicios con precio ("Pendiente de cotización"): las tareas, con la lista de precios del cliente y la talla
-    const { trabajosOrden, listaCliente } = await import('../../cotizaciones/trabajos-orden.js?v=611b4517');
+    const { trabajosOrden, listaCliente } = await import('../../cotizaciones/trabajos-orden.js?v=7092fa90');
     const trabajos = trabajosOrden(o, lineas, await listaCliente(ctx, o.tercero_id), v.talla);
     await nueva(ctx, {
       tercero: t ?? null,
       grupo: { titulo: [v.marca, v.modelo].filter(Boolean).join(' ') || null, patente: v.patente, anio: v.anio, talla: v.talla, vehiculo_id: v.id },
       // Más los costos de la orden (trabajo de terceros, compras con la patente, insumos) como ítems con costo y precio 0
       lineas: [...trabajos.map((x) => ({ tipo: 'item', descripcion: x.descripcion, cantidad: 1, precio: x.precio })),
-        ...await import('../../cotizaciones/costos-orden.js?v=611b4517').then(async (m) => m.lineasCosto((await m.costosDeOrdenes(ctx, [{ ...o, patente: v.patente }])).get(o.id) ?? []))],
+        ...await import('../../cotizaciones/costos-orden.js?v=7092fa90').then(async (m) => m.lineasCosto((await m.costosDeOrdenes(ctx, [{ ...o, patente: v.patente }])).get(o.id) ?? []))],
       ordenId: o.id,
     });
   } catch (e) { avisar(e.message, 'error'); b.disabled = false; }

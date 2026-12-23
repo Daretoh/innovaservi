@@ -3,18 +3,18 @@
 // tiene varias y la suma cuadra) y se guardan al salir del campo; extras y descuentos se editan en la lista.
 // El ajuste contable (real vs. contable) es una opción de la empresa (Parámetros); apagada, se paga lo calculado.
 // Rutas: #/remu.detalle?p=<persona_id>&s=<lunes> (semanal) · #/remu.detalle?p=<persona_id>&m=<aaaa-mm> (mensual)
-import { el } from '../../../core/ui/dom.js?v=611b4517';
-import { icono } from '../../../core/ui/iconos.js?v=611b4517';
-import { boton } from '../../../core/ui/tabla.js?v=611b4517';
-import { avisar } from '../../../core/ui/aviso.js?v=611b4517';
-import { dinero, horas, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, hhmm, hoyISO, rangoMes, moverMes, nombreMes } from '../../../core/ui/formato.js?v=611b4517';
-import { cargarBase, calcularRango, pagoMensual, nombreCompleto } from '../datos.js?v=611b4517';
-import { sueldoDelMes, semanaEnMes } from '../calculo.js?v=611b4517';
-import { coloresFaenas } from '../../../core/ui/faena-color.js?v=611b4517';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=611b4517';
-import { cargarCruces, avisoDia } from '../cruces.js?v=611b4517';
-import { botonPagarSaldo, puedePagarSaldo, origenesPagados } from '../saldos.js?v=611b4517';
-import { ensayo, prepararEnsayo, permisosVb, cargarVbs, cargarNombres, filaVb, darVbFilas, quitarVbPersona, pagoDe } from '../vb.js?v=611b4517';
+import { el } from '../../../core/ui/dom.js?v=7092fa90';
+import { icono } from '../../../core/ui/iconos.js?v=7092fa90';
+import { boton } from '../../../core/ui/tabla.js?v=7092fa90';
+import { avisar } from '../../../core/ui/aviso.js?v=7092fa90';
+import { dinero, horas, lunesDe, sumarDias, nombreDia, fechaCorta, numSemana, hhmm, hoyISO, rangoMes, moverMes, nombreMes } from '../../../core/ui/formato.js?v=7092fa90';
+import { cargarBase, calcularRango, pagoMensual, nombreCompleto } from '../datos.js?v=7092fa90';
+import { sueldoDelMes, semanaEnMes } from '../calculo.js?v=7092fa90';
+import { coloresFaenas } from '../../../core/ui/faena-color.js?v=7092fa90';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=7092fa90';
+import { cargarCruces, avisoDia } from '../cruces.js?v=7092fa90';
+import { botonPagarSaldo, puedePagarSaldo, origenesPagados, saldosNetos } from '../saldos.js?v=7092fa90';
+import { ensayo, prepararEnsayo, permisosVb, cargarVbs, cargarNombres, filaVb, darVbFilas, quitarVbPersona, pagoDe } from '../vb.js?v=7092fa90';
 
 export default async function vista(ctx) {
   const personaId = ctx.params.p;
@@ -138,6 +138,8 @@ export default async function vista(ctx) {
 
   const origenPagado = await origenesPagados(ctx, f?.items ?? []);
   const editarItems = ctx.puede('remu', 'editar') && !ensayo.activo;   // en el ensayo no se tocan extras ni descuentos (escriben en la base)
+  // El botón Pagar saldo va una vez por saldo, con su neto (Remuneraciones 027)
+  const netos = new Map(saldosNetos(f?.items ?? []).filter((s) => s.item && s.monto > 0).map((s) => [s.item.id, s.monto]));
   const items = (f?.items ?? []).map((it) => {
     const neg = it.tipo === 'descuento';
     const tipo = el('span', { class: 'texto-suave texto-chico' }, neg ? 'Descuento' : 'Extra');
@@ -161,7 +163,7 @@ export default async function vista(ctx) {
       el('div', { class: 'rd-item-txt' }, el('span', { class: `chip ${neg ? 'chip-venc' : 'chip-ok'}` }, neg ? 'Descuento' : 'Extra'), concepto, it.nota ? el('span', { class: 'texto-suave texto-chico', title: 'Motivo' }, it.nota) : null),
       el('div', { class: 'remu-item-monto' }, neg ? el('span', { class: 'texto-suave' }, '−') : null, monto),
       // Saldo de otra semana: se puede pagar al tiro y sale de este pago (Remuneraciones 025)
-      it.origen_semana && !neg && origenPagado.has(`${it.origen_semana}|${personaId}`) && puedePagarSaldo(ctx, base.config) ? botonPagarSaldo(ctx, { persona: f.persona, personaId, origen: it.origen_semana, monto: it.monto, item: it }) : null,
+      netos.has(it.id) && origenPagado.has(`${it.origen_semana}|${personaId}`) && puedePagarSaldo(ctx, base.config) ? botonPagarSaldo(ctx, { persona: f.persona, personaId, origen: it.origen_semana, monto: netos.get(it.id), item: it }) : null,
       ctx.puede('remu', 'eliminar') ? el('button', {
         type: 'button', class: 'boton-icono', title: 'Quitar', 'aria-label': `Quitar ${it.concepto}`, onclick: () => quitarItem(ctx, it),
       }, icono('basura', { tam: 16 })) : null);
@@ -234,7 +236,7 @@ export default async function vista(ctx) {
   const liquidacion = !mes && f ? boton('Liquidación PDF', { icono: 'descargar', title: 'Descargar la liquidación de la semana en PDF', onclick: async (ev) => {
     const b = ev.currentTarget; b.classList.add('cargando');
     try {
-      const { liquidacionPdf } = await import('../liquidacion.js?v=611b4517');
+      const { liquidacionPdf } = await import('../liquidacion.js?v=7092fa90');
       await liquidacionPdf(ctx, { f, persona: v.personas, cargo: cargo?.nombre ?? v.cargo, lunes, domingo, contable });
     } catch (e) { avisar(`No se pudo generar el PDF: ${e.message}`, 'error'); } finally { b.classList.remove('cargando'); }
   } }) : null;
@@ -450,5 +452,5 @@ function notaRepetidos(ctx, d) {
       puede ? 'Si uno sobra, elimínalo:' : 'Si uno sobra, pide que lo eliminen en Asistencia → Registro de horas.'),
     el('div', { class: 'rd-repetidos-lista' }, regs.map((r) => el('div', { class: 'rd-repetido' },
       el('span', {}, el('strong', {}, `${hhmm(r.entrada)}–${hhmm(r.salida)}`), cargado(r) ? el('span', { class: 'texto-suave' }, ` · cargado el ${cargado(r)}`) : null),
-      puede && r.id ? boton('Eliminar', { icono: 'basura', onclick: async () => { const { eliminar } = await import('../../asistencia/vistas/horas.js?v=611b4517'); eliminar(ctx, r); } }) : null))));
+      puede && r.id ? boton('Eliminar', { icono: 'basura', onclick: async () => { const { eliminar } = await import('../../asistencia/vistas/horas.js?v=7092fa90'); eliminar(ctx, r); } }) : null))));
 }

@@ -19,7 +19,7 @@ export async function documentosFirmados(ctx, personaId) {
     ctx.api.from('firma_solicitudes').select('entrega_id, estado, firmado_at, archivo_firmado').eq('empresa_id', e).eq('persona_id', personaId)
       .eq('origen', 'sst_entrega').eq('estado', 'firmada'),
     ctx.api.from('sst_documentos').select('codigo, titulo').eq('empresa_id', e).not('codigo', 'is', null).is('deleted_at', null),
-    import('../sst/acreditacion.js?v=611b4517').then((m) => m.cargarDestinos(ctx)).catch(() => null),
+    import('../sst/acreditacion.js?v=7092fa90').then((m) => m.cargarDestinos(ctx)).catch(() => null),
   ]);
   const falla = regs.error ?? sols.error ?? docs.error;
   if (falla) throw falla;

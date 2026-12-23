@@ -5,19 +5,19 @@
 // Doble VB (Remuneraciones 014, 2026-11-29): si la empresa lo exige (remu_config.vb_pago), antes de pagar cada
 // trabajador lleva el VB de revisión (Innova: Jorge) y el de aprobación (otra persona, Innova: Cristopher); recién
 // aprobado se registra el pago, con su comprobante (se puede adjuntar después).
-import { el } from '../../../core/ui/dom.js?v=611b4517';
-import { icono } from '../../../core/ui/iconos.js?v=611b4517';
-import { boton } from '../../../core/ui/tabla.js?v=611b4517';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=611b4517';
-import { avisar } from '../../../core/ui/aviso.js?v=611b4517';
-import { dinero, horas, hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana } from '../../../core/ui/formato.js?v=611b4517';
-import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=611b4517';
-import { coloresFaenas } from '../../../core/ui/faena-color.js?v=611b4517';
-import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=611b4517';
-import { enLocal, ensayo, claveE, cargarVbs, cargarNombres, prepararEnsayo, permisosVb } from '../vb.js?v=611b4517';
-import { cargarCruces, crucesDe, textoCruce } from '../cruces.js?v=611b4517';
-import { chipsAvisos } from '../avisos.js?v=611b4517';
-import { MEDIOS, TIPOS_COMPROBANTE, CAMPO_COMPROBANTE, puedePagarSaldo, cargarSaldos, botonPagarSaldo, chipSaldo, origenesPagados, sumarSemana } from '../saldos.js?v=611b4517';
+import { el } from '../../../core/ui/dom.js?v=7092fa90';
+import { icono } from '../../../core/ui/iconos.js?v=7092fa90';
+import { boton } from '../../../core/ui/tabla.js?v=7092fa90';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=7092fa90';
+import { avisar } from '../../../core/ui/aviso.js?v=7092fa90';
+import { dinero, horas, hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana } from '../../../core/ui/formato.js?v=7092fa90';
+import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=7092fa90';
+import { coloresFaenas } from '../../../core/ui/faena-color.js?v=7092fa90';
+import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=7092fa90';
+import { enLocal, ensayo, claveE, cargarVbs, cargarNombres, prepararEnsayo, permisosVb } from '../vb.js?v=7092fa90';
+import { cargarCruces, crucesDe, textoCruce } from '../cruces.js?v=7092fa90';
+import { chipsAvisos } from '../avisos.js?v=7092fa90';
+import { MEDIOS, TIPOS_COMPROBANTE, CAMPO_COMPROBANTE, puedePagarSaldo, cargarSaldos, botonPagarSaldo, chipSaldo, origenesPagados, sumarSemana, saldosNetos, actualizarSaldo } from '../saldos.js?v=7092fa90';
 
 const estado = { lunes: lunesDe(hoyISO()) };
 
@@ -31,10 +31,10 @@ export default async function vista(ctx) {
   // La semana, sus pagos y (al mirar la actual) si la pasada quedó sin confirmar, en paralelo
   prepararEnsayo(ctx, base.config);
   const vbActivo = !!base.config.vb_pago || ensayo.activo;
-  const [R, pagos, pasada, vbs, nombres, cruces] = await Promise.all([
+  const [R, pagos, { deben: pasada, cambios }, vbs, nombres, cruces] = await Promise.all([
     calcularRango(ctx, base, { desde: lunes, hasta: domingo }),
     cargarPagos(ctx, lunes),
-    lunes >= sumarDias(hoyLunes, -7) && lunes <= hoyLunes ? pendientesDe(ctx, base, sumarDias(lunes, -7)) : [],
+    lunes >= sumarDias(hoyLunes, -7) && lunes <= hoyLunes ? pendientesDe(ctx, base, sumarDias(lunes, -7)) : { deben: [], cambios: new Map() },
     vbActivo ? cargarVbs(ctx, lunes) : new Map(),
     vbActivo ? cargarNombres(ctx) : new Map(),
     // Horas que se pisan con su horario en otra empresa del grupo (Remuneraciones 016): aviso para quien revisa
@@ -54,12 +54,12 @@ export default async function vista(ctx) {
     const id = f.vinculo.persona_id;
     const p = pagos.pago.get(id);
     // Sin pago, pero sumada al pago de otra semana (Remuneraciones 026)
-    if (!p) return pagos.sumadaEn.has(id) ? { p: null, sumadaEn: pagos.sumadaEn.get(id), dif: f.total - pagos.llevado.get(id) } : { p: null, dif: 0 };
+    if (!p) return pagos.sumadaEn.has(id) ? { p: null, saldoEn: pagos.saldoEn.get(id), sumadaEn: pagos.sumadaEn.get(id), dif: f.total - pagos.llevado.get(id) } : { p: null, dif: 0 };
     const saldos = pagos.saldos.get(id) ?? [];
-    return { p, saldos, dif: f.total - p.monto - (pagos.llevado.get(id) ?? 0) - saldos.reduce((s, x) => s + x.monto, 0) };
+    return { p, saldos, saldoEn: pagos.saldoEn.get(id), dif: f.total - p.monto - (pagos.llevado.get(id) ?? 0) - saldos.reduce((s, x) => s + x.monto, 0) };
   };
   // Saldos de otras semanas que están puestos en esta y todavía no se pagan: se pueden pagar al tiro
-  const saldosAqui = (f) => (pagos.pago.has(f.vinculo.persona_id) ? [] : f.items.filter((it) => it.origen_semana && it.tipo === 'extra'));
+  const saldosAqui = (f) => (pagos.pago.has(f.vinculo.persona_id) ? [] : saldosNetos(f.items).filter((s) => s.monto || cambios.get(f.vinculo.persona_id)));
 
   const accionFila = async (b, fn, texto) => {
     b.disabled = true;
@@ -76,10 +76,18 @@ export default async function vista(ctx) {
   };
   const saldoEnFila = (f, it) => {
     const conPago = origenPagado.has(`${it.origen_semana}|${f.vinculo.persona_id}`);
-    return el('div', { class: 'remu-saldo-aqui' }, el('span', { class: 'texto-chico' }, `Incluye saldo sem. ${numSemana(it.origen_semana)}: ${dinero(it.monto)}`),
-      conPago ? (pagaSaldo ? botonPagarSaldo(ctx, { persona: f.persona, personaId: f.vinculo.persona_id, origen: it.origen_semana, monto: it.monto, item: it }) : null)
+    // La semana de origen volvió a cambiar: un toque deja el saldo al día
+    const dif = it.origen_semana === sumarDias(lunes, -7) ? cambios.get(f.vinculo.persona_id) ?? 0 : 0;
+    const texto = it.monto < 0 ? `Descuenta saldo sem. ${numSemana(it.origen_semana)}: ${dinero(-it.monto)}` : `Incluye saldo sem. ${numSemana(it.origen_semana)}: ${dinero(it.monto)}`;
+    if (dif) {
+      return el('div', { class: 'remu-saldo-aqui' }, el('span', { class: 'texto-chico pct-medio' }, `${texto}. Ahora es ${dinero(it.monto + dif)}`),
+        ctx.puede('remu', 'crear') && !ensayo.activo ? boton('Actualizar saldo', { icono: 'check', onclick: (ev) => accionFila(ev.currentTarget,
+          () => actualizarSaldo(ctx, { personaId: f.vinculo.persona_id, origen: it.origen_semana, semana: lunes, dif }), `Saldo actualizado: ${dinero(it.monto + dif)}.`) }) : null);
+    }
+    return el('div', { class: 'remu-saldo-aqui' }, el('span', { class: 'texto-chico' }, texto),
+      conPago ? (pagaSaldo && it.item && it.monto > 0 ? botonPagarSaldo(ctx, { persona: f.persona, personaId: f.vinculo.persona_id, origen: it.origen_semana, monto: it.monto, item: it.item }) : null)
         : ctx.puede('remu', 'eliminar') && !ensayo.activo ? boton('Quitar', { title: `Vuelve a quedar por pagar en la semana ${numSemana(it.origen_semana)}`, onclick: (ev) => accionFila(ev.currentTarget, async () => {
-          const { data, error } = await ctx.api.from('remu_items').delete().eq('id', it.id).select('id');
+          const { data, error } = await ctx.api.from('remu_items').delete().in('id', it.ids).select('id');
           if (error || !data?.length) throw new Error(error?.message ?? 'No se pudo quitar.');
         }, `Quitado: vuelve a quedar por pagar en la semana ${numSemana(it.origen_semana)}.`) }) : null);
   };
@@ -228,29 +236,54 @@ async function cargarPagos(ctx, lunes) {
   for (const x of it.data ?? []) llevado.set(x.persona_id, (llevado.get(x.persona_id) ?? 0) + conSigno(x));
   // Sin pago propio y con un saldo positivo puesto en otra semana: se paga allá
   const sumadaEn = new Map((it.data ?? []).filter((x) => x.tipo === 'extra' && !pago.has(x.persona_id)).map((x) => [x.persona_id, x.semana]));
+  // Dónde está puesto el saldo de cada persona, si esa semana aún no se le paga (ahí se actualiza)
+  const saldoEn = new Map();
+  const semanas = [...new Set((it.data ?? []).map((x) => x.semana))];
+  if (semanas.length) {
+    const { data, error } = await ctx.api.from('remu_pagos_semana').select('semana, persona_id').eq('empresa_id', e).in('semana', semanas).is('anulado_at', null);
+    const pagada = new Set((data ?? []).map((x) => `${x.semana}|${x.persona_id}`));
+    if (!error) for (const x of it.data) if (!pagada.has(`${x.semana}|${x.persona_id}`)) saldoEn.set(x.persona_id, x.semana);
+  }
   const fechas = [...new Set((pg.data ?? []).map((p) => p.pagado_el))];
   if (ensayo.activo) for (const x of ensayo.pagos.values()) if (x.semana === lunes) pago.set(x.persona_id, x);
-  return { pago, llevado, sumadaEn, saldos, pagadoEl: fechas.length === 1 ? fechas[0] : null, sinTabla: !!pg.error };
+  return { pago, llevado, sumadaEn, saldoEn, saldos, pagadoEl: fechas.length === 1 ? fechas[0] : null, sinTabla: !!pg.error };
 }
 
 // Quienes quedaron sin pago en una semana en que ya se pagó a otros, con lo que falta (si no se ha pagado a nadie, la
 // semana completa está por pagar y no se avisa de cada uno)
 async function pendientesDe(ctx, base, lunes) {
+  const nada = { deben: [], cambios: new Map() };
   try {
     const [R, P] = await Promise.all([calcularRango(ctx, base, { desde: lunes, hasta: sumarDias(lunes, 6) }), cargarPagos(ctx, lunes)]);
-    if (P.sinTabla || !P.pago.size) return [];
+    if (P.sinTabla || !P.pago.size) return nada;
+    // Ya pagadas que cambiaron después de poner su saldo en otra semana: la diferencia se agrega a ese saldo
+    const cambios = new Map();
+    for (const f of R.filas) {
+      const id = f.vinculo.persona_id;
+      if (!P.saldoEn.has(id)) continue;
+      const pagado = (P.pago.get(id)?.monto ?? 0) + (P.saldos.get(id) ?? []).reduce((s, x) => s + x.monto, 0);
+      const dif = f.total - pagado - (P.llevado.get(id) ?? 0);
+      if (dif) cambios.set(id, dif);
+    }
     // Los externos no se pagan aquí (facturan)
-    return R.filas.filter((f) => !P.pago.has(f.vinculo.persona_id))
+    const deben = R.filas.filter((f) => !P.pago.has(f.vinculo.persona_id) && !P.saldoEn.has(f.vinculo.persona_id))
       .map((f) => ({ f, falta: f.total - (P.llevado.get(f.vinculo.persona_id) ?? 0) })).filter((x) => x.falta > 0);
-  } catch { return []; }
+    return { deben, cambios };
+  } catch { return nada; }
 }
 
-function celdaPago(ctx, f, { p, dif, saldos = [], sumadaEn = null }, lunes, editar, vbInfo = null, pagaSaldo = false) {
+function celdaPago(ctx, f, { p, dif, saldos = [], sumadaEn = null, saldoEn = null }, lunes, editar, vbInfo = null, pagaSaldo = false) {
+  // Cambió después de llevar su saldo a otra semana: se actualiza ese saldo, sin formulario
+  const actualizar = dif && saldoEn && editar && !ensayo.activo ? boton('Actualizar saldo', { icono: 'check', title: `Deja al día el saldo puesto en la semana ${numSemana(saldoEn)}`, onclick: async (ev) => {
+    const b = ev.currentTarget; b.disabled = true;
+    try { await actualizarSaldo(ctx, { personaId: f.vinculo.persona_id, origen: lunes, semana: saldoEn, dif }); avisar(`Saldo de la semana ${numSemana(saldoEn)} actualizado.`); ctx.refrescar(); }
+    catch (e) { avisar(e.message, 'error'); b.disabled = false; }
+  } }) : null;
   if (sumadaEn) {
     return el('div', { class: 'remu-pago', onclick: (ev) => ev.stopPropagation() },
       el('a', { class: 'chip chip-prox', href: ctx.ruta('remu.semana', { s: sumadaEn }), title: 'Ver esa semana' }, `Se paga en la semana ${numSemana(sumadaEn)}`),
       dif ? el('span', { class: `texto-chico ${dif > 0 ? 'pct-bien' : 'pct-mal'}`, title: 'Cambió después de sumarla' }, `${dif > 0 ? 'Falta' : 'Sobra'} ${dinero(Math.abs(dif))}`) : null,
-      dif && editar && !ensayo.activo ? boton('Llevar', { icono: 'mas', onclick: () => llevar(ctx, f, lunes, dif) }) : null);
+      actualizar ? actualizar : dif && editar && !ensayo.activo ? boton('Llevar', { icono: 'mas', onclick: () => llevar(ctx, f, lunes, dif) }) : null);
   }
   if (!p && vbInfo) return f.total === 0 ? el('span', { class: 'rs-cero', title: 'Sin monto esta semana: no necesita VB ni pago' }, 'Sin monto') : celdaVb(ctx, f, lunes, vbInfo);
   if (!p) return el('span', { class: 'chip chip-pend' }, 'Por pagar');
@@ -260,8 +293,8 @@ function celdaPago(ctx, f, { p, dif, saldos = [], sumadaEn = null }, lunes, edit
       : editar ? el('button', { type: 'button', class: 'boton-icono', title: 'Adjuntar comprobante', 'aria-label': 'Adjuntar comprobante', onclick: () => adjuntarComprobante(ctx, [p], f.persona) }, icono('arriba', { tam: 16 })) : null,
     dif ? el('span', { class: `texto-chico ${dif > 0 ? 'pct-bien' : 'pct-mal'}`, title: 'Cambió después de pagar: llévalo a la semana en que se paga' }, `${dif > 0 ? 'Falta' : 'Sobra'} ${dinero(Math.abs(dif))}`) : null,
     saldos.map((s) => chipSaldo(ctx, s, f.persona, pagaSaldo)),
-    dif > 0 && pagaSaldo ? botonPagarSaldo(ctx, { persona: f.persona, personaId: f.vinculo.persona_id, origen: lunes, monto: dif }) : null,
-    editar && !ensayo.activo ? boton(dif ? 'Llevar' : 'Saldo', { icono: 'mas', onclick: () => llevar(ctx, f, lunes, dif) }) : null);
+    dif > 0 && pagaSaldo && !actualizar ? botonPagarSaldo(ctx, { persona: f.persona, personaId: f.vinculo.persona_id, origen: lunes, monto: dif }) : null,
+    actualizar ? actualizar : editar && !ensayo.activo ? boton(dif ? 'Llevar' : 'Saldo', { icono: 'mas', onclick: () => llevar(ctx, f, lunes, dif) }) : null);
 }
 
 function confirmar(ctx, filas, lunes, conVb = false) {
@@ -536,7 +569,7 @@ async function abrirComprobante(ctx, p, b) {
 async function exportarPdf(ctx, R, lunes, domingo, b) {
   b.disabled = true;
   try {
-    const { nuevoPdf } = await import('../../../core/pdf.js?v=611b4517');
+    const { nuevoPdf } = await import('../../../core/pdf.js?v=7092fa90');
     const pdf = await nuevoPdf(ctx, { titulo: `Pago semanal · semana ${numSemana(lunes)}`, subtitulo: `${fechaCorta(lunes)} al ${fechaCorta(domingo)} · total ${dinero(R.total)}`, horizontal: true });
     pdf.tabla({
       columnas: ['Trabajador', 'RUT', 'Modo', 'Días', 'Horas', 'Base', 'Vueltas', 'Extras', 'Descuentos', 'Total'],

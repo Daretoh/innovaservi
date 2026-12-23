@@ -1,7 +1,7 @@
 // Burbuja de la Bandeja (2026-12-22, pedido de Enzo): cuántas boletas de la TUU de los últimos 60 días están por ligar.
 // Preguntar al SII tarda y tiene límite de consultas, así que el número se recuerda 20 minutos en el navegador; abrir
 // la Bandeja o Por cobrar lo pone al día, y ligar una boleta lo borra para contar de nuevo.
-import { hoyISO, sumarDias } from '../../core/ui/formato.js?v=611b4517';
+import { hoyISO, sumarDias } from '../../core/ui/formato.js?v=7092fa90';
 
 const VIGENCIA = 20 * 60 * 1000;
 const clave = (e) => `isg.boletas.porligar.${e}`;
@@ -20,7 +20,7 @@ export async function contarPorLigar(ctx) {
   if (previo && Date.now() - previo.t < VIGENCIA) return previo.n;
   if (!pidiendo.has(e)) {
     const hoy = hoyISO();
-    pidiendo.set(e, import('./vistas/boletas.js?v=611b4517').then((m) => m.pedirBoletas(ctx, sumarDias(hoy, -60), hoy)).then((r) => porLigar(r.todas))
+    pidiendo.set(e, import('./vistas/boletas.js?v=7092fa90').then((m) => m.pedirBoletas(ctx, sumarDias(hoy, -60), hoy)).then((r) => porLigar(r.todas))
       // Sin conexión con OpenFactura: queda el número anterior y no se insiste hasta que venza
       .catch(() => previo?.n ?? 0).then((n) => { recordarCuenta(e, n); return n; }).finally(() => pidiendo.delete(e)));
   }
