@@ -1,6 +1,6 @@
 // Datos y reglas compartidas de Acreditación.
-import { hoyISO, moverMes } from '../../core/ui/formato.js?v=4ed0b47d';
-import { cargarPreventivos, estadoPreventivo } from './preventivo.js?v=4ed0b47d';
+import { hoyISO, moverMes } from '../../core/ui/formato.js?v=9615797d';
+import { cargarPreventivos, estadoPreventivo } from './preventivo.js?v=9615797d';
 
 export const nombreTercero = (t) => t?.nombre_fantasia || t?.razon_social || '';
 export const mesActual = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };

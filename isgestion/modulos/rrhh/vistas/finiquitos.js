@@ -1,13 +1,13 @@
 // Finiquitos (como InnovaGestión): trabajador, fecha, monto, motivo, nota y documento firmado; al registrarlo se puede
 // dejar al trabajador inactivo. Permiso de RRHH.
-import { el } from '../../../core/ui/dom.js?v=4ed0b47d';
-import { icono } from '../../../core/ui/iconos.js?v=4ed0b47d';
-import { listado, boton } from '../../../core/ui/tabla.js?v=4ed0b47d';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=4ed0b47d';
-import { avisar } from '../../../core/ui/aviso.js?v=4ed0b47d';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=4ed0b47d';
-import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=4ed0b47d';
-import { nombreCompleto } from '../datos.js?v=4ed0b47d';
+import { el } from '../../../core/ui/dom.js?v=9615797d';
+import { icono } from '../../../core/ui/iconos.js?v=9615797d';
+import { listado, boton } from '../../../core/ui/tabla.js?v=9615797d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=9615797d';
+import { avisar } from '../../../core/ui/aviso.js?v=9615797d';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=9615797d';
+import { dinero, fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=9615797d';
+import { nombreCompleto } from '../datos.js?v=9615797d';
 
 const MOTIVOS = ['Término de contrato a plazo fijo', 'Renuncia voluntaria', 'Mutuo acuerdo', 'Necesidades de la empresa', 'Conclusión del trabajo o servicio', 'Otro'];
 

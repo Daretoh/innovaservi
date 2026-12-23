@@ -1,9 +1,9 @@
 // Liquidación de pago semanal en PDF de un trabajador (como en InnovaGestión): datos del trabajador, días trabajados
 // (faena, horario, horas, vueltas y monto; con el motivo si el monto se ajustó), haberes, descuentos y total a pagar.
 // Usa los mismos montos que la pantalla (contables si la empresa usa el ajuste contable). Documento informativo.
-import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=4ed0b47d';
-import { dinero, horas, nombreDia, fechaCorta, fechaLarga, numSemana, hhmm, hoyISO } from '../../core/ui/formato.js?v=4ed0b47d';
-import { nombreEmpresa } from '../../core/empresas.js?v=4ed0b47d';
+import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=9615797d';
+import { dinero, horas, nombreDia, fechaCorta, fechaLarga, numSemana, hhmm, hoyISO } from '../../core/ui/formato.js?v=9615797d';
+import { nombreEmpresa } from '../../core/empresas.js?v=9615797d';
 
 const X = 16;
 const W = 178;

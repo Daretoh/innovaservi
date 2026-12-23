@@ -4662,3 +4662,11 @@ html[data-tema="grupo"] .menu { --logo-tinta: #fff; --logo-acento: #ff6b00; }
 }
 .aviso-accion:hover { background: rgb(255 255 255 / .28); }
 @media (max-width: 760px) { body:has(.bm-fab) .aviso { left: 16px; right: 88px; max-width: none; } }   /* a la izquierda del "+" flotante */
+
+/* Certificado de láminas (Taller 024): formulario y la hoja tal como se imprime */
+.cert-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.cert-form { display: grid; gap: 14px; }
+.cert-hoja { position: sticky; top: 72px; width: 100%; height: calc(100dvh - 96px); min-height: 480px; border: 1px solid var(--borde); border-radius: var(--radio, 10px); background: var(--fondo-hundido); }
+.cert-vidrios { display: grid; gap: 8px; }
+.cert-vidrio { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto; gap: 8px; align-items: center; }
+@media (max-width: 1000px) { .cert-editor { grid-template-columns: minmax(0, 1fr); } .cert-hoja { position: static; height: 80dvh; } }
