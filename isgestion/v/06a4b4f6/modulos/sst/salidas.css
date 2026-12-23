@@ -1,0 +1,48 @@
+/* Salidas médicas (SST 017): grupos por tipo y ficha con archivos, licencias y nota. Los grupos usan sd-* (documentos.css) */
+.sm-hueco { flex: 1; }
+.sm-critico > summary > svg { color: var(--venc) !important; }
+.sm-filas { display: grid; }
+.sm-fila { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--borde); color: var(--texto); text-decoration: none; }
+.sm-fila:last-child { border-bottom: 0; }
+.sm-fila:hover { background: var(--hover); }
+.sm-fila > svg { flex: none; color: var(--texto-suave); }
+.sm-fila > svg:first-child { color: var(--empresa); }
+.sm-fila-n { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.sm-fila-n > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-fila-d { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; align-items: center; }
+
+.sm-ficha .listado-cabecera h1 { margin-top: 6px; }
+.sm-ficha .aviso-bandeja { justify-content: flex-start; }
+.sm-aviso-critico { color: var(--venc); background: var(--venc-fondo); border-color: color-mix(in srgb, var(--venc) 35%, var(--borde)); }
+.sm-rejilla { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); gap: 14px; align-items: start; }
+.sm-col { display: grid; gap: 14px; min-width: 0; }
+.ficha.sm-sec { max-width: none; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.sm-sec h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
+.sm-sec h2 svg { color: var(--empresa); }
+.sm-sec p { margin: 0; }
+.sm-sec-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.sm-sec textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.sm-archivos.sm-soltar { outline: 2px dashed var(--empresa); outline-offset: -4px; }
+.sm-lista { display: grid; }
+.sm-archivo { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--borde); }
+.sm-archivo:last-child { border-bottom: 0; }
+.sm-archivo > svg { flex: none; color: var(--texto-suave); }
+.sm-archivo-n { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 0; border: 0; background: none; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.sm-archivo-n strong { overflow-wrap: anywhere; font-weight: 600; }
+.sm-archivo-n:hover strong { color: var(--empresa); text-decoration: underline; }
+.sm-archivo-acc { display: inline-flex; gap: 2px; flex: none; }
+.sm-datos { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: .9rem; }
+.sm-datos dt { color: var(--texto-suave); }
+.sm-datos dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.lic-archivo-g { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; }
+
+.sm-firmante { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-bottom: 1px solid var(--borde); }
+.sm-firmante-n { flex: 1; min-width: 160px; display: grid; }
+.sm-elegir { display: grid; gap: 4px; font-size: .9rem; }
+
+@media (max-width: 860px) { .sm-rejilla { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .sm-fila { flex-wrap: wrap; }
+  .sm-fila-d { order: 4; flex-basis: 100%; justify-content: flex-start; padding-left: 32px; }
+  .sm-fila-n > span { white-space: normal; }
+}

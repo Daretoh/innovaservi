@@ -1,0 +1,39 @@
+/* Cotizaciones → Embudo. Solo variables del tema (sin colores fijos): funciona con todos los temas y el modo oscuro. */
+.emb-filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.emb-filtros > select.campo { width: auto; min-width: 160px; }
+.emb-previa { margin: 4px 0 10px; padding: 8px 12px; border-radius: var(--radio); background: var(--fondo-sutil); border: 1px dashed var(--borde); }
+.emb-tablero { display: grid; grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: 10px; align-items: start; overflow-x: auto; padding-bottom: 8px; }
+.emb-tablero.emb-cobros { grid-template-columns: repeat(4, minmax(200px, 1fr)); }
+.emb-columna { --col: var(--texto-suave); display: flex; flex-direction: column; gap: 8px; min-height: 160px; padding: 10px; border-radius: var(--radio); background: var(--fondo-hundido); border-top: 3px solid var(--col); }
+.emb-col-enviada { --col: var(--prox); }
+.emb-col-conversa { --col: var(--empresa); }
+.emb-col-ganada { --col: var(--ok); }
+.emb-col-perdida { --col: var(--venc); }
+.emb-cab { display: flex; flex-direction: column; gap: 2px; }
+.emb-cab-monto { font-size: 1.25rem; font-weight: 600; }
+.emb-tarjeta { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; color: var(--texto); background: var(--superficie);
+  border: 1px solid var(--borde); border-left: 3px solid var(--col, var(--borde)); border-radius: 8px; box-shadow: var(--sombra-suave); }
+.emb-tarjeta:hover { border-color: var(--empresa); }
+.emb-tarjeta a.emb-titulo { color: var(--texto); text-decoration: none; display: flex; justify-content: space-between; gap: 8px; }
+.emb-tarjeta.emb-atrasada { border-left-color: var(--venc); }
+.emb-paso { display: flex; gap: 4px; align-items: flex-start; }
+.emb-botones { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.emb-motivos { display: flex; flex-direction: column; gap: 4px; }
+.emb-motivos > span { display: flex; justify-content: space-between; gap: 8px; }
+.emb-motivos > .emb-sub { margin-top: 10px; }
+.emb-mas { font: inherit; background: none; border: none; color: var(--empresa); cursor: pointer; padding: 4px 0; text-align: left; }
+@media (max-width: 760px) {
+  .emb-tablero { display: flex; scroll-snap-type: x mandatory; }
+  .emb-columna { flex: 0 0 min(280px, 84vw); scroll-snap-align: start; }
+}
+.emb-aviso { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; margin-bottom: 10px; border: 1px solid var(--prox); border-radius: 8px; background: var(--superficie); }
+/* Por cobrar: tarjeta plegable de un cierre, una cuenta o las facturas de un cierre */
+.emb-grupo > summary { display: flex; flex-direction: column; gap: 4px; cursor: pointer; list-style: none; }
+.emb-grupo > summary::-webkit-details-marker { display: none; }
+.emb-grupo-titulo { display: flex; justify-content: space-between; gap: 8px; }
+.emb-grupo-ver { margin-left: auto; color: var(--texto-suave); display: inline-flex; align-items: center; transition: transform var(--transicion); }
+.emb-grupo[open] .emb-grupo-ver { transform: rotate(180deg); }
+.emb-grupo-cuerpo { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--borde); }
+.emb-grupo-fila { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; }
+.emb-grupo-fila > span { grid-column: 1 / -1; }
+.emb-separador { margin: 6px 0 0; }

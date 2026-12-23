@@ -1,11 +1,11 @@
 // Panel de gerencia de la empresa: indicadores del mes (con el mes anterior), tendencia de 6 meses,
 // por cobrar y por pagar, taller (autos, ticket, servicios más vendidos) y alertas de todos los módulos.
-import { el } from '../../../core/ui/dom.js?v=7092fa90';
-import { icono } from '../../../core/ui/iconos.js?v=7092fa90';
-import { boton } from '../../../core/ui/tabla.js?v=7092fa90';
-import { dinero, hoyISO, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=7092fa90';
-import { mesesEntre, cargarEstado, sumarTotales, puntoEquilibrio, pct } from '../../resultados/datos.js?v=7092fa90';
-import { cargarAlertas } from '../alertas.js?v=7092fa90';
+import { el } from '../../../core/ui/dom.js?v=06a4b4f6';
+import { icono } from '../../../core/ui/iconos.js?v=06a4b4f6';
+import { boton } from '../../../core/ui/tabla.js?v=06a4b4f6';
+import { dinero, hoyISO, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=06a4b4f6';
+import { mesesEntre, cargarEstado, sumarTotales, puntoEquilibrio, pct } from '../../resultados/datos.js?v=06a4b4f6';
+import { cargarAlertas } from '../alertas.js?v=06a4b4f6';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const MES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];

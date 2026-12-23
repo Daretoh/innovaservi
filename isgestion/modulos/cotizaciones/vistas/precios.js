@@ -1,11 +1,11 @@
 // Listas de precios por cliente (lo que en el OS era "flota"): precio sin talla o por talla S/M/L/XL.
 // Al cotizar a ese cliente, el precio se sugiere desde su lista antes que desde el catálogo.
-import { el } from '../../../core/ui/dom.js?v=7092fa90';
-import { listado, boton } from '../../../core/ui/tabla.js?v=7092fa90';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=7092fa90';
-import { avisar } from '../../../core/ui/aviso.js?v=7092fa90';
-import { dinero } from '../../../core/ui/formato.js?v=7092fa90';
-import { nombreTercero, TALLAS } from '../datos.js?v=7092fa90';
+import { el } from '../../../core/ui/dom.js?v=06a4b4f6';
+import { listado, boton } from '../../../core/ui/tabla.js?v=06a4b4f6';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=06a4b4f6';
+import { avisar } from '../../../core/ui/aviso.js?v=06a4b4f6';
+import { dinero } from '../../../core/ui/formato.js?v=06a4b4f6';
+import { nombreTercero, TALLAS } from '../datos.js?v=06a4b4f6';
 
 const estado = { cliente: '' };
 

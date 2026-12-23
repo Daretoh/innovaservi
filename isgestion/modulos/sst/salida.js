@@ -1,10 +1,10 @@
 // Salida médica: formulario y documento con membrete. Los usan la lista (vistas/salidas.js) y la ficha (vistas/salida.js).
-import { el } from '../../core/ui/dom.js?v=7092fa90';
-import { abrirFormulario } from '../../core/ui/modal.js?v=7092fa90';
-import { avisar } from '../../core/ui/aviso.js?v=7092fa90';
-import { subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=7092fa90';
-import { hoyISO, hhmm } from '../../core/ui/formato.js?v=7092fa90';
-import { SINTOMAS, TRASLADOS, TIPOS_SALIDA, tipoSalida, cargarClientes } from './datos.js?v=7092fa90';
+import { el } from '../../core/ui/dom.js?v=06a4b4f6';
+import { abrirFormulario } from '../../core/ui/modal.js?v=06a4b4f6';
+import { avisar } from '../../core/ui/aviso.js?v=06a4b4f6';
+import { subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=06a4b4f6';
+import { hoyISO, hhmm } from '../../core/ui/formato.js?v=06a4b4f6';
+import { SINTOMAS, TRASLADOS, TIPOS_SALIDA, tipoSalida, cargarClientes } from './datos.js?v=06a4b4f6';
 
 const ahora = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(Math.floor(d.getMinutes() / 5) * 5).padStart(2, '0')}`; };
 
@@ -25,7 +25,7 @@ export function estilosSalidas() {
 
 // Genera el documento, lo guarda entre los archivos de la salida y reemplaza el anterior
 export async function generarDocumento(ctx, s, persona) {
-  const { pdfSalida } = await import('./documentos.js?v=7092fa90');
+  const { pdfSalida } = await import('./documentos.js?v=06a4b4f6');
   const doc = await pdfSalida(ctx, s, persona);
   const archivo = new File([doc.output('blob')], `Salida médica ${s.fecha}.pdf`, { type: 'application/pdf' });
   const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'sst', archivo, tabla: 'sst_salidas', registroId: s.id });

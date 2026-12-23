@@ -3,11 +3,11 @@
 // turno en día hábil (el viernes desde su salida_viernes) y todo el sábado, domingo o feriado; con Artículo 22 no hay
 // extras. Un spot cobra todas sus horas: no tiene "extras". Al tocar una fila se ve el detalle por día.
 // Las condiciones (turno, modo, valor hora) son de Remuneraciones: sin permiso de verlas solo se muestran las horas.
-import { el } from '../../../core/ui/dom.js?v=7092fa90';
-import { icono } from '../../../core/ui/iconos.js?v=7092fa90';
-import { boton } from '../../../core/ui/tabla.js?v=7092fa90';
-import { avisar } from '../../../core/ui/aviso.js?v=7092fa90';
-import { hoyISO, rangoMes, nombreMes, fechaCorta, nombreDia, horas, hhmm, dinero } from '../../../core/ui/formato.js?v=7092fa90';
+import { el } from '../../../core/ui/dom.js?v=06a4b4f6';
+import { icono } from '../../../core/ui/iconos.js?v=06a4b4f6';
+import { boton } from '../../../core/ui/tabla.js?v=06a4b4f6';
+import { avisar } from '../../../core/ui/aviso.js?v=06a4b4f6';
+import { hoyISO, rangoMes, nombreMes, fechaCorta, nombreDia, horas, hhmm, dinero } from '../../../core/ui/formato.js?v=06a4b4f6';
 
 const estado = { mes: hoyISO().slice(0, 7), abierto: null };
 const nombre = (p) => [p.nombres, p.apellido_paterno, p.apellido_materno].filter(Boolean).join(' ');
@@ -17,16 +17,20 @@ export default async function vista(ctx) {
   const conRemu = ctx.puede('remu', 'ver');
   const verMonto = conRemu;
   const { desde, hasta } = rangoMes(estado.mes);
-  const d = await import('../../remu/datos.js?v=7092fa90');
+  const d = await import('../../remu/datos.js?v=06a4b4f6');
   const base0 = await d.cargarBase(ctx);
   // Externos que facturan (Remuneraciones 010): sus horas también se resumen aquí, como por hora
   const base = { ...base0, vinculos: [...base0.vinculos, ...(base0.externos ?? [])] };
   const R = await d.calcularRango(ctx, base, { desde, hasta, itemsMes: estado.mes });
   const filas = R.filas.filter((f) => f.totMin > 0).map((f) => {
     const fijo = conRemu && f.modo === 'fijo';
-    const extraHabil = fijo ? f.detalle.filter((x) => !x.especial).reduce((s, x) => s + x.pagoMin, 0) : 0;
-    const extraEspecial = fijo ? f.detalle.filter((x) => x.especial).reduce((s, x) => s + x.pagoMin, 0) : 0;
-    return { f, fijo, extraHabil, extraEspecial, extra: extraHabil + extraEspecial, normales: fijo ? f.totMin - extraHabil - extraEspecial : null,
+    // Días anteriores a su contrato fijo (fijo_desde): se pagan completos por hora, no son extra
+    const previo = (x) => fijo && !!f.condicion?.fijo_desde && x.fecha < f.condicion.fijo_desde;
+    const sumar = (cual) => (fijo ? f.detalle.filter((x) => !previo(x) && cual(x)).reduce((s, x) => s + x.pagoMin, 0) : 0);
+    const extraHabil = sumar((x) => !x.especial);
+    const extraEspecial = sumar((x) => x.especial);
+    const porHora = f.detalle.filter(previo).reduce((s, x) => s + x.pagoMin, 0);
+    return { f, fijo, previo, porHora, extraHabil, extraEspecial, extra: extraHabil + extraEspecial, normales: fijo ? f.totMin - porHora - extraHabil - extraEspecial : null,
       montoExtra: fijo ? Math.round(((extraHabil + extraEspecial) / 60) * f.vh) : null };
   }).sort((a, b) => nombre(a.f.persona).localeCompare(nombre(b.f.persona)));
 
@@ -45,7 +49,8 @@ export default async function vista(ctx) {
       const id = x.f.vinculo.persona_id; const abierto = estado.abierto === id;
       const fila = el('tr', { class: `fila-enlace${x.fijo ? ' fila-fijo' : ''}`, title: abierto ? 'Ocultar el detalle' : 'Ver el detalle por día', onclick: () => { estado.abierto = abierto ? null : id; pintar(); } },
         el('td', {}, icono(abierto ? 'abajo' : 'derecha', { tam: 14 }), ' ', el('strong', {}, nombre(x.f.persona)),
-          el('span', { class: 'texto-chico texto-suave' }, el('br'), x.fijo ? `Fijo${x.f.ventana ? ` · turno ${x.f.ventana}` : ''}${x.f.condicion?.salida_viernes ? ` · viernes hasta ${hhmm(x.f.condicion.salida_viernes)}` : ''}${x.f.condicion?.art22 ? ' · Art. 22' : ''}` : conRemu ? 'Por hora (todas sus horas se pagan)' : '')),
+          el('span', { class: 'texto-chico texto-suave' }, el('br'), x.fijo ? `Fijo${x.f.ventana ? ` · turno ${x.f.ventana}` : ''}${x.f.condicion?.salida_viernes ? ` · viernes hasta ${hhmm(x.f.condicion.salida_viernes)}` : ''}${x.f.condicion?.art22 ? ' · Art. 22' : ''}` : conRemu ? 'Por hora (todas sus horas se pagan)' : '',
+            x.porHora ? [el('br'), `Antes de ser fijo (${fechaCorta(x.f.condicion.fijo_desde)}): ${horas(x.porHora)} por hora${verMonto ? ` · ${dinero(Math.round((x.porHora / 60) * x.f.vh))}` : ''}`] : null)),
         el('td', { class: 'num' }, String(x.f.dias)),
         el('td', { class: 'num' }, hm(x.f.totMin)),
         el('td', { class: 'num' }, x.fijo ? hm(x.normales) : '—'),
@@ -55,13 +60,13 @@ export default async function vista(ctx) {
         verMonto ? el('td', { class: 'num' }, x.fijo ? dinero(x.montoExtra) : '—') : null);
       if (!abierto) return [fila];
       const det = el('tr', { class: 'asis-res-detalle' }, el('td', { colspan: verMonto ? 8 : 7 },
-        el('table', { class: 'tabla tabla-compacta' },
-          el('thead', {}, el('tr', {}, ['Día', 'Registros', 'Horas', ...(x.fijo ? ['Extra'] : [])].map((t) => el('th', {}, t)))),
+        el('table', { class: 'tabla tabla-compacta asis-res-dias' },
+          el('thead', {}, el('tr', {}, ['Día', 'Registros', 'Horas', ...(x.fijo ? ['Extra'] : [])].map((t, i) => el('th', { class: i > 1 ? 'num' : null }, t)))),
           el('tbody', {}, x.f.detalle.filter((dd) => dd.min > 0).map((dd) => el('tr', { class: dd.especial ? 'asis-res-especial' : null },
             el('td', {}, `${nombreDia(dd.fecha)} ${fechaCorta(dd.fecha)}`, dd.feriado ? el('span', { class: 'texto-chico texto-suave' }, ` · ${R.feriados.get(dd.fecha) ?? 'feriado'}`) : null),
             el('td', {}, dd.registros.map((r) => `${hhmm(r.entrada)}–${hhmm(r.salida)}`).join(' · ')),
             el('td', { class: 'num' }, hm(dd.min)),
-            x.fijo ? el('td', { class: 'num' }, dd.pagoMin ? el('strong', {}, hm(dd.pagoMin)) : '—') : null))))));
+            x.fijo ? el('td', { class: 'num' }, x.previo(dd) ? el('span', { class: 'texto-suave' }, 'Por hora') : dd.pagoMin ? el('strong', {}, hm(dd.pagoMin)) : '—') : null))))));
       return [fila, det];
     }) : [el('tr', {}, el('td', { colspan: verMonto ? 8 : 7, class: 'tabla-vacia' }, icono('reloj', { tam: 28 }), 'Sin horas en el mes.'))]));
   };
@@ -70,11 +75,11 @@ export default async function vista(ctx) {
 
   const totalExtra = filas.reduce((s, x) => s + x.extra, 0);
   const exportar = async () => {
-    const { exportarExcel } = await import('../../../core/excel.js?v=7092fa90');
+    const { exportarExcel } = await import('../../../core/excel.js?v=06a4b4f6');
     await exportarExcel(ctx, {
       titulo: 'Resumen de horas del mes', subtitulo: nombreMes(estado.mes), nombre: `horas-${estado.mes}`,
-      columnas: ['Trabajador', 'Tipo', { t: 'Días', tipo: 'numero' }, { t: 'Horas', tipo: 'horas' }, { t: 'Normales', tipo: 'horas' }, { t: 'Extra hábil', tipo: 'horas' }, { t: 'Extra fin de semana y feriado', tipo: 'horas' }, { t: 'Total extra', tipo: 'horas' }, ...(verMonto ? [{ t: 'Monto extra', tipo: 'dinero' }] : [])],
-      filas: filas.map((x) => [nombre(x.f.persona), x.fijo ? 'Fijo' : 'Por hora', x.f.dias, x.f.totMin, x.normales, x.fijo ? x.extraHabil : null, x.fijo ? x.extraEspecial : null, x.fijo ? x.extra : null, ...(verMonto ? [x.montoExtra] : [])]),
+      columnas: ['Trabajador', 'Tipo', { t: 'Días', tipo: 'numero' }, { t: 'Horas', tipo: 'horas' }, { t: 'Normales', tipo: 'horas' }, { t: 'Extra hábil', tipo: 'horas' }, { t: 'Extra fin de semana y feriado', tipo: 'horas' }, { t: 'Total extra', tipo: 'horas' }, { t: 'Por hora antes de ser fijo', tipo: 'horas' }, ...(verMonto ? [{ t: 'Monto extra', tipo: 'dinero' }] : [])],
+      filas: filas.map((x) => [nombre(x.f.persona), x.fijo ? 'Fijo' : 'Por hora', x.f.dias, x.f.totMin, x.normales, x.fijo ? x.extraHabil : null, x.fijo ? x.extraEspecial : null, x.fijo ? x.extra : null, x.porHora || null, ...(verMonto ? [x.montoExtra] : [])]),
       nota: 'Extra: fuera del turno en día hábil y todo el sábado, domingo o feriado (fijos). Los trabajadores por hora cobran todas sus horas.',
     });
   };

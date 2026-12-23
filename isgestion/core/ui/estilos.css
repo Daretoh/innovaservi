@@ -2722,6 +2722,7 @@ a.tar2-fila, a.tar2-fila:hover { text-decoration: none; color: var(--texto); }
 .aviso-bandeja.aviso-ok { border-color: var(--ok); }
 .asis-res-detalle > td { background: var(--fondo-sutil); padding: 6px 10px 10px 28px; }
 .asis-res-detalle .tabla { margin: 0; }
+.asis-res-detalle .asis-res-dias { width: 100%; max-width: 640px; }
 .asis-res-especial td { color: var(--prox); }
 .asis-res-mes { display: inline-flex; align-items: center; gap: 4px; }
 .asis-res-mes .campo { width: auto; }
