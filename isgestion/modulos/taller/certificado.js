@@ -2,7 +2,7 @@
 // Dos formatos de IS Performance: guantera (tarjeta de 9,5 × 13 cm, frente negro y reverso) y el clásico en hoja carta. Lo mínimo que pide el DS 22/2006 art. 16
 // (agregado por el DS 70/2019): patente, certificado de flamabilidad, filtro UV si tiene, factor de transmisión de luz,
 // vidrios, instalador con RUT, domicilio, correo y teléfono, fecha, firma y timbre.
-import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=084c9a1d';
+import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=8ba11047';
 
 export const VIDRIOS = [{ nombre: 'Laterales Traseros', pct: '28%' }, { nombre: 'Luneta Trasera', pct: '28%' }, { nombre: 'Laterales Delanteros', pct: '70%' }];
 export const CAMPOS_BASE = ['vidrios', 'instalador', 'rut', 'direccion', 'telefono', 'correo', 'flama1', 'flama2', 'uv', 'norma', 'timbre', 'cuidados', 'web'];

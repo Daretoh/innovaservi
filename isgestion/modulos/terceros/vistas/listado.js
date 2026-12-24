@@ -1,7 +1,7 @@
 // Clientes y proveedores de la empresa activa. Tocar una fila abre su ficha (editar).
-import { el } from '../../../core/ui/dom.js?v=084c9a1d';
-import { listado, boton } from '../../../core/ui/tabla.js?v=084c9a1d';
-import { fichaTercero } from '../formulario.js?v=084c9a1d';
+import { el } from '../../../core/ui/dom.js?v=8ba11047';
+import { listado, boton } from '../../../core/ui/tabla.js?v=8ba11047';
+import { fichaTercero } from '../formulario.js?v=8ba11047';
 
 export default async function vista(ctx) {
   const { data, error } = await ctx.api

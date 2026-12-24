@@ -1,10 +1,10 @@
 // Documentos PDF de Prevención SST con el membrete de la empresa: salida a atención médica,
 // formulario de investigación de accidentes (informe mensual) y registro de entrega para firmar.
 // Formatos tomados de InnovaGestión; los datos de la empresa salen de la empresa y de sst_config.
-import { cargarJsPdf, cargarLogo, rgb, sellar, contactoEmpresa } from '../../core/pdf.js?v=084c9a1d';
-import { nombreEmpresa } from '../../core/empresas.js?v=084c9a1d';
-import { fechaLarga, hhmm } from '../../core/ui/formato.js?v=084c9a1d';
-import { SINTOMAS, tipoSalida, TIPOS_ACC, GRAVEDAD, mesTexto, nombreDe } from './datos.js?v=084c9a1d';
+import { cargarJsPdf, cargarLogo, rgb, sellar, contactoEmpresa } from '../../core/pdf.js?v=8ba11047';
+import { nombreEmpresa } from '../../core/empresas.js?v=8ba11047';
+import { fechaLarga, hhmm } from '../../core/ui/formato.js?v=8ba11047';
+import { SINTOMAS, tipoSalida, TIPOS_ACC, GRAVEDAD, mesTexto, nombreDe } from './datos.js?v=8ba11047';
 
 const M = 15;
 const TEXTO = [28, 35, 48];

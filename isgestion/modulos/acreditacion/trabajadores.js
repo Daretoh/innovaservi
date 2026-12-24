@@ -2,17 +2,17 @@
 // cada trabajador (general o por lugar), estado de cada uno (Validado, Por vencer, Listo para enviar, Enviado, Faltan
 // documentos), marca de validación con vigencia, "a quién validar" (faenas de los próximos 14 días y validaciones por
 // vencer) y ZIP con lo que pide el cliente (LEEME con faltantes y lo que va desde Buk; fotos achicadas; partes de 20 MB).
-import { el } from '../../core/ui/dom.js?v=084c9a1d';
-import { icono } from '../../core/ui/iconos.js?v=084c9a1d';
-import { boton } from '../../core/ui/tabla.js?v=084c9a1d';
-import { abrirFormulario } from '../../core/ui/modal.js?v=084c9a1d';
-import { avisar } from '../../core/ui/aviso.js?v=084c9a1d';
-import { urlsFirmadas } from '../../core/adjuntos.js?v=084c9a1d';
-import { comprimirFoto } from '../../core/imagenes.js?v=084c9a1d';
-import { cargarScript } from '../../core/cargar-script.js?v=084c9a1d';
-import { fechaLarga, hoyISO, sumarDias } from '../../core/ui/formato.js?v=084c9a1d';
-import { nombrePreventivo } from './preventivo.js?v=084c9a1d';
-import { firmadoPreventivo } from './catalogo.js?v=084c9a1d';
+import { el } from '../../core/ui/dom.js?v=8ba11047';
+import { icono } from '../../core/ui/iconos.js?v=8ba11047';
+import { boton } from '../../core/ui/tabla.js?v=8ba11047';
+import { abrirFormulario } from '../../core/ui/modal.js?v=8ba11047';
+import { avisar } from '../../core/ui/aviso.js?v=8ba11047';
+import { urlsFirmadas } from '../../core/adjuntos.js?v=8ba11047';
+import { comprimirFoto } from '../../core/imagenes.js?v=8ba11047';
+import { cargarScript } from '../../core/cargar-script.js?v=8ba11047';
+import { fechaLarga, hoyISO, sumarDias } from '../../core/ui/formato.js?v=8ba11047';
+import { nombrePreventivo } from './preventivo.js?v=8ba11047';
+import { firmadoPreventivo } from './catalogo.js?v=8ba11047';
 
 export const ESTADOS = { validado: ['Validado', 'chip-ok'], por_vencer: ['Por vencer', 'chip-prox'], listo: ['Listo para enviar', 'chip-pend'], enviado: ['Enviado', 'chip-pend'], rechazado: ['Rechazado', 'chip-venc'], faltan: ['Faltan documentos', 'chip-venc'] };
 const CERO = '00000000-0000-0000-0000-000000000000';
@@ -22,7 +22,7 @@ const MAX_PARTE = 20 * 1024 * 1024;
 // Datos de acreditación de trabajadores de la empresa (todos los clientes)
 export async function cargarAcreditacion(ctx) {
   const e = ctx.empresa.id;
-  const m = await import('../rrhh/datos.js?v=084c9a1d');
+  const m = await import('../rrhh/datos.js?v=8ba11047');
   const [rrhh, req, val, sit] = await Promise.all([
     m.cargarRrhh(ctx),
     ctx.api.from('acr_req_trabajador').select('*').eq('empresa_id', e).order('orden'),
@@ -32,7 +32,7 @@ export async function cargarAcreditacion(ctx) {
   const d = { m, rrhh, req: req.data ?? [], val: val.data ?? [], sitios: sit.data ?? [], preventivos: new Map(), firmados: new Map() };
   // Lo que se pide firmado de Prevención SST (Acreditación 006): solo si algún cliente lo pide
   if (d.req.some((r) => r.sst_documento_id) && ctx.puede('sst', 'ver')) {
-    const [a, b] = await Promise.all([import('./preventivo.js?v=084c9a1d'), import('./papeles.js?v=084c9a1d')]);
+    const [a, b] = await Promise.all([import('./preventivo.js?v=8ba11047'), import('./papeles.js?v=8ba11047')]);
     [d.preventivos, d.firmados] = await Promise.all([a.cargarPreventivos(ctx).catch(() => new Map()), b.firmadosSst(ctx)]);
   }
   return d;
@@ -125,7 +125,7 @@ export async function descargarZip(ctx, d, cliente, vinculos, b, sitioId = null)
     const leeme = [`Acreditación para ${cliente.nombre_fantasia || cliente.razon_social} · ${fechaLarga(hoyISO())}`, ''];
     const archivos = [];   // { carpeta, nombre, ruta }
     // Todo lo firmado en Prevención SST (RC, PTS, IRL, EPP…) va también, en su subcarpeta (2026-12-18, pedido de Enzo)
-    const firmadosSst = await (await import('./papeles.js?v=084c9a1d')).firmadosSst(ctx);
+    const firmadosSst = await (await import('./papeles.js?v=8ba11047')).firmadosSst(ctx);
     for (const v of vinculos) {
       const est = estadoTrabajador(d, cliente.id, sitioId, v.persona_id);
       const carpeta = limpio(`${v.personas.apellido_paterno ?? ''} ${v.personas.nombres ?? ''} (${v.personas.rut ?? ''})`);

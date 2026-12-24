@@ -1,19 +1,19 @@
 // Trabajadores ordenado (2026-12-22, pedido de Enzo): lista en filas por tipo de vínculo y ficha con resumen y
 // documentos por tipo.
-import { el } from '../../core/ui/dom.js?v=084c9a1d';
-import { icono } from '../../core/ui/iconos.js?v=084c9a1d';
-import { hoyISO, fechaLarga, telefono } from '../../core/ui/formato.js?v=084c9a1d';
-import { avisar } from '../../core/ui/aviso.js?v=084c9a1d';
-import { urlFirmada } from '../../core/adjuntos.js?v=084c9a1d';
-import { estadoDoc, chipEstado, nombreCompleto, avatar, nivel } from './datos.js?v=084c9a1d';
-import { mismoNombre } from './firmados.js?v=084c9a1d';
-import { lineaTarjeta } from './actividad.js?v=084c9a1d';
+import { el } from '../../core/ui/dom.js?v=8ba11047';
+import { icono } from '../../core/ui/iconos.js?v=8ba11047';
+import { hoyISO, fechaLarga, telefono } from '../../core/ui/formato.js?v=8ba11047';
+import { avisar } from '../../core/ui/aviso.js?v=8ba11047';
+import { urlFirmada } from '../../core/adjuntos.js?v=8ba11047';
+import { estadoDoc, chipEstado, nombreCompleto, avatar, nivel } from './datos.js?v=8ba11047';
+import { mismoNombre } from './firmados.js?v=8ba11047';
+import { lineaTarjeta } from './actividad.js?v=8ba11047';
 
 const fecha = (d) => new Date(`${d}T12:00`).toLocaleDateString('es-CL');
 // Los estilos se cargan una vez; la vista los espera para no verse desordenada mientras llegan
 let css = null;
 export const ponerCss = () => (css ??= new Promise((ok) => {
-  const l = el('link', { rel: 'stylesheet', href: new URL('./orden.css?v=084c9a1d', import.meta.url).href });
+  const l = el('link', { rel: 'stylesheet', href: new URL('./orden.css?v=8ba11047', import.meta.url).href });
   l.onload = l.onerror = () => ok(); setTimeout(ok, 3000);
   document.head.append(l);
 }));

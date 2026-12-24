@@ -2,8 +2,8 @@
 // const p = panelSubida(); p.estado('Subiendo video.mp4 (84 MB)', 0.4); … p.cerrar();
 // Al terminar se puede dejar un momento el resultado a la vista (2026-12-09: "la barra de cargando pasa
 // desapercibida, no sé si cargaron o no"): p.fin('5 fotos subidas', 'ok' | 'aviso' | 'error', ms).
-import { el } from './dom.js?v=084c9a1d';
-import { icono } from './iconos.js?v=084c9a1d';
+import { el } from './dom.js?v=8ba11047';
+import { icono } from './iconos.js?v=8ba11047';
 
 export function panelSubida({ icono: ico = 'video' } = {}) {
   const texto = el('span', { class: 'subida-texto' });

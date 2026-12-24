@@ -23,7 +23,7 @@
 .ed-sel[hidden] { display: none; }
 .ed-sel span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ed-escribir { display: flex; gap: 6px; align-items: flex-end; }
-.ed-entrada { flex: 1; resize: vertical; }
+.ed-entrada { resize: vertical; width: 100%; box-sizing: border-box; }
 @media (max-width: 1000px) {
   .ed-grid { grid-template-columns: 1fr; }
   .ed-chat { position: static; max-height: none; }
@@ -68,3 +68,38 @@
 .ed-papel .edf-caja:hover .edf-ctrl, .ed-papel .edf-caja:focus-within .edf-ctrl { visibility: visible; opacity: 1; }
 .edf-caja.edf-moviendo .edf-ctrl { visibility: hidden; opacity: 0; }
 @media (hover: none) { .ed-papel .edf-ctrl { visibility: visible; opacity: 1; } }
+
+/* Botones de cada sección y bloque (editor-partes.js) */
+.ed-titulo { position: relative; margin: 18px 0 8px; }
+.ed-papel .ed-titulo h2 { margin: 0; padding-right: 128px; min-height: 30px; box-sizing: border-box; }
+.ed-papel h2.ed-sin-titulo { background: transparent; color: var(--texto); outline: 1px dashed var(--borde); outline-offset: -1px; }
+.ed-papel h2.ed-sin-titulo:empty::before { content: 'Sin título (no sale en el documento)'; color: var(--texto-suave); font-weight: 400; text-transform: none; }
+.ed-bloque { position: relative; }
+.ed-barra { display: flex; gap: 2px; align-items: center; user-select: none; }
+.ed-bt { display: inline-grid; place-items: center; width: 28px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; font: inherit; font-size: 12px; }
+.ed-bt-texto { width: auto; padding: 0 8px; white-space: nowrap; }
+.ed-bt:disabled { opacity: .35; cursor: default; }
+.ed-barra-sec { position: absolute; right: 4px; top: 2px; color: var(--sobre-empresa); }
+.ed-sin-titulo + .ed-barra-sec { color: var(--texto-suave); }
+.ed-barra-sec .ed-bt:not(:disabled):hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+.ed-barra-blo { position: absolute; right: 0; bottom: calc(100% - 3px); z-index: 6; padding: 2px; border: 1px solid var(--borde); border-radius: 8px; background: var(--superficie); color: var(--texto-suave); box-shadow: var(--sombra-suave); visibility: hidden; opacity: 0; transition: opacity .12s; }
+.ed-barra-abajo { bottom: auto; top: calc(100% - 3px); }
+.ed-barra-blo .ed-bt:not(:disabled):hover { background: var(--hover); color: var(--empresa); }
+.ed-bloque:hover > .ed-barra-blo, .ed-bloque:focus-within > .ed-barra-blo { visibility: visible; opacity: 1; z-index: 7; }
+.ed-bloque.ed-marcado > .ed-barra-blo { visibility: visible; opacity: 1; }
+.ed-agregar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 8px 10px; border: 1px dashed var(--borde); border-radius: 8px; color: var(--texto-suave); font-size: 12.5px; }
+.ed-agregar .ed-bt { border: 1px solid var(--borde); color: var(--texto); }
+.ed-seccion-mas { margin-top: 16px; }
+@media (max-width: 600px) { .rv-barra-acciones:has(+ .ed-grid) { position: static; } .rv-barra-acciones:has(+ .ed-grid) .boton { flex: 1 1 45%; } .ed-bt { width: 32px; height: 30px; } .ed-bt-texto { width: auto; } .ed-papel .ed-titulo h2 { padding-right: 144px; min-height: 34px; } .ed-barra-blo { flex-wrap: wrap; justify-content: flex-end; } }
+
+/* Referencias para la IA (SST 013): archivos, imágenes y enlaces del documento */
+.ed-refs { border: 1px solid var(--borde); border-radius: 10px; padding: .4rem .6rem; background: var(--fondo-sutil); }
+.ed-refs > summary { display: flex; align-items: center; gap: .4rem; cursor: pointer; font-weight: 600; font-size: .9rem; list-style: none; }
+.ed-refs > summary::-webkit-details-marker { display: none; }
+.ed-refs[open] > summary { margin-bottom: .3rem; }
+.ed-refs-lista { display: grid; gap: .15rem; margin: .3rem 0; max-height: 11rem; overflow: auto; }
+.ed-ref { display: flex; align-items: center; gap: .4rem; padding: .15rem 0; }
+.ed-ref-nombre { flex: 1; min-width: 0; display: grid; text-align: left; background: none; border: 0; padding: 0; color: var(--texto); cursor: pointer; font: inherit; font-size: .88rem; }
+.ed-ref-nombre > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-ref-nombre:hover > span:first-child { text-decoration: underline; }
+.ed-refs-acc { display: flex; flex-wrap: wrap; gap: .3rem; }

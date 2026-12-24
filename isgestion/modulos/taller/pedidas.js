@@ -1,13 +1,13 @@
 // Horas pedidas en línea (Marketing 006: agenda pública /agenda/): franja arriba de la Agenda del taller con las que
 // esperan confirmación. Confirmar crea cliente (o usa el del teléfono), vehículo (por patente) y la orden agendada con
 // el servicio; se puede cambiar el día y la hora. Rechazar pide el motivo. Después, avisar al cliente por WhatsApp.
-import { el } from '../../core/ui/dom.js?v=084c9a1d';
-import { icono } from '../../core/ui/iconos.js?v=084c9a1d';
-import { boton } from '../../core/ui/tabla.js?v=084c9a1d';
-import { avisar } from '../../core/ui/aviso.js?v=084c9a1d';
-import { abrirFormulario } from '../../core/ui/modal.js?v=084c9a1d';
-import { nombreDia, fechaCorta, hhmm } from '../../core/ui/formato.js?v=084c9a1d';
-import { verPatente } from './datos.js?v=084c9a1d';
+import { el } from '../../core/ui/dom.js?v=8ba11047';
+import { icono } from '../../core/ui/iconos.js?v=8ba11047';
+import { boton } from '../../core/ui/tabla.js?v=8ba11047';
+import { avisar } from '../../core/ui/aviso.js?v=8ba11047';
+import { abrirFormulario } from '../../core/ui/modal.js?v=8ba11047';
+import { nombreDia, fechaCorta, hhmm } from '../../core/ui/formato.js?v=8ba11047';
+import { verPatente } from './datos.js?v=8ba11047';
 
 const whatsapp = (tel, texto) => {
   let d = String(tel ?? '').replace(/\D/g, '');

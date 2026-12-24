@@ -3,9 +3,9 @@
 // que se entrega cada mes. Lo usan "Qué pide", los documentos de un punto y el lector de bases.
 // Ítem: { id, origen, grupo, nombre, modos } · id = E:<acr_tipos> · S:<sst_documentos> · T:<slug de rrhh_tipos_doc> · M:<nombre>
 // modos: 'doc' (se entrega el documento), 'trab' (lo tiene cada trabajador), 'mes' (se entrega cada mes)
-import { porTipo } from '../rrhh/orden.js?v=084c9a1d';
-import { nombrePreventivo } from './preventivo.js?v=084c9a1d';
-import { REQUISITOS } from './sugeridos.js?v=084c9a1d';
+import { porTipo } from '../rrhh/orden.js?v=8ba11047';
+import { nombrePreventivo } from './preventivo.js?v=8ba11047';
+import { REQUISITOS } from './sugeridos.js?v=8ba11047';
 
 export const ORIGENES = ['Prevención SST', 'Empresa', 'Trabajador', 'Buk', 'Cada mes'];
 export const MODOS = { doc: 'El documento', trab: 'Firmado por cada uno', mes: 'Cada mes' };

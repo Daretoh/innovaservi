@@ -2,16 +2,16 @@
 // (Edge Function leer-documento, modo requisitos) lo separa en puntos, dice de qué tipo es cada uno y busca en ISgestión
 // qué documento lo cumple. La persona lo revisa y corrige; recién al confirmar se ordena la carpeta (acr_aplicar_bases,
 // todo o nada). No se borra nada: lo que ya estaba conserva sus archivos.
-import { el } from '../../core/ui/dom.js?v=084c9a1d';
-import { icono } from '../../core/ui/iconos.js?v=084c9a1d';
-import { boton } from '../../core/ui/tabla.js?v=084c9a1d';
-import { avisar } from '../../core/ui/aviso.js?v=084c9a1d';
-import { subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=084c9a1d';
-import { prepararArchivos } from '../../core/imagenes.js?v=084c9a1d';
-import { leerArchivosConIA } from '../../core/lector-ia.js?v=084c9a1d';
-import { selector, ventana, ponerCss } from './selector.js?v=084c9a1d';
-import { paraBase, idDe, docsDePunto } from './catalogo.js?v=084c9a1d';
-import { estadoPunto } from './datos.js?v=084c9a1d';
+import { el } from '../../core/ui/dom.js?v=8ba11047';
+import { icono } from '../../core/ui/iconos.js?v=8ba11047';
+import { boton } from '../../core/ui/tabla.js?v=8ba11047';
+import { avisar } from '../../core/ui/aviso.js?v=8ba11047';
+import { subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=8ba11047';
+import { prepararArchivos } from '../../core/imagenes.js?v=8ba11047';
+import { leerArchivosConIA } from '../../core/lector-ia.js?v=8ba11047';
+import { selector, ventana, ponerCss } from './selector.js?v=8ba11047';
+import { paraBase, idDe, docsDePunto } from './catalogo.js?v=8ba11047';
+import { estadoPunto } from './datos.js?v=8ba11047';
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const TIPOS = [['empresa|unica', 'De la empresa'], ['empresa|mensual', 'Cada mes'], ['trabajador|unica', 'De cada trabajador'], ['terreno|unica', 'En terreno']];
@@ -80,7 +80,7 @@ export async function abrirLector(ctx, { c, nombre, items, docs, req, cumplimien
     try {
       const word = fs.find((f) => f.type === DOCX || /\.docx$/i.test(f.name));
       const extra = { catalogo: refs.catalogo, existentes: refs.existentes };
-      if (word) { const { leerContenido } = await import('../sst/revisar-ia.js?v=084c9a1d'); extra.texto = (await leerContenido(word)).texto; archivos = [word]; }
+      if (word) { const { leerContenido } = await import('../sst/revisar-ia.js?v=8ba11047'); extra.texto = (await leerContenido(word)).texto; archivos = [word]; }
       const r = await leerArchivosConIA(ctx.api, { empresaId: ctx.empresa.id, modulo: 'acreditacion', modo: 'requisitos', fuentes: word ? [] : fs, extra });
       if (!v.d.isConnected) return;
       puntos = leerPuntos(r.datos, refs); titulo = String(r.datos?.titulo ?? '').slice(0, 280).trim() || fs[0].name.replace(/\.\w+$/, '');
