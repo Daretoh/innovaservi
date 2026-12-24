@@ -1,12 +1,12 @@
 // Estado documental: por documento (desplegables con quién lo tiene y a quién le falta, como en InnovaGestión) o
 // matriz persona × tipo de documento, con resumen y filtros.
-import { el } from '../../../core/ui/dom.js?v=06a4b4f6';
-import { icono } from '../../../core/ui/iconos.js?v=06a4b4f6';
-import { asignadosConPendientes, DIAS_PROXIMAS } from '../proximas.js?v=06a4b4f6';
-import { cargarRrhh, cumplimiento, estadoDoc, iconoEstado, nombreCompleto, nivel } from '../datos.js?v=06a4b4f6';
-import { plegable } from '../../../core/ui/plegable.js?v=06a4b4f6';
-import { porTipo as agruparTipos, tarjetasTipo, cuentaTipo, ponerCss } from '../orden.js?v=06a4b4f6';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=06a4b4f6';
+import { el } from '../../../core/ui/dom.js?v=084c9a1d';
+import { icono } from '../../../core/ui/iconos.js?v=084c9a1d';
+import { asignadosConPendientes, DIAS_PROXIMAS } from '../proximas.js?v=084c9a1d';
+import { cargarRrhh, cumplimiento, estadoDoc, iconoEstado, nombreCompleto, nivel } from '../datos.js?v=084c9a1d';
+import { plegable } from '../../../core/ui/plegable.js?v=084c9a1d';
+import { porTipo as agruparTipos, tarjetasTipo, cuentaTipo, ponerCss } from '../orden.js?v=084c9a1d';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=084c9a1d';
 
 const filtro = { tipo: null, problemas: false, modo: 'documento' };
 const ORDEN = { venc: 0, pend: 1, prox: 2, ok: 3, na: 4 };

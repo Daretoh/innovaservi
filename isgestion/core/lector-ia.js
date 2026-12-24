@@ -1,7 +1,7 @@
 // Lectura de documentos con IA (Gemini en la Edge Function leer-documento), igual al lector de Finanzas de
 // InnovaGestión: lee al agregar la foto, sin botón. La clave está solo en el servidor.
 // modo: compra (boleta o factura de un proveedor) · venta (factura emitida) · pago (comprobante) · sindoc (sin documento).
-import { comprimirFoto, esImagen } from './imagenes.js?v=06a4b4f6';
+import { comprimirFoto, esImagen } from './imagenes.js?v=084c9a1d';
 
 let sinClave = false;   // si el servidor no tiene la clave, no se vuelve a intentar en esta sesión
 export const iaDisponible = () => !sinClave;
@@ -38,7 +38,8 @@ export const leerVencConIA = (api, { empresaId, modulo, fuentes }) => leerArchiv
 
 // Fotos o PDF (archivos o URL firmadas) con cualquier modo de leer-documento. modulo: el que pide la lectura (el
 // servidor revisa que el usuario pueda crear o editar ahí). Devuelve { datos, modelo, ms } o lanza.
-export async function leerArchivosConIA(api, { empresaId, modulo, modo, fuentes }) {
+// extra: datos propios del modo (requisitos: catalogo, existentes y, si es Word, texto en vez de archivos).
+export async function leerArchivosConIA(api, { empresaId, modulo, modo, fuentes, extra = {} }) {
   if (sinClave) throw new Error('La lectura con IA no está configurada');
   const partes = [];
   for (const f of fuentes) {
@@ -53,8 +54,8 @@ export async function leerArchivosConIA(api, { empresaId, modulo, modo, fuentes 
       if (/^image\/(jpeg|png|webp)$/.test(j.type)) partes.push({ mime: j.type, data: await aBase64(j) });
     }
   }
-  if (!partes.length) throw new Error('La IA lee fotos o PDF');
-  const { data, error } = await api.functions.invoke('leer-documento', { body: { empresa_id: empresaId, modo, modulo, images: partes.slice(0, 4) } });
+  if (!partes.length && !extra.texto) throw new Error('La IA lee fotos o PDF');
+  const { data, error } = await api.functions.invoke('leer-documento', { body: { ...extra, empresa_id: empresaId, modo, modulo, images: partes.slice(0, 4) } });
   if (error) {
     let j = null; try { j = await error.context?.json?.(); } catch { /* sin cuerpo */ }
     if (j?.sinClave) sinClave = true;

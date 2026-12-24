@@ -1,8 +1,8 @@
 // Formatos del cliente (SST 009): el PDF original del cliente (ej.: AST y permiso de trabajo crítico de Cermaq) con campos
 // para rellenar encima. Al imprimir se escribe sobre el original: queda el formato del cliente tal cual, sin nada de
 // ISgestión. pdf.js 3.11.174 (ver y detectar) y pdf-lib 1.17.1 (escribir), desde cdnjs, se cargan solo al usarlos.
-import { aISO } from '../../core/ui/formato.js?v=06a4b4f6';
-import { clientesTerreno, vinculosTerreno } from '../terreno/datos.js?v=06a4b4f6';
+import { aISO } from '../../core/ui/formato.js?v=084c9a1d';
+import { clientesTerreno, vinculosTerreno } from '../terreno/datos.js?v=084c9a1d';
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';

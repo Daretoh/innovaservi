@@ -1,21 +1,22 @@
 // Requisitos por mandante: resumen de cumplimiento de cada cliente que acredita a la empresa.
-import { el } from '../../../core/ui/dom.js?v=06a4b4f6';
-import { icono } from '../../../core/ui/iconos.js?v=06a4b4f6';
-import { nombreMes, moverMes } from '../../../core/ui/formato.js?v=06a4b4f6';
-import { cargarDocumentos, cumplimientoMandante, nombreTercero, mesActual } from '../datos.js?v=06a4b4f6';
-import { aQuienValidar } from '../trabajadores.js?v=06a4b4f6';
-import { avancePorMandante } from '../entregas.js?v=06a4b4f6';
-import { barraAvance, cargarDestinos } from '../../sst/acreditacion.js?v=06a4b4f6';
-import { fechaLarga } from '../../../core/ui/formato.js?v=06a4b4f6';
+import { el } from '../../../core/ui/dom.js?v=084c9a1d';
+import { icono } from '../../../core/ui/iconos.js?v=084c9a1d';
+import { nombreMes, moverMes } from '../../../core/ui/formato.js?v=084c9a1d';
+import { cargarDocumentos, cargarLigados, cumplimientoMandante, nombreTercero, mesActual } from '../datos.js?v=084c9a1d';
+import { aQuienValidar } from '../trabajadores.js?v=084c9a1d';
+import { avancePorMandante } from '../entregas.js?v=084c9a1d';
+import { barraAvance, cargarDestinos } from '../../sst/acreditacion.js?v=084c9a1d';
+import { fechaLarga } from '../../../core/ui/formato.js?v=084c9a1d';
 
 export default async function vista(ctx) {
   const e = ctx.empresa.id;
   // Todo a la vez (2026-12-10, velocidad: antes 4 tandas una tras otra); los lugares se piden siempre y se usan solo si hacen falta
-  const [clientes, req, cum, docs, firmas, destinos, validar] = await Promise.all([
+  const [clientes, req, cum, docs, links, firmas, destinos, validar] = await Promise.all([
     ctx.api.from('terceros').select('id, razon_social, nombre_fantasia').eq('empresa_id', e).is('deleted_at', null).contains('tipo', ['cliente']).order('razon_social'),
     ctx.api.from('acr_requisitos').select('*').eq('empresa_id', e).order('orden'),
     ctx.api.from('acr_cumplimientos').select('requisito_id, periodo, estado').eq('empresa_id', e),
     cargarDocumentos(ctx),
+    cargarLigados(ctx),
     avancePorMandante(ctx),
     cargarDestinos(ctx).catch(() => null),
     ctx.puede('rrhh', 'ver') ? aQuienValidar(ctx).catch(() => null) : null,
@@ -40,7 +41,7 @@ export default async function vista(ctx) {
         el('h2', {}, nombreTercero(c)), el('p', { class: 'texto-suave' }, 'Sin requisitos configurados.'), barraFirmas(c));
     }
     // % general (lo que piden todos sus lugares) y el de cada lugar con requisitos propios (general + propios)
-    const calc = (rs) => { const is = new Set(rs.map((r) => r.id)); return cumplimientoMandante(rs, cum.data.filter((x) => is.has(x.requisito_id)), docs.tipos); };
+    const calc = (rs) => { const is = new Set(rs.map((r) => r.id)); return cumplimientoMandante(rs, cum.data.filter((x) => is.has(x.requisito_id)), docs.tipos, { docs, links }); };
     const generales = propios.filter((r) => !r.sitio_id);
     const k = calc(generales.length ? generales : propios);
     const lugares = [...new Set(propios.filter((r) => r.sitio_id).map((r) => r.sitio_id))]

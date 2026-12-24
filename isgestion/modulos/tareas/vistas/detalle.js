@@ -1,16 +1,16 @@
 // Detalle de una tarea (como InnovaGestión): datos editables, estado (pendiente / en proceso / terminada), prioridad
 // inteligente, seguimiento con observaciones y cambios, @menciones que avisan a la persona, botón Recordar a los
 // responsables, y archivos y fotos (elegir, pegar un pantallazo con Ctrl+V o arrastrar sobre la tarea).
-import { el } from '../../../core/ui/dom.js?v=06a4b4f6';
-import { fantasmaBloque } from '../../../core/ui/fantasma.js?v=06a4b4f6';
-import { icono } from '../../../core/ui/iconos.js?v=06a4b4f6';
-import { boton } from '../../../core/ui/tabla.js?v=06a4b4f6';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=06a4b4f6';
-import { avisar } from '../../../core/ui/aviso.js?v=06a4b4f6';
-import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada } from '../../../core/adjuntos.js?v=06a4b4f6';
-import { comprimirFoto, esImagen } from '../../../core/imagenes.js?v=06a4b4f6';
-import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=06a4b4f6';
-import { PRIORIDADES, nombrePrioridad, ESTADOS, REPETIR, CATEGORIAS, nombreCategoria, prioridad, diasAbierta, mencionados, sugerirMenciones } from '../datos.js?v=06a4b4f6';
+import { el } from '../../../core/ui/dom.js?v=084c9a1d';
+import { fantasmaBloque } from '../../../core/ui/fantasma.js?v=084c9a1d';
+import { icono } from '../../../core/ui/iconos.js?v=084c9a1d';
+import { boton } from '../../../core/ui/tabla.js?v=084c9a1d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=084c9a1d';
+import { avisar } from '../../../core/ui/aviso.js?v=084c9a1d';
+import { subirArchivo, eliminarArchivo, urlsFirmadas, urlFirmada } from '../../../core/adjuntos.js?v=084c9a1d';
+import { comprimirFoto, esImagen } from '../../../core/imagenes.js?v=084c9a1d';
+import { fechaLarga, diaLocal } from '../../../core/ui/formato.js?v=084c9a1d';
+import { PRIORIDADES, nombrePrioridad, ESTADOS, REPETIR, CATEGORIAS, nombreCategoria, prioridad, diasAbierta, mencionados, sugerirMenciones } from '../datos.js?v=084c9a1d';
 
 const MAX = 25 * 1024 * 1024;
 const hora = (ts) => new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

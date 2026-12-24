@@ -6,13 +6,13 @@
 // "Cerrar el mes" usa el mismo cierre de Resultados (fin_cierres, Costos 006). Arriba, el año con cada mes cerrado o
 // abierto, y un Excel del mes para la contadora. `revisarMes` también la usa Grupo → Cierre de mes (las empresas juntas).
 // Cerrar, reabrir y el cuadre del SII piden costos.aprobar; marcar, subir y "No hubo" piden costos.editar.
-import { el } from '../../../core/ui/dom.js?v=06a4b4f6';
-import { icono } from '../../../core/ui/iconos.js?v=06a4b4f6';
-import { boton } from '../../../core/ui/tabla.js?v=06a4b4f6';
-import { avisar } from '../../../core/ui/aviso.js?v=06a4b4f6';
-import { dinero, hoyISO, nombreMes, moverMes, fechaLarga, diaLocal, rangoMes } from '../../../core/ui/formato.js?v=06a4b4f6';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=06a4b4f6';
-import { tocaEnMes, nombreDoc, nombreTercero, MEDIOS, unirPartes, juntarPartes } from '../datos.js?v=06a4b4f6';
+import { el } from '../../../core/ui/dom.js?v=084c9a1d';
+import { icono } from '../../../core/ui/iconos.js?v=084c9a1d';
+import { boton } from '../../../core/ui/tabla.js?v=084c9a1d';
+import { avisar } from '../../../core/ui/aviso.js?v=084c9a1d';
+import { dinero, hoyISO, nombreMes, moverMes, fechaLarga, diaLocal, rangoMes } from '../../../core/ui/formato.js?v=084c9a1d';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=084c9a1d';
+import { tocaEnMes, nombreDoc, nombreTercero, MEDIOS, unirPartes, juntarPartes } from '../datos.js?v=084c9a1d';
 
 const MES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -24,7 +24,7 @@ const suma = (l) => l.reduce((s, r) => s + Number(r.total), 0);
 
 export function cargarCss() {
   if (document.getElementById('costos-cierre-css')) return;
-  document.head.append(el('link', { id: 'costos-cierre-css', rel: 'stylesheet', href: new URL('../cierre.css?v=06a4b4f6', import.meta.url).href }));
+  document.head.append(el('link', { id: 'costos-cierre-css', rel: 'stylesheet', href: new URL('../cierre.css?v=084c9a1d', import.meta.url).href }));
 }
 
 // Todo lo que se revisa de un mes en una empresa (sin el SII, que va aparte porque tarda)
@@ -107,7 +107,7 @@ export function estadoBanco(d) {
 export async function revisarSii(ctx, mes) {
   if (!ctx.puede('costos', 'aprobar')) return { estado: 'espera', texto: 'Lo revisa quien aprueba en Costos.' };
   try {
-    const { estadoDte, llamarDte } = await import('../../../core/dte.js?v=06a4b4f6');
+    const { estadoDte, llamarDte } = await import('../../../core/dte.js?v=084c9a1d');
     const est = await estadoDte(ctx);
     if (!est.conectado || est.prueba) return { estado: 'espera', texto: 'Esta empresa todavía no está conectada al SII: falta la clave de producción de OpenFactura. Mientras tanto, revisa las compras a mano en el SII.' };
     const r = await unirPartes(ctx, await llamarDte(ctx, 'cuadre', { periodo: Number(mes.replace('-', '')) }));
@@ -207,7 +207,7 @@ export default async function vista(ctx) {
       const f = input.files[0]; if (!f) return;
       b.disabled = true; b.classList.add('cargando');
       try {
-        const { subirArchivo } = await import('../../../core/adjuntos.js?v=06a4b4f6');
+        const { subirArchivo } = await import('../../../core/adjuntos.js?v=084c9a1d');
         const { ruta } = await subirArchivo(ctx.api, { empresaId: e, modulo: 'costos', archivo: f, tabla: 'fin_registros', registroId: r.id, tipos: ARCHIVOS });
         const { error } = await ctx.api.from('fin_registros').update({ archivo: ruta }).eq('id', r.id);
         if (error) throw new Error(error.message);
@@ -318,7 +318,7 @@ export default async function vista(ctx) {
       // Foto del Estado de resultados, si la empresa usa Resultados (igual que el cierre de esa pantalla)
       if (ctx.puede('resultados', 'ver')) {
         try {
-          const r = await import('../../resultados/datos.js?v=06a4b4f6');
+          const r = await import('../../resultados/datos.js?v=084c9a1d');
           const est = await r.cargarEstado(ctx, [mes]);
           const t = r.sumarTotales(est, [mes]);
           resultado = { ...resultado, ...t, puntoEquilibrio: r.puntoEquilibrio(t) };
@@ -339,7 +339,7 @@ export default async function vista(ctx) {
   // Paso 2: el cuadre del SII se consulta aparte porque tarda
   const aLaBandeja = async (ev, docs) => {
     const b = ev.currentTarget; b.disabled = true; b.classList.add('cargando');
-    const { llamarDte } = await import('../../../core/dte.js?v=06a4b4f6');
+    const { llamarDte } = await import('../../../core/dte.js?v=084c9a1d');
     let ok = 0;
     for (const doc of docs) {
       try { await llamarDte(ctx, 'compra_a_bandeja', { rut: doc.rut, tipo: doc.tipo, folio: doc.folio }); ok++; }
@@ -363,7 +363,7 @@ export default async function vista(ctx) {
   const excel = async (b) => {
     b.disabled = true;
     try {
-      const { nuevoExcel } = await import('../../../core/excel.js?v=06a4b4f6');
+      const { nuevoExcel } = await import('../../../core/excel.js?v=084c9a1d');
       const x = await nuevoExcel(ctx, { titulo: `Compras y gastos de ${nombreMes(mes)}`, subtitulo: `${d.documentos.length} gastos · ${dinero(suma(gastos))}${cierre ? ' · mes cerrado' : ' · mes abierto'}` });
       x.tabla({ hoja: 'Gastos', columnas: ['Fecha', 'Proveedor', 'RUT', 'Documento', 'N°', 'Concepto', 'Categoría', 'Estado', 'Pagado el', 'Respaldo'].map((t) => ({ t, tipo: 'texto' }))
         .concat([{ t: 'Neto', tipo: 'dinero' }, { t: 'IVA', tipo: 'dinero' }, { t: 'Total', tipo: 'dinero' }]),

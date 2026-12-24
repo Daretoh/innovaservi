@@ -5,12 +5,12 @@
 //     "Pasar a la ficha" queda como su documento de RRHH (copia del PDF firmado). Los PTS con código (rrhh_tipos_doc.codigos) cuentan solos;
 //     el resto lo revisa alguien.
 // Los exámenes, la cédula, la licencia y los antecedentes no se sacan de Prevención (no son algo que se firme ahí).
-import { el } from '../../core/ui/dom.js?v=06a4b4f6';
-import { icono } from '../../core/ui/iconos.js?v=06a4b4f6';
-import { abrirFormulario } from '../../core/ui/modal.js?v=06a4b4f6';
-import { avisar } from '../../core/ui/aviso.js?v=06a4b4f6';
-import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=06a4b4f6';
-import { fechaLarga, fechaCorta } from '../../core/ui/formato.js?v=06a4b4f6';
+import { el } from '../../core/ui/dom.js?v=084c9a1d';
+import { icono } from '../../core/ui/iconos.js?v=084c9a1d';
+import { abrirFormulario } from '../../core/ui/modal.js?v=084c9a1d';
+import { avisar } from '../../core/ui/aviso.js?v=084c9a1d';
+import { urlFirmada, subirArchivo, eliminarArchivo } from '../../core/adjuntos.js?v=084c9a1d';
+import { fechaLarga, fechaCorta } from '../../core/ui/formato.js?v=084c9a1d';
 
 const normal = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const VACIAS = new Set(['registro', 'capacitacion', 'trabajo', 'trabajos', 'seguro', 'segura', 'acorde', 'sobre', 'para', 'manejo', 'procedimiento']);
@@ -50,7 +50,7 @@ export async function firmadosSst(ctx) {
       // Entrega individual: un PDF por documento, firmado cuando tiene su sello
       for (const d of r.documentos) {
         const ruta = d.archivo_firmado || (r.estado === 'firmado' ? d.archivo : null);
-        if (ruta) for (const pid of pids) poner(pid, { titulo: d.titulo, fecha: r.fecha, ruta });
+        if (ruta) for (const pid of pids) poner(pid, { titulo: d.titulo, codigo: d.codigo ?? null, fecha: r.fecha, ruta });
       }
     } else if (r.estado === 'firmado' && r.archivo) for (const pid of pids) poner(pid, { titulo: r.tema, fecha: r.fecha, ruta: r.archivo });
   }
@@ -104,7 +104,7 @@ export function chipRequisito(ctx, { tipo, doc, estado, clase, firmados, persona
 }
 
 // Copia el PDF firmado a la ficha de RRHH como ese documento (con su vencimiento si vence)
-function pasarAFicha(ctx, { tipo, firmado, personaId, nombre, doc, alCambiar }) {
+export function pasarAFicha(ctx, { tipo, firmado, personaId, nombre, doc, alCambiar }) {
   return abrirFormulario({
     titulo: `${tipo.nombre} · ${nombre}`,
     mensaje: `Firmado en Prevención SST el ${fechaLarga(firmado.fecha)}: "${firmado.titulo}". Revísalo y, si corresponde, pásalo a la ficha del trabajador: queda como su documento "${tipo.nombre}".`,
