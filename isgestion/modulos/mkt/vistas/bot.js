@@ -1,14 +1,14 @@
 // Marketing → Bot: lo que sabe el bot de clientes (fichas), cómo habla (configuración) y un simulador para probarlo
 // antes de conectarlo a WhatsApp, Messenger e Instagram. Ignacio lo entrena y lo publica (decisión de Enzo, 2026-11-10).
 // El simulador llama a la Edge Function mkt-bot, que usa Claude solo con las fichas activas de esta empresa.
-import { el } from '../../../core/ui/dom.js?v=9ecfa1ed';
-import { icono } from '../../../core/ui/iconos.js?v=9ecfa1ed';
-import { boton } from '../../../core/ui/tabla.js?v=9ecfa1ed';
-import { avisar } from '../../../core/ui/aviso.js?v=9ecfa1ed';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=9ecfa1ed';
-import { cargarCss } from '../datos.js?v=9ecfa1ed';
-import { tarjetaHora } from '../hora-bot.js?v=9ecfa1ed';
-import { marcarMala, tarjetaCorrecciones, formHorario, textoAtencion } from '../correcciones.js?v=9ecfa1ed';
+import { el } from '../../../core/ui/dom.js?v=6346950a';
+import { icono } from '../../../core/ui/iconos.js?v=6346950a';
+import { boton } from '../../../core/ui/tabla.js?v=6346950a';
+import { avisar } from '../../../core/ui/aviso.js?v=6346950a';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=6346950a';
+import { cargarCss } from '../datos.js?v=6346950a';
+import { tarjetaHora } from '../hora-bot.js?v=6346950a';
+import { marcarMala, tarjetaCorrecciones, formHorario, textoAtencion } from '../correcciones.js?v=6346950a';
 
 export const CATEGORIAS_BOT = [
   ['servicios', 'Servicios'], ['precios', 'Precios publicados'], ['horarios', 'Horarios'], ['ubicacion', 'Ubicación y contacto'],

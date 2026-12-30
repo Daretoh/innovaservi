@@ -1,17 +1,17 @@
 // Documentos preventivos con control de versiones: lista por tipo con la versión vigente y la próxima
 // revisión; detalle con el historial de versiones, subir nueva versión y ver cualquiera.
 // Rutas: #/sst.documentos · #/sst.documentos?id=<documento>
-import { el } from '../../../core/ui/dom.js?v=9ecfa1ed';
-import { icono } from '../../../core/ui/iconos.js?v=9ecfa1ed';
-import { boton } from '../../../core/ui/tabla.js?v=9ecfa1ed';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=9ecfa1ed';
-import { avisar } from '../../../core/ui/aviso.js?v=9ecfa1ed';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=9ecfa1ed';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=9ecfa1ed';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=9ecfa1ed';
-import { ubicacion } from '../../../core/ui/ubicacion.js?v=9ecfa1ed';
-import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=9ecfa1ed';
-import { nuevaCharla, esCarpetaCharlas } from '../charla.js?v=9ecfa1ed';
+import { el } from '../../../core/ui/dom.js?v=6346950a';
+import { icono } from '../../../core/ui/iconos.js?v=6346950a';
+import { boton } from '../../../core/ui/tabla.js?v=6346950a';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=6346950a';
+import { avisar } from '../../../core/ui/aviso.js?v=6346950a';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=6346950a';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=6346950a';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=6346950a';
+import { ubicacion } from '../../../core/ui/ubicacion.js?v=6346950a';
+import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=6346950a';
+import { nuevaCharla, esCarpetaCharlas } from '../charla.js?v=6346950a';
 
 export const TIPOS_DOC = [['pts', 'Procedimiento de trabajo seguro (PTS)'], ['iper', 'Matriz IPER y procedimiento'], ['programa', 'Programa preventivo'],
   ['ley_karin', 'Protocolo Ley Karin'], ['matriz_epp', 'Matriz de EPP'], ['capacitacion', 'Material de capacitación'], ['evaluacion', 'Evaluación de aprendizaje'],
@@ -268,7 +268,7 @@ async function lista(ctx) {
 }
 
 function css() {
-  if (!document.getElementById('sst-documentos-css')) document.head.append(el('link', { id: 'sst-documentos-css', rel: 'stylesheet', href: new URL('../documentos.css?v=9ecfa1ed', import.meta.url).href }));
+  if (!document.getElementById('sst-documentos-css')) document.head.append(el('link', { id: 'sst-documentos-css', rel: 'stylesheet', href: new URL('../documentos.css?v=6346950a', import.meta.url).href }));
 }
 
 function eliminar(ctx, d) {
@@ -287,7 +287,7 @@ function eliminar(ctx, d) {
 // La hoja de la charla con la lista de asistencia: se eligen los trabajadores, se guarda en Entregas y se envía a firmar
 async function darCharla(ctx, id) {
   try {
-    const { generador } = await import('../../documentos/servicios.js?v=9ecfa1ed');
+    const { generador } = await import('../../documentos/servicios.js?v=6346950a');
     const G = await generador(ctx, { alGuardado: (e) => { location.hash = ctx.ruta('sst.entrega', { id: e }); } });
     await G.abrirCharla(id);
   } catch (e) { avisar(e.message, 'error'); }

@@ -5,12 +5,12 @@
 //   const x = await nuevoExcel(ctx, { titulo: 'Pago mensual', subtitulo: 'Octubre 2026' });
 //   x.tabla({ titulo: 'Fijos', columnas: ['Trabajador', { t: 'Sueldo', tipo: 'dinero' }], filas: [['Ana', 600000]], total: ['Total', 600000] });
 //   await x.guardar('pago-mensual-2026-10');
-// Tipos de columna: 'texto' (por omisión), 'dinero', 'numero', 'decimal', 'horas' (minutos → h:mm), 'fecha' (ISO), 'pct' (0 a 1),
+// Tipos de columna: 'texto' (por omisión), 'dinero', 'entero', 'numero', 'decimal', 'horas' (minutos → h:mm), 'fecha' (ISO), 'pct' (0 a 1),
 // 'usd' (dólares con 2 decimales).
 // Varias tablas van una debajo de otra en la misma hoja; { hoja: 'Otra' } abre otra hoja con su membrete.
 // ExcelJS 4.4.0 (cdnjs, versión fija; 08 Seguridad §5) se carga solo al exportar.
-import { cargarLogo, contactoEmpresa } from './pdf.js?v=9ecfa1ed';
-import { nombreEmpresa } from './empresas.js?v=9ecfa1ed';
+import { cargarLogo, contactoEmpresa } from './pdf.js?v=6346950a';
+import { nombreEmpresa } from './empresas.js?v=6346950a';
 
 const EXCELJS = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
 let carga = null;
@@ -27,7 +27,7 @@ export function cargarExcelJS() {
 
 export const argb = (hex) => `FF${String(hex || '#1f4e8c').replace('#', '').toUpperCase()}`;
 const TINTA = 'FF1C2330'; const GRIS = 'FF5B6576'; const ALT = 'FFF7F8FA'; const LINEA = 'FFDDE1E7';
-const FORMATO = { dinero: '"$"#,##0;-"$"#,##0;"—"', numero: '#,##0.##;-#,##0.##;"—"', decimal: '#,##0.0', horas: '[h]:mm', fecha: 'dd-mm-yyyy', pct: '0.0%', usd: '"US$" #,##0.00;-"US$" #,##0.00;"—"' };
+const FORMATO = { dinero: '"$"#,##0;-"$"#,##0;"—"', entero: '0', numero: '#,##0.##;-#,##0.##;"—"', decimal: '#,##0.0', horas: '[h]:mm', fecha: 'dd-mm-yyyy', pct: '0.0%', usd: '"US$" #,##0.00;-"US$" #,##0.00;"—"' };
 const relleno = (c) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: c } });
 const borde = { bottom: { style: 'thin', color: { argb: LINEA } } };
 
@@ -36,7 +36,7 @@ function valor(v, tipo) {
   if (v == null || v === '') return null;
   if (tipo === 'fecha') { const t = String(v).slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? new Date(`${t}T12:00:00Z`) : String(v); }
   if (tipo === 'horas') return typeof v === 'number' ? (v ? v / 1440 : null) : String(v);   // minutos → fracción de día
-  if (['dinero', 'numero', 'decimal', 'pct'].includes(tipo)) { const n = Number(v); return Number.isFinite(n) ? n : String(v); }
+  if (['dinero', 'entero', 'numero', 'decimal', 'pct'].includes(tipo)) { const n = Number(v); return Number.isFinite(n) ? n : String(v); }
   return String(v);   // en .xlsx un texto que empieza con = o + sigue siendo texto (no es fórmula)
 }
 const largo = (v, tipo) => (v == null ? 0 : tipo === 'dinero' ? String(Math.round(Math.abs(v))).length * 1.35 + 3 : tipo === 'fecha' ? 11 : String(v).length);
@@ -103,7 +103,7 @@ export async function nuevoExcel(ctx, { titulo, subtitulo = '' }) {
         x.alignment = { vertical: 'middle', horizontal: c.tipo === 'texto' ? 'left' : 'right', wrapText: true };
         h.anchos[i] = Math.max(h.anchos[i] ?? 0, c.ancho ?? 0, Math.min(String(c.t).length, 18));
       });
-      cab.height = 20;
+      cab.height = cols.some((c) => String(c.t).length > Math.max(18, c.ancho ?? 0)) ? 42 : 20;   // títulos largos: en varias líneas
       const escribir = (f, esTotal, k) => {
         h.fila += 1; const r = ws.getRow(h.fila);
         cols.forEach((c, i) => {
@@ -121,6 +121,16 @@ export async function nuevoExcel(ctx, { titulo, subtitulo = '' }) {
       h.ultima = h.fila;
       if (nota) { h.fila += 1; const c = ws.getCell(h.fila, 1); c.value = nota; c.font = { italic: true, size: 9, color: { argb: GRIS } }; }
       h.fila += 1;
+      return this;
+    },
+    // Notas al pie: una por fila, a lo ancho de la hoja
+    notas(lista, { hoja: nombreHoja = 'Hoja 1' } = {}) {
+      const h = hoja(nombreHoja); const { ws } = h; const n = Math.max(h.columnasMax, 4);
+      for (const t of lista) {
+        h.fila += 1; ws.mergeCells(h.fila, 1, h.fila, n);
+        const c = ws.getCell(h.fila, 1); c.value = t; c.font = { size: 9, color: { argb: GRIS } };
+        c.alignment = { vertical: 'top', wrapText: true }; ws.getRow(h.fila).height = String(t).length > 170 ? 26 : 14;
+      }
       return this;
     },
     // Línea destacada (por ejemplo el total general): etiqueta y monto en pesos, con el color de la empresa

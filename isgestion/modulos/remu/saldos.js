@@ -1,15 +1,15 @@
 // Pagar un saldo al tiro (Remuneraciones 025, 2026-12-22): la diferencia de una semana ya pagada se puede pagar de
 // inmediato, sin esperar otra semana. Si el saldo ya estaba puesto en otra semana, al pagarlo sale solo de ella (lo
 // hace la base en remu_pagar_saldo). Lo usan Pago semanal (vistas/semana.js) y el detalle de una persona.
-import { el } from '../../core/ui/dom.js?v=9ecfa1ed';
-import { icono } from '../../core/ui/iconos.js?v=9ecfa1ed';
-import { boton } from '../../core/ui/tabla.js?v=9ecfa1ed';
-import { abrirFormulario } from '../../core/ui/modal.js?v=9ecfa1ed';
-import { avisar } from '../../core/ui/aviso.js?v=9ecfa1ed';
-import { dinero, hoyISO, sumarDias, fechaCorta, fechaLarga, numSemana } from '../../core/ui/formato.js?v=9ecfa1ed';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=9ecfa1ed';
-import { nombreCompleto } from './datos.js?v=9ecfa1ed';
-import { ensayo, permisosVb } from './vb.js?v=9ecfa1ed';
+import { el } from '../../core/ui/dom.js?v=6346950a';
+import { icono } from '../../core/ui/iconos.js?v=6346950a';
+import { boton } from '../../core/ui/tabla.js?v=6346950a';
+import { abrirFormulario } from '../../core/ui/modal.js?v=6346950a';
+import { avisar } from '../../core/ui/aviso.js?v=6346950a';
+import { dinero, hoyISO, sumarDias, fechaCorta, fechaLarga, numSemana } from '../../core/ui/formato.js?v=6346950a';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=6346950a';
+import { nombreCompleto } from './datos.js?v=6346950a';
+import { ensayo, permisosVb } from './vb.js?v=6346950a';
 
 export const MEDIOS = [['transferencia', 'Transferencia'], ['efectivo', 'Efectivo'], ['cheque', 'Cheque'], ['otro', 'Otro']];
 export const TIPOS_COMPROBANTE = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];

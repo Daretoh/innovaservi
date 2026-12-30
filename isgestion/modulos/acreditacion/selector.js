@@ -1,13 +1,13 @@
 // "Qué pide": elegir entre todos los documentos de ISgestión, por origen y carpeta, con un buscador para todo.
 // La selección es un Set de 'modo|id' (catalogo.js). Se usa para el mandante completo y para los documentos de un punto.
-import { el } from '../../core/ui/dom.js?v=9ecfa1ed';
-import { icono } from '../../core/ui/iconos.js?v=9ecfa1ed';
-import { boton } from '../../core/ui/tabla.js?v=9ecfa1ed';
-import { ORIGENES, textoModo, normal } from './catalogo.js?v=9ecfa1ed';
+import { el } from '../../core/ui/dom.js?v=6346950a';
+import { icono } from '../../core/ui/iconos.js?v=6346950a';
+import { boton } from '../../core/ui/tabla.js?v=6346950a';
+import { ORIGENES, textoModo, normal } from './catalogo.js?v=6346950a';
 
 let css = null;
 export const ponerCss = () => (css ??= new Promise((ok) => {
-  const l = el('link', { rel: 'stylesheet', href: new URL('./acreditacion.css?v=9ecfa1ed', import.meta.url).href });
+  const l = el('link', { rel: 'stylesheet', href: new URL('./acreditacion.css?v=6346950a', import.meta.url).href });
   l.onload = l.onerror = () => ok(); setTimeout(ok, 3000);
   document.head.append(l);
 }));

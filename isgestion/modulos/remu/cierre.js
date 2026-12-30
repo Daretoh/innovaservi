@@ -6,24 +6,26 @@
 //   (el spot de pago semanal ya se pagó cada semana).
 // - Fijos: mes de 30 días (o desde que rige su sueldo) en Días y Días liq.; spot: días con horas, y Días liq. =
 //   total ÷ valor del día de trato, redondeado (0,5 sube). Solo informativo: no cambia ningún pago.
-// - Empresas de pago mensual (IS Performance): lo que un fijo hace fuera de su jornada son "Horas extras" y
-//   "$ Horas extras"; en el resto son "Horas trato" y "Tratos".
+// - Empresas de pago mensual (IS Performance): lo que un fijo hace fuera de su jornada son "Horas extras"; lo del spot
+//   y lo trabajado antes de que parta el sueldo fijo va en "Por hora". "Tratos" es de Innova (pago semanal).
+// - Permiso sin goce de sueldo (remu_cierres.permisos, 028): explica los días antes de que parta el sueldo; no cambia
+//   ningún monto. Se marca por persona con "Días sin sueldo". Las columnas sin valores no se muestran.
 // - Movimientos del mes para cualquiera (datos.MOVIMIENTOS): bono y aguinaldo suman, descuento resta; anticipo
 //   y quincena ya se pagaron (se restan de A pagar). Fijos de pago semanal (2026-11-30, Enzo): sus tratos, vueltas y
 //   extras se pagan en el pago semanal y no van en este cierre (ni en Total ni en A pagar); se ven en el detalle
 //   mensual de la persona.
 // - Personas ocultas del cierre (remu_cierres.ocultos) y mes enviado (remu_cierres.cerrado_at): no cambian pagos.
 // Columnas, su orden y las secciones que van se recuerdan en este navegador (isg.remu.cierre).
-import { el } from '../../core/ui/dom.js?v=9ecfa1ed';
-import { icono } from '../../core/ui/iconos.js?v=9ecfa1ed';
-import { boton } from '../../core/ui/tabla.js?v=9ecfa1ed';
-import { avisar } from '../../core/ui/aviso.js?v=9ecfa1ed';
-import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=9ecfa1ed';
-import { abrirFormulario } from '../../core/ui/modal.js?v=9ecfa1ed';
-import { nombreEmpresa } from '../../core/empresas.js?v=9ecfa1ed';
-import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=9ecfa1ed';
-import { diasDelMes, diasLicenciaMes } from './calculo.js?v=9ecfa1ed';
-import { chipsAvisos } from './avisos.js?v=9ecfa1ed';
+import { el } from '../../core/ui/dom.js?v=6346950a';
+import { icono } from '../../core/ui/iconos.js?v=6346950a';
+import { boton } from '../../core/ui/tabla.js?v=6346950a';
+import { avisar } from '../../core/ui/aviso.js?v=6346950a';
+import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=6346950a';
+import { abrirFormulario } from '../../core/ui/modal.js?v=6346950a';
+import { nombreEmpresa } from '../../core/empresas.js?v=6346950a';
+import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=6346950a';
+import { diasDelMes, diasLicenciaMes } from './calculo.js?v=6346950a';
+import { chipsAvisos } from './avisos.js?v=6346950a';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
@@ -61,19 +63,24 @@ function licenciaMes(r) {
 }
 const diasLiq = (r) => (esFijo(r) ? diasDelMes(r.f, r.mes) : r.f.vh ? Math.round(r.f.totalMes / (r.f.vh * r.horasTrato)) : null);
 
+// Fijos de pago mensual: lo trabajado antes de que parta su sueldo fijo se paga por hora, no es hora extra
+const antesDeFijo = (r) => (esHX(r) && r.f.condicion?.fijo_desde ? (r.f.detalle ?? []).filter((d) => d.fecha < r.f.condicion.fijo_desde).reduce((x, d) => x + d.contable, 0) : 0);
+
 export const COLUMNAS = [
   { k: 'rut', t: 'RUT', tipo: 'texto', v: (r) => r.f.persona.rut },
   { k: 'cargo', t: 'Cargo', tipo: 'texto', v: (r) => r.f.cargo?.nombre ?? r.f.vinculo.cargo ?? '' },
-  { k: 'dias', t: 'Días', tipo: 'numero', suma: true, v: (r) => (esFijo(r) ? diasDelMes(r.f, r.mes) : r.f.dias), nota: 'Días: fijos, mes de 30 días (o desde que rige su sueldo) menos los días de licencia médica; spot, días con horas.' },
-  { k: 'dliq', t: 'Días liq.', tipo: 'numero', suma: true, v: diasLiq, nota: 'Días liq.: spot, total ÷ valor del día de trato (redondeado); fijos, los días del mes. Solo para la liquidación, no cambia pagos.' },
+  { k: 'dias', t: 'Días', tipo: 'entero', v: (r) => (esFijo(r) ? diasDelMes(r.f, r.mes) : r.f.dias), nota: 'Días: fijos, mes de 30 días menos permisos y licencias; spot, días con horas.' },
+  { k: 'dliq', t: 'Días liq.', tipo: 'entero', v: diasLiq, nota: 'Días liq.: días para la liquidación.' },
   { k: 'horas', t: 'Horas', tipo: 'horas', suma: true, v: (r) => r.f.totMin },
+  { k: 'permiso', t: 'Permiso sin goce de sueldo', tipo: 'dias', v: (r) => permisoMes(r) || null },
+  { k: 'lic', t: 'Licencia', tipo: 'dias', v: (r) => licenciaMes(r)?.dias || null },
   { k: 'htrato', t: 'Horas trato', tipo: 'horas', suma: true, v: (r) => (esHX(r) ? null : sinSemanal(r, r.f.pagoMin)), nota: 'Horas trato: spot, todas; fijos de pago mensual, las de fuera de su jornada, fines de semana y feriados. Los fijos de pago semanal las ven en su detalle.' },
-  { k: 'hextra', t: 'Horas extras', tipo: 'horas', suma: true, v: (r) => (esHX(r) ? r.f.pagoMin : null), nota: 'Horas extras (fijos de pago mensual): las de fuera de su jornada; su monto va en "$ Horas extras".' },
+  { k: 'hextra', t: 'N° horas extras', tipo: 'horas', suma: true, v: (r) => (esHX(r) ? r.f.pagoMin : null), nota: 'N° horas extras (fijos de pago mensual): las de fuera de su jornada.' },
   { k: 'sueldo', t: 'Sueldo base', tipo: 'dinero', suma: true, v: (r) => r.f.sueldo },
-  { k: 'lic', t: 'Licencia', tipo: 'texto', v: (r) => { const L = licenciaMes(r); return L ? `${L.dias} ${L.dias === 1 ? 'día' : 'días'}` : null; }, nota: 'Licencia: días de licencia médica del mes (los paga la mutual o la ISAPRE/FONASA, no la empresa).' },
   { k: 'desclic', t: 'Desc. licencia', tipo: 'dinero', suma: true, neg: true, v: (r) => licenciaMes(r)?.monto || 0, nota: 'Desc. licencia: lo que se descuenta del sueldo por esos días (el Sueldo base ya viene descontado).' },
-  { k: 'tratos', t: 'Tratos', tipo: 'dinero', suma: true, v: (r) => (esHX(r) ? 0 : sinSemanal(r, r.f.baseContable)) },
-  { k: 'mextra', t: '$ Horas extras', tipo: 'dinero', suma: true, v: (r) => (esHX(r) ? r.f.baseContable : 0) },
+  { k: 'tratos', t: 'Tratos', tipo: 'dinero', suma: true, v: (r) => (r.mensual ? 0 : sinSemanal(r, r.f.baseContable)) },
+  { k: 'mextra', t: 'Horas extras', tipo: 'dinero', suma: true, v: (r) => (esHX(r) ? r.f.baseContable - antesDeFijo(r) : 0), nota: 'Horas extras: las de fuera de la jornada.' },
+  { k: 'porhora', t: 'Por hora', tipo: 'dinero', suma: true, v: (r) => (esHX(r) ? antesDeFijo(r) : r.mensual ? r.f.baseContable : 0), nota: 'Por hora: lo del spot y lo trabajado antes de que parta el sueldo fijo.' },
   { k: 'nvueltas', t: 'N° vueltas', tipo: 'numero', suma: true, v: (r) => sinSemanal(r, r.f.vueltas) },
   { k: 'vueltas', t: '$ Vueltas', tipo: 'dinero', suma: true, v: (r) => sinSemanal(r, r.f.montoVueltas) },
   { k: 'autos', t: 'N° vehículos', tipo: 'numero', v: (r) => (r.f.bonoAutos ? r.autos : null), nota: 'N° vehículos: autos del mes que dan el bono por autos.' },
@@ -83,17 +90,19 @@ export const COLUMNAS = [
   { k: 'rend', t: 'Rendiciones', tipo: 'dinero', suma: true, v: (r) => sinSemanal(r, r.f.rendiciones || 0), nota: 'Rendiciones: devolución de gastos que el trabajador pagó con su plata (Costos). Van en A pagar, no en el Total: el gasto ya está en Costos.' },
   { k: 'bonos', t: 'Bonos / aguinaldo', tipo: 'dinero', suma: true, v: (r) => r.f.movHab || 0 },
   { k: 'desc', t: 'Descuentos', tipo: 'dinero', suma: true, neg: true, v: (r) => (semanal(r) ? r.f.movDes || 0 : r.f.descuento + (r.f.movDes || 0)) },   // fijos de pago semanal: sus descuentos semanales ya van en el pago semanal (no en el Total)
-  { k: 'total', t: 'Total', tipo: 'dinero', suma: true, fuerte: true, v: (r) => r.f.totalMes - pagadoSemanal(r) + (semanal(r) ? r.f.rendiciones || 0 : 0), nota: 'Total del cierre. Fijos de pago semanal: sueldo y lo del mes; sus tratos, vueltas y extras se pagan cada semana y se ven en su detalle.' },
-  { k: 'antic', t: 'Anticipos', tipo: 'dinero', suma: true, neg: true, v: anticiposCierre, nota: 'Anticipos, quincenas y adelantos ya pagados: se restan de A pagar, no del total.' },
+  { k: 'total', t: 'Total', tipo: 'dinero', suma: true, fuerte: true, v: (r) => r.f.totalMes - pagadoSemanal(r) + (semanal(r) ? r.f.rendiciones || 0 : 0), notaSi: (filas) => filas.some(semanal), nota: 'Total: fijos de pago semanal, su sueldo y lo del mes; sus tratos, vueltas y extras se pagan cada semana y se ven en su detalle.' },
+  { k: 'antic', t: 'Ya pagado', tipo: 'dinero', suma: true, neg: true, v: anticiposCierre, nota: 'Ya pagado: aguinaldos, quincenas y anticipos que ya se transfirieron. Se restan de A pagar, no del Total.' },
   { k: 'pagar', t: 'A pagar', tipo: 'dinero', suma: true, fuerte: true, v: aPagar },
 ];
-const PORDEFECTO = ['rut', 'dias', 'dliq', 'horas', 'htrato', 'hextra', 'sueldo', 'lic', 'desclic', 'tratos', 'mextra', 'vueltas', 'autos', 'bonoautos', 'extras', 'rend', 'bonos', 'desc', 'total', 'antic', 'pagar'];
+const FORMATO_COLS = 2;   // sube cuando cambia el orden de siempre: las columnas guardadas en el navegador vuelven a PORDEFECTO una vez
+const PORDEFECTO = ['rut', 'dias', 'dliq', 'horas', 'permiso', 'lic', 'sueldo', 'desclic', 'tratos', 'mextra', 'porhora', 'vueltas', 'bonoautos', 'extras', 'rend', 'bonos', 'desc', 'total', 'antic', 'pagar'];
 const SIEMPRE = new Set(['total', 'pagar']);   // columnas que no se pueden quitar
 const PRESETS = [['cierre', 'Cierre del mes'], ['todo', 'Todo'], ['fijos', 'Solo fijos'], ['spot', 'Solo spot']];
 
 function leerPrefs() {
   let p = {};
   try { p = JSON.parse(localStorage.getItem(CLAVE) || '{}'); } catch { /* sin almacenamiento */ }
+  if (p.formato !== FORMATO_COLS) { delete p.cols; delete p.conocidas; }
   const validas = new Set(COLUMNAS.map((c) => c.k));
   const cols = Array.isArray(p.cols) ? p.cols.filter((k) => validas.has(k)) : [...PORDEFECTO];
   // Columnas nuevas: las preferencias guardadas en un navegador antes de que existieran no las traían y quedaban fuera
@@ -109,15 +118,36 @@ function leerPrefs() {
   if (!cols.includes('pagar')) cols.push('pagar');
   return { preset: p.preset ?? 'cierre', secs: p.secs ?? {}, cols, vacias: p.vacias ?? true };
 }
-const guardarPrefs = (p) => { try { localStorage.setItem(CLAVE, JSON.stringify({ ...p, conocidas: COLUMNAS.map((c) => c.k) })); } catch { /* sin almacenamiento */ } };
+const guardarPrefs = (p) => { try { localStorage.setItem(CLAVE, JSON.stringify({ ...p, formato: FORMATO_COLS, conocidas: COLUMNAS.map((c) => c.k) })); } catch { /* sin almacenamiento */ } };
 
 const texto = (c, v) => {
   if (c.tipo === 'dinero') return v ? `${c.neg ? '−' : ''}${dinero(v)}` : '—';
   if (c.tipo === 'horas') return v ? horas(v) : '—';
-  if (c.tipo === 'numero') return v || v === 0 ? Number(v).toLocaleString('es-CL', { maximumFractionDigits: 1 }) : '—';
+  if (c.tipo === 'dias') return v ? `${v} ${v === 1 ? 'día' : 'días'}` : '—';
+  if (c.tipo === 'numero' || c.tipo === 'entero') return v || v === 0 ? Number(v).toLocaleString('es-CL', { maximumFractionDigits: 1 }) : '—';
   return v ?? '';
 };
+// Días del mes antes de que parta el sueldo de un fijo (30 menos los que se liquidan y los de licencia)
+const diaSueldo = (r) => { const d = [r.f.condicion?.fijo_desde, r.f.condicion?.sueldo_desde].filter(Boolean).map(String).sort().pop(); return d && d.slice(0, 7) === r.mes ? d : null; };
+const diasSinSueldo = (r) => (esFijo(r) && diaSueldo(r) ? Math.min(30, Number(diaSueldo(r).slice(8, 10)) - 1) : 0);
+const permisoMes = (r) => (r.permisos?.has(r.f.vinculo.persona_id) ? diasSinSueldo(r) : 0);
+
 const vacia = (c, filas) => filas.every((r) => { const v = c.v(r); return v == null || v === 0 || v === ''; });
+
+const soloAguinaldo = (filas) => { const h = filas.flatMap((r) => r.f.itemsFijos ?? []).filter((it) => MOVIMIENTOS[it.clase]?.g === 'hab'); return h.length > 0 && h.every((it) => it.clase === 'aguinaldo'); };
+
+// Notas al pie (pantalla, PDF y Excel): primero quiénes tienen permiso o licencia y qué días, después las columnas
+function notasDe(cols, filas) {
+  const corto = (r) => `${String(r.f.persona.nombres).split(' ')[0]} ${r.f.persona.apellido_paterno ?? ''}`.trim();
+  const mes = filas[0] ? nombreMes(filas[0].mes).toLowerCase().replace(/ \d{4}$/, '') : '';
+  const con = cols.some((c) => c.k === 'permiso') ? filas.filter((r) => permisoMes(r)) : [];
+  const lic = cols.some((c) => c.k === 'lic') ? filas.filter((r) => licenciaMes(r)) : [];
+  return [
+    con.length ? `Permiso sin goce de sueldo: ${con.map((r) => `${corto(r)}, ${permisoMes(r) === 1 ? 'el 1' : `del 1 al ${permisoMes(r)}`} de ${mes}`).join('; ')}.` : null,
+    lic.length ? `Licencia (la paga la mutual, la ISAPRE o FONASA): ${lic.map((r) => `${corto(r)}, ${licenciaMes(r).corto}`).join('; ')}.` : null,
+    ...cols.filter((c) => c.nota && (!c.notaSi || c.notaSi(filas))).map((c) => c.nota),
+  ].filter(Boolean);
+}
 
 // ---------------------------------------------------------------- Datos
 
@@ -132,9 +162,10 @@ async function cargar(ctx, empresas, mes) {
         externosMes(ctxE, base, mes)]);
       const mensual = base.config.periodo === 'mensual';
       const horasTrato = Number(base.config.horas_trato) || 8;
-      const filas = RM.filas.map((f) => ({ f, e: g.empresa, i, ctxE, mes, mensual, horasTrato, autos: RM.autos.length }));
+      const permisos = new Set(cierre.data?.permisos ?? []);
+      const filas = RM.filas.map((f) => ({ f, permisos, e: g.empresa, i, ctxE, mes, mensual, horasTrato, autos: RM.autos.length }));
       return { ...g, i, ctxE, base, RM, RX, mensual, filas, cierre: cierre.error ? null : cierre.data, sinCierres: !!cierre.error,
-        ocultos: new Set(cierre.data?.ocultos ?? []), repetidos: RM.R?.diasRepetidos ?? 0 };
+        permisos, ocultos: new Set(cierre.data?.ocultos ?? []), repetidos: RM.R?.diasRepetidos ?? 0 };
     } catch (err) { return { ...g, i, error: err.message, filas: [] }; }
   }));
 }
@@ -143,7 +174,7 @@ async function cargar(ctx, empresas, mes) {
 function secciones(datos, varias) {
   return datos.flatMap((d) => d.error ? [] : [
     { k: `${d.empresa.id}|fj`, d, fijo: true, titulo: varias ? `${nombreEmpresa(d.empresa)} · Fijos` : 'Fijos', filas: d.filas.filter(esFijo) },
-    { k: `${d.empresa.id}|sp`, d, fijo: false, titulo: varias ? `${nombreEmpresa(d.empresa)} · Spot` : 'Spot (por trato)', filas: d.filas.filter((r) => !esFijo(r)) },
+    { k: `${d.empresa.id}|sp`, d, fijo: false, titulo: varias ? `${nombreEmpresa(d.empresa)} · Spot` : d.mensual ? 'Spot (por hora)' : 'Spot (por trato)', filas: d.filas.filter((r) => !esFijo(r)) },
   ]).filter((s) => s.filas.length);
 }
 const enPreset = (preset, s) => (preset === 'todo' ? true : preset === 'fijos' ? s.fijo : preset === 'spot' ? !s.fijo : s.fijo || s.d.mensual);
@@ -164,7 +195,8 @@ export async function vistaCierre(ctx, { empresas, titulo = 'Cierre de remunerac
   const armado = () => {
     const secs = S.filter((s) => seccionVa(prefs, s)).map((s) => ({ ...s, filas: s.filas.filter((r) => !s.d.ocultos.has(r.f.vinculo.persona_id)), ocultas: s.filas.filter((r) => s.d.ocultos.has(r.f.vinculo.persona_id)) }));
     const todas = secs.flatMap((s) => s.filas);
-    const cols = prefs.cols.map((k) => COLUMNAS.find((c) => c.k === k)).filter((c) => c && (SIEMPRE.has(c.k) || !(prefs.vacias && vacia(c, todas))));
+    const cols = prefs.cols.map((k) => COLUMNAS.find((c) => c.k === k)).filter((c) => c && (SIEMPRE.has(c.k) || !(prefs.vacias && vacia(c, todas))))
+      .map((c) => (c.k === 'bonos' && soloAguinaldo(todas) ? { ...c, t: 'Aguinaldo' } : c));
     return { secs, cols, todas };
   };
 
@@ -202,7 +234,7 @@ export async function vistaCierre(ctx, { empresas, titulo = 'Cierre de remunerac
         pagosDelMes(ctx, datos, mes, secs))),
       ...(secs.length ? secs.map((s) => tablaSeccion(ctx, s, cols, { mes, grupo, repintar: pintar })) : [el('p', { class: 'tabla-vacia' }, 'Nada que mostrar con lo elegido en Ajustar.')]),
       tablaExternos(datos, varias),
-      el('p', { class: 'texto-suave texto-chico' }, cols.filter((c) => c.nota).map((c) => c.nota).join(' ')));
+      el('p', { class: 'texto-suave texto-chico' }, notasDe(cols, todas).join(' ')));
   };
   pintar();
 
@@ -359,7 +391,7 @@ function pagosDelMes(ctx, datos, mes, secs) {
             if (!(monto > 0)) throw new Error('El total debe ser mayor a cero.');
             let ruta = null;
             if (x.archivo?.size) {
-              const { subirArchivo } = await import('../../core/adjuntos.js?v=9ecfa1ed');
+              const { subirArchivo } = await import('../../core/adjuntos.js?v=6346950a');
               ruta = (await subirArchivo(ctx.api, { empresaId: d.empresa.id, modulo: 'costos', archivo: x.archivo, tabla: 'fin_registros' })).ruta;
             }
             const { error } = await ctx.api.rpc('remu_pago_mes', { p_empresa: d.empresa.id, p_mes: mes, p_monto: monto, p_fecha: x.fecha, p_medio: x.medio, p_archivo: ruta, p_nota: x.nota?.trim() || null });
@@ -417,8 +449,10 @@ function menuColumnas(prefs, alCambiar) {
 }
 
 // Tabla de una sección: nombre con sus movimientos, columnas elegidas, subtotal y las personas ocultas al final
-function tablaSeccion(ctx, s, cols, { mes, grupo, repintar }) {
+function tablaSeccion(ctx, s, todasCols, { mes, grupo, repintar }) {
   const d = s.d;
+  const cols = todasCols.filter((c) => c.k !== 'rut');   // en pantalla el RUT va bajo el nombre: así caben Total y A pagar
+  const conRut = cols.length < todasCols.length;
   const editar = d.puede('remu', 'editar') && !d.sinCierres;
   const sumar = (filas) => cols.map((c) => (c.suma ? filas.reduce((x, r) => x + (Number(c.v(r)) || 0), 0) : null));
   const ocultar = async (r, ocultar) => {
@@ -426,6 +460,14 @@ function tablaSeccion(ctx, s, cols, { mes, grupo, repintar }) {
     if (ocultar) d.ocultos.add(id); else d.ocultos.delete(id);
     const { error } = await ctx.api.from('remu_cierres').upsert({ empresa_id: d.empresa.id, mes, ocultos: [...d.ocultos], cerrado_at: d.cierre?.cerrado_at ?? null, updated_at: new Date().toISOString() });
     if (error) { avisar(error.message, 'error'); if (ocultar) d.ocultos.delete(id); else d.ocultos.add(id); }
+    repintar();
+  };
+  const marcarPermiso = async (r, si) => {
+    const ids = new Set(d.permisos); const id = r.f.vinculo.persona_id;
+    if (si) ids.add(id); else ids.delete(id);
+    const { error } = await ctx.api.from('remu_cierres').upsert({ empresa_id: d.empresa.id, mes, permisos: [...ids], updated_at: new Date().toISOString() });
+    if (error) { avisar(error.message, 'error'); return; }
+    if (si) d.permisos.add(id); else d.permisos.delete(id);
     repintar();
   };
   const detalle = (r) => {
@@ -436,8 +478,11 @@ function tablaSeccion(ctx, s, cols, { mes, grupo, repintar }) {
   const nombre = (r) => el('td', {},
     el('div', { class: 'cierre-nombre' }, detalle(r),
       editar ? el('button', { type: 'button', class: 'boton-icono cierre-ojo', title: 'Sacar del cierre (no cambia sus pagos)', 'aria-label': `Sacar a ${nombreCompleto(r.f.persona)} del cierre`, onclick: () => ocultar(r, true) }, icono('ojo', { tam: 14 })) : null),
-    el('div', { class: 'texto-suave texto-chico' }, [r.f.cargo?.nombre ?? r.f.vinculo.cargo, esFijo(r) && r.f.condicion?.art22 ? 'Art. 22' : null].filter(Boolean).join(' · ')),
+    el('div', { class: 'texto-suave texto-chico' }, [conRut ? r.f.persona.rut : null, r.f.cargo?.nombre ?? r.f.vinculo.cargo, esFijo(r) && r.f.condicion?.art22 ? 'Art. 22' : null].filter(Boolean).join(' · ')),
     (() => { const hash = ctx.ruta('remu.detalle', { p: r.f.vinculo.persona_id, m: mes }); return chipsAvisos(r.f, hash, grupo ? () => ctx.abrirEnEmpresa(d.empresa, hash) : null); })(),
+    editar && diasSinSueldo(r) ? el('label', { class: 'casilla texto-chico', title: 'Su sueldo fijo parte a mitad de mes: solo informa por qué no se pagan esos días, no cambia el monto' },
+      el('input', { type: 'checkbox', checked: d.permisos.has(r.f.vinculo.persona_id), onchange: (ev) => marcarPermiso(r, ev.target.checked) }),
+      ` Del 1 al ${diasSinSueldo(r)}: permiso sin goce`) : null,
     el('div', { class: 'remu-fijos' },
       (r.f.itemsFijos ?? []).map((it) => el('span', { class: `chip ${MOVIMIENTOS[it.clase]?.g === 'hab' ? 'chip-ok' : 'chip-pend'}`, title: it.concepto },
         `${MOVIMIENTOS[it.clase]?.t ?? it.clase} ${dinero(it.monto)}`,
@@ -525,26 +570,26 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
     const total = todas.reduce((x, r) => x + aPagar(r), 0);
     const tituloDoc = `${titulo} · ${nombreMes(mes)}`;
     const subtitulo = `${todas.length} trabajadores · a pagar ${dinero(total)}`;
-    const notas = cols.filter((c) => c.nota).map((c) => c.nota);
+    const notas = notasDe(cols, todas);
     const nombreArchivo = `remuneraciones-${grupo ? 'grupo-' : ''}${mes}`;
     const cab = ['Trabajador', ...cols.map((c) => c.t)];
     const sumar = (filas) => cols.map((c) => (c.suma ? filas.reduce((x, r) => x + (Number(c.v(r)) || 0), 0) : null));
     if (formato === 'excel') {
-      const { nuevoExcel } = await import('../../core/excel.js?v=9ecfa1ed');
+      const { nuevoExcel } = await import('../../core/excel.js?v=6346950a');
       const x = await nuevoExcel(ctx, { titulo: tituloDoc, subtitulo });
-      const valor = (c, v) => (c.tipo === 'horas' ? (v == null ? null : Math.round(v / 6) / 10) : c.neg && v ? -v : v);
-      const tipo = (c) => (c.tipo === 'horas' ? 'numero' : c.tipo);
+      const valor = (c, v) => (c.neg && v ? -v : v);
+      const tipo = (c) => (c.tipo === 'dias' ? 'entero' : c.tipo);
       for (const s of secs) {
-        x.tabla({ titulo: s.titulo, columnas: [{ t: 'Trabajador', tipo: 'texto' }, ...cols.map((c) => ({ t: c.tipo === 'horas' ? `${c.t} (h)` : c.t, tipo: tipo(c) }))],
+        x.tabla({ titulo: s.titulo, columnas: [{ t: 'Trabajador', tipo: 'texto' }, ...cols.map((c) => ({ t: c.t, tipo: tipo(c), ancho: c.k === 'permiso' ? 14 : undefined }))],
           filas: s.filas.map((r) => [nombreCompleto(r.f.persona), ...cols.map((c) => valor(c, c.v(r)))]),
           total: ['Subtotal', ...sumar(s.filas).map((v, i) => (v == null ? null : valor(cols[i], v)))] });
       }
-      if (secs.length > 1) x.total('Total a pagar', total);
-      if (notas.length) x.tabla({ columnas: ['Notas'], filas: notas.map((n) => [n]) });
+      x.total('Total a pagar', total);
+      x.notas(notas);
       await x.guardar(nombreArchivo);
       return;
     }
-    const { nuevoPdf } = await import('../../core/pdf.js?v=9ecfa1ed');
+    const { nuevoPdf } = await import('../../core/pdf.js?v=6346950a');
     const pdf = await nuevoPdf(ctx, { titulo: tituloDoc, subtitulo, horizontal: true });
     const doc = pdf.doc;
     const tam = cols.length > 16 ? 6.3 : cols.length > 12 ? 7 : 8;
@@ -566,7 +611,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
     const totalNec = necesita.reduce((x, n) => x + n, 0);
     const resto = anchoUtil - anchoNombre;
     const anchosCol = necesita.map((n) => (totalNec ? n * resto / totalNec : resto / cols.length));
-    const anchos = { 0: { cellWidth: anchoNombre }, ...Object.fromEntries(cols.map((c, i) => [i + 1, { cellWidth: anchosCol[i], halign: c.tipo === 'texto' ? 'left' : 'right', fontStyle: c.fuerte ? 'bold' : 'normal' }])) };
+    const anchos = { 0: { cellWidth: anchoNombre }, ...Object.fromEntries(cols.map((c, i) => [i + 1, { cellWidth: anchosCol[i], halign: c.tipo === 'texto' ? 'left' : c.tipo === 'dias' ? 'center' : 'right', fontStyle: c.fuerte ? 'bold' : 'normal' }])) };
     const color = (ctx.empresa.color || '#1f4e8c').match(/\w\w/g).map((h) => parseInt(h, 16));
     for (const s of secs) {
       if (pdf.y > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); pdf.saltar(15 - pdf.y); }
@@ -586,9 +631,14 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
       pdf.saltar(doc.lastAutoTable.finalY + 8 - pdf.y);
     }
     // El resumen de totales no se parte entre páginas
-    if (secs.length > 1 && pdf.y + (secs.length + 2) * 8 + 10 > doc.internal.pageSize.getHeight() - 20) { doc.addPage(); pdf.saltar(15 - pdf.y); }
-    if (secs.length > 1) pdf.tabla({ columnas: ['Total a pagar', 'Monto'], filas: [...secs.map((s) => [s.titulo, dinero(s.filas.reduce((x, r) => x + aPagar(r), 0))]), ['Total', dinero(total)]] });
-    if (notas.length) pdf.tabla({ columnas: ['Notas'], filas: notas.map((n) => [n]) });
+    doc.setFont('helvetica', 'normal').setFontSize(8);
+    const lineas = notas.flatMap((n) => doc.splitTextToSize(n, anchoUtil));
+    if (pdf.y + 10 + lineas.length * 4.4 > doc.internal.pageSize.getHeight() - 20) { doc.addPage(); pdf.saltar(15 - pdf.y); }
+    doc.setFont('helvetica', 'bold').setFontSize(12).setTextColor(28, 35, 48).text('Total a pagar', 15, pdf.y)
+      .text(dinero(total), doc.internal.pageSize.getWidth() - 15, pdf.y, { align: 'right' });
+    pdf.saltar(8);
+    doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(91, 101, 118);
+    for (const l of lineas) { doc.text(l, 15, pdf.y); pdf.saltar(4.4); }
     if (formato === 'pdf') { pdf.guardar(nombreArchivo); return; }
     vistaPrevia(pdf.blob(), () => pdf.guardar(nombreArchivo), tituloDoc);
   } catch (e) { avisar(e.message, 'error'); } finally { b.disabled = false; }
