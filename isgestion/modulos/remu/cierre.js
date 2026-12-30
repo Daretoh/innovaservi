@@ -16,16 +16,16 @@
 //   mensual de la persona.
 // - Personas ocultas del cierre (remu_cierres.ocultos) y mes enviado (remu_cierres.cerrado_at): no cambian pagos.
 // Columnas, su orden y las secciones que van se recuerdan en este navegador (isg.remu.cierre).
-import { el } from '../../core/ui/dom.js?v=7f2b42c5';
-import { icono } from '../../core/ui/iconos.js?v=7f2b42c5';
-import { boton } from '../../core/ui/tabla.js?v=7f2b42c5';
-import { avisar } from '../../core/ui/aviso.js?v=7f2b42c5';
-import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=7f2b42c5';
-import { abrirFormulario } from '../../core/ui/modal.js?v=7f2b42c5';
-import { nombreEmpresa } from '../../core/empresas.js?v=7f2b42c5';
-import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=7f2b42c5';
-import { diasDelMes, diasLicenciaMes } from './calculo.js?v=7f2b42c5';
-import { chipsAvisos } from './avisos.js?v=7f2b42c5';
+import { el } from '../../core/ui/dom.js?v=52d317e2';
+import { icono } from '../../core/ui/iconos.js?v=52d317e2';
+import { boton } from '../../core/ui/tabla.js?v=52d317e2';
+import { avisar } from '../../core/ui/aviso.js?v=52d317e2';
+import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=52d317e2';
+import { abrirFormulario } from '../../core/ui/modal.js?v=52d317e2';
+import { nombreEmpresa } from '../../core/empresas.js?v=52d317e2';
+import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=52d317e2';
+import { diasDelMes, diasLicenciaMes } from './calculo.js?v=52d317e2';
+import { chipsAvisos } from './avisos.js?v=52d317e2';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
@@ -40,6 +40,12 @@ const semanal = (r) => esFijo(r) && !r.mensual;                    // fijos de p
 // Sus adelantos son de esas semanas: no van en Anticipos del cierre ni se vuelven a restar de A pagar.
 const pagadoSemanal = (r) => (semanal(r) ? r.f.total + (r.f.adelantos || 0) : 0);
 const anticiposCierre = (r) => (r.f.movPag || 0) - (semanal(r) ? r.f.adelantos || 0 : 0);
+// Lo ya transferido, separado como en la liquidación (2026-12-30, Cristopher): quincena, aguinaldo (suma en su columna
+// y se descuenta aquí; es el anticipo que crea el aguinaldo al confirmarse) y los demás anticipos.
+const esAguinaldoPagado = (it) => it.clase === 'anticipo' && !!it.quincena_id;
+const sumaItems = (r, cual) => (r.f.itemsFijos ?? []).filter(cual).reduce((x, it) => x + it.monto, 0);
+const quincenaMes = (r) => sumaItems(r, (it) => it.clase === 'quincena');
+const aguinaldoPagado = (r) => sumaItems(r, esAguinaldoPagado);
 const aPagar = (r) => r.f.aPagar + (semanal(r) ? r.f.adelantos || 0 : 0) - pagadoSemanal(r);
 const sinSemanal = (r, v) => (semanal(r) ? null : v);
 // Licencia médica de un fijo en el mes (núcleo 017): días descontados del sueldo, con fechas y tipo, para que el
@@ -91,11 +97,13 @@ export const COLUMNAS = [
   { k: 'bonos', t: 'Bonos / aguinaldo', tipo: 'dinero', suma: true, v: (r) => r.f.movHab || 0 },
   { k: 'desc', t: 'Descuentos', tipo: 'dinero', suma: true, neg: true, v: (r) => (semanal(r) ? r.f.movDes || 0 : r.f.descuento + (r.f.movDes || 0)) },   // fijos de pago semanal: sus descuentos semanales ya van en el pago semanal (no en el Total)
   { k: 'total', t: 'Total', tipo: 'dinero', suma: true, fuerte: true, v: (r) => r.f.totalMes - pagadoSemanal(r) + (semanal(r) ? r.f.rendiciones || 0 : 0), notaSi: (filas) => filas.some(semanal), nota: 'Total: fijos de pago semanal, su sueldo y lo del mes; sus tratos, vueltas y extras se pagan cada semana y se ven en su detalle.' },
-  { k: 'antic', t: 'Anticipo', tipo: 'dinero', suma: true, neg: true, v: anticiposCierre, nota: 'Anticipo: aguinaldos, quincenas y anticipos que ya se transfirieron. Se restan de A pagar, no del Total.' },
+  { k: 'quin', t: 'Quincena', tipo: 'dinero', suma: true, neg: true, v: quincenaMes, nota: 'Quincena: ya se transfirió, se descuenta de A pagar.' },
+  { k: 'aguipag', t: 'Aguinaldo pagado', tipo: 'dinero', suma: true, neg: true, v: aguinaldoPagado, nota: 'Aguinaldo pagado: suma en Aguinaldo y se descuenta aquí, porque ya se transfirió.' },
+  { k: 'antic', t: 'Anticipo', tipo: 'dinero', suma: true, neg: true, v: (r) => anticiposCierre(r) - quincenaMes(r) - aguinaldoPagado(r), notaSi: (filas) => filas.some((r) => anticiposCierre(r) - quincenaMes(r) - aguinaldoPagado(r)), nota: 'Anticipo: otros adelantos ya pagados, se descuentan de A pagar.' },
   { k: 'pagar', t: 'A pagar', tipo: 'dinero', suma: true, fuerte: true, v: aPagar },
 ];
 const FORMATO_COLS = 2;   // sube cuando cambia el orden de siempre: las columnas guardadas en el navegador vuelven a PORDEFECTO una vez
-const PORDEFECTO = ['rut', 'dias', 'dliq', 'horas', 'permiso', 'lic', 'sueldo', 'desclic', 'tratos', 'mextra', 'porhora', 'vueltas', 'bonoautos', 'extras', 'rend', 'bonos', 'desc', 'total', 'antic', 'pagar'];
+const PORDEFECTO = ['rut', 'dias', 'dliq', 'horas', 'permiso', 'lic', 'sueldo', 'desclic', 'tratos', 'mextra', 'porhora', 'vueltas', 'bonoautos', 'extras', 'rend', 'bonos', 'desc', 'total', 'quin', 'aguipag', 'antic', 'pagar'];
 const SIEMPRE = new Set(['total', 'pagar']);   // columnas que no se pueden quitar
 const PRESETS = [['cierre', 'Cierre del mes'], ['todo', 'Todo'], ['fijos', 'Solo fijos'], ['spot', 'Solo spot']];
 
@@ -391,7 +399,7 @@ function pagosDelMes(ctx, datos, mes, secs) {
             if (!(monto > 0)) throw new Error('El total debe ser mayor a cero.');
             let ruta = null;
             if (x.archivo?.size) {
-              const { subirArchivo } = await import('../../core/adjuntos.js?v=7f2b42c5');
+              const { subirArchivo } = await import('../../core/adjuntos.js?v=52d317e2');
               ruta = (await subirArchivo(ctx.api, { empresaId: d.empresa.id, modulo: 'costos', archivo: x.archivo, tabla: 'fin_registros' })).ruta;
             }
             const { error } = await ctx.api.rpc('remu_pago_mes', { p_empresa: d.empresa.id, p_mes: mes, p_monto: monto, p_fecha: x.fecha, p_medio: x.medio, p_archivo: ruta, p_nota: x.nota?.trim() || null });
@@ -485,7 +493,7 @@ function tablaSeccion(ctx, s, todasCols, { mes, grupo, repintar }) {
       ` Del 1 al ${diasSinSueldo(r)}: permiso sin goce`) : null,
     el('div', { class: 'remu-fijos' },
       (r.f.itemsFijos ?? []).map((it) => el('span', { class: `chip ${MOVIMIENTOS[it.clase]?.g === 'hab' ? 'chip-ok' : 'chip-pend'}`, title: it.concepto },
-        `${MOVIMIENTOS[it.clase]?.t ?? it.clase} ${dinero(it.monto)}`,
+        `${esAguinaldoPagado(it) ? 'Aguinaldo pagado' : MOVIMIENTOS[it.clase]?.t ?? it.clase} ${dinero(it.monto)}`,
         d.puede('remu', 'eliminar') && !it.quincena_id ? el('button', { type: 'button', class: 'chip-quitar', 'aria-label': `Quitar ${it.clase} de ${dinero(it.monto)}`, onclick: () => quitarMovimiento(ctx, it) }, icono('cerrar', { tam: 12 })) : null)),
       d.puede('remu', 'crear') ? el('button', { type: 'button', class: 'boton-enlace texto-chico', onclick: () => movimiento(ctx, d, r.f, mes) }, '+ Movimiento') : null));
   const tot = sumar(s.filas);
@@ -575,7 +583,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
     const cab = ['Trabajador', ...cols.map((c) => c.t)];
     const sumar = (filas) => cols.map((c) => (c.suma ? filas.reduce((x, r) => x + (Number(c.v(r)) || 0), 0) : null));
     if (formato === 'excel') {
-      const { nuevoExcel } = await import('../../core/excel.js?v=7f2b42c5');
+      const { nuevoExcel } = await import('../../core/excel.js?v=52d317e2');
       const x = await nuevoExcel(ctx, { titulo: tituloDoc, subtitulo });
       const valor = (c, v) => (c.neg && v ? -v : v);
       const tipo = (c) => (c.tipo === 'dias' ? 'entero' : c.tipo);
@@ -589,7 +597,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
       await x.guardar(nombreArchivo);
       return;
     }
-    const { nuevoPdf } = await import('../../core/pdf.js?v=7f2b42c5');
+    const { nuevoPdf } = await import('../../core/pdf.js?v=52d317e2');
     const pdf = await nuevoPdf(ctx, { titulo: tituloDoc, subtitulo, horizontal: true });
     const doc = pdf.doc;
     const tam = cols.length > 16 ? 6.3 : cols.length > 12 ? 7 : 8;

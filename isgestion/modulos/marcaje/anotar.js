@@ -1,10 +1,10 @@
 // Bitácora → Anotar horas (Marcaje 010 a 013): el formulario, en una ventana desde 2026-12-29 (antes ocupaba la pantalla).
 // Se abre desde la tarjeta de una faena (con su día, su horario y su cuadrilla puestos), sin faena o para corregir.
-import { el } from '../../core/ui/dom.js?v=7f2b42c5';
-import { icono } from '../../core/ui/iconos.js?v=7f2b42c5';
-import { boton } from '../../core/ui/tabla.js?v=7f2b42c5';
-import { avisar } from '../../core/ui/aviso.js?v=7f2b42c5';
-import { horas, hoyISO, fechaLarga, nombreDia, sumarDias, aMin, hhmm } from '../../core/ui/formato.js?v=7f2b42c5';
+import { el } from '../../core/ui/dom.js?v=52d317e2';
+import { icono } from '../../core/ui/iconos.js?v=52d317e2';
+import { boton } from '../../core/ui/tabla.js?v=52d317e2';
+import { avisar } from '../../core/ui/aviso.js?v=52d317e2';
+import { horas, hoyISO, fechaLarga, nombreDia, sumarDias, aMin, hhmm } from '../../core/ui/formato.js?v=52d317e2';
 
 const OTRA = '';
 // Sin hora de salida todavía (Marcaje 013): cuenta 0 hasta completarla

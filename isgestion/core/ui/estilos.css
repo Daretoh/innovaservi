@@ -2702,9 +2702,9 @@ a.tar2-fila, a.tar2-fila:hover { text-decoration: none; color: var(--texto); }
 .cierre-previa[open] { display: flex; }
 .cierre-previa iframe { flex: 1; width: 100%; border: 0; background: var(--fondo-hundido); }
 .cierre-remu { gap: 12px; }
-.cierre-tabla td:first-child { min-width: 230px; }
+.cierre-tabla td:first-child { min-width: 215px; }
 /* Títulos en varias líneas y celdas más juntas: que Total y A pagar se vean sin correr la tabla */
-@media (min-width: 900px) { .cierre-tabla th { white-space: normal; line-height: 1.25; vertical-align: bottom; } .cierre-tabla th, .cierre-tabla td { padding-left: 7px; padding-right: 7px; } .cierre-tabla td.num { font-size: .9rem; } }
+@media (min-width: 900px) { .cierre-remu .tabla.cierre-tabla thead th { white-space: normal !important; line-height: 1.25; vertical-align: bottom; } .cierre-remu .tabla.cierre-tabla :is(th, td) { padding-left: 6px; padding-right: 6px; } .cierre-tabla td.num { font-size: .9rem; } }
 .cierre-tabla td:first-child .cierre-nombre a { white-space: nowrap; }
 
 /* Licencias médicas (core/licencias.js) */
