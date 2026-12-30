@@ -1,13 +1,13 @@
 // Capacitaciones → Biblioteca: contenidos en tarjetas por área (destacados arriba), con filtro por área y tipo y búsqueda.
 // Cada tarjeta abre su ficha (vistas/contenido.js). Quien tiene una ficha de trabajador ve qué ya vio o aprobó.
 // Ruta: #/capacitaciones.biblioteca
-import { el } from '../../../core/ui/dom.js?v=6346950a';
-import { icono } from '../../../core/ui/iconos.js?v=6346950a';
-import { boton } from '../../../core/ui/tabla.js?v=6346950a';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=6346950a';
-import { avisar } from '../../../core/ui/aviso.js?v=6346950a';
-import { normalizar } from '../../../core/ui/combo.js?v=6346950a';
-import { cargarBiblioteca, miPersona, miAvance, urlsDe, red, subirContenido, cargarEstilos, TIPOS, TIPO_CORTO, ICONO_TIPO, duracion } from '../datos.js?v=6346950a';
+import { el } from '../../../core/ui/dom.js?v=7f2b42c5';
+import { icono } from '../../../core/ui/iconos.js?v=7f2b42c5';
+import { boton } from '../../../core/ui/tabla.js?v=7f2b42c5';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=7f2b42c5';
+import { avisar } from '../../../core/ui/aviso.js?v=7f2b42c5';
+import { normalizar } from '../../../core/ui/combo.js?v=7f2b42c5';
+import { cargarBiblioteca, miPersona, miAvance, urlsDe, red, subirContenido, cargarEstilos, TIPOS, TIPO_CORTO, ICONO_TIPO, duracion } from '../datos.js?v=7f2b42c5';
 
 const filtro = { area: '', tipo: '', texto: '' };   // se mantiene al refrescar
 

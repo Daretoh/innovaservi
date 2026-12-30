@@ -2,14 +2,14 @@
 // Word), imágenes y enlaces que se adjuntan solo para ese documento. El chat los lee al redactar y al corregir. Del Word
 // se guarda el texto (se lee aquí, en el navegador); el PDF, las imágenes y los enlaces los abre la función.
 // Los datos fijos de la empresa (mutual, dotación, turnos, ficha) van en Prevención → Datos y firmas, no aquí.
-import { el } from '../../core/ui/dom.js?v=6346950a';
-import { icono } from '../../core/ui/iconos.js?v=6346950a';
-import { boton } from '../../core/ui/tabla.js?v=6346950a';
-import { abrirFormulario } from '../../core/ui/modal.js?v=6346950a';
-import { avisar } from '../../core/ui/aviso.js?v=6346950a';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../core/adjuntos.js?v=6346950a';
-import { comprimirFoto } from '../../core/imagenes.js?v=6346950a';
-import { leerContenido, esDocx, esPdf } from './revisar-ia.js?v=6346950a';
+import { el } from '../../core/ui/dom.js?v=7f2b42c5';
+import { icono } from '../../core/ui/iconos.js?v=7f2b42c5';
+import { boton } from '../../core/ui/tabla.js?v=7f2b42c5';
+import { abrirFormulario } from '../../core/ui/modal.js?v=7f2b42c5';
+import { avisar } from '../../core/ui/aviso.js?v=7f2b42c5';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../core/adjuntos.js?v=7f2b42c5';
+import { comprimirFoto } from '../../core/imagenes.js?v=7f2b42c5';
+import { leerContenido, esDocx, esPdf } from './revisar-ia.js?v=7f2b42c5';
 
 const TIPOS = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png', 'image/webp'];
 const ICONO = { archivo: 'documento', imagen: 'camara', enlace: 'enlace' };

@@ -1,15 +1,15 @@
 // Catálogo → Revisión de cotizaciones (Catálogo 1.4, sin migración): cada cotización con equipamiento, cuánto
 // dejó y qué le faltó (sin costo, sin envío, sin instalación, descuento bajo el objetivo…). Solo lectura.
 // Pide costos del Catálogo (aprobar) y ver Cotizaciones.
-import { el } from '../../../core/ui/dom.js?v=6346950a';
-import { icono } from '../../../core/ui/iconos.js?v=6346950a';
-import { boton } from '../../../core/ui/tabla.js?v=6346950a';
-import { avisar } from '../../../core/ui/aviso.js?v=6346950a';
-import { dinero, fechaLarga } from '../../../core/ui/formato.js?v=6346950a';
-import { exportarExcel } from '../../../core/excel.js?v=6346950a';
-import { cargarEstilos, nombreVersion, todas } from '../datos.js?v=6346950a';
-import { fmtPct } from '../costeo.js?v=6346950a';
-import { cargarIndice, reconocer, revisarLinea, FALTAS } from '../revision.js?v=6346950a';
+import { el } from '../../../core/ui/dom.js?v=7f2b42c5';
+import { icono } from '../../../core/ui/iconos.js?v=7f2b42c5';
+import { boton } from '../../../core/ui/tabla.js?v=7f2b42c5';
+import { avisar } from '../../../core/ui/aviso.js?v=7f2b42c5';
+import { dinero, fechaLarga } from '../../../core/ui/formato.js?v=7f2b42c5';
+import { exportarExcel } from '../../../core/excel.js?v=7f2b42c5';
+import { cargarEstilos, nombreVersion, todas } from '../datos.js?v=7f2b42c5';
+import { fmtPct } from '../costeo.js?v=7f2b42c5';
+import { cargarIndice, reconocer, revisarLinea, FALTAS } from '../revision.js?v=7f2b42c5';
 
 const filtro = { meses: 6, estado: 'enviadas', soloFaltas: true, falta: '', texto: '' };   // se mantiene al refrescar
 const ESTADO = { borrador: ['Borrador', 'chip-pend'], enviada: ['Enviada', 'chip-prox'], aceptada: ['Aceptada', 'chip-ok'], rechazada: ['Rechazada', 'chip-na'] };

@@ -1,7 +1,7 @@
 // Certificados de láminas (Taller 024): los hechos, para corregirlos o volver a imprimirlos.
-import { el } from '../../../core/ui/dom.js?v=6346950a';
-import { listado, boton } from '../../../core/ui/tabla.js?v=6346950a';
-import { fechaLarga } from '../../../core/ui/formato.js?v=6346950a';
+import { el } from '../../../core/ui/dom.js?v=7f2b42c5';
+import { listado, boton } from '../../../core/ui/tabla.js?v=7f2b42c5';
+import { fechaLarga } from '../../../core/ui/formato.js?v=7f2b42c5';
 
 export default async function vista(ctx) {
   const { data, error } = await ctx.api.from('tal_certificados').select('id, patente, fecha, datos, tal_ordenes(numero)')
