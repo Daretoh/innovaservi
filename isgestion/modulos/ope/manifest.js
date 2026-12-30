@@ -8,24 +8,26 @@ export default {
   rubros: ['servicios'],
   acciones: ['ver', 'crear', 'editar', 'eliminar', 'exportar'],
   // El Calendario va como opción propia del menú (como en InnovaGestión), antes de Faenas y planificación
-  // Teléfono (core/movil.js): el "+" de la barra abre un abanico con Tarea, Asistencia y Faena (en ese orden, de izquierda a derecha)
-  // Pestañas: Calendario y Reportes de trabajo (fotos en terreno); Asistencia sigue en Más
+  // Teléfono (core/movil.js): el "+" de la barra abre sus opciones: Tarea, Asistencia y Faena (en ese orden)
   movil: {
-    accesos: [{ id: 'ope.calendario', label: 'Calendario', icono: 'calendario' }, { id: 'reportes.lista', label: 'Reportes', icono: 'camara' }],
+    // Bitácora y Calendario (2026-12-30, Enzo): Reportes salió de la barra, sus fotos son un paso de cada faena en la
+    // Bitácora; queda de reserva para quien no tiene Bitácora
+    accesos: [{ id: 'marcaje.mias', label: 'Bitácora', icono: 'lapiz' },
+      { id: 'ope.calendario', label: 'Calendario', icono: 'calendario' }, { id: 'reportes.lista', label: 'Reportes', icono: 'camara' }],
     accion: { label: 'Agregar', icono: 'mas', opciones: [
-      { label: 'Tarea', icono: 'check', requiere: ['tareas', 'crear'], ruta: 'tareas.lista', abrir: (ctx) => import('./movil.js?v=8d513141').then((m) => m.nuevaTareaMovil(ctx)) },
-      { label: 'Asistencia', icono: 'reloj', requiere: ['asistencia', 'crear'], ruta: 'asistencia.horas', abrir: (ctx) => import('./movil.js?v=8d513141').then((m) => m.registrarHoras(ctx)) },
-      { label: 'Faena', icono: 'calendario', requiere: ['ope', 'crear'], ruta: 'ope.calendario', abrir: (ctx) => import('./movil.js?v=8d513141').then((m) => m.nuevaFaena(ctx)) },
+      { label: 'Tarea', icono: 'check', requiere: ['tareas', 'crear'], ruta: 'tareas.lista', abrir: (ctx) => import('./movil.js?v=288e693a').then((m) => m.nuevaTareaMovil(ctx)) },
+      { label: 'Asistencia', icono: 'reloj', requiere: ['asistencia', 'crear'], ruta: 'asistencia.horas', abrir: (ctx) => import('./movil.js?v=288e693a').then((m) => m.registrarHoras(ctx)) },
+      { label: 'Faena', icono: 'calendario', requiere: ['ope', 'crear'], ruta: 'ope.calendario', abrir: (ctx) => import('./movil.js?v=288e693a').then((m) => m.nuevaFaena(ctx)) },
     ] },
   },
   apartados: { calendario: { label: 'Calendario', icono: 'calendario' } },
   menu: [
-    { id: 'ope.calendario', label: 'Calendario', apartado: 'calendario', vista: () => import('./vistas/calendario.js?v=8d513141') },
-    { id: 'ope.planificacion', label: 'Planificación semanal', pestana: 'Planificación', vista: () => import('./vistas/planificacion.js?v=8d513141') },
-    { id: 'ope.plan', label: 'Planificar faena', oculto: true, padre: 'ope.planificacion', vista: () => import('./vistas/plan.js?v=8d513141') },
-    { id: 'ope.matrices', movil: false, label: 'Matriz de trabajos', pestana: 'Matriz', vista: () => import('./vistas/matrices.js?v=8d513141') },
-    { id: 'ope.clientes', ajustes: true, label: 'Clientes y sitios', vista: () => import('./vistas/clientes.js?v=8d513141') },
-    { id: 'ope.roles', ajustes: true, label: 'Roles operativos', pestana: 'Roles', vista: () => import('./vistas/roles.js?v=8d513141') },
+    { id: 'ope.calendario', label: 'Calendario', apartado: 'calendario', vista: () => import('./vistas/calendario.js?v=288e693a') },
+    { id: 'ope.planificacion', label: 'Planificación semanal', pestana: 'Planificación', vista: () => import('./vistas/planificacion.js?v=288e693a') },
+    { id: 'ope.plan', label: 'Planificar faena', oculto: true, padre: 'ope.planificacion', vista: () => import('./vistas/plan.js?v=288e693a') },
+    { id: 'ope.matrices', movil: false, label: 'Matriz de trabajos', pestana: 'Matriz', vista: () => import('./vistas/matrices.js?v=288e693a') },
+    { id: 'ope.clientes', ajustes: true, label: 'Clientes y sitios', vista: () => import('./vistas/clientes.js?v=288e693a') },
+    { id: 'ope.roles', ajustes: true, label: 'Roles operativos', pestana: 'Roles', vista: () => import('./vistas/roles.js?v=288e693a') },
   ],
   config: {
     // Alerta de inasistencia (Faenas 011): minutos después del inicio de la faena para avisar al supervisor, al capataz y

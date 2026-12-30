@@ -4,12 +4,12 @@
 // vehículos; si es primera vez se escribe nombre y teléfono. La patente conocida trae el vehículo, su dueño y cuántas
 // veces vino. Un cliente "siempre por cotizar" (terceros.por_cotizar) marca el servicio a convenir y queda con Factura.
 // Devuelve una promesa que se cumple al cerrar la hoja (la barra del teléfono anima el "+" mientras está abierta).
-import { el } from '../../core/ui/dom.js?v=8d513141';
-import { icono } from '../../core/ui/iconos.js?v=8d513141';
-import { avisar } from '../../core/ui/aviso.js?v=8d513141';
-import { placa } from '../../core/ui/placa.js?v=8d513141';
-import { hoyISO, telefono, dinero, nombrePropio } from '../../core/ui/formato.js?v=8d513141';
-import { PRIORIDADES, TALLAS, normalizarPatente, verPatente, nombreTercero, precioTalla, cargarServicios, cargarTrabajadores, siguienteNumero, esEmpresa } from './datos.js?v=8d513141';
+import { el } from '../../core/ui/dom.js?v=288e693a';
+import { icono } from '../../core/ui/iconos.js?v=288e693a';
+import { avisar } from '../../core/ui/aviso.js?v=288e693a';
+import { placa } from '../../core/ui/placa.js?v=288e693a';
+import { hoyISO, telefono, dinero, nombrePropio } from '../../core/ui/formato.js?v=288e693a';
+import { PRIORIDADES, TALLAS, normalizarPatente, verPatente, nombreTercero, precioTalla, cargarServicios, cargarTrabajadores, siguienteNumero, esEmpresa } from './datos.js?v=288e693a';
 
 const AYUDA_TALLA = { S: 'City car', M: 'Sedán o hatchback', L: 'SUV', XL: 'Camioneta o van' };
 const soloDigitos = (t) => (t ?? '').replace(/\D/g, '');

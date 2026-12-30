@@ -1,14 +1,14 @@
 // Planificar una faena en un día: horario, dotación del día, cuadrilla, vehículos, notas,
 // enviar / reabrir y generar las horas en Asistencia.
 // Ruta: #/ope.plan?f=<faena_id>&d=<fecha>
-import { el } from '../../../core/ui/dom.js?v=8d513141';
-import { icono } from '../../../core/ui/iconos.js?v=8d513141';
-import { boton } from '../../../core/ui/tabla.js?v=8d513141';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=8d513141';
-import { avisar } from '../../../core/ui/aviso.js?v=8d513141';
-import { hhmm, nombreDia, fechaLarga, hoyISO, sumarDias, diaLocal } from '../../../core/ui/formato.js?v=8d513141';
-import { seccionPreparacion } from './preparacion.js?v=8d513141';
-import { cargarBase, cargarSemana, etiquetaFaena, horarioDe, dotacionDe, dotTotal, dotTexto, ocupacion, ROLES, nombreRol, nombreCompleto, partesDeRango, estadoParte, pideInformeFaena, carpetaTerreno } from '../datos.js?v=8d513141';
+import { el } from '../../../core/ui/dom.js?v=288e693a';
+import { icono } from '../../../core/ui/iconos.js?v=288e693a';
+import { boton } from '../../../core/ui/tabla.js?v=288e693a';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=288e693a';
+import { avisar } from '../../../core/ui/aviso.js?v=288e693a';
+import { hhmm, nombreDia, fechaLarga, hoyISO, sumarDias, diaLocal } from '../../../core/ui/formato.js?v=288e693a';
+import { seccionPreparacion } from './preparacion.js?v=288e693a';
+import { cargarBase, cargarSemana, etiquetaFaena, horarioDe, dotacionDe, dotTotal, dotTexto, ocupacion, ROLES, nombreRol, nombreCompleto, partesDeRango, estadoParte, pideInformeFaena, carpetaTerreno } from '../datos.js?v=288e693a';
 
 export default async function vista(ctx) {
   const { f: faenaId, d: fecha } = ctx.params;
@@ -188,7 +188,7 @@ export default async function vista(ctx) {
 
 // Carpeta a terreno (Faenas 006): AST y permiso de trabajo que hay que imprimir y llevar. Por omisión, lo del cliente.
 async function seccionCarpeta(ctx, f, base, fecha) {
-  const { cargarDocsTerreno, bloqueDocsTerreno, formatosParaImprimir, bloqueFormatosImprimir } = await import('../terreno-docs.js?v=8d513141');
+  const { cargarDocsTerreno, bloqueDocsTerreno, formatosParaImprimir, bloqueFormatosImprimir } = await import('../terreno-docs.js?v=288e693a');
   const nuestros = await formatosParaImprimir(ctx).catch(() => []);
   const docs = (await cargarDocsTerreno(ctx, fecha, fecha).catch(() => new Map())).get(`${f.id}|${fecha}`) ?? [];
   const cli = base.clientes.find((c) => c.id === f.tercero_id) ?? {};
@@ -207,7 +207,7 @@ async function seccionCarpeta(ctx, f, base, fecha) {
   };
   return el('div', {},
     el('h2', {}, 'Carpeta a terreno'),
-    el('p', { class: 'texto-suave texto-chico' }, 'Lo que hay que imprimir y llevar a la faena. Se ve también en Prevención SST → En terreno.'),
+    el('p', { class: 'texto-suave texto-chico' }, 'Lo que hay que imprimir y llevar a la faena. Se ve también en Prevención SST → Documentos de terreno.'),
     casilla('pide_ast', 'pideAst', 'Lleva AST'),
     casilla('pide_permiso', 'pidePermiso', 'Exige permiso de trabajo'),
     bloqueFormatosImprimir(ctx, nuestros, [cli.nombre, base.sitios.find((x) => x.id === f.sitio_id)?.nombre].filter(Boolean).join(' '), { faenaId: f.id, fecha, terceroId: f.tercero_id }),

@@ -84,3 +84,22 @@ textarea.fp-texto { resize: vertical; line-height: 1.35; field-sizing: content; 
 .ecal-faenas { display: grid; gap: 6px; justify-items: start; }
 .ecal-faena { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; font: inherit; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--superficie); color: var(--texto); cursor: pointer; }
 .ecal-faena:hover { border-color: var(--empresa); background: var(--hover); }
+
+/* En terreno: Faenas, Charlas, Formatos y Carpetas; en el teléfono, las cuatro en una fila */
+@media (max-width: 760px) {
+  .ast-partes { display: grid; grid-template-columns: repeat(4, auto); width: 100%; }
+  .ast-partes button { padding-inline: 4px; font-size: .86rem; white-space: nowrap; }
+}
+.ter-dia.ficha { max-width: none; }
+
+/* Charla propia (modulos/terreno/propia.js) */
+.chp-entrada { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; font: inherit; color: var(--texto); padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--empresa); border-radius: 12px; background: var(--fondo-sutil); cursor: pointer; }
+.chp-entrada:hover { background: var(--hover); }
+.chp-entrada > svg { flex: none; color: var(--empresa); }
+.chp-entrada > span { display: grid; gap: 2px; min-width: 0; }
+.chp-ia { display: grid; gap: 8px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--borde); border-radius: 12px; background: var(--fondo-sutil); }
+.chp-ia > label { font-weight: 600; }
+.chp-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.chp-respuesta { margin: 0; }
+.chp-error { color: var(--error); }
+.chp-texto { line-height: 1.5; min-height: 240px; field-sizing: content; }

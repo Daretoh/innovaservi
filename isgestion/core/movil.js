@@ -15,14 +15,14 @@
 // Más ni "+" al centro. La barra lleva Inicio, los accesos y Tareas; el "+" flota abajo a la derecha (hasta 3 opciones en
 // arco hacia arriba y a la izquierda, 4 o más en columna) y el menú es un cajón lateral (abrirCajon): la pantalla se achica
 // y se corre a la derecha y detrás queda el menú en el color del menú del computador.
-import { el } from './ui/dom.js?v=8d513141';
-import { icono } from './ui/iconos.js?v=8d513141';
-import { urlFirmada } from './adjuntos.js?v=8d513141';
-import { nombreEmpresa } from './empresas.js?v=8d513141';
-import { avisar } from './ui/aviso.js?v=8d513141';
-import { guardarLogoAviso } from './push.js?v=8d513141';
-import { logo } from './ui/logo.js?v=8d513141';
-import { clic } from './ui/ok.js?v=8d513141';
+import { el } from './ui/dom.js?v=288e693a';
+import { icono } from './ui/iconos.js?v=288e693a';
+import { urlFirmada } from './adjuntos.js?v=288e693a';
+import { nombreEmpresa } from './empresas.js?v=288e693a';
+import { avisar } from './ui/aviso.js?v=288e693a';
+import { guardarLogoAviso } from './push.js?v=288e693a';
+import { logo } from './ui/logo.js?v=288e693a';
+import { clic } from './ui/ok.js?v=288e693a';
 
 const MAX_ACCESOS = 2;
 
@@ -42,7 +42,7 @@ export function barraMovil({ visibles, apartados, rutas, puede, ctx }) {
   let accion = visibles.map((m) => accionDe(m, { puede, rutas })).find(Boolean);
   // Opciones que otros módulos suman al abanico del "+" (movil.extra; p. ej. Escanear de Costos, 2026-11-10).
   // Se suman a un "+" con abanico o hacen de "+" si no hay; un "+" de una sola acción (Taller) no cambia.
-  // Dos módulos pueden ofrecer la misma opción (AST y permisos: Prevención SST y terreno): queda la primera
+  // Dos módulos pueden ofrecer la misma opción: queda la primera
   const extras = visibles.flatMap((m) => (m.movil?.extra ?? []).filter((o) => puede(...o.requiere) && (!o.ruta || rutas.has(o.ruta))))
     .filter((o, i, todos) => todos.findIndex((x) => x.label === o.label) === i);
   if (extras.length && !accion) accion = extras.length === 1 ? { ...extras[0] } : { label: 'Agregar', icono: 'mas', opciones: extras };

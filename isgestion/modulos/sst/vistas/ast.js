@@ -1,70 +1,82 @@
-// Prevención SST → AST y permisos (2026-12-18, sugerencia de Jocelyn, VB de Enzo): todo lo de la AST y el permiso de
-// trabajo en una pestaña, al lado de Datos y firmas, para ir directo a rellenar. Tres partes:
-//   · Formatos: los del cliente (PDF, SST 009) y los nuestros (Documentos preventivos "Formatos de terreno…") para
-//     rellenar eligiendo la faena. Antes "Formatos del cliente".
-//   · La semana: cada faena con lo que pide (rellenar el formato del cliente o imprimir el nuestro con la faena) y el
-//     firmado adjunto. Antes estaba en En terreno, que quedó solo con la lista de carga.
-//   · Carpetas: lo listo, una carpeta por cliente con formato propio (p. ej. Cermaq) y "Nuestros formatos" para el resto.
-// La misma pantalla abre Faenas → AST y permisos (módulo terreno, capataces). Rellenar sigue en vistas/formatos.js (?id=).
-import { el } from '../../../core/ui/dom.js?v=8d513141';
-import { icono } from '../../../core/ui/iconos.js?v=8d513141';
-import { boton } from '../../../core/ui/tabla.js?v=8d513141';
-import { avisar } from '../../../core/ui/aviso.js?v=8d513141';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=8d513141';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=8d513141';
-import { hoyISO, lunesDe, sumarDias, fechaLarga, hhmm } from '../../../core/ui/formato.js?v=8d513141';
-import { plegable } from '../../../core/ui/plegable.js?v=8d513141';
-import { navSemana, cabeceraDia } from '../../../core/ui/semana.js?v=8d513141';
-import { cargarDocsTerreno, bloqueDocsTerreno, estadoCarpeta, chipsCarpeta, formatosParaImprimir, bloqueFormatosImprimir } from '../../ope/terreno-docs.js?v=8d513141';
-import { rutaFormatos, puedeRellenar, clientesTerreno } from '../../terreno/datos.js?v=8d513141';
-import { detectarCampos } from '../formatos.js?v=8d513141';
-import { TIPOS_FORMATO, abrirLlenado, elegirFaena } from './formatos.js?v=8d513141';
+// Documentos de terreno (2026-12-29, pedido de Enzo: junta "En terreno" y "AST y permisos", que con las charlas quedó chica). Lo que la
+// cuadrilla necesita, por faena. Cuatro partes, con pestañas (?ver=):
+//   · Faenas: la semana; cada faena-día con su charla, su AST y permiso (rellenar, imprimir, adjuntar el firmado) y su carga.
+//   · Charlas: las dadas y quién falta por firmar (modulos/terreno/charlas.js).
+//   · Formatos: los del cliente (PDF, SST 009) y los nuestros, para ir directo a rellenar (sugerencia de Jocelyn, 18-dic).
+//   · Carpetas: lo listo, una carpeta por cliente con formato propio y "Nuestros formatos" para el resto.
+// La misma pantalla abre Faenas → Documentos de terreno (módulo terreno, capataces). Rellenar sigue en vistas/formatos.js (?id=).
+import { el } from '../../../core/ui/dom.js?v=288e693a';
+import { icono } from '../../../core/ui/iconos.js?v=288e693a';
+import { boton } from '../../../core/ui/tabla.js?v=288e693a';
+import { avisar } from '../../../core/ui/aviso.js?v=288e693a';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=288e693a';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=288e693a';
+import { hoyISO, lunesDe, sumarDias, fechaLarga, hhmm } from '../../../core/ui/formato.js?v=288e693a';
+import { plegable } from '../../../core/ui/plegable.js?v=288e693a';
+import { navSemana, cabeceraDia } from '../../../core/ui/semana.js?v=288e693a';
+import { cargarDocsTerreno, bloqueDocsTerreno, estadoCarpeta, chipsCarpeta, formatosParaImprimir, bloqueFormatosImprimir } from '../../ope/terreno-docs.js?v=288e693a';
+import { rutaFormatos, puedeRellenar, clientesTerreno } from '../../terreno/datos.js?v=288e693a';
+import { charlasDadas, bloqueCharlas, botonCharla, filaDada } from '../../terreno/charlas.js?v=288e693a';
+import { cargarCarga } from '../carga.js?v=288e693a';
+import { detectarCampos } from '../formatos.js?v=288e693a';
+import { TIPOS_FORMATO, abrirLlenado, elegirFaena } from './formatos.js?v=288e693a';
 
 const estado = { lunes: null };
+const PARTES = [['faenas', 'Faenas'], ['charlas', 'Charlas'], ['formatos', 'Formatos'], ['carpetas', 'Carpetas']];
 const nombreTipo = { ast: 'AST', permiso: 'Permiso de trabajo', otro: 'Formato' };
 const DIAS_CARPETA = 90;
 
 export default async function vista(ctx) {
-  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=8d513141', import.meta.url).href }));
+  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../formatos.css?v=288e693a', import.meta.url).href }));
   const conFaenas = ctx.puede('ope', 'ver');
   const lunes = estado.lunes ?? lunesDe(hoyISO());
   const domingo = sumarDias(lunes, 6);
   const desde = sumarDias(hoyISO(), -DIAS_CARPETA);
-  const [fs, cli, nuestros, llenados, firmados, semana] = await Promise.all([
+  const [fs, cli, nuestros, llenados, firmados, semana, charlas] = await Promise.all([
     ctx.api.from('sst_formatos').select('id, nombre, tipo, tercero_id, campos, activo, created_at').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).order('nombre'),
     clientesTerreno(ctx).then((c) => (c ? { data: c } : ctx.api.from('terceros').select('id, razon_social, nombre_fantasia').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).contains('tipo', ['cliente']).order('razon_social'))),
     formatosParaImprimir(ctx),
     ctx.api.from('sst_formato_llenados').select('id, formato_id, faena_id, mas_faenas, fecha, titulo, archivo, created_at, ope_faenas(titulo, tercero_id)').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).gte('fecha', desde).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(300),
     conFaenas ? ctx.api.from('ope_terreno_docs').select('id, faena_id, fecha, tipo, nombre, archivo, created_at, ope_faenas(titulo, tercero_id)').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).in('tipo', ['ast', 'permiso']).gte('fecha', desde).order('fecha', { ascending: false }).limit(300) : { data: [] },
     conFaenas ? cargarSemanaCarpeta(ctx, lunes, domingo) : null,
+    charlasDadas(ctx),
   ]);
   if (fs.error) throw fs.error;
   const formatos = fs.data;
   const clientes = cli.data ?? [];
   const nomCli = (id) => { const c = clientes.find((x) => x.id === id); return c ? c.nombre_fantasia || c.razon_social : 'Cliente'; };
 
+  const partes = PARTES.filter(([k]) => k !== 'faenas' || semana);
+  const ver = partes.some(([k]) => k === ctx.params.ver) ? ctx.params.ver : partes[0][0];
+  const ruta = (v) => ctx.ruta(ctx.hayVista?.('sst.formatos') || !ctx.hayVista?.('terreno.faenas') ? 'sst.formatos' : 'terreno.faenas', { ver: v });
+  const porFirmar = charlas.filter((c) => c.estado !== 'firmado').length;
   const titulo = el('header', { class: 'listado-cabecera' },
-    el('div', {}, el('h1', {}, 'AST y permisos'),
-      el('p', { class: 'texto-suave' }, 'Rellena la AST y el permiso de trabajo de cada faena, adjunta el firmado y encuéntralo después en la carpeta de su cliente.')),
-    el('div', { class: 'listado-acciones' }, ctx.puede('sst', 'crear') ? boton('Subir formato del cliente', { icono: 'mas', onclick: () => subirFormato(ctx, clientes) }) : null));
+    el('div', {}, el('h1', {}, 'Documentos de terreno'),
+      el('p', { class: 'texto-suave' }, 'La semana completa: charlas, AST, permisos y carga de cada faena. Lo del día se hace en la Bitácora.')),
+    el('div', { class: 'listado-acciones' },
+      ver === 'formatos' && ctx.puede('sst', 'crear') ? boton('Subir formato del cliente', { icono: 'mas', onclick: () => subirFormato(ctx, clientes) }) : null,
+      botonCharla(ctx, null, charlas)));
+  const barra = el('div', { class: 'segmento ast-partes', role: 'group', 'aria-label': 'Partes de Documentos de terreno' }, partes.map(([k, t]) =>
+    el('button', { type: 'button', 'aria-pressed': String(k === ver), onclick: () => { location.hash = ruta(k); } }, k === 'charlas' && porFirmar ? `${t} (${porFirmar})` : t)));
 
-  return el('section', { class: 'listado' }, titulo,
-    bloqueFormatos(ctx, { formatos, nuestros, nomCli }),
-    semana ? bloqueSemana(ctx, semana, { formatos, nuestros, lunes }) : null,
-    bloqueCarpetas(ctx, { formatos, llenados: llenados.data ?? [], firmados: firmados.data ?? [], nomCli }));
+  return el('section', { class: 'listado' }, titulo, barra,
+    ver === 'charlas' ? bloqueCharlas(ctx, charlas)
+      : ver === 'formatos' ? bloqueFormatos(ctx, { formatos, nuestros, nomCli })
+        : ver === 'carpetas' ? bloqueCarpetas(ctx, { formatos, llenados: llenados.data ?? [], firmados: firmados.data ?? [], nomCli })
+          : bloqueSemana(ctx, semana, { formatos, nuestros, lunes, charlas }));
 }
 
 // ---------- La semana: lo que pide cada faena ----------
 async function cargarSemanaCarpeta(ctx, lunes, domingo) {
-  const ayudas = await import('../../ope/datos.js?v=8d513141');
+  const ayudas = await import('../../ope/datos.js?v=288e693a');
   const [base, semana, docs, llen] = await Promise.all([
     ayudas.cargarBase(ctx), ayudas.cargarSemana(ctx, lunes, domingo), cargarDocsTerreno(ctx, lunes, domingo),
     ctx.api.from('sst_formato_llenados').select('id, formato_id, faena_id, mas_faenas, fecha, archivo').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).gte('fecha', lunes).lte('fecha', domingo),
   ]);
-  return { base, semana, docs, llen: llen.data ?? [], ayudas };
+  return { base, semana, docs, llen: llen.data ?? [], ayudas, carga: await cargarCarga(ctx, semana) };
 }
 
-function bloqueSemana(ctx, { base, semana, docs, llen, ayudas }, { formatos, nuestros, lunes }) {
+function bloqueSemana(ctx, { base, semana, docs, llen, ayudas, carga }, { formatos, nuestros, lunes, charlas }) {
   const { faenasDelDia, etiquetaFaena, carpetaTerreno, dotacionDe, dotTotal, horarioDe } = ayudas;
   const activos = formatos.filter((x) => x.activo);
   const formatosDe = (f) => activos.filter((x) => !x.tercero_id || x.tercero_id === f.tercero_id);
@@ -72,10 +84,7 @@ function bloqueSemana(ctx, { base, semana, docs, llen, ayudas }, { formatos, nue
   const hoy = hoyISO();
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
   const bloques = dias.map((d) => {
-    const fs = faenasDelDia(semana.faenas, d).filter((f) => {
-      const c = carpetaTerreno(f, base);
-      return c.ast || c.permiso || formatosDe(f).length;
-    });
+    const fs = faenasDelDia(semana.faenas, d);
     if (!fs.length) return null;
     return el('div', { class: `ter-dia ficha${d === hoy ? ' ter-dia-hoy' : ''}` },
       cabeceraDia(d, el('span', { class: 'texto-suave texto-chico' }, `${fs.length} faena${fs.length === 1 ? '' : 's'}`)),
@@ -86,16 +95,25 @@ function bloqueSemana(ctx, { base, semana, docs, llen, ayudas }, { formatos, nue
         const gente = p?.ope_plan_personas?.length ?? dotTotal(dotacionDe(f, p));
         const lista = docs.get(`${f.id}|${d}`) ?? [];
         const est = estadoCarpeta(c, lista);
+        const k = carga(f, p);
+        const suyas = charlas.filter((x) => x.faena_id === f.id && x.fecha === d);
+        const firmaron = suyas.reduce((n, x) => n + x.personas.filter((y) => y.firma === 'firmada').length, 0);
+        const enCharla = suyas.reduce((n, x) => n + x.personas.length, 0);
         return plegable({
           clave: `ast|${f.id}|${d}`,
           titulo: [f.titulo, etiquetaFaena(f, base).texto].filter(Boolean).join(' · '),
           meta: [h.ini ? `${hhmm(h.ini)}${h.fin ? `–${hhmm(h.fin)}` : ''}` : null, gente ? `${gente} persona${gente === 1 ? '' : 's'}` : null,
-            lista.length ? `${lista.length} adjunto${lista.length === 1 ? '' : 's'}` : null].filter(Boolean).join(' · '),
+            k.items ? `${k.items} de carga` : null, lista.length ? `${lista.length} adjunto${lista.length === 1 ? '' : 's'}` : null].filter(Boolean).join(' · '),
           ico: 'documento',
-          chips: chipsCarpeta(est),
+          chips: [suyas.length ? el('span', { class: `chip ${firmaron === enCharla ? 'chip-ok' : 'chip-prox'}` }, icono(firmaron === enCharla ? 'check' : 'megafono', { tam: 12 }), `Charla ${firmaron}/${enCharla}`) : null,
+            ...chipsCarpeta(est), c.informe ? el('span', { class: 'chip chip-na' }, icono('camara', { tam: 12 }), 'Reporte') : null],
           cuerpo: [
-            el('div', { class: 'listado-cabecera' }, el('h3', {}, 'Rellenar'),
+            el('div', { class: 'listado-cabecera' }, el('h3', {}, 'Charla'),
               ctx.puede('ope', 'ver') ? el('a', { class: 'boton boton-secundario boton-chico', href: ctx.ruta('ope.plan', { f: f.id, d }) }, 'Ver faena', icono('derecha', { tam: 14 })) : null),
+            suyas.map((x) => filaDada(ctx, x)),
+            suyas.length ? null : el('p', { class: 'texto-suave texto-chico' }, d > hoy ? 'Se registra el día de la faena.' : 'Aún sin charla registrada.'),
+            d <= hoy ? botonCharla(ctx, { faenaId: f.id, fecha: d }, charlas, suyas.length ? 'Dar otra charla' : 'Dar la charla', 'secundario') : null,
+            el('h3', {}, 'AST y permiso'),
             est.length ? null : el('p', { class: 'texto-suave texto-chico' }, 'No pide AST ni permiso de trabajo (se marca en el Calendario o en la faena).'),
             formatosDe(f).length ? el('div', { class: 'ter-formatos' },
               el('span', { class: 'texto-chico texto-suave' }, 'Formatos del cliente:'),
@@ -106,8 +124,9 @@ function bloqueSemana(ctx, { base, semana, docs, llen, ayudas }, { formatos, nue
                   : puedeRellenar(ctx) ? boton(`Rellenar ${fm.nombre}`, { icono: 'editar', onclick: () => abrirLlenado(ctx, fm, { faenaId: f.id, fecha: d }).catch((e) => avisar(e.message, 'error')) }) : null;
               })) : null,
             bloqueFormatosImprimir(ctx, nuestros, etiquetaFaena(f, base).texto, { faenaId: f.id, fecha: d, terceroId: f.tercero_id }),
-            el('h3', {}, 'Firmados'),
             bloqueDocsTerreno(ctx, { f, fecha: d, docs: lista, alCambiar: () => ctx.refrescar() }),
+            el('h3', {}, 'Carga'),
+            k.bloque(),
           ],
         });
       }));
@@ -116,10 +135,9 @@ function bloqueSemana(ctx, { base, semana, docs, llen, ayudas }, { formatos, nue
   const pendientes = dias.filter((d) => d <= hoy).flatMap((d) => faenasDelDia(semana.faenas, d).flatMap((f) => estadoCarpeta(carpetaTerreno(f, base), docs.get(`${f.id}|${d}`) ?? []).filter((x) => !x.ok)));
   const mover = (n) => { estado.lunes = sumarDias(lunes, n); ctx.refrescar(); };
   return el('div', { class: 'ast-seccion' },
-    el('h2', {}, 'Faenas de la semana'),
     navSemana({ lunes, alMover: (n) => mover(n * 7), alHoy: () => { estado.lunes = null; ctx.refrescar(); } }),
     pendientes.length ? el('p', { class: 'aviso-bandeja' }, icono('alerta', { tam: 16 }), `Falta adjuntar ${pendientes.length}: ${['AST', 'Permiso de trabajo'].map((t) => { const n = pendientes.filter((x) => x.texto === t).length; return n ? `${n} ${t}` : null; }).filter(Boolean).join(' y ')}.`) : null,
-    bloques.length ? bloques : el('p', { class: 'texto-suave' }, 'Esta semana ninguna faena pide AST ni permiso de trabajo.'));
+    bloques.length ? bloques : el('p', { class: 'texto-suave' }, 'No hay faenas esta semana.'));
 }
 
 // ---------- Formatos para rellenar ----------
@@ -141,13 +159,12 @@ function bloqueFormatos(ctx, { formatos, nuestros, nomCli }) {
     el('div', { class: 'doc-acciones' },
       d.vigente?.contenido?.secciones?.length ? boton('Rellenar con una faena', { icono: 'editar', tipo: 'primario', onclick: () => elegirFaena(ctx, { nombre: d.titulo, tercero_id: null }, async (faenaId, fecha) => {
         if (!faenaId) { if (d.vigente?.archivo) await ver(d.vigente.archivo); return; }
-        const { imprimirConFaena } = await import('../formatos-propios.js?v=8d513141');
+        const { imprimirConFaena } = await import('../formatos-propios.js?v=288e693a');
         await imprimirConFaena(ctx, d, { faenaId, fecha });
       }).catch((e) => avisar(e.message, 'error')) }) : null,
       d.vigente?.archivo ? boton('En blanco', { icono: 'descargar', onclick: () => ver(d.vigente.archivo) }) : null,
       ctx.puede('sst', 'ver') ? el('a', { class: 'boton boton-chico', href: ctx.ruta('sst.editar', { id: d.id }) }, icono('editar', { tam: 14 }), 'Editar') : null));
   return el('div', { class: 'ast-seccion' },
-    el('h2', {}, 'Formatos'),
     el('p', { class: 'texto-suave texto-chico' }, 'Los del cliente se rellenan sobre su PDF y se imprimen tal cual. Los nuestros se imprimen con la fecha, el trabajo, el supervisor y (si quieres) los trabajadores de la faena. Las firmas se hacen en terreno.'),
     [...porCliente.entries()].map(([k, lista]) => el('div', { class: 'ficha doc-grupo' }, el('h2', {}, k ? nomCli(k) : 'Formatos del cliente (todos los clientes)'), lista.map(filaCliente))),
     nuestros.length ? el('div', { class: 'ficha doc-grupo' }, el('h2', {}, 'Nuestros formatos'), nuestros.map(filaNuestra)) : null,
@@ -187,7 +204,6 @@ function bloqueCarpetas(ctx, { formatos, llenados, firmados, nomCli }) {
   };
   const orden = [...carpetas.keys()].filter(Boolean).sort((a, b) => nomCli(a).localeCompare(nomCli(b))).concat(['']);
   return el('div', { class: 'ast-seccion' },
-    el('h2', {}, 'Carpetas'),
     el('p', { class: 'texto-suave texto-chico' }, `Lo rellenado y lo firmado de los últimos ${DIAS_CARPETA} días: una carpeta por cliente con formato propio y "Nuestros formatos" para el resto.`),
     orden.map((k) => {
       const items = carpetas.get(k).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.creado).localeCompare(String(a.creado)));

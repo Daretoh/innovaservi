@@ -1,11 +1,11 @@
 // Ventanas para abrir plantillas del generador desde donde corresponde cada documento:
 //   elegirRegistro(ctx, { libre }) → Prevención SST → Registros de entrega → Nuevo registro (charla, checklist o libre)
 //   elegirPlantillaEmpresa(ctx)    → Prevención SST → Documentos preventivos (PTS, IPER, programa, Ley Karin…)
-import { el } from '../../core/ui/dom.js?v=8d513141';
-import { icono } from '../../core/ui/iconos.js?v=8d513141';
-import { boton } from '../../core/ui/tabla.js?v=8d513141';
-import { avisar } from '../../core/ui/aviso.js?v=8d513141';
-import { generador } from './servicios.js?v=8d513141';
+import { el } from '../../core/ui/dom.js?v=288e693a';
+import { icono } from '../../core/ui/iconos.js?v=288e693a';
+import { boton } from '../../core/ui/tabla.js?v=288e693a';
+import { avisar } from '../../core/ui/aviso.js?v=288e693a';
+import { generador } from './servicios.js?v=288e693a';
 
 function ventana(titulo, contenido) {
   const cerrar = () => d.remove();
@@ -46,7 +46,7 @@ export function elegirRegistro(ctx, { libre }) {
     };
     const individual = async () => {
       cerrar();
-      try { const { abrirEntregaIndividual } = await import('../sst/individual.js?v=8d513141'); await abrirEntregaIndividual(ctx, { alGuardado }); }
+      try { const { abrirEntregaIndividual } = await import('../sst/individual.js?v=288e693a'); await abrirEntregaIndividual(ctx, { alGuardado }); }
       catch (e) { avisar(e.message, 'error'); }
     };
     const tarjeta = (ico, titulo, para, alElegir) => el('button', { type: 'button', class: 'reg-tarjeta', onclick: alElegir },
@@ -63,7 +63,7 @@ export function elegirRegistro(ctx, { libre }) {
         tarjeta('check', 'Evaluación de aprendizaje', 'La prueba de una capacitación, una por trabajador', usar('abrirEvaluacion'))),
       bloque('Una hoja con lista de asistencia', 'Un solo registro con el tema y la firma de todos los que participaron.',
         tarjeta('birrete', 'Capacitación', 'Un tema del catálogo con su temario (también entrega grupal de un PTS)', usar('abrirCapacitacion')),
-        tarjeta('chat', 'Charla diaria de autocuidado', 'Una de las 30 charlas; propone la que sigue', usar('abrirCharla')),
+        tarjeta('chat', 'Charla de seguridad', 'Una charla propia (Documentos preventivos) o una de las 30 de autocuidado', usar('abrirCharla')),
         tarjeta('lista', 'Checklist diluidores de sal', 'Ítems, medición de gases y firmas en terreno', usar('abrirChecklist'))),
       el('div', { class: 'reg-libre' }, el('button', { type: 'button', class: 'enlace texto-chico', onclick: () => { cerrar(); libre(); } }, 'Otro tema sin plantilla (registro libre)')),
     ];

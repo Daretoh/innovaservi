@@ -1,13 +1,13 @@
 // Documentos de terreno de una faena-día (Faenas 007): la AST y el permiso de trabajo firmados en terreno (foto o PDF;
-// varias fotos se juntan en un PDF), adjuntados desde Prevención SST → En terreno o desde la faena. También muestra las
+// varias fotos se juntan en un PDF), adjuntados desde Prevención SST → Documentos de terreno, la Bitácora o desde la faena. También muestra las
 // fotos que la cuadrilla subió al parte con la etapa "AST y permiso de trabajo" (Reportes 011).
-import { el } from '../../core/ui/dom.js?v=8d513141';
-import { icono } from '../../core/ui/iconos.js?v=8d513141';
-import { boton } from '../../core/ui/tabla.js?v=8d513141';
-import { avisar } from '../../core/ui/aviso.js?v=8d513141';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=8d513141';
-import { prepararArchivos } from '../../core/imagenes.js?v=8d513141';
-import { puedeRellenar, moduloArchivo } from '../terreno/datos.js?v=8d513141';
+import { el } from '../../core/ui/dom.js?v=288e693a';
+import { icono } from '../../core/ui/iconos.js?v=288e693a';
+import { boton } from '../../core/ui/tabla.js?v=288e693a';
+import { avisar } from '../../core/ui/aviso.js?v=288e693a';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=288e693a';
+import { prepararArchivos } from '../../core/imagenes.js?v=288e693a';
+import { puedeRellenar, moduloArchivo } from '../terreno/datos.js?v=288e693a';
 
 export const TIPOS_DOC = [['ast', 'AST'], ['permiso', 'Permiso de trabajo'], ['otro', 'Otro documento']];
 const nombreTipo = Object.fromEntries(TIPOS_DOC);
@@ -54,7 +54,9 @@ export const chipsCarpeta = (estado) => estado.map((x) => el('span', { class: `c
   icono(x.ok ? 'check' : 'documento', { tam: 12 }), x.texto));
 
 // Lista de documentos y botones para adjuntar (AST, permiso u otro)
-export function bloqueDocsTerreno(ctx, { f, fecha, docs = [], alCambiar }) {
+// tipo: solo ese (la Bitácora muestra la AST y el permiso por separado); las fotos del parte se ven siempre
+export function bloqueDocsTerreno(ctx, { f, fecha, docs: todos = [], alCambiar, tipo: solo = null }) {
+  const docs = solo ? todos.filter((d) => d.tipo === solo || d.tipo === 'parte') : todos;
   const puedeSubir = puedeRellenar(ctx);
   // Con el permiso de terreno se quita solo lo que adjuntó uno mismo
   const puedeQuitar = (d) => ctx.puede('sst', 'editar') || ctx.puede('ope', 'editar') || (ctx.puede('terreno', 'crear') && d.created_by === ctx.usuario?.id);
@@ -93,7 +95,7 @@ export function bloqueDocsTerreno(ctx, { f, fecha, docs = [], alCambiar }) {
         boton('Ver', { icono: 'ojo', onclick: () => ver(d.archivo) }),
         d.origen === 'terreno' && puedeQuitar(d) ? el('button', { type: 'button', class: 'boton-icono', title: 'Quitar', 'aria-label': `Quitar ${d.nombre}`, onclick: () => quitar(d) }, icono('basura', { tam: 15 })) : null)))
       : el('p', { class: 'texto-suave texto-chico' }, 'Sin documentos adjuntos.'),
-    puedeSubir ? el('div', { class: 'listado-acciones' }, TIPOS_DOC.map(([t, n]) => boton(`Adjuntar ${t === 'otro' ? 'otro' : n}`, { icono: 'mas', onclick: () => subir(t) }))) : null);
+    puedeSubir ? el('div', { class: 'listado-acciones' }, TIPOS_DOC.filter(([t]) => !solo || t === solo).map(([t, n]) => boton(solo ? 'Tomar o elegir foto' : `Adjuntar ${t === 'otro' ? 'otro' : n}`, { icono: solo ? 'camara' : 'mas', onclick: () => subir(t) }))) : null);
 }
 
 // Formatos nuestros para imprimir (Documentos preventivos en una categoría "Formatos de terreno…"): ver o imprimir la
@@ -118,11 +120,11 @@ const normal = (x) => String(x ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').t
 // del mismo tipo, sea un PDF suyo (Formatos del cliente) o uno nuestro para ese cliente o lugar.
 const esGeneral = (d) => /todos los clientes/.test(normal(d.sst_doc_categorias?.nombre));
 const claseDe = (d) => { const t = normal(`${d.codigo} ${d.titulo}`); return /\bast\b/.test(t) ? 'ast' : /permiso de trabajo/.test(t) ? 'permiso' : 'otro'; };
-export function bloqueFormatosImprimir(ctx, todos, texto = '', { faenaId = null, fecha = null, terceroId = null } = {}) {
+export function bloqueFormatosImprimir(ctx, todos, texto = '', { faenaId = null, fecha = null, terceroId = null, clase = null } = {}) {
   const palabras = normal(texto).split(/[^a-z0-9]+/).filter((x) => x.length > 3);
   const propios = palabras.length ? todos.filter((d) => !esGeneral(d) && palabras.some((w) => normal(`${d.sst_doc_categorias?.nombre} ${d.area}`).includes(w))) : [];
   const tiene = new Set([...propios.map(claseDe), ...(todos.deClientes ?? []).filter((x) => !x.tercero_id || x.tercero_id === terceroId).map((x) => x.tipo)]);
-  const lista = [...propios, ...todos.filter((d) => esGeneral(d) && (claseDe(d) === 'otro' || !tiene.has(claseDe(d))))];
+  const lista = [...propios, ...todos.filter((d) => esGeneral(d) && (claseDe(d) === 'otro' || !tiene.has(claseDe(d))))].filter((d) => !clase || claseDe(d) === clase);
   if (!lista.length) return null;
   const ver = async (ruta) => {
     const v = window.open('', '_blank');
@@ -135,7 +137,7 @@ export function bloqueFormatosImprimir(ctx, todos, texto = '', { faenaId = null,
       el('div', { class: 'doc-nombre' }, el('strong', {}, [d.codigo, d.titulo].filter(Boolean).join(' · ')), el('span', { class: 'texto-suave texto-chico' }, d.area ?? '')),
       el('div', { class: 'doc-acciones' },
         d.vigente?.contenido?.secciones?.length && faenaId && fecha ? boton('Imprimir con la faena', { icono: 'descargar', tipo: 'primario', onclick: async () => {
-          try { const { imprimirConFaena } = await import('../sst/formatos-propios.js?v=8d513141'); await imprimirConFaena(ctx, d, { faenaId, fecha }); } catch (e) { avisar(e.message, 'error'); }
+          try { const { imprimirConFaena } = await import('../sst/formatos-propios.js?v=288e693a'); await imprimirConFaena(ctx, d, { faenaId, fecha }); } catch (e) { avisar(e.message, 'error'); }
         } }) : null,
         d.vigente ? boton(faenaId ? 'En blanco' : 'Imprimir', { icono: 'descargar', onclick: () => ver(d.vigente.archivo) }) : null,
         ctx.puede('sst', 'ver') ? el('a', { class: 'boton boton-chico', href: ctx.ruta('sst.editar', { id: d.id }) }, icono('editar', { tam: 14 }), 'Editar') : null))));

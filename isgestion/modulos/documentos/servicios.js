@@ -3,13 +3,13 @@
 // y se envían a firmar por WhatsApp, y documentos de la empresa (PTS, IPER, programa…) que se guardan como versión.
 // generador(ctx) → { P, faltan, config, todos, elegibles, guardadaDe, formato, evaluaciones, abrirCharla, abrirChecklist, abrirCapacitacion,
 //   abrirEPP, abrirIRL, abrirEvaluacion, hayEvaluaciones, abrirCarta, firmarPdf, docEmpresa, lineaVersion, carpetasEmpresa }
-import { el } from '../../core/ui/dom.js?v=8d513141';
-import { avisar } from '../../core/ui/aviso.js?v=8d513141';
-import { hoyISO } from '../../core/ui/formato.js?v=8d513141';
-import { cargarPlantillas, trabajador, abrirDocumento, sueldosBase } from './editor.js?v=8d513141';
-import { leerPaginas, paginaFirmas, htmlFirmado } from './firmarpdf.js?v=8d513141';
-import { enviarAFirmar } from '../../core/firmas.js?v=8d513141';
-import { guardarEnSst, guardarRegistro, puedeGuardarSst } from './acciones.js?v=8d513141';
+import { el } from '../../core/ui/dom.js?v=288e693a';
+import { avisar } from '../../core/ui/aviso.js?v=288e693a';
+import { hoyISO } from '../../core/ui/formato.js?v=288e693a';
+import { cargarPlantillas, trabajador, abrirDocumento, sueldosBase } from './editor.js?v=288e693a';
+import { leerPaginas, paginaFirmas, htmlFirmado } from './firmarpdf.js?v=288e693a';
+import { enviarAFirmar } from '../../core/firmas.js?v=288e693a';
+import { guardarEnSst, guardarRegistro, puedeGuardarSst } from './acciones.js?v=288e693a';
 
 // alGuardado(id): al guardar un registro en terreno (p. ej. para abrirlo después)
 export async function generador(ctx, { alGuardado = null } = {}) {
@@ -65,19 +65,33 @@ export async function generador(ctx, { alGuardado = null } = {}) {
     try { await enviarAFirmar(ctx, { origen: 'sst_entrega', id, titulo, personas }); }
     catch (e) { avisar(`Quedó guardado, pero no se pudo preparar el envío: ${e.message}. Envíalo desde Prevención SST → Registros de entrega.`, 'error'); }
   };
-  const abrirCharla = async () => {
-    const { L, campos } = await listasRegistro();
+  // Charlas propias (SST 019): las de Documentos preventivos escritas en el editor, con su versión vigente
+  const charlasPropias = async () => {
+    if (!ctx.puede('sst', 'ver')) return {};
+    const { data, error } = await ctx.api.from('sst_documentos').select('id, codigo, titulo, sst_documento_versiones(version, fecha, created_at, contenido)')
+      .eq('empresa_id', e).eq('tipo', 'charla').eq('activo', true).is('deleted_at', null).order('codigo');
+    if (error) throw new Error(error.message);
+    return Object.fromEntries(data.map((d) => {
+      const v = [...d.sst_documento_versiones].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.created_at.localeCompare(a.created_at))[0];
+      return [`d:${d.id}`, v?.contenido ? { t: d.titulo, codigo: d.codigo, version: v.version, fecha: v.fecha.split('-').reverse().join('-'), sub: v.contenido.subtitulo, secciones: v.contenido.secciones } : null];
+    }).filter((x) => x[1]));
+  };
+  // propia: id del documento de una charla propia (botón Dar esta charla)
+  const abrirCharla = async (propia = null) => {
+    const [{ L, campos }, propias] = await Promise.all([listasRegistro(), charlasPropias()]);
+    const deLa = (v) => (propias[v] ? { ...propias[v], tema: [propias[v].codigo, propias[v].t].filter(Boolean).join(' · ') } : { tema: `Charla ${v.slice(1)}: ${P.CHARLAS[Number(v.slice(1)) - 1].t}` });
+    const variantes = [...Object.entries(propias).map(([v, c]) => ({ v, n: deLa(v).tema, carpeta: 'Charlas propias' })), ...P.opcionesCharla().map((x) => ({ ...x, carpeta: 'Autocuidado (30 charlas)' }))];
     // Propone la charla que sigue a la última registrada (después de la 30 vuelve a la 1)
     let ultima = 0;
     if (ctx.puede('sst', 'ver')) {
       const { data } = await ctx.api.from('sst_entregas').select('tema').eq('empresa_id', e).eq('tipo', 'charla').is('deleted_at', null).like('tema', 'Charla %').order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(1);
       ultima = Number(/^Charla (\d+)/.exec(data?.[0]?.tema ?? '')?.[1]) || 0;
     }
-    formato('Charla diaria de autocuidado', { nombreArchivo: 'charla-diaria', variantes: P.opcionesCharla(), variante: `c${(ultima % P.CHARLAS.length) + 1}`, personas: 'lista', campos,
-      construir: (v, PER) => P.docCharla(v, PER, L),
+    formato('Charla de seguridad', { nombreArchivo: 'charla', variantes, variante: propias[`d:${propia}`] ? `d:${propia}` : `c${(ultima % P.CHARLAS.length) + 1}`, personas: 'lista', campos,
+      construir: (v, PER) => P.docCharla(v, PER, L, propias[v]),
       guardar: puedeGuardarSst(ctx) ? { texto: 'Guardar en Prevención SST', alGuardar: async (blob, x) => {
-        const n = Number(x.variante.slice(1)), c = P.CHARLAS[n - 1], h = x.hoja, hi = valorDe(h, 'hi'), hf = valorDe(h, 'hf'), obs = valorDe(h, 'obs');
-        const tema = `Charla ${n}: ${c.t}`;
+        const h = x.hoja, hi = valorDe(h, 'hi'), hf = valorDe(h, 'hf'), obs = valorDe(h, 'obs');
+        const { tema } = deLa(x.variante);
         const id = await guardarRegistro(ctx, { tipo: 'charla', tema, fecha: fechaDe(valorDe(h, 'fecha')), relator: valorDe(h, 'rel'), personas: x.personas, casillas: x.casillas,
           contenido: [...datosFaena(h), hi || hf ? `Horario: ${hi} a ${hf}` : '', obs ? `Observaciones: ${obs}` : ''].filter(Boolean).join('\n') }, blob, x.nombre);
         avisar('Charla guardada en Prevención SST → Registros de entrega.');

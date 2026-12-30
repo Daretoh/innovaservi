@@ -3,18 +3,16 @@
 // datos de salud). Aparece como pestaña de Faenas y planificación. Quien ya ve Prevención SST no necesita este módulo.
 export default {
   id: 'terreno',
-  nombre: 'AST y permisos en terreno',
+  nombre: 'Documentos de terreno (charlas, AST y permisos)',
   version: '1.0.0',
   icono: 'documento',
   categoria: 'Operaciones',
   depende: ['nucleo', 'ope', 'sst'],
   rubros: ['servicios'],
   acciones: ['ver', 'crear'],
-  // Teléfono: lo mismo que Prevención SST (core/movil.js junta las opciones repetidas por nombre)
-  movil: { extra: [{ label: 'AST y permisos', icono: 'documento', requiere: ['terreno', 'crear'], ruta: 'terreno.faenas', abrir: (ctx) => { location.hash = ctx.ruta('terreno.faenas'); } }] },
   menu: [
-    { id: 'terreno.faenas', label: 'AST y permisos', pestana: 'AST y permisos', apartado: 'ope', icono: 'documento', vista: () => import('../sst/vistas/ast.js?v=8d513141') },
-    { id: 'terreno.formatos', label: 'Rellenar AST o permiso', oculto: true, padre: 'terreno.faenas', icono: 'documento', vista: () => import('../sst/vistas/formatos.js?v=8d513141') },
+    { id: 'terreno.faenas', label: 'Documentos de terreno', pestana: 'Documentos de terreno', apartado: 'ope', icono: 'camion', vista: () => import('../sst/vistas/ast.js?v=288e693a') },
+    { id: 'terreno.formatos', label: 'Rellenar AST o permiso', oculto: true, padre: 'terreno.faenas', icono: 'documento', vista: () => import('../sst/vistas/formatos.js?v=288e693a') },
   ],
-  migraciones: ['db/001_terreno.sql'],
+  migraciones: ['db/001_terreno.sql', 'db/002_charlas.sql', 'db/003_charla_faena.sql'],
 };

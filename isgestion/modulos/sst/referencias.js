@@ -2,17 +2,30 @@
 // Word), imágenes y enlaces que se adjuntan solo para ese documento. El chat los lee al redactar y al corregir. Del Word
 // se guarda el texto (se lee aquí, en el navegador); el PDF, las imágenes y los enlaces los abre la función.
 // Los datos fijos de la empresa (mutual, dotación, turnos, ficha) van en Prevención → Datos y firmas, no aquí.
-import { el } from '../../core/ui/dom.js?v=8d513141';
-import { icono } from '../../core/ui/iconos.js?v=8d513141';
-import { boton } from '../../core/ui/tabla.js?v=8d513141';
-import { abrirFormulario } from '../../core/ui/modal.js?v=8d513141';
-import { avisar } from '../../core/ui/aviso.js?v=8d513141';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../core/adjuntos.js?v=8d513141';
-import { comprimirFoto } from '../../core/imagenes.js?v=8d513141';
-import { leerContenido, esDocx, esPdf } from './revisar-ia.js?v=8d513141';
+import { el } from '../../core/ui/dom.js?v=288e693a';
+import { icono } from '../../core/ui/iconos.js?v=288e693a';
+import { boton } from '../../core/ui/tabla.js?v=288e693a';
+import { abrirFormulario } from '../../core/ui/modal.js?v=288e693a';
+import { avisar } from '../../core/ui/aviso.js?v=288e693a';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../core/adjuntos.js?v=288e693a';
+import { comprimirFoto } from '../../core/imagenes.js?v=288e693a';
+import { leerContenido, esDocx, esPdf } from './revisar-ia.js?v=288e693a';
 
 const TIPOS = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png', 'image/webp'];
 const ICONO = { archivo: 'documento', imagen: 'camara', enlace: 'enlace' };
+
+// Sube un archivo como referencia del documento (también desde Nueva charla)
+export async function subirReferencia(ctx, documentoId, f) {
+  const imagen = /^image\//.test(f.type);
+  if (!imagen && !esPdf(f.name, f.type) && !esDocx(f.name, f.type)) throw new Error(`${f.name}: sube un PDF, un Word (.docx) o una imagen.`);
+  // Del Word, el texto (la IA no abre .docx); se revisa antes de subir para no dejar archivos sin fila
+  const texto = esDocx(f.name, f.type) ? (await leerContenido(f)).texto.slice(0, 200000) : null;
+  const archivo = imagen ? await comprimirFoto(f).catch(() => f) : f;
+  const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'sst', archivo, tabla: 'sst_doc_referencias', tipos: TIPOS, maxBytes: 10 * 1024 * 1024 });
+  const { error } = await ctx.api.from('sst_doc_referencias').insert({
+    empresa_id: ctx.empresa.id, documento_id: documentoId, tipo: imagen ? 'imagen' : 'archivo', nombre: f.name.slice(0, 200), ruta, texto });
+  if (error) { await eliminarArchivo(ctx.api, ruta).catch(() => {}); throw new Error(error.message); }
+}
 
 export function panelReferencias(ctx, d, { editable }) {
   const caja = el('details', { class: 'ed-refs' });
@@ -57,18 +70,7 @@ export function panelReferencias(ctx, d, { editable }) {
     cargar();
   }
   async function subir(f) {
-    try {
-      const imagen = /^image\//.test(f.type);
-      if (!imagen && !esPdf(f.name, f.type) && !esDocx(f.name, f.type)) throw new Error(`${f.name}: sube un PDF, un Word (.docx) o una imagen.`);
-      // Del Word, el texto (la IA no abre .docx); se revisa antes de subir para no dejar archivos sin fila
-      const texto = esDocx(f.name, f.type) ? (await leerContenido(f)).texto.slice(0, 200000) : null;
-      const archivo = imagen ? await comprimirFoto(f).catch(() => f) : f;
-      const { ruta } = await subirArchivo(ctx.api, { empresaId: ctx.empresa.id, modulo: 'sst', archivo, tabla: 'sst_doc_referencias', tipos: TIPOS, maxBytes: 10 * 1024 * 1024 });
-      const { error } = await ctx.api.from('sst_doc_referencias').insert({
-        empresa_id: ctx.empresa.id, documento_id: d.id, tipo: imagen ? 'imagen' : 'archivo', nombre: f.name.slice(0, 200), ruta, texto });
-      if (error) { await eliminarArchivo(ctx.api, ruta).catch(() => {}); throw new Error(error.message); }
-      avisar(`${f.name} agregado a las referencias.`);
-    } catch (e) { avisar(e.message, 'error'); }
+    try { await subirReferencia(ctx, d.id, f); avisar(`${f.name} agregado a las referencias.`); } catch (e) { avisar(e.message, 'error'); }
   }
   const nuevoEnlace = () => abrirFormulario({
     titulo: 'Agregar enlace',

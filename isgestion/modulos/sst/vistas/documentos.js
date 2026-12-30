@@ -1,20 +1,21 @@
 // Documentos preventivos con control de versiones: lista por tipo con la versión vigente y la próxima
 // revisión; detalle con el historial de versiones, subir nueva versión y ver cualquiera.
 // Rutas: #/sst.documentos · #/sst.documentos?id=<documento>
-import { el } from '../../../core/ui/dom.js?v=8d513141';
-import { icono } from '../../../core/ui/iconos.js?v=8d513141';
-import { boton } from '../../../core/ui/tabla.js?v=8d513141';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=8d513141';
-import { avisar } from '../../../core/ui/aviso.js?v=8d513141';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=8d513141';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=8d513141';
-import { avisosIA } from '../../../core/ui/avisos-ia.js?v=8d513141';
-import { ubicacion } from '../../../core/ui/ubicacion.js?v=8d513141';
-import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=8d513141';
+import { el } from '../../../core/ui/dom.js?v=288e693a';
+import { icono } from '../../../core/ui/iconos.js?v=288e693a';
+import { boton } from '../../../core/ui/tabla.js?v=288e693a';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=288e693a';
+import { avisar } from '../../../core/ui/aviso.js?v=288e693a';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=288e693a';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=288e693a';
+import { avisosIA } from '../../../core/ui/avisos-ia.js?v=288e693a';
+import { ubicacion } from '../../../core/ui/ubicacion.js?v=288e693a';
+import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=288e693a';
+import { nuevaCharla, esCarpetaCharlas } from '../charla.js?v=288e693a';
 
 export const TIPOS_DOC = [['pts', 'Procedimiento de trabajo seguro (PTS)'], ['iper', 'Matriz IPER y procedimiento'], ['programa', 'Programa preventivo'],
   ['ley_karin', 'Protocolo Ley Karin'], ['matriz_epp', 'Matriz de EPP'], ['capacitacion', 'Material de capacitación'], ['evaluacion', 'Evaluación de aprendizaje'],
-  ['irl', 'Información de riesgos laborales (IRL)'], ['otro', 'Otro documento preventivo']];
+  ['irl', 'Información de riesgos laborales (IRL)'], ['charla', 'Charla de seguridad'], ['otro', 'Otro documento preventivo']];
 const nombreTipo = Object.fromEntries(TIPOS_DOC);
 // El tipo solo sirve para las entregas a trabajadores: donde Entregas está oculta (Performance, solo documentación de
 // empresa) no se pide ni se muestra; el documento queda como 'otro' y se ordena por su carpeta.
@@ -47,6 +48,7 @@ const campoPrefijo = (valor = '') => ({ id: 'prefijo', etiqueta: 'Prefijo del c�
 
 async function formDocumento(ctx, d = null, categoriaId = null) {
   const cats = await cargarCategorias(ctx);
+  if (!d && categoriaId && esCarpetaCharlas(cats.find((c) => c.id === categoriaId))) { await nuevaCharla(ctx, cats); return; }   // el + de la carpeta Charlas
   // Código siguiente de cada carpeta con prefijo (para mostrarlo; la base lo asigna al guardar)
   const siguientes = d ? {} : Object.fromEntries(await Promise.all(cats.filter((c) => c.prefijo).map(async (c) => [c.id, (await ctx.api.rpc('sst_doc_siguiente_codigo', { p_empresa: ctx.empresa.id, p_prefijo: c.prefijo })).data])));
   const conPrefijo = cats.filter((c) => siguientes[c.id]);
@@ -54,7 +56,9 @@ async function formDocumento(ctx, d = null, categoriaId = null) {
     titulo: d ? d.titulo : conEntregas(ctx) ? 'Nuevo documento preventivo' : 'Nuevo documento',
     campos: [
       { id: 'categoria', etiqueta: 'Categoría (carpeta donde queda)', opciones: [['', 'Sin categoría'], ...cats.map((c) => [c.id, c.nombre])], valor: d ? d.categoria_id ?? '' : categoriaId ?? cats[0]?.id ?? '' },
-      conEntregas(ctx) ? { id: 'tipo', etiqueta: 'Tipo de documento', opciones: TIPOS_DOC, valor: d?.tipo ?? 'pts', ayuda: 'Sirve para las entregas (por ejemplo, un PTS se entrega como PTS).' } : null,
+      conEntregas(ctx) ? { id: 'tipo', etiqueta: 'Tipo de documento', opciones: TIPOS_DOC, valor: d?.tipo ?? 'pts', ayuda: 'Sirve para las entregas (por ejemplo, un PTS se entrega como PTS).',
+        // Una charla tiene su propia ventana (esquema o desde una referencia)
+        alCambiar: d ? null : ({ valor }) => { if (valor === 'charla') { document.querySelector('dialog.modal[open]')?.remove(); nuevaCharla(ctx, cats); } } } : null,
       { id: 'codigo', etiqueta: d ? 'Código' : 'Código (vacío = el siguiente de la carpeta)', valor: d?.codigo ?? '',
         ayuda: d ? 'Lo asignó la carpeta; cámbialo solo para corregir.' : conPrefijo.length
           ? `Déjalo vacío: se asigna solo el correlativo de la carpeta (${conPrefijo.slice(0, 3).map((c) => `${c.nombre}: ${siguientes[c.id]}`).join(' · ')}). Escríbelo solo si la carpeta no tiene prefijo.`
@@ -251,6 +255,7 @@ async function lista(ctx) {
         ctx.hayVista?.('sst.cargos') === false ? null   // oculta para la empresa (Performance: solo documentación de empresa)
           : el('a', { class: 'boton', href: ctx.ruta('sst.cargos') }, icono('users', { tam: 16 }), 'Documentos por cargo'),
         puede.crear ? boton('Nueva carpeta', { icono: 'carpeta', onclick: nuevaCategoria }) : null,
+        puede.crear && puede.editar && conEntregas(ctx) ? boton('Nueva charla', { icono: 'chat', onclick: () => nuevaCharla(ctx, cats) }) : null,
         puede.crear ? boton('Nuevo documento', { icono: 'mas', tipo: 'primario', onclick: () => formDocumento(ctx) }) : null)),
     await avisosIA(ctx, { origen: 'sst' }),
     el('div', { class: 'sd-barra' },
@@ -263,7 +268,7 @@ async function lista(ctx) {
 }
 
 function css() {
-  if (!document.getElementById('sst-documentos-css')) document.head.append(el('link', { id: 'sst-documentos-css', rel: 'stylesheet', href: new URL('../documentos.css?v=8d513141', import.meta.url).href }));
+  if (!document.getElementById('sst-documentos-css')) document.head.append(el('link', { id: 'sst-documentos-css', rel: 'stylesheet', href: new URL('../documentos.css?v=288e693a', import.meta.url).href }));
 }
 
 function eliminar(ctx, d) {
@@ -277,6 +282,15 @@ function eliminar(ctx, d) {
       avisar('Documento eliminado.'); location.hash = ctx.ruta('sst.documentos');
     },
   });
+}
+
+// La hoja de la charla con la lista de asistencia: se eligen los trabajadores, se guarda en Entregas y se envía a firmar
+async function darCharla(ctx, id) {
+  try {
+    const { generador } = await import('../../documentos/servicios.js?v=288e693a');
+    const G = await generador(ctx, { alGuardado: (e) => { location.hash = ctx.ruta('sst.entrega', { id: e }); } });
+    await G.abrirCharla(id);
+  } catch (e) { avisar(e.message, 'error'); }
 }
 
 const filaVersion = (ctx, x, vigente) => el('div', { class: 'doc-fila' },
@@ -324,6 +338,7 @@ async function detalle(ctx) {
         el('span', { class: `chip ${d.activo ? CHIP[s.k] : 'chip-na'}` }, d.activo ? s.texto : 'Obsoleto'),
         s.vigente ? boton('Ver vigente', { icono: 'ojo', onclick: () => abrir(ctx, s.vigente.archivo) }) : null,
         el('a', { class: 'boton boton-primario', href: ctx.ruta('sst.editar', { id: d.id }) }, icono('editar', { tam: 16 }), puedeIA(ctx) ? (d.borrador ? 'Seguir editando' : 'Abrir y editar') : 'Ver documento'),
+        d.tipo === 'charla' && d.activo && s.vigente?.contenido && ctx.puede('sst', 'crear') ? boton('Dar esta charla', { icono: 'users', onclick: () => darCharla(ctx, d.id) }) : null,
         ctx.puede('sst', 'crear') ? boton('Subir archivo como versión', { icono: 'mas', onclick: nueva }) : null,
         ctx.puede('sst', 'editar') ? boton('Nombre y datos', { icono: 'ajustes', onclick: () => formDocumento(ctx, d) }) : null,
         ctx.puede('sst', 'eliminar') ? boton('Eliminar', { icono: 'basura', onclick: () => eliminar(ctx, d) }) : null)),

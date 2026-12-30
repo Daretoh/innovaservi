@@ -1597,18 +1597,23 @@ export function crearPlantillas(D) {
   function opcionesCharla(){ return CHARLAS.map(function(c,i){ return {v:'c'+(i+1), n:'Charla '+(i+1)+' · '+c.t}; }); }
   function charlaFilas(c){ function tr(a,b){ return '<tr><td class="dg-k">'+a+'</td><td>'+esc(b)+'</td></tr>'; }
     return tr('Introducción',c.i)+tr('Desarrollo',c.d)+tr('Ejemplo',c.e)+tr('Pregunta',c.p)+'<tr class="ch-msg"><td class="dg-k">Mensaje final</td><td><b>'+esc(c.m)+'</b></td></tr>'; }
+  // Contenido de una charla propia (secciones del editor de documentos)
+  function charlaSecciones(S){ function li(a,tag){ return '<'+tag+' style="margin:2px 0;padding-left:18px">'+(a||[]).map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</'+tag+'>'; }
+    function bl(b){ return b.tipo==='lista'?li(b.items,'ul'):b.tipo==='numerada'?li(b.items,'ol'):b.tipo==='tabla'?(b.filas||[]).map(function(f){ return '<div>'+f.map(esc).join(' · ')+'</div>'; }).join(''):b.tipo==='firmas'?'':String(b.texto||'').split(/\n+/).map(function(t){ return '<div>'+esc(t)+'</div>'; }).join(''); }
+    return (S||[]).map(function(s){ var h=(s.bloques||[]).map(bl).join(''), t=String(s.titulo||'').replace(/^\s*\d+(\.\d+)*[.)]?\s*/,''); return h?'<tr'+(/mensaje final/i.test(t)?' class="ch-msg"':'')+'><td class="dg-k">'+esc(t)+'</td><td>'+h+'</td></tr>':''; }).join(''); }
   // Una charla con los datos de la jornada y la lista de asistencia. L: { clientes, relatores, supervisores } (textos sin escapar).
-  function docCharla(v,PER,L){ PER=PER||[]; L=L||{}; var n=+String(v||'c1').slice(1)||1, c=CHARLAS[n-1], rows='';
+  // Q: charla propia ({ t, codigo, version, fecha, sub, secciones }); sin Q, una de las 30.
+  function docCharla(v,PER,L,Q){ PER=PER||[]; L=L||{}; var n=+String(v||'c1').slice(1)||1, c=Q||CHARLAS[n-1], rows='';
     for(var i=1;i<=Math.max(8,PER.length);i++){ var w=PER[i-1]||{}; rows+='<tr><td class="n">'+i+'</td><td>'+esc(w.nombre||'')+'</td><td>'+esc(w.rut||'')+'</td><td>'+esc(w.cargo||'')+'</td><td'+(w.id?' data-firma="'+esc(w.id)+'"':'')+'></td></tr>'; }
-    return '<div class="dg-reg">'+dgHead('CHARLA DIARIA · CULTURA DE AUTOCUIDADO','01','06-11-2026')+
-      '<p style="text-align:center;margin-top:-6px;color:#667;font-weight:700">Charla '+n+' de '+CHARLAS.length+'</p>'+
+    return '<div class="dg-reg">'+(Q?dgHead('CHARLA DE SEGURIDAD',esc(Q.version),esc(Q.fecha)):dgHead('CHARLA DIARIA · CULTURA DE AUTOCUIDADO','01','06-11-2026'))+
+      '<p style="text-align:center;margin-top:-6px;color:#667;font-weight:700">'+(Q?esc([Q.codigo,Q.sub].filter(Boolean).join(' · ')):'Charla '+n+' de '+CHARLAS.length)+'</p>'+
       '<table class="dg-tbl pts-ctl asis-info"><tbody>'+
         '<tr><td colspan="3"><span class="sl">Tema</span><b>'+esc(c.t)+'</b></td></tr>'+
         '<tr><td><span class="sl">Fecha</span>'+dgCampo('fecha',fFaena(todayISO()))+'</td><td><span class="sl">Horario</span>'+dgCampo('hi')+' a '+dgCampo('hf')+' hrs.</td><td class="dg-pkc"><span class="sl">Cliente</span>'+dgCampo('cli')+dgPk('cli',L.clientes||[],'Elegir cliente')+'</td></tr>'+
         '<tr><td class="dg-pkc"><span class="sl">Lugar / faena</span>'+dgCampo('lug')+dgPk('lug',[],'Elegir lugar del cliente')+'</td><td class="dg-pkc"><span class="sl">Relator</span>'+dgCampo('rel',lsGet('dg_charla_rel'),'data-ls="dg_charla_rel"')+dgPk('rel',L.relatores||[],'Elegir relator')+'</td><td><span class="sl">Cargo del relator</span>'+dgCampo('relc',lsGet('dg_charla_relc'),'data-ls="dg_charla_relc"')+'</td></tr>'+
       '</tbody></table>'+
       '<h4 class="dg-h4">Contenido de la charla</h4>'+
-      '<table class="dg-tbl ch-tb"><tbody>'+charlaFilas(c)+'</tbody></table>'+
+      '<table class="dg-tbl ch-tb"><tbody>'+(Q?charlaSecciones(Q.secciones):charlaFilas(c))+'</tbody></table>'+
       '<h4 class="dg-h4">Aportes y observaciones del grupo</h4><div class="dg-box dg-obs" data-k="obs" data-opc contenteditable style="min-height:34px"></div>'+
       '<p class="asis-decl">Los trabajadores individualizados declaran haber participado en esta charla y haber comprendido su contenido.</p>'+
       '<table class="dg-tbl asis-tb"><thead><tr><th class="n">N°</th><th style="width:32%">Nombre completo</th><th style="width:14%">RUT</th><th style="width:24%">Cargo</th><th>Firma</th></tr></thead><tbody>'+rows+'</tbody></table>'+
