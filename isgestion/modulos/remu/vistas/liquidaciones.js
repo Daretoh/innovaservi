@@ -2,12 +2,12 @@
 // SOLO EN LOCAL: calcula la liquidación legal de cada persona del mes con los montos que ya calcula Remuneraciones
 // (resumenMes) y los parámetros del mes (legal/parametros.js), para compararla con Buk. No escribe nada en la base.
 // Ruta: #/remu.liquidaciones?m=aaaa-mm (piloto en IS Performance).
-import { el } from '../../../core/ui/dom.js?v=288e693a';
-import { icono } from '../../../core/ui/iconos.js?v=288e693a';
-import { dinero, hoyISO, moverMes, nombreMes } from '../../../core/ui/formato.js?v=288e693a';
-import { cargarBase, resumenMes, nombreCompleto } from '../datos.js?v=288e693a';
-import { PARAMETROS } from '../legal/parametros.js?v=288e693a';
-import { liquidar } from '../legal/liquidacion.js?v=288e693a';
+import { el } from '../../../core/ui/dom.js?v=9ecfa1ed';
+import { icono } from '../../../core/ui/iconos.js?v=9ecfa1ed';
+import { dinero, hoyISO, moverMes, nombreMes } from '../../../core/ui/formato.js?v=9ecfa1ed';
+import { cargarBase, resumenMes, nombreCompleto } from '../datos.js?v=9ecfa1ed';
+import { PARAMETROS } from '../legal/parametros.js?v=9ecfa1ed';
+import { liquidar } from '../legal/liquidacion.js?v=9ecfa1ed';
 
 const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
 
@@ -27,7 +27,7 @@ export default async function vista(ctx) {
   const base = await cargarBase(ctx);
   const [RM, fichas] = await Promise.all([
     resumenMes(ctx, base, mes),
-    ctx.api.from('personas').select('id, afp, salud, regimen_afc, cargas, tramo_cargas, fecha_nacimiento').in('id', base.vinculos.map((v) => v.persona_id)),
+    ctx.api.from('personas').select('id, afp, salud, regimen_afc, cargas, tramo_cargas, fecha_nacimiento').in('id', [...base.vinculos, ...(base.sociosConSueldo ?? [])].map((v) => v.persona_id)),
   ]);
   const ficha = new Map((fichas.data ?? []).map((p) => [p.id, p]));
   const { data: vincs } = await ctx.api.from('persona_empresa').select('persona_id, contrato_indefinido').eq('empresa_id', ctx.empresa.id).is('deleted_at', null);

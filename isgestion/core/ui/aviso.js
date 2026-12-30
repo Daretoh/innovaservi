@@ -1,7 +1,7 @@
 // Aviso breve en la esquina (toast).
-import { el } from './dom.js?v=288e693a';
-import { icono } from './iconos.js?v=288e693a';
-import { checkSvg } from './ok.js?v=288e693a';
+import { el } from './dom.js?v=9ecfa1ed';
+import { icono } from './iconos.js?v=9ecfa1ed';
+import { checkSvg } from './ok.js?v=9ecfa1ed';
 
 // `accion` (propuesta D, 2026-12-21): { texto: 'Deshacer', alClic } agrega un botón al aviso, que dura más (6 s)
 export function avisar(texto, tipo = 'ok', { accion } = {}) {

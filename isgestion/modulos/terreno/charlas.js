@@ -2,16 +2,16 @@
 // grupo, marca quiénes participaron (propone a los planificados en la faena) y les manda el enlace para firmar por WhatsApp.
 // Las charlas son las de Documentos preventivos (tipo charla, SST 019) y las 30 de autocuidado. Todo pasa por las funciones
 // de la base (Terreno 002): el capataz no ve Prevención SST, solo las charlas que dio él. Allá queda en Registros de entrega.
-import { el } from '../../core/ui/dom.js?v=288e693a';
-import { icono } from '../../core/ui/iconos.js?v=288e693a';
-import { boton } from '../../core/ui/tabla.js?v=288e693a';
-import { avisar } from '../../core/ui/aviso.js?v=288e693a';
-import { abrirFormulario } from '../../core/ui/modal.js?v=288e693a';
-import { subirArchivo, eliminarArchivo, urlFirmada } from '../../core/adjuntos.js?v=288e693a';
-import { enviarAFirmar } from '../../core/firmas.js?v=288e693a';
-import { hoyISO, fechaLarga } from '../../core/ui/formato.js?v=288e693a';
-import { faenasCercanas, datosDeFaena } from '../sst/formatos.js?v=288e693a';
-import { escribirCharla, aTexto, hayBorrador, borrarBorrador } from './propia.js?v=288e693a';
+import { el } from '../../core/ui/dom.js?v=9ecfa1ed';
+import { icono } from '../../core/ui/iconos.js?v=9ecfa1ed';
+import { boton } from '../../core/ui/tabla.js?v=9ecfa1ed';
+import { avisar } from '../../core/ui/aviso.js?v=9ecfa1ed';
+import { abrirFormulario } from '../../core/ui/modal.js?v=9ecfa1ed';
+import { subirArchivo, eliminarArchivo, urlFirmada } from '../../core/adjuntos.js?v=9ecfa1ed';
+import { enviarAFirmar } from '../../core/firmas.js?v=9ecfa1ed';
+import { hoyISO, fechaLarga } from '../../core/ui/formato.js?v=9ecfa1ed';
+import { faenasCercanas, datosDeFaena } from '../sst/formatos.js?v=9ecfa1ed';
+import { escribirCharla, aTexto, hayBorrador, borrarBorrador } from './propia.js?v=9ecfa1ed';
 
 const rpc = async (ctx, fn, datos = {}) => {
   const { data, error } = await ctx.api.rpc(fn, { p_empresa: ctx.empresa.id, ...datos });
@@ -78,14 +78,14 @@ function ventana(titulo, cuerpo, pie = []) {
 let plantillas = null;   // { empresa, P }: el generador pesa, se carga al abrir la primera charla
 async function cargarP(ctx) {
   if (plantillas?.empresa !== ctx.empresa.id) {
-    const { cargarPlantillas } = await import('../documentos/editor.js?v=288e693a');
+    const { cargarPlantillas } = await import('../documentos/editor.js?v=9ecfa1ed');
     plantillas = { empresa: ctx.empresa.id, P: (await cargarPlantillas(ctx)).P };
   }
   return plantillas.P;
 }
 
 async function elegirCharla(ctx, dadas, faena) {
-  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../sst/formatos.css?v=288e693a', import.meta.url).href }));
+  if (!document.getElementById('sst-formatos-css')) document.head.append(el('link', { id: 'sst-formatos-css', rel: 'stylesheet', href: new URL('../sst/formatos.css?v=9ecfa1ed', import.meta.url).href }));
   const [P, propias] = await Promise.all([cargarP(ctx), rpc(ctx, 'terreno_charlas')]);
   const charlas = [
     ...propias.map((c) => ({ v: 'propia', tema: [c.codigo, c.titulo].filter(Boolean).join(' · '),
@@ -220,7 +220,7 @@ async function guardar(ctx, P, c, x) {
     linea.parentElement.style.marginTop = '66px';
     linea.append(el('span', { 'data-firma': x.relator.id, style: 'position:absolute;left:0;right:0;bottom:100%;height:56px' }));
   }
-  const { pdfDePlantilla } = await import('../documentos/editor.js?v=288e693a');
+  const { pdfDePlantilla } = await import('../documentos/editor.js?v=9ecfa1ed');
   const bytes = await pdfDePlantilla(t.innerHTML, { titulo: c.tema, autor: ctx.empresa.razon_social });
   const modulo = ctx.puede('terreno', 'crear') ? 'terreno' : 'sst';
   const archivo = new File([bytes], `charla-${x.fecha}.pdf`, { type: 'application/pdf' });

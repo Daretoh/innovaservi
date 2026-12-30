@@ -1,6 +1,6 @@
 // Carga lo necesario para calcular pagos de la empresa activa en un rango.
-import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=288e693a';
-import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=288e693a';
+import { calcular, sueldoDelMes, semanaEnMes } from './calculo.js?v=9ecfa1ed';
+import { sumarDias, rangoMes, lunesDe } from '../../core/ui/formato.js?v=9ecfa1ed';
 
 // Externo: trabaja como cualquiera (horas, faenas) pero cobra con factura, no por planilla (Remuneraciones 010)
 // Modo cuando no hay condiciones guardadas: contrato = fijo, "Servicio externo (factura)" en RRHH = externo, el resto por hora
@@ -34,6 +34,8 @@ export async function cargarBase(ctx) {
   return {
     vinculos: todos.filter((v) => !v.condicion?.socio && !esExterno(v)),
     externos: todos.filter((v) => !v.condicion?.socio && esExterno(v)),
+    // Socios con contrato y sueldo (2026-12-30, Enzo): solo van en lo del mes (Cierre, detalle del mes, liquidaciones)
+    sociosConSueldo: todos.filter((v) => v.condicion?.socio && v.condicion.modo === 'fijo' && Number(v.condicion.sueldo_base) > 0),
     todos,
     cargos: new Map(cargos.data.map((c) => [c.id, c])),
     listaCargos: cargos.data,
@@ -99,6 +101,9 @@ export async function pagoMensual(ctx, base, mes) {
   return { R, filas, autos: delMes, autosOtros: todos.filter((a) => a.grupo === 'otro_mes'), autosProceso: todos.filter((a) => a.grupo === 'proceso'), valorAuto, tope, total: filas.reduce((s, f) => s + f.totalMes, 0) };
 }
 
+// Socios con sueldo que ya rige en el mes: siguen fuera del pago semanal, las quincenas y las rendiciones
+export const sociosDelMes = (base, mes) => (base.sociosConSueldo ?? []).filter((v) => !v.condicion.sueldo_desde || String(v.condicion.sueldo_desde).slice(0, 7) <= mes);
+
 // Movimientos del mes (remu_items.clase, migración 007), para cualquier trabajador: g = 'hab' se suma al total (costo),
 // 'des' se descuenta del total, 'pag' ya se pagó (se resta de "A pagar", no del costo).
 export const MOVIMIENTOS = {
@@ -144,7 +149,8 @@ function filaVacia(v, base) {
 // autos (mensual) y movimientos; totalMes = costo del mes (pagos + sueldo + bono + bonos y aguinaldos − descuentos) y
 // aPagar = totalMes − anticipos y quincenas (ya pagados: no cambian el costo). Lo usan el Cierre, el Estado
 // de resultados (totalMes) y Costos de mano de obra.
-export async function resumenMes(ctx, base, mes) {
+export async function resumenMes(ctx, base0, mes) {
+  const base = { ...base0, vinculos: [...base0.vinculos, ...sociosDelMes(base0, mes)] };
   const [P, fijos] = await Promise.all([
     base.config.periodo === 'mensual' ? pagoMensual(ctx, base, mes) : (async () => {
       const { desde, hasta } = rangoMes(mes);

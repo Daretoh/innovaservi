@@ -2,11 +2,11 @@
 // documento preventivo de tipo 'charla' en la carpeta Charlas, que le da el código. Se parte a mano (el esquema con sus
 // partes) o desde una referencia (archivo, foto o documento ya cargado), que la IA lee para escribirla; las dos quedan en
 // el editor para cambiarlas. Con su versión guardada se da en Registros de entrega → Charla (abrirCharla en servicios.js).
-import { abrirFormulario } from '../../core/ui/modal.js?v=288e693a';
-import { avisar } from '../../core/ui/aviso.js?v=288e693a';
-import { urlFirmada } from '../../core/adjuntos.js?v=288e693a';
-import { subirReferencia } from './referencias.js?v=288e693a';
-import { pedirIA } from './revisar-ia.js?v=288e693a';
+import { abrirFormulario } from '../../core/ui/modal.js?v=9ecfa1ed';
+import { avisar } from '../../core/ui/aviso.js?v=9ecfa1ed';
+import { urlFirmada } from '../../core/adjuntos.js?v=9ecfa1ed';
+import { subirReferencia } from './referencias.js?v=9ecfa1ed';
+import { pedirIA } from './revisar-ia.js?v=9ecfa1ed';
 
 const CARPETA = 'Charlas';
 const PREFIJO = 'CHA-PREV';

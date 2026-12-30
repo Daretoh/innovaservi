@@ -1,11 +1,11 @@
 // Condiciones de pago de cada trabajador en la empresa: modo, cargo/trato, jornada o turno, sueldo y vuelta.
-import { el } from '../../../core/ui/dom.js?v=288e693a';
-import { icono } from '../../../core/ui/iconos.js?v=288e693a';
-import { listado } from '../../../core/ui/tabla.js?v=288e693a';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=288e693a';
-import { avisar } from '../../../core/ui/aviso.js?v=288e693a';
-import { dinero, hhmm, fechaLarga } from '../../../core/ui/formato.js?v=288e693a';
-import { cargarBase, nombreCompleto, modoPorDefecto } from '../datos.js?v=288e693a';
+import { el } from '../../../core/ui/dom.js?v=9ecfa1ed';
+import { icono } from '../../../core/ui/iconos.js?v=9ecfa1ed';
+import { listado } from '../../../core/ui/tabla.js?v=9ecfa1ed';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=9ecfa1ed';
+import { avisar } from '../../../core/ui/aviso.js?v=9ecfa1ed';
+import { dinero, hhmm, fechaLarga } from '../../../core/ui/formato.js?v=9ecfa1ed';
+import { cargarBase, nombreCompleto, modoPorDefecto } from '../datos.js?v=9ecfa1ed';
 
 const MODOS = [['hora', 'Por hora (spot): se pagan todas las horas'], ['fijo', 'Fijo: solo extras, findes y feriados'],
   ['externo', 'Factura sus servicios (externo): no se paga por planilla']];
@@ -22,7 +22,7 @@ export default async function vista(ctx) {
   const modoDe = (v) => v.condicion?.modo ?? modoPorDefecto(v);
   const columnas = [
     { titulo: 'Trabajador', valor: (v) => el('span', {}, nombreCompleto(v.personas), !v.condicion ? el('span', { class: 'etiqueta etiqueta-apagada', title: 'Usa los valores generales' }, 'Sin configurar') : null,
-      v.condicion?.socio ? el('span', { class: 'chip chip-na', title: 'No aparece en los pagos ni en el resumen mensual' }, 'Socio') : null) },
+      v.condicion?.socio ? el('span', { class: 'chip chip-na', title: v.condicion.sueldo_base ? 'Su sueldo va en el Cierre del mes; no aparece en los pagos semanales' : 'No aparece en los pagos ni en el resumen mensual' }, 'Socio') : null) },
     { titulo: 'Modo', valor: (v) => (modoDe(v) === 'fijo' ? `Fijo${v.condicion?.fijo_desde ? ` desde ${fechaLarga(v.condicion.fijo_desde)}` : ''}`
       : modoDe(v) === 'externo' ? el('span', { class: 'chip chip-na', title: 'Cobra con factura: no aparece en los pagos; se cuadra en el Cierre del mes' }, 'Externo (factura)') : 'Por hora') },
     { titulo: 'Cargo', valor: (v) => { const c = v.condicion?.cargo_id ? base.cargos.get(v.condicion.cargo_id) : null; return c ? c.nombre : '—'; } },
@@ -70,7 +70,7 @@ function editar(ctx, v, base) {
       { id: 'hace_vueltas', etiqueta: 'Hace vueltas', opciones: [['no', 'No'], ['si', 'Sí: en el Registro de horas le sale el campo Vueltas']], valor: c.hace_vueltas ? 'si' : 'no',
         ayuda: 'Si nadie de la empresa está marcado, el campo Vueltas sale a todos.' },
       { id: 'valor_vuelta', etiqueta: 'Valor por vuelta propio (vacío = el general)', tipo: 'number', valor: c.valor_vuelta != null ? String(c.valor_vuelta) : '' },
-      { id: 'socio', etiqueta: 'Socio de la empresa', opciones: [['no', 'No'], ['si', 'Sí: no aparece en Remuneraciones (sus horas siguen registradas)']], valor: c.socio ? 'si' : 'no' },
+      { id: 'socio', etiqueta: 'Socio de la empresa', opciones: [['no', 'No'], ['si', 'Sí: fuera de los pagos semanales; si es fijo con sueldo base, va en el Cierre del mes']], valor: c.socio ? 'si' : 'no' },
     ],
     alGuardar: async (f) => {
       const num = (x) => (x === '' || x == null ? null : Number(x));

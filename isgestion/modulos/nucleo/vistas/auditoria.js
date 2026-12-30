@@ -1,6 +1,6 @@
 // Auditoría: quién cambió qué y cuándo en la empresa activa.
-import { el } from '../../../core/ui/dom.js?v=288e693a';
-import { listado } from '../../../core/ui/tabla.js?v=288e693a';
+import { el } from '../../../core/ui/dom.js?v=9ecfa1ed';
+import { listado } from '../../../core/ui/tabla.js?v=9ecfa1ed';
 
 const TABLAS = {
   empresas: 'Empresa',

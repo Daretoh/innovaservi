@@ -2,10 +2,10 @@
 // boleta en una grilla lunes a domingo; cada día muestra sus trabajos como barras en el color de su cliente
 // (ope_clientes.color, el mismo del calendario de Faenas). Al tocar un día se ven sus trabajos abajo y se toca uno para
 // elegirlo. Devuelve el id de la faena, '' (sin faena) o null si se cerró sin elegir.
-import { el } from '../../core/ui/dom.js?v=288e693a';
-import { icono } from '../../core/ui/iconos.js?v=288e693a';
-import { boton } from '../../core/ui/tabla.js?v=288e693a';
-import { lunesDe, sumarDias, nombreDia, hoyISO } from '../../core/ui/formato.js?v=288e693a';
+import { el } from '../../core/ui/dom.js?v=9ecfa1ed';
+import { icono } from '../../core/ui/iconos.js?v=9ecfa1ed';
+import { boton } from '../../core/ui/tabla.js?v=9ecfa1ed';
+import { lunesDe, sumarDias, nombreDia, hoyISO } from '../../core/ui/formato.js?v=9ecfa1ed';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const enDia = (f, d) => f.fecha_inicio <= d && f.fecha_fin >= d && (!f.dias?.length || f.dias.includes(d));
