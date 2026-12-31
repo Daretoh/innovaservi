@@ -1,6 +1,6 @@
 // Lista de carga de cada faena-día (EPP, herramientas, maquinaria y materiales): la Preparación de la faena o, si aún no se
 // prepara, lo que pide su Matriz de trabajos. La usa En terreno (vistas/ast.js). Lee tablas de Faenas (ope.ver).
-import { el } from '../../core/ui/dom.js?v=52d317e2';
+import { el } from '../../core/ui/dom.js?v=7d2b38ad';
 
 const TIPOS = [['epp', 'EPP'], ['herramienta', 'Herramientas'], ['maquinaria', 'Maquinaria'], ['material', 'Materiales'], ['ropa', 'Ropa de trabajo']];
 

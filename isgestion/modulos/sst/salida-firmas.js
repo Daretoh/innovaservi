@@ -1,12 +1,12 @@
 // Firma por WhatsApp de una salida médica (Núcleo 042): el trabajador y el responsable elegido, cada uno desde su teléfono.
 // El documento firmado (con los dos sellos) queda solo entre los archivos de la salida.
-import { el } from '../../core/ui/dom.js?v=52d317e2';
-import { boton } from '../../core/ui/tabla.js?v=52d317e2';
-import { avisar } from '../../core/ui/aviso.js?v=52d317e2';
-import { abrirFormulario } from '../../core/ui/modal.js?v=52d317e2';
-import { enviarAFirmar } from '../../core/firmas.js?v=52d317e2';
-import { fechaLarga } from '../../core/ui/formato.js?v=52d317e2';
-import { generarDocumento, opcionesResponsable } from './salida.js?v=52d317e2';
+import { el } from '../../core/ui/dom.js?v=7d2b38ad';
+import { boton } from '../../core/ui/tabla.js?v=7d2b38ad';
+import { avisar } from '../../core/ui/aviso.js?v=7d2b38ad';
+import { abrirFormulario } from '../../core/ui/modal.js?v=7d2b38ad';
+import { enviarAFirmar } from '../../core/firmas.js?v=7d2b38ad';
+import { fechaLarga } from '../../core/ui/formato.js?v=7d2b38ad';
+import { generarDocumento, opcionesResponsable } from './salida.js?v=7d2b38ad';
 
 const hora = (t) => new Date(t).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
 

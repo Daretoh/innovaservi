@@ -1,12 +1,12 @@
 // Caja del día: abrir con efectivo inicial, ver el efectivo que entró (ventas del POS y cobros del Taller),
 // cerrar contando el efectivo (la base calcula el esperado y la diferencia) y reabrir (permiso aprobar).
 // Abajo, las cajas del mes con su diferencia.
-import { el } from '../../../core/ui/dom.js?v=52d317e2';
-import { icono } from '../../../core/ui/iconos.js?v=52d317e2';
-import { boton } from '../../../core/ui/tabla.js?v=52d317e2';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=52d317e2';
-import { avisar } from '../../../core/ui/aviso.js?v=52d317e2';
-import { dinero, fechaLarga, hoyISO, diaLocal, rangoMes } from '../../../core/ui/formato.js?v=52d317e2';
+import { el } from '../../../core/ui/dom.js?v=7d2b38ad';
+import { icono } from '../../../core/ui/iconos.js?v=7d2b38ad';
+import { boton } from '../../../core/ui/tabla.js?v=7d2b38ad';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=7d2b38ad';
+import { avisar } from '../../../core/ui/aviso.js?v=7d2b38ad';
+import { dinero, fechaLarga, hoyISO, diaLocal, rangoMes } from '../../../core/ui/formato.js?v=7d2b38ad';
 
 const estado = { dia: hoyISO() };
 

@@ -1,10 +1,10 @@
 // Charla propia (2026-12-30, pedido de Enzo): se escribe a mano o se le cuenta a la IA de qué se quiere hablar, y con otra
 // frase se cambia. También parte de una charla ya hecha ("Cambiarle algo"). El texto es simple para el teléfono: una línea
 // terminada en ":" es un título y una que parte con "-" es un punto. Lo escrito queda en el teléfono hasta registrarla.
-import { el } from '../../core/ui/dom.js?v=52d317e2';
-import { boton } from '../../core/ui/tabla.js?v=52d317e2';
-import { avisar } from '../../core/ui/aviso.js?v=52d317e2';
-import { datosDeFaena } from '../sst/formatos.js?v=52d317e2';
+import { el } from '../../core/ui/dom.js?v=7d2b38ad';
+import { boton } from '../../core/ui/tabla.js?v=7d2b38ad';
+import { avisar } from '../../core/ui/aviso.js?v=7d2b38ad';
+import { datosDeFaena } from '../sst/formatos.js?v=7d2b38ad';
 
 const clave = (ctx) => `isg.charla.propia.${ctx.empresa.id}.${ctx.usuario.id}`;
 const leerBorrador = (ctx) => { try { return JSON.parse(localStorage.getItem(clave(ctx))) ?? null; } catch { return null; } };

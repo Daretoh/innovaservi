@@ -1,10 +1,10 @@
 // Datos de la empresa para los documentos y firmas (representante, timbre y prevencionista). Las firmas son imágenes
 // privadas (PNG o JPG; mejor con fondo blanco o transparente). Si no hay firmas aquí, se usan las de Prevención SST.
-import { el } from '../../../core/ui/dom.js?v=52d317e2';
-import { icono } from '../../../core/ui/iconos.js?v=52d317e2';
-import { boton } from '../../../core/ui/tabla.js?v=52d317e2';
-import { avisar } from '../../../core/ui/aviso.js?v=52d317e2';
-import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=52d317e2';
+import { el } from '../../../core/ui/dom.js?v=7d2b38ad';
+import { icono } from '../../../core/ui/iconos.js?v=7d2b38ad';
+import { boton } from '../../../core/ui/tabla.js?v=7d2b38ad';
+import { avisar } from '../../../core/ui/aviso.js?v=7d2b38ad';
+import { subirArchivo, urlFirmada, eliminarArchivo } from '../../../core/adjuntos.js?v=7d2b38ad';
 
 const CAMPOS = [
   ['Membrete', [['ciudad', 'Ciudad (donde se firman los contratos)'], ['direccion', 'Dirección (calle y número, sin la ciudad)'], ['region', 'Región'],
@@ -97,7 +97,7 @@ function fichaEmpresa(ctx, c, data, editable) {
   const archivo = el('input', { type: 'file', accept: '.pdf,.docx', hidden: true, onchange: async () => {
     const f = archivo.files[0]; archivo.value = ''; if (!f) return;
     try {
-      const { leerContenido, esDocx, esPdf } = await import('../../sst/revisar-ia.js?v=52d317e2');
+      const { leerContenido, esDocx, esPdf } = await import('../../sst/revisar-ia.js?v=7d2b38ad');
       if (!esPdf(f.name, f.type) && !esDocx(f.name, f.type)) throw new Error('Sube la ficha en PDF o Word (.docx).');
       const texto = esDocx(f.name, f.type) ? (await leerContenido(f)).texto.slice(0, 200000) : null;
       const { ruta } = await subirArchivo(ctx.api, { empresaId: e, modulo: 'documentos', archivo: f, tabla: 'gen_config', tipos: TIPOS_FICHA, maxBytes: 10 * 1024 * 1024 });
