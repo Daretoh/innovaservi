@@ -1,22 +1,22 @@
 // Carpeta de un mandante (2026-12-23): sus puntos ordenados por los ítems de las bases del cliente (Leer requisitos) o por
 // tipo si no se han leído; cada punto con los documentos que lo cumplen y su estado; lo mensual por mes; trabajadores.
 // Ruta: #/acreditacion.mandante?id=<tercero>
-import { el } from '../../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
-import { boton } from '../../../core/ui/tabla.js?v=b08be62e';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b08be62e';
-import { avisar } from '../../../core/ui/aviso.js?v=b08be62e';
-import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=b08be62e';
-import { fechaLarga, diaLocal, hoyISO, moverMes, nombreMes } from '../../../core/ui/formato.js?v=b08be62e';
-import { cargarDocumentos, cargarLigados, cumplimientoMandante, estadoPunto, nombreTercero, mesActual } from '../datos.js?v=b08be62e';
-import { REQUISITOS } from '../sugeridos.js?v=b08be62e';
-import { abrir } from './documentos.js?v=b08be62e';
-import { esNomina, generarNomina } from '../nomina.js?v=b08be62e';
-import { prepararTrabajadores, seccionTrabajadores, avancePunto, barra } from '../tabla-trabajadores.js?v=b08be62e';
-import { armarCatalogo, docsDePunto, idDe, paraBase } from '../catalogo.js?v=b08be62e';
-import { abrirQuePide, documentosDelPunto } from '../que-pide.js?v=b08be62e';
-import { ponerCss } from '../selector.js?v=b08be62e';
-import { seccionEntregas } from '../entregas.js?v=b08be62e';
+import { el } from '../../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../../core/ui/iconos.js?v=d450de3c';
+import { boton } from '../../../core/ui/tabla.js?v=d450de3c';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=d450de3c';
+import { avisar } from '../../../core/ui/aviso.js?v=d450de3c';
+import { subirArchivo, eliminarArchivo } from '../../../core/adjuntos.js?v=d450de3c';
+import { fechaLarga, diaLocal, hoyISO, moverMes, nombreMes } from '../../../core/ui/formato.js?v=d450de3c';
+import { cargarDocumentos, cargarLigados, cumplimientoMandante, estadoPunto, nombreTercero, mesActual } from '../datos.js?v=d450de3c';
+import { REQUISITOS } from '../sugeridos.js?v=d450de3c';
+import { abrir } from './documentos.js?v=d450de3c';
+import { esNomina, generarNomina } from '../nomina.js?v=d450de3c';
+import { prepararTrabajadores, seccionTrabajadores, avancePunto, barra } from '../tabla-trabajadores.js?v=d450de3c';
+import { armarCatalogo, docsDePunto, idDe, paraBase } from '../catalogo.js?v=d450de3c';
+import { abrirQuePide, documentosDelPunto } from '../que-pide.js?v=d450de3c';
+import { ponerCss } from '../selector.js?v=d450de3c';
+import { seccionEntregas } from '../entregas.js?v=d450de3c';
 
 const ARCHIVOS = ['application/pdf', 'image/jpeg', 'image/png',
   'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
@@ -160,7 +160,7 @@ export default async function vista(ctx) {
 
   const acciones = [];
   if (puede.crear && puede.editar) acciones.push(boton('Leer requisitos', { icono: 'brillo', tipo: reqTodos.data.length ? 'secundario' : 'primario', title: 'Sube las bases o requisitos del cliente (PDF, Word o fotos): la IA ordena la carpeta y tú la revisas antes de guardar',
-    onclick: async () => { const m = await import('../lector-bases.js?v=b08be62e'); m.abrirLector(ctx, { c, nombre: nombreTercero(c), items: items(), docs, req: reqTodos.data, cumplimientos: cum.data, sitios, lugar, conTrabajadores: !!T && !T.error }); } }));
+    onclick: async () => { const m = await import('../lector-bases.js?v=d450de3c'); m.abrirLector(ctx, { c, nombre: nombreTercero(c), items: items(), docs, req: reqTodos.data, cumplimientos: cum.data, sitios, lugar, conTrabajadores: !!T && !T.error }); } }));
   if (puede.editar) acciones.push(boton('Qué pide', { icono: 'ajustes', onclick: quePide }));
   if (puede.crear) acciones.push(boton('Agregar', { icono: 'mas', title: lugar ? `Agregar un requisito de ${nombreLugar(lugar)}` : 'Agregar un requisito', onclick: () => requisito(ctx, c, null, { sitios, lugar, links, tipos: docs.tipos }) }));
   if (puede.crear && !reqTodos.data.length) acciones.push(boton('Cargar los sugeridos', { icono: 'mas', onclick: (ev) => sugeridos(ctx, c, docs.tipos, ev.currentTarget) }));

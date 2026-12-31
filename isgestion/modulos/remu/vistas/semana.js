@@ -5,19 +5,19 @@
 // Doble VB (Remuneraciones 014, 2026-11-29): si la empresa lo exige (remu_config.vb_pago), antes de pagar cada
 // trabajador lleva el VB de revisión (Innova: Jorge) y el de aprobación (otra persona, Innova: Cristopher); recién
 // aprobado se registra el pago, con su comprobante (se puede adjuntar después).
-import { el } from '../../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
-import { boton } from '../../../core/ui/tabla.js?v=b08be62e';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b08be62e';
-import { avisar } from '../../../core/ui/aviso.js?v=b08be62e';
-import { dinero, horas, hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana } from '../../../core/ui/formato.js?v=b08be62e';
-import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=b08be62e';
-import { coloresFaenas } from '../../../core/ui/faena-color.js?v=b08be62e';
-import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=b08be62e';
-import { enLocal, ensayo, claveE, cargarVbs, cargarNombres, prepararEnsayo, permisosVb } from '../vb.js?v=b08be62e';
-import { cargarCruces, crucesDe, textoCruce } from '../cruces.js?v=b08be62e';
-import { chipsAvisos } from '../avisos.js?v=b08be62e';
-import { MEDIOS, TIPOS_COMPROBANTE, CAMPO_COMPROBANTE, puedePagarSaldo, cargarSaldos, botonPagarSaldo, chipSaldo, origenesPagados, sumarSemana, saldosNetos, actualizarSaldo } from '../saldos.js?v=b08be62e';
+import { el } from '../../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../../core/ui/iconos.js?v=d450de3c';
+import { boton } from '../../../core/ui/tabla.js?v=d450de3c';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=d450de3c';
+import { avisar } from '../../../core/ui/aviso.js?v=d450de3c';
+import { dinero, horas, hoyISO, lunesDe, sumarDias, nombreDia, fechaCorta, fechaLarga, numSemana } from '../../../core/ui/formato.js?v=d450de3c';
+import { cargarBase, calcularRango, nombreCompleto } from '../datos.js?v=d450de3c';
+import { coloresFaenas } from '../../../core/ui/faena-color.js?v=d450de3c';
+import { subirArchivo, urlFirmada } from '../../../core/adjuntos.js?v=d450de3c';
+import { enLocal, ensayo, claveE, cargarVbs, cargarNombres, prepararEnsayo, permisosVb } from '../vb.js?v=d450de3c';
+import { cargarCruces, crucesDe, textoCruce } from '../cruces.js?v=d450de3c';
+import { chipsAvisos } from '../avisos.js?v=d450de3c';
+import { MEDIOS, TIPOS_COMPROBANTE, CAMPO_COMPROBANTE, puedePagarSaldo, cargarSaldos, botonPagarSaldo, chipSaldo, origenesPagados, sumarSemana, saldosNetos, actualizarSaldo } from '../saldos.js?v=d450de3c';
 
 const estado = { lunes: lunesDe(hoyISO()) };
 
@@ -569,7 +569,7 @@ async function abrirComprobante(ctx, p, b) {
 async function exportarPdf(ctx, R, lunes, domingo, b) {
   b.disabled = true;
   try {
-    const { nuevoPdf } = await import('../../../core/pdf.js?v=b08be62e');
+    const { nuevoPdf } = await import('../../../core/pdf.js?v=d450de3c');
     const pdf = await nuevoPdf(ctx, { titulo: `Pago semanal · semana ${numSemana(lunes)}`, subtitulo: `${fechaCorta(lunes)} al ${fechaCorta(domingo)} · total ${dinero(R.total)}`, horizontal: true });
     pdf.tabla({
       columnas: ['Trabajador', 'RUT', 'Modo', 'Días', 'Horas', 'Base', 'Vueltas', 'Extras', 'Descuentos', 'Total'],

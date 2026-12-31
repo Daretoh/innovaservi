@@ -2,12 +2,12 @@
 // pantalla abierta, texto, urgencia y pantallazos con Ctrl+V, arrastrar o adjuntar) y "Mis sugerencias" con el estado y
 // la respuesta de cada punto. Cada pantallazo se puede rayar antes de enviar (marcarFoto, el editor de Reportes). Los pantallazos se achican en el navegador y van a R2 privado
 // (<empresa>/soporte/<usuario>/…); la sugerencia se crea con sug_enviar. Solo el equipo las ve todas (Consola).
-import { el } from './ui/dom.js?v=b08be62e';
-import { icono } from './ui/iconos.js?v=b08be62e';
-import { avisar } from './ui/aviso.js?v=b08be62e';
-import { almacen, urlsFirmadas } from './adjuntos.js?v=b08be62e';
-import { comprimirFoto, esImagen } from './imagenes.js?v=b08be62e';
-import { marcarFoto } from './ui/marcar.js?v=b08be62e';
+import { el } from './ui/dom.js?v=d450de3c';
+import { icono } from './ui/iconos.js?v=d450de3c';
+import { avisar } from './ui/aviso.js?v=d450de3c';
+import { almacen, urlsFirmadas } from './adjuntos.js?v=d450de3c';
+import { comprimirFoto, esImagen } from './imagenes.js?v=d450de3c';
+import { marcarFoto } from './ui/marcar.js?v=d450de3c';
 
 export const TIPOS = [['mejora', 'Mejora'], ['error', 'Algo no funciona'], ['idea', 'Idea nueva']];
 export const ESTADOS = { recibida: ['Recibida', 'chip-na'], revision: ['En revisión', 'chip-prox'], planificada: ['Planificada', 'chip-prox'], hecha: ['Hecha', 'chip-ok'], descartada: ['Descartada', 'chip-venc'] };

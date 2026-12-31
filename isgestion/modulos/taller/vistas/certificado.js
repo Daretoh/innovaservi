@@ -1,14 +1,14 @@
 // Un certificado de láminas (Taller 024): formulario a la izquierda y la hoja tal como se imprime a la derecha.
 // Parámetros: id (uno hecho), orden (el de esa orden, o uno nuevo con los datos de su vehículo) o ninguno (en blanco).
-import { el } from '../../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
-import { boton } from '../../../core/ui/tabla.js?v=b08be62e';
-import { avisar } from '../../../core/ui/aviso.js?v=b08be62e';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b08be62e';
-import { hoyISO, diaLocal } from '../../../core/ui/formato.js?v=b08be62e';
-import { esTelefono } from '../../../core/movil.js?v=b08be62e';
-import { verPatente } from '../datos.js?v=b08be62e';
-import { pdfCertificado, VIDRIOS, CAMPOS_BASE, TAMANOS, CUIDADOS } from '../certificado.js?v=b08be62e';
+import { el } from '../../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../../core/ui/iconos.js?v=d450de3c';
+import { boton } from '../../../core/ui/tabla.js?v=d450de3c';
+import { avisar } from '../../../core/ui/aviso.js?v=d450de3c';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=d450de3c';
+import { hoyISO, diaLocal } from '../../../core/ui/formato.js?v=d450de3c';
+import { esTelefono } from '../../../core/movil.js?v=d450de3c';
+import { verPatente } from '../datos.js?v=d450de3c';
+import { pdfCertificado, VIDRIOS, CAMPOS_BASE, TAMANOS, CUIDADOS } from '../certificado.js?v=d450de3c';
 
 export default async function vista(ctx) {
   const tabla = () => ctx.api.from('tal_certificados');

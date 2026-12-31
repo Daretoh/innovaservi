@@ -2,16 +2,17 @@
 // archivo. Pensado para Guillermo Morales (una cotización por vehículo, una OC por cotización), sirve para cualquiera.
 // Al registrar la OC la cotización queda aceptada. La factura y el cobro van en el registro de facturas (007, facturas.js),
 // que los copia en la cotización; al cobrar, las órdenes del taller ligadas quedan cobradas.
-import { el } from '../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../core/ui/iconos.js?v=b08be62e';
-import { boton } from '../../core/ui/tabla.js?v=b08be62e';
-import { abrirFormulario } from '../../core/ui/modal.js?v=b08be62e';
-import { avisar } from '../../core/ui/aviso.js?v=b08be62e';
-import { dinero, fechaLarga, hoyISO } from '../../core/ui/formato.js?v=b08be62e';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=b08be62e';
-import { formFactura, formPago, anularPago, eliminarFactura } from './facturas.js?v=b08be62e';
-import { formEmitir } from './emitir.js?v=b08be62e';
-import { bloquePagos } from './pagos.js?v=b08be62e';
+import { el } from '../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../core/ui/iconos.js?v=d450de3c';
+import { boton } from '../../core/ui/tabla.js?v=d450de3c';
+import { abrirFormulario } from '../../core/ui/modal.js?v=d450de3c';
+import { avisar } from '../../core/ui/aviso.js?v=d450de3c';
+import { dinero, fechaLarga, hoyISO } from '../../core/ui/formato.js?v=d450de3c';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=d450de3c';
+import { formFactura, formPago, anularPago, eliminarFactura } from './facturas.js?v=d450de3c';
+import { formEmitir } from './emitir.js?v=d450de3c';
+import { bloquePagos } from './pagos.js?v=d450de3c';
+import { verFactura, nombreFactura } from './descargar.js?v=d450de3c';
 
 export const MEDIOS = [['transferencia', 'Transferencia'], ['efectivo', 'Efectivo'], ['cheque', 'Cheque'], ['debito', 'Débito'], ['credito', 'Crédito'], ['otro', 'Otro']];
 const nombreMedio = Object.fromEntries(MEDIOS);
@@ -101,7 +102,7 @@ export function pasosSeguimiento(ctx, c, total, { pagos = null } = {}) {
         c.factura_numero ? `N° ${c.factura_numero} · ${fechaLarga(c.factura_fecha)}` : 'Factura emitida por la OC (queda en Cotizaciones → Facturas).',
         [puedeEmitir ? boton('Emitir factura', { icono: 'documento', tipo: e === 'oc' ? 'primario' : 'secundario', onclick: emitir }) : null,
           editar && !c.cobro_fecha ? boton(c.factura_numero ? 'Cambiar' : 'Registrar a mano', { tipo: 'secundario', onclick: facturar }) : null,
-          verArchivo(ctx, c.factura_archivo, 'Ver factura'), editar && ctx.puede('cotizaciones', 'eliminar') && c.factura_numero && !c.cobro_fecha ? boton('Quitar', { onclick: conFactura(eliminarFactura) }) : null]),
+          c.factura_archivo ? boton('Ver factura', { icono: 'ojo', onclick: async () => { const f = await factura(); if (f) verFactura(ctx, f, { cot: c, nombre: nombreFactura(f, { cot: c, ruta: f.archivo }) }); else avisar('No se encontró la factura.', 'error'); } }) : null, editar && ctx.puede('cotizaciones', 'eliminar') && c.factura_numero && !c.cobro_fecha ? boton('Quitar', { onclick: conFactura(eliminarFactura) }) : null]),
       paso(3, !!c.cobro_fecha, e === 'facturada', 'Cobro',
         [c.cobro_fecha ? `${dinero(c.cobro_monto)} · ${fechaLarga(c.cobro_fecha)} · ${nombreMedio[c.cobro_medio] ?? ''}`
           : c.factura_numero ? `Por cobrar: ${dinero(Math.max(0, total - abonado))}${abonado ? ` (abonado ${dinero(abonado)})` : ''}`

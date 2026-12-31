@@ -1,9 +1,9 @@
 // Cuentas corrientes: cotizaciones aceptadas de un cliente con sus abonos y saldo.
-import { el } from '../../../core/ui/dom.js?v=b08be62e';
-import { listado, boton } from '../../../core/ui/tabla.js?v=b08be62e';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b08be62e';
-import { dinero } from '../../../core/ui/formato.js?v=b08be62e';
-import { nombreTercero, totalesCuenta, estadoCuenta } from '../datos.js?v=b08be62e';
+import { el } from '../../../core/ui/dom.js?v=d450de3c';
+import { listado, boton } from '../../../core/ui/tabla.js?v=d450de3c';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=d450de3c';
+import { dinero } from '../../../core/ui/formato.js?v=d450de3c';
+import { nombreTercero, totalesCuenta, estadoCuenta } from '../datos.js?v=d450de3c';
 
 const estado = { ver: 'abiertas' };
 export const SELECT_CUENTA = '*, terceros(*), cie_cuenta_cotizaciones(*, cot_cotizaciones(id, numero, fecha, estado, con_iva, desc_adic_pct, tercero_id, cot_grupos(id, titulo, patente, orden_id), cot_lineas(tipo, cantidad, precio, desc_pct))), cie_abonos(*)';

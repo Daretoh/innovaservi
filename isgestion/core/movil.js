@@ -15,14 +15,14 @@
 // Más ni "+" al centro. La barra lleva Inicio, los accesos y Tareas; el "+" flota abajo a la derecha (hasta 3 opciones en
 // arco hacia arriba y a la izquierda, 4 o más en columna) y el menú es un cajón lateral (abrirCajon): la pantalla se achica
 // y se corre a la derecha y detrás queda el menú en el color del menú del computador.
-import { el } from './ui/dom.js?v=b08be62e';
-import { icono } from './ui/iconos.js?v=b08be62e';
-import { urlFirmada } from './adjuntos.js?v=b08be62e';
-import { nombreEmpresa } from './empresas.js?v=b08be62e';
-import { avisar } from './ui/aviso.js?v=b08be62e';
-import { guardarLogoAviso } from './push.js?v=b08be62e';
-import { logo } from './ui/logo.js?v=b08be62e';
-import { clic } from './ui/ok.js?v=b08be62e';
+import { el } from './ui/dom.js?v=d450de3c';
+import { icono } from './ui/iconos.js?v=d450de3c';
+import { urlFirmada } from './adjuntos.js?v=d450de3c';
+import { nombreEmpresa } from './empresas.js?v=d450de3c';
+import { avisar } from './ui/aviso.js?v=d450de3c';
+import { guardarLogoAviso } from './push.js?v=d450de3c';
+import { logo } from './ui/logo.js?v=d450de3c';
+import { clic } from './ui/ok.js?v=d450de3c';
 
 const MAX_ACCESOS = 2;
 

@@ -10,25 +10,25 @@ export default {
   // Teléfono (core/movil.js): Taller y Agenda en la barra de abajo; el "+" del centro agenda un vehículo (recepción)
   movil: {
     accesos: [{ id: 'taller.tablero', label: 'Taller', icono: 'auto' }, { id: 'taller.agenda', label: 'Agenda', icono: 'calendario' }],
-    accion: { label: 'Agendar vehículo', icono: 'mas', requiere: 'crear', abrir: (ctx) => import('./recepcion.js?v=b08be62e').then((m) => m.recepcion(ctx)) },
+    accion: { label: 'Agendar vehículo', icono: 'mas', requiere: 'crear', abrir: (ctx) => import('./recepcion.js?v=d450de3c').then((m) => m.recepcion(ctx)) },
   },
   menu: [
-    { id: 'taller.tablero', label: 'Tablero del taller', pestana: 'Tablero', vista: () => import('./vistas/tablero.js?v=b08be62e') },
-    { id: 'taller.orden', label: 'Orden de trabajo', oculto: true, padre: 'taller.tablero', vista: () => import('./vistas/orden.js?v=b08be62e') },
-    { id: 'taller.calendario', label: 'Calendario', vista: () => import('./vistas/calendario.js?v=b08be62e') },
-    { id: 'taller.agenda', label: 'Agenda', vista: () => import('./vistas/agenda.js?v=b08be62e'),
+    { id: 'taller.tablero', label: 'Tablero del taller', pestana: 'Tablero', vista: () => import('./vistas/tablero.js?v=d450de3c') },
+    { id: 'taller.orden', label: 'Orden de trabajo', oculto: true, padre: 'taller.tablero', vista: () => import('./vistas/orden.js?v=d450de3c') },
+    { id: 'taller.calendario', label: 'Calendario', vista: () => import('./vistas/calendario.js?v=d450de3c') },
+    { id: 'taller.agenda', label: 'Agenda', vista: () => import('./vistas/agenda.js?v=d450de3c'),
       contador: async (api, empresaId) => (await api.from('mkt_reservas').select('id', { count: 'exact', head: true }).eq('empresa_id', empresaId).eq('estado', 'pendiente')).count },
-    { id: 'taller.cobros', label: 'Cobros', requiere: 'editar', vista: () => import('./vistas/cobros.js?v=b08be62e') },
-    { id: 'taller.clientes', label: 'Clientes', pestana: 'Clientes', vista: () => import('./vistas/clientes.js?v=b08be62e') },
-    { id: 'taller.vehiculos', label: 'Vehículos de clientes', pestana: 'Vehículos', vista: () => import('./vistas/vehiculos.js?v=b08be62e') },
-    { id: 'taller.vehiculo', label: 'Vehículo', oculto: true, padre: 'taller.vehiculos', vista: () => import('./vistas/vehiculo.js?v=b08be62e') },
+    { id: 'taller.cobros', label: 'Cobros', requiere: 'editar', vista: () => import('./vistas/cobros.js?v=d450de3c') },
+    { id: 'taller.clientes', label: 'Clientes', pestana: 'Clientes', vista: () => import('./vistas/clientes.js?v=d450de3c') },
+    { id: 'taller.vehiculos', label: 'Vehículos de clientes', pestana: 'Vehículos', vista: () => import('./vistas/vehiculos.js?v=d450de3c') },
+    { id: 'taller.vehiculo', label: 'Vehículo', oculto: true, padre: 'taller.vehiculos', vista: () => import('./vistas/vehiculo.js?v=d450de3c') },
     // Certificado de instalación de láminas de control solar (Taller 024)
-    { id: 'taller.certificados', label: 'Certificados de láminas', pestana: 'Certificados', icono: 'documento', vista: () => import('./vistas/certificados.js?v=b08be62e') },
-    { id: 'taller.certificado', label: 'Certificado de láminas', oculto: true, padre: 'taller.certificados', vista: () => import('./vistas/certificado.js?v=b08be62e') },
+    { id: 'taller.certificados', label: 'Certificados de láminas', pestana: 'Certificados', icono: 'documento', vista: () => import('./vistas/certificados.js?v=d450de3c') },
+    { id: 'taller.certificado', label: 'Certificado de láminas', oculto: true, padre: 'taller.certificados', vista: () => import('./vistas/certificado.js?v=d450de3c') },
     // Tarjeta de cliente que abre el QR (Marketing 016; la base exige taller o Marketing ver)
-    { id: 'taller.tarjeta', label: 'Tarjeta de cliente', oculto: true, padre: 'taller.clientes', vista: () => import('./vistas/tarjeta.js?v=b08be62e') },
-    { id: 'taller.servicios', label: 'Servicios y precios', pestana: 'Servicios y precios', apartado: 'catalogo', icono: 'llave', vista: () => import('./vistas/servicios.js?v=b08be62e') },
-    { id: 'taller.servicio', label: 'Servicio', oculto: true, padre: 'taller.servicios', vista: () => import('./vistas/servicio.js?v=b08be62e') },
+    { id: 'taller.tarjeta', label: 'Tarjeta de cliente', oculto: true, padre: 'taller.clientes', vista: () => import('./vistas/tarjeta.js?v=d450de3c') },
+    { id: 'taller.servicios', label: 'Servicios y precios', pestana: 'Servicios y precios', apartado: 'catalogo', icono: 'llave', vista: () => import('./vistas/servicios.js?v=d450de3c') },
+    { id: 'taller.servicio', label: 'Servicio', oculto: true, padre: 'taller.servicios', vista: () => import('./vistas/servicio.js?v=d450de3c') },
   ],
   config: {
     // VB del jefe de taller (flujo comercial y taller): el operador llega hasta Terminado; Entregado solo con VB y PIN

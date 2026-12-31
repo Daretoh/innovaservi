@@ -1,11 +1,12 @@
 // PDF de la cotización (diseño del OS de IS Performance, con la marca de cada empresa):
 // encabezado con N° y fecha, cajas Cliente y Contacto, tabla por grupo con secciones y subtotal,
 // información de pago, totales, firma, nota de validez, contactos y sello de ISgestión.
-import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=b08be62e';
-import { nombreEmpresa } from '../../core/empresas.js?v=b08be62e';
-import { sumarDias } from '../../core/ui/formato.js?v=b08be62e';
-import { totales, totalLinea, numeroTexto, verPatente, cargarConfig, IVA } from './datos.js?v=b08be62e';
-import { soloCosto } from './costos-orden.js?v=b08be62e';
+import { cargarJsPdf, cargarLogo, rgb, sellar } from '../../core/pdf.js?v=d450de3c';
+import { nombreEmpresa } from '../../core/empresas.js?v=d450de3c';
+import { sumarDias } from '../../core/ui/formato.js?v=d450de3c';
+import { totales, totalLinea, numeroTexto, verPatente, cargarConfig, IVA } from './datos.js?v=d450de3c';
+import { soloCosto } from './costos-orden.js?v=d450de3c';
+import { abonosDeCotizacion, sumaAbonos } from './abonos-recibidos.js?v=d450de3c';
 
 const M = 15;
 const TEXTO = [28, 35, 48];
@@ -14,13 +15,6 @@ const LINEA = [221, 225, 231];
 const SUAVE = [247, 248, 250];
 const pesos = (n) => `$${Math.round(n).toLocaleString('es-CL')}`;
 const fecha = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
-
-// Abonos asignados a esta cotización en Cierres y cuentas (si la empresa usa ese módulo y el usuario lo ve)
-async function abonosDe(ctx, c) {
-  if (!ctx.puede('cierres', 'ver')) return 0;
-  const { data, error } = await ctx.api.from('cie_abonos').select('monto').eq('cotizacion_id', c.id).is('deleted_at', null);
-  return error ? 0 : (data ?? []).reduce((s, a) => s + Number(a.monto || 0), 0);
-}
 
 export async function pdfCotizacion(ctx, c) {
   const [jsPDF, cfg] = await Promise.all([cargarJsPdf(), cargarConfig(ctx)]);
@@ -145,8 +139,11 @@ export async function pdfCotizacion(ctx, c) {
   const filas = [['Subtotal', pesos(t.sub)]];
   if (t.desc) filas.push([`Descuento adicional ${Number(c.desc_adic_pct)} %`, `- ${pesos(t.desc)}`]);
   if (conIva) filas.push(['IVA 19 %', pesos(t.iva)], ['Total c/IVA', pesos(t.total)]);
-  const abonos = await abonosDe(ctx, c);
-  if (abonos) filas.push(['− Abonos', `- ${pesos(abonos)}`]);
+  // Abonos de la cotización, de sus órdenes del taller y de la cuenta corriente: se restan del total con IVA
+  const recibidos = await abonosDeCotizacion(ctx, c);
+  const abonos = sumaAbonos(recibidos);
+  if (recibidos.length > 4) filas.push([`Abonos (${recibidos.length})`, `- ${pesos(abonos)}`]);
+  else for (const a of recibidos) filas.push([`Abono ${fecha(a.fecha)}`, `- ${pesos(a.monto)}`]);
   const aPagar = Math.max(0, (conIva ? t.total : t.neto) - abonos);
   const xT = W - M - 75;
   doc.setFillColor(...SUAVE).setDrawColor(...LINEA).roundedRect(xT, y, 75, 8 + filas.length * 5.5 + 9, 2, 2, 'FD');

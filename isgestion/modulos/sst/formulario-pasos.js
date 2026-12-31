@@ -8,9 +8,9 @@
 //   condicional    → la sección entera se responde solo si ese trabajo se hace
 //   equis          → casilla que el cliente pide marcar con una X (ej.: Trabajos por realizar): un solo botón "Se hace"
 // Un formato sin pasos se rellena sobre la hoja, como siempre. Los valores son los mismos en las dos vistas.
-import { el } from '../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../core/ui/iconos.js?v=b08be62e';
-import { boton } from '../../core/ui/tabla.js?v=b08be62e';
+import { el } from '../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../core/ui/iconos.js?v=d450de3c';
+import { boton } from '../../core/ui/tabla.js?v=d450de3c';
 
 export const tienePasos = (campos) => (campos ?? []).some((c) => c.paso);
 const visibles = (campos) => campos.filter((c) => c.paso && !c.aMano);

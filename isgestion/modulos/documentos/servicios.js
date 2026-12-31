@@ -3,13 +3,13 @@
 // y se envían a firmar por WhatsApp, y documentos de la empresa (PTS, IPER, programa…) que se guardan como versión.
 // generador(ctx) → { P, faltan, config, todos, elegibles, guardadaDe, formato, evaluaciones, abrirCharla, abrirChecklist, abrirCapacitacion,
 //   abrirEPP, abrirIRL, abrirEvaluacion, hayEvaluaciones, abrirCarta, firmarPdf, docEmpresa, lineaVersion, carpetasEmpresa }
-import { el } from '../../core/ui/dom.js?v=b08be62e';
-import { avisar } from '../../core/ui/aviso.js?v=b08be62e';
-import { hoyISO } from '../../core/ui/formato.js?v=b08be62e';
-import { cargarPlantillas, trabajador, abrirDocumento, sueldosBase } from './editor.js?v=b08be62e';
-import { leerPaginas, paginaFirmas, htmlFirmado } from './firmarpdf.js?v=b08be62e';
-import { enviarAFirmar } from '../../core/firmas.js?v=b08be62e';
-import { guardarEnSst, guardarRegistro, puedeGuardarSst } from './acciones.js?v=b08be62e';
+import { el } from '../../core/ui/dom.js?v=d450de3c';
+import { avisar } from '../../core/ui/aviso.js?v=d450de3c';
+import { hoyISO } from '../../core/ui/formato.js?v=d450de3c';
+import { cargarPlantillas, trabajador, abrirDocumento, sueldosBase } from './editor.js?v=d450de3c';
+import { leerPaginas, paginaFirmas, htmlFirmado } from './firmarpdf.js?v=d450de3c';
+import { enviarAFirmar } from '../../core/firmas.js?v=d450de3c';
+import { guardarEnSst, guardarRegistro, puedeGuardarSst } from './acciones.js?v=d450de3c';
 
 // alGuardado(id): al guardar un registro en terreno (p. ej. para abrirlo después)
 export async function generador(ctx, { alGuardado = null } = {}) {

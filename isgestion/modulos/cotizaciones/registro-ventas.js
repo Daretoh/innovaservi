@@ -7,11 +7,11 @@
 //   - Ventas sin orden cobradas con boleta (cot_pagos), abonos de cuenta corriente, cierres cobrados sin cotización,
 //     ventas en mesón (POS) y otros ingresos.
 // Lo de otro módulo se lee solo si el usuario puede verlo. Montos con IVA; el neto de una boleta es el total / 1,19.
-import { diaLocal, hoyISO } from '../../core/ui/formato.js?v=b08be62e';
-import { nombreTercero, numeroTexto, verPatente } from './datos.js?v=b08be62e';
-import { totales as totalesOrden, nombreVehiculo } from '../taller/datos.js?v=b08be62e';
-import { ordenesExternas } from '../taller/vistas/cobros.js?v=b08be62e';
-import { enTrozos } from './costos-orden.js?v=b08be62e';
+import { diaLocal, hoyISO } from '../../core/ui/formato.js?v=d450de3c';
+import { nombreTercero, numeroTexto, verPatente } from './datos.js?v=d450de3c';
+import { totales as totalesOrden, nombreVehiculo } from '../taller/datos.js?v=d450de3c';
+import { ordenesExternas } from '../taller/vistas/cobros.js?v=d450de3c';
+import { enTrozos } from './costos-orden.js?v=d450de3c';
 
 export const DOCS = [['boleta', 'Boleta'], ['factura', 'Factura'], ['sin', 'Sin documento']];
 export const ESTADOS_VENTA = [['cobrada', 'Cobrada', 'chip-ok'], ['pendiente', 'Por cobrar', 'chip-prox'], ['vencida', 'Vencida', 'chip-venc']];

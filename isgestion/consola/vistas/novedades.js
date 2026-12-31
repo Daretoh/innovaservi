@@ -2,13 +2,13 @@
 // pantalla (módulo y pestaña; vacío = general), empresas (ninguna marcada = todas), imagen (R2, <uuid>/novedades/<uuid>.jpg) y
 // puntos de sugerencias que resuelve. Publicar los deja Hecha con respuesta y avisa a quien los envió.
 // ?punto=<id> abre una nueva con ese punto ligado y su pantalla (desde Sugerencias → "Crear novedad").
-import { el } from '../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../core/ui/iconos.js?v=b08be62e';
-import { avisar } from '../../core/ui/aviso.js?v=b08be62e';
-import { almacen, urlsFirmadas } from '../../core/adjuntos.js?v=b08be62e';
-import { comprimirFoto, esImagen } from '../../core/imagenes.js?v=b08be62e';
-import { cargarManifiestos } from '../../core/modulos.js?v=b08be62e';
-import { ESTADOS } from '../../core/sugerencias.js?v=b08be62e';
+import { el } from '../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../core/ui/iconos.js?v=d450de3c';
+import { avisar } from '../../core/ui/aviso.js?v=d450de3c';
+import { almacen, urlsFirmadas } from '../../core/adjuntos.js?v=d450de3c';
+import { comprimirFoto, esImagen } from '../../core/imagenes.js?v=d450de3c';
+import { cargarManifiestos } from '../../core/modulos.js?v=d450de3c';
+import { ESTADOS } from '../../core/sugerencias.js?v=d450de3c';
 
 const fecha = (iso) => (iso ? new Date(iso).toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
 

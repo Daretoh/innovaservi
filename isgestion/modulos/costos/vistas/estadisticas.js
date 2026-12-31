@@ -4,13 +4,13 @@
 // faenas y patentes; tocar una barra filtra todo y lleva al Detalle, que siempre está visible con cada registro (buscar,
 // "mostrar más", enlace al registro). Excel con resumen y registros. Las compras por cuenta de un tercero (a_cuenta_de)
 // no son gasto de la empresa: se excluyen salvo que se pidan en Filtros.
-import { el } from '../../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
-import { boton } from '../../../core/ui/tabla.js?v=b08be62e';
-import { avisar } from '../../../core/ui/aviso.js?v=b08be62e';
-import { dinero, fechaLarga, hoyISO, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=b08be62e';
-import { faenasPorId, textoFaena, claveDe, partes } from '../faenas.js?v=b08be62e';
-import { cargarBase, nombreTercero, DOCS, nombreDoc, nombreClase, estadosDe } from '../datos.js?v=b08be62e';
+import { el } from '../../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../../core/ui/iconos.js?v=d450de3c';
+import { boton } from '../../../core/ui/tabla.js?v=d450de3c';
+import { avisar } from '../../../core/ui/aviso.js?v=d450de3c';
+import { dinero, fechaLarga, hoyISO, nombreMes, moverMes, rangoMes } from '../../../core/ui/formato.js?v=d450de3c';
+import { faenasPorId, textoFaena, claveDe, partes } from '../faenas.js?v=d450de3c';
+import { cargarBase, nombreTercero, DOCS, nombreDoc, nombreClase, estadosDe } from '../datos.js?v=d450de3c';
 
 const hoy = hoyISO();
 const SIN = '(sin)';   // clave de "sin proveedor", "sin faena"…: distinta de '' (= todos)
@@ -38,7 +38,7 @@ function aplicarPeriodo(p) {
 
 export function cargarCssEst() {
   if (document.getElementById('costos-est-css')) return;
-  document.head.append(el('link', { id: 'costos-est-css', rel: 'stylesheet', href: new URL('../estadisticas.css?v=b08be62e', import.meta.url).href }));
+  document.head.append(el('link', { id: 'costos-est-css', rel: 'stylesheet', href: new URL('../estadisticas.css?v=d450de3c', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {
@@ -208,7 +208,7 @@ export default async function vista(ctx) {
     b.disabled = true;
     try {
       const { lista, total } = pintar();
-      const { nuevoExcel } = await import('../../../core/excel.js?v=b08be62e');
+      const { nuevoExcel } = await import('../../../core/excel.js?v=d450de3c');
       const x = await nuevoExcel(ctx, { titulo: 'Estadísticas de costos', subtitulo: `${fechaLarga(estado.desde)} al ${fechaLarga(estado.hasta)} · ${lista.length} registros · ${dinero(total)}` });
       const resumen = (dk, titulo) => {
         const g = agrupar(lista, dk).sort((a, c) => (dk === 'mes' ? a.k.localeCompare(c.k) : c.total - a.total));

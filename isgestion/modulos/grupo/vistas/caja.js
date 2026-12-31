@@ -5,11 +5,11 @@
 // 3. ¿Nos alcanza las próximas 8 semanas? (la semana más justa)
 // El detalle va plegado y cada empresa abre su Flujo de caja y su Balance (donde se anotan saldos y deudas).
 // Cada empresa se calcula con sus permisos (costos.aprobar); los números salen de modulos/costos/tesoreria.js.
-import { el } from '../../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
-import { dinero, fechaCorta } from '../../../core/ui/formato.js?v=b08be62e';
-import { empresasCon, ctxDe, marcaEmpresa, enlaceEmpresa } from '../empresas.js?v=b08be62e';
-import { calcularFlujo, calcularBalance } from '../../costos/tesoreria.js?v=b08be62e';
+import { el } from '../../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../../core/ui/iconos.js?v=d450de3c';
+import { dinero, fechaCorta } from '../../../core/ui/formato.js?v=d450de3c';
+import { empresasCon, ctxDe, marcaEmpresa, enlaceEmpresa } from '../empresas.js?v=d450de3c';
+import { calcularFlujo, calcularBalance } from '../../costos/tesoreria.js?v=d450de3c';
 
 const SEMANAS = 8;
 

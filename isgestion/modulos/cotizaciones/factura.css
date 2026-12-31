@@ -120,3 +120,7 @@
 .fe-items .fe-grupo td { background: #f1f1f1; font-weight: 700; border-bottom: 1px solid var(--fe-linea); }
 .fe-items .fe-grupo span { font-weight: 400; color: var(--fe-suave); }
 .fe-items .fe-en-grupo td:first-child { padding-left: 16px; }
+
+/* Abonos recibidos bajo el total (2026-12-31) */
+.fe-totales .fe-saldo { font-weight: 700; border-top: 1px solid var(--fe-linea); padding-top: 4px; }
+.fe-abonos-nota { margin: 10px 0 0; color: var(--fe-suave); font-size: .7rem; text-align: right; }

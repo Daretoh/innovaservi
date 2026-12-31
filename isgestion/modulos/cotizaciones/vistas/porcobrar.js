@@ -7,19 +7,20 @@
 //   Cobrada (del periodo): facturas pagadas y órdenes cobradas, separando las que no tienen boleta ni factura.
 // Una boleta se paga en el momento: la orden pasa de "Sin cobrar" a "Cobrada" al registrar el cobro con su boleta.
 // Las boletas de la TUU sin ligar (Bandeja) se avisan arriba y en Cobrada, con enlace para ligarlas.
-import { el } from '../../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
-import { boton } from '../../../core/ui/tabla.js?v=b08be62e';
-import { avisar } from '../../../core/ui/aviso.js?v=b08be62e';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=b08be62e';
-import { dinero, fechaCorta, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=b08be62e';
-import { SELECT_COT, totales as totalesCot, numeroTexto, nombreTercero, verPatente } from '../datos.js?v=b08be62e';
-import { totales as totalesOrden, nombreVehiculo } from '../../taller/datos.js?v=b08be62e';
-import { ordenesExternas } from '../../taller/vistas/cobros.js?v=b08be62e';
-import { formPago } from '../facturas.js?v=b08be62e';
-import { cargarResponsables } from '../seguir.js?v=b08be62e';
-import { agruparOrdenes, agruparFacturas } from '../agrupar-cobro.js?v=b08be62e';
-import { pedirBoletas, claveBoletas } from './boletas.js?v=b08be62e';
+import { el } from '../../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../../core/ui/iconos.js?v=d450de3c';
+import { boton } from '../../../core/ui/tabla.js?v=d450de3c';
+import { avisar } from '../../../core/ui/aviso.js?v=d450de3c';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=d450de3c';
+import { dinero, fechaCorta, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=d450de3c';
+import { SELECT_COT, totales as totalesCot, numeroTexto, nombreTercero, verPatente } from '../datos.js?v=d450de3c';
+import { totales as totalesOrden, nombreVehiculo } from '../../taller/datos.js?v=d450de3c';
+import { ordenesExternas } from '../../taller/vistas/cobros.js?v=d450de3c';
+import { formPago } from '../facturas.js?v=d450de3c';
+import { cargarResponsables } from '../seguir.js?v=d450de3c';
+import { agruparOrdenes, agruparFacturas } from '../agrupar-cobro.js?v=d450de3c';
+import { enTrozos } from '../costos-orden.js?v=d450de3c';
+import { pedirBoletas, claveBoletas } from './boletas.js?v=d450de3c';
 
 const PERIODOS = [['30', 'Últimos 30 días'], ['90', 'Últimos 90 días'], ['365', 'Último año']];
 const VISIBLES = 8;
@@ -30,7 +31,7 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 function cargarCss() {
   if (document.getElementById('cot-embudo-css')) return;
-  document.head.append(el('link', { id: 'cot-embudo-css', rel: 'stylesheet', href: new URL('../embudo.css?v=b08be62e', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-embudo-css', rel: 'stylesheet', href: new URL('../embudo.css?v=d450de3c', import.meta.url).href }));
 }
 
 export default async function vista(ctx) {
@@ -92,6 +93,18 @@ export default async function vista(ctx) {
     return { ...f, s: { ...s, fecha_anotada: anotada.get(f.id) ?? null }, vencida, responsable: s.responsable ?? f.created_by ?? null };
   }).filter((f) => !filtro.responsable || f.responsable === filtro.responsable);
   const ordenDeCotizacion = new Map((grp.data ?? []).map((g) => [g.cotizacion_id, g.orden_id]));
+  // Lo que falta de cada factura: su total menos los abonos recibidos sin factura propia (de la orden o la cotización)
+  const ordenesDeFactura = (f) => [...new Set([f.orden_id, ...(grp.data ?? []).filter((g) => f.cotizacion_id && g.cotizacion_id === f.cotizacion_id).map((g) => g.orden_id)].filter(Boolean))];
+  const idsOrden = [...new Set(sinPagar.flatMap(ordenesDeFactura))]; const idsCot = [...new Set(sinPagar.map((f) => f.cotizacion_id).filter(Boolean))];
+  const [aboOrden, aboCot] = await Promise.all([
+    verTaller && idsOrden.length ? enTrozos((x) => ctx.api.from('tal_abonos').select('orden_id, monto, factura_id').in('orden_id', x).is('deleted_at', null).is('factura_id', null), idsOrden) : [],
+    idsCot.length ? enTrozos((x) => ctx.api.from('cot_pagos').select('cotizacion_id, monto, factura_id').in('cotizacion_id', x).eq('tipo', 'abono').is('deleted_at', null).is('factura_id', null), idsCot) : [],
+  ]);
+  for (const f of sinPagar) {
+    const suyas = ordenesDeFactura(f);
+    f.abonado = [...aboOrden.filter((a) => suyas.includes(a.orden_id)), ...aboCot.filter((a) => a.cotizacion_id === f.cotizacion_id)].reduce((s, a) => s + Number(a.monto || 0), 0);
+    f.falta = Math.max(0, Number(f.total || 0) - f.abonado);
+  }
   const porVencer = sinPagar.filter((f) => !f.vencida);
   const vencidas = sinPagar.filter((f) => f.vencida);
   const [porVencerG, vencidasG] = await Promise.all([porVencer, vencidas].map((l) => agruparFacturas(ctx, l, ordenDeCotizacion)));
@@ -124,7 +137,8 @@ export default async function vista(ctx) {
     // La factura lleva a lo que cobra: su cotización o su orden; si no tiene, a Facturas
     const href = f.cotizacion_id ? ctx.ruta('cotizaciones.editor', { id: f.cotizacion_id }) : f.orden_id ? ctx.ruta('taller.orden', { id: f.orden_id }) : ctx.ruta('cotizaciones.oc');
     return el('div', { class: `emb-tarjeta${f.vencida || (prox != null && prox < 0) ? ' emb-atrasada' : ''}` },
-      el('a', { class: 'emb-titulo', href }, el('strong', {}, `Factura ${f.numero}`), el('strong', {}, dinero(f.total))),
+      el('a', { class: 'emb-titulo', href }, el('strong', {}, `Factura ${f.numero}`), el('strong', {}, dinero(f.falta))),
+      f.abonado ? el('span', { class: 'texto-chico texto-suave' }, `Total ${dinero(f.total)}, abonado ${dinero(f.abonado)}`) : null,
       el('span', {}, f.cliente_nombre || '—'),
       el('span', { class: 'texto-chico emb-paso' }, icono('flecha', { tam: 12 }), f.s.paso ?? (f.vencida ? 'Llamar para cobrar' : 'Confirmar fecha de pago')),
       f.s.nota ? el('span', { class: 'texto-chico texto-suave' }, f.s.nota) : null,
@@ -229,14 +243,14 @@ export default async function vista(ctx) {
     con019 ? null : el('p', { class: 'emb-previa texto-chico' }, el('strong', {}, 'Falta instalar Cotizaciones 019. '), 'Sin ella las facturas no tienen responsable, próximo paso ni avisos.'),
     el('div', { class: 'resumen-chips' },
       el('span', { class: 'chip chip-prox' }, `Sin facturar ni cobrar: ${dinero(suma(sinCobrar) + suma(grupos))}`),
-      el('span', { class: 'chip chip-pend' }, `Facturado sin pagar: ${dinero(suma(sinPagar, 'total'))}`),
-      vencidas.length ? el('span', { class: 'chip chip-venc' }, `${plural(vencidas.length, 'vencida', 'vencidas')}: ${dinero(suma(vencidas, 'total'))}`) : null,
+      el('span', { class: 'chip chip-pend' }, `Facturado sin pagar: ${dinero(suma(sinPagar, 'falta'))}`),
+      vencidas.length ? el('span', { class: 'chip chip-venc' }, `${plural(vencidas.length, 'vencida', 'vencidas')}: ${dinero(suma(vencidas, 'falta'))}`) : null,
       chipBoletas),
     el('div', { class: 'emb-tablero emb-cobros' },
       columna('borrador', 'Sin cobrar', [plural(sinCobrar.length, 'trabajo', 'trabajos'), grupos.length ? `${grupos.length} en cierre o cuenta` : null].filter(Boolean).join(' · '), suma(sinCobrar) + suma(grupos), null,
         [sinCobrar.length || !grupos.length ? lista('sin', sinCobrar, tarjetaTrabajo) : null, grupos.length ? el('p', { class: 'texto-chico emb-separador' }, el('strong', {}, 'Se cobran por cierre o cuenta')) : null, grupos.map(tarjetaGrupo)]),
-      columna('enviada', 'Facturada, por vencer', plural(porVencer.length, 'factura', 'facturas'), suma(porVencer, 'total'), null, lista('vencer', porVencerG, tarjetaFacturas)),
-      columna('perdida', 'Vencida', plural(vencidas.length, 'factura', 'facturas'), suma(vencidas, 'total'), null, lista('vencida', vencidasG, tarjetaFacturas)),
+      columna('enviada', 'Facturada, por vencer', plural(porVencer.length, 'factura', 'facturas'), suma(porVencer, 'falta'), null, lista('vencer', porVencerG, tarjetaFacturas)),
+      columna('perdida', 'Vencida', plural(vencidas.length, 'factura', 'facturas'), suma(vencidas, 'falta'), null, lista('vencida', vencidasG, tarjetaFacturas)),
       columna('ganada', 'Cobrada', PERIODOS.find(([k]) => k === filtro.periodo)[1], cobrado, [zonaBoletas, resumenCobrado],
         sinDoc.length ? [el('p', { class: 'texto-chico' }, el('strong', {}, 'Falta la boleta'), el('br'), el('span', { class: 'texto-suave' }, 'Se cobraron sin boleta ni factura: súbela en la orden.')), lista('sindoc', sinDoc, tarjetaSinDoc)] : null)));
 

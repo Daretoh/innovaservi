@@ -3,15 +3,15 @@
 // abierta y clip con los archivos. Clic abre el detalle (detalle.js). ?nueva=1 abre "Nueva tarea"; ?id= abre una.
 // La lista va agrupada por tipo (categoría), cada grupo parte plegado y se recuerda cuáles abrió (isg.tareas.abiertas; al buscar se abren todos) y ordenado por el orden elegido;
 // "Sin agrupar" la deja como una sola lista (isg.tareas.agrupar). Estilos en ../tareas.css (clases tar3-*).
-import { el } from '../../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
-import { boton } from '../../../core/ui/tabla.js?v=b08be62e';
-import { avisar } from '../../../core/ui/aviso.js?v=b08be62e';
-import { fechaLarga, fechaCorta, diaLocal } from '../../../core/ui/formato.js?v=b08be62e';
-import { nombrePrioridad, nombreEstado, CHIP_ESTADO, CATEGORIAS, nombreCategoria, prioridad, ordenar, diasHasta, diasAbierta, CHIP_PRIO, ICONO_CATEGORIA } from '../datos.js?v=b08be62e';
-import { abrirDetalle } from './detalle.js?v=b08be62e';
-import { nuevaTarea } from './nueva.js?v=b08be62e';
-import { ctxTareas } from '../../../core/tareas-unidas.js?v=b08be62e';
+import { el } from '../../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../../core/ui/iconos.js?v=d450de3c';
+import { boton } from '../../../core/ui/tabla.js?v=d450de3c';
+import { avisar } from '../../../core/ui/aviso.js?v=d450de3c';
+import { fechaLarga, fechaCorta, diaLocal } from '../../../core/ui/formato.js?v=d450de3c';
+import { nombrePrioridad, nombreEstado, CHIP_ESTADO, CATEGORIAS, nombreCategoria, prioridad, ordenar, diasHasta, diasAbierta, CHIP_PRIO, ICONO_CATEGORIA } from '../datos.js?v=d450de3c';
+import { abrirDetalle } from './detalle.js?v=d450de3c';
+import { nuevaTarea } from './nueva.js?v=d450de3c';
+import { ctxTareas } from '../../../core/tareas-unidas.js?v=d450de3c';
 
 const estado = { ver: 'mias', persona: '', filtro: 'abiertas', buscar: '', orden: 'prioridad', categoria: '' };
 
@@ -22,7 +22,7 @@ const iniciales = (n) => String(n ?? '?').split(/\s+/).filter(Boolean).slice(0, 
 const ORDEN_GRUPOS = [...CATEGORIAS.filter(([k]) => k !== 'general'), ...CATEGORIAS.filter(([k]) => k === 'general')];
 
 export default async function vista(ctx) {
-  if (!document.getElementById('tareas-css')) document.head.append(el('link', { id: 'tareas-css', rel: 'stylesheet', href: new URL('../tareas.css?v=b08be62e', import.meta.url).href }));
+  if (!document.getElementById('tareas-css')) document.head.append(el('link', { id: 'tareas-css', rel: 'stylesheet', href: new URL('../tareas.css?v=d450de3c', import.meta.url).href }));
   // Innova y Performance: una sola lista (core/tareas-unidas.js); cada tarea se abre con los permisos de su empresa
   const contextos = ctxTareas(ctx);
   const ids = contextos.map((c) => c.empresa.id);

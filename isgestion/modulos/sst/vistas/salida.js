@@ -1,15 +1,15 @@
 // Ficha de una salida médica (SST 017): su carpeta. Archivos (varios, con nombre), licencias, nota interna y datos.
 // Ruta: #/sst.salida?id=<salida>
-import { el } from '../../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
-import { boton } from '../../../core/ui/tabla.js?v=b08be62e';
-import { avisar } from '../../../core/ui/aviso.js?v=b08be62e';
-import { fechaLarga, hhmm, sumarDias } from '../../../core/ui/formato.js?v=b08be62e';
-import { tipoSalida, cargarPersonas, nombreTercero } from '../datos.js?v=b08be62e';
-import { cargarLicencias, filaLicencia, formularioLicencia, puedeLicencias } from '../../../core/licencias.js?v=b08be62e';
-import { archivosDe, seccionArchivos, renombrar } from '../salida-archivos.js?v=b08be62e';
-import { formularioSalida, generarDocumento, estilosSalidas, cargarResponsables } from '../salida.js?v=b08be62e';
-import { firmasDe, seccionFirmas, confirmarRehacer } from '../salida-firmas.js?v=b08be62e';
+import { el } from '../../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../../core/ui/iconos.js?v=d450de3c';
+import { boton } from '../../../core/ui/tabla.js?v=d450de3c';
+import { avisar } from '../../../core/ui/aviso.js?v=d450de3c';
+import { fechaLarga, hhmm, sumarDias } from '../../../core/ui/formato.js?v=d450de3c';
+import { tipoSalida, cargarPersonas, nombreTercero } from '../datos.js?v=d450de3c';
+import { cargarLicencias, filaLicencia, formularioLicencia, puedeLicencias } from '../../../core/licencias.js?v=d450de3c';
+import { archivosDe, seccionArchivos, renombrar } from '../salida-archivos.js?v=d450de3c';
+import { formularioSalida, generarDocumento, estilosSalidas, cargarResponsables } from '../salida.js?v=d450de3c';
+import { firmasDe, seccionFirmas, confirmarRehacer } from '../salida-firmas.js?v=d450de3c';
 
 export default async function vista(ctx) {
   estilosSalidas();

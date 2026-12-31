@@ -1,7 +1,8 @@
 // Descargar cotizaciones con nombre (2026-12-01, pedido de Enzo: el PDF abierto en otra pestaña se bajaba como "document")
 // y la cotización del mes con sus cotizaciones de cada vehículo en un solo ZIP.
-import { avisar } from '../../core/ui/aviso.js?v=b08be62e';
-import { numeroTexto } from './datos.js?v=b08be62e';
+import { avisar } from '../../core/ui/aviso.js?v=d450de3c';
+import { urlFirmada } from '../../core/adjuntos.js?v=d450de3c';
+import { numeroTexto } from './datos.js?v=d450de3c';
 
 const seguro = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase();
 const patenteDe = (c) => [...new Set((c.cot_grupos ?? []).map((g) => seguro(g.patente)).filter(Boolean))];
@@ -26,8 +27,30 @@ export function nombreFactura(f, { cot = null, patente = null, tipo = 'factura',
 // URL firmada que se abre con ese nombre (el Worker de archivos lo pone al guardar)
 export const conNombre = (url, nombre) => (url && nombre ? `${url}${url.includes('?') ? '&' : '?'}nombre=${encodeURIComponent(nombre)}` : url);
 
+// Ver una factura (2026-12-31): si la emitió ISgestión, con el diseño de la empresa (desde su XML); si no, su archivo.
+// f = fila de cot_facturas; xmlRuta = la del documento, si ya se tiene (null = no hay; sin dar = se busca)
+export async function verFactura(ctx, f, { cot = null, xmlRuta, nombre = null } = {}) {
+  try {
+    let xml = xmlRuta;
+    if (xml === undefined) {
+      const { data } = await ctx.api.from('dte_documentos').select('xml_ruta').eq('cot_factura_id', f.id).eq('prueba', false).in('tipo', [33, 34]).eq('estado', 'emitido').maybeSingle();
+      xml = data?.xml_ruta;
+    }
+    if (xml) {
+      try {
+        const [{ facturaEmitida }, { abonosDeFactura }] = await Promise.all([import('./factura-pdf.js?v=d450de3c'), import('./abonos-recibidos.js?v=d450de3c')]);
+        const doc = await facturaEmitida(ctx, { xmlRuta: xml, cot, abonos: await abonosDeFactura(ctx, f), nombre });
+        window.open(doc.output('bloburl'), '_blank', 'noopener');
+        return;
+      } catch (e) { if (!f.archivo) throw e; }   // queda el original
+    }
+    if (!f.archivo) throw new Error('Esta factura no tiene archivo.');
+    window.open(conNombre(await urlFirmada(ctx.api, f.archivo, 300), nombre), '_blank', 'noopener');
+  } catch (e) { avisar(e.message, 'error'); }
+}
+
 async function generar(ctx, c) {
-  const { pdfCotizacion } = await import('./documento.js?v=b08be62e');
+  const { pdfCotizacion } = await import('./documento.js?v=d450de3c');
   const doc = await pdfCotizacion(ctx, c);
   doc.setProperties({ title: nombrePdf(c).replace(/\.pdf$/, '') });
   return doc;
@@ -50,7 +73,7 @@ export async function descargarPdf(ctx, c, b) {
 export async function descargarConHijas(ctx, c, hijas, b) {
   if (b) b.disabled = true;
   try {
-    const { cargarCotizacion } = await import('./datos.js?v=b08be62e');
+    const { cargarCotizacion } = await import('./datos.js?v=d450de3c');
     if (!window.JSZip) await new Promise((ok, mal) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload = ok; sc.onerror = () => mal(new Error('No se pudo cargar el generador de ZIP.')); document.head.append(sc); });
     const zip = new window.JSZip();
     const carpeta = `COT-N°${numeroTexto(c.numero)}-${seguro(c.cliente_nombre) || 'CLIENTE'}`;

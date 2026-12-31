@@ -10,16 +10,16 @@
 // Aguinaldo (Remuneraciones 027, 2026-12-23, pedido de Enzo): la misma pantalla y el mismo recorrido con tipo =
 // 'aguinaldo': fijos y spot; al confirmar suma al costo del mes y, como ya se pagó, no cambia A pagar.
 // La usan Remuneraciones → Quincenas (una empresa) y Grupo → Quincenas (todas las empresas con Remuneraciones).
-import { el } from '../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../core/ui/iconos.js?v=b08be62e';
-import { boton } from '../../core/ui/tabla.js?v=b08be62e';
-import { avisar } from '../../core/ui/aviso.js?v=b08be62e';
-import { dinero, hoyISO, nombreMes, fechaLarga } from '../../core/ui/formato.js?v=b08be62e';
-import { abrirFormulario } from '../../core/ui/modal.js?v=b08be62e';
-import { nombreEmpresa } from '../../core/empresas.js?v=b08be62e';
-import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=b08be62e';
-import { comprimirFoto, prepararArchivos } from '../../core/imagenes.js?v=b08be62e';
-import { cargarBase, nombreCompleto, modoPorDefecto } from './datos.js?v=b08be62e';
+import { el } from '../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../core/ui/iconos.js?v=d450de3c';
+import { boton } from '../../core/ui/tabla.js?v=d450de3c';
+import { avisar } from '../../core/ui/aviso.js?v=d450de3c';
+import { dinero, hoyISO, nombreMes, fechaLarga } from '../../core/ui/formato.js?v=d450de3c';
+import { abrirFormulario } from '../../core/ui/modal.js?v=d450de3c';
+import { nombreEmpresa } from '../../core/empresas.js?v=d450de3c';
+import { subirArchivo, urlFirmada } from '../../core/adjuntos.js?v=d450de3c';
+import { comprimirFoto, prepararArchivos } from '../../core/imagenes.js?v=d450de3c';
+import { cargarBase, nombreCompleto, modoPorDefecto } from './datos.js?v=d450de3c';
 
 const estado = { mes: hoyISO().slice(0, 7), abiertas: new Set(), f: { tipo: '', mes: '', estado: '', empresa: '', buscar: '' } };
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -273,7 +273,7 @@ async function descargarNomina(ctx, vistas, mes, b) {
     const empresa = porEmpresa.length === 1 ? porEmpresa[0].d.empresa : { ...ctx.empresa, nombre_fantasia: 'ISgroup', razon_social: 'ISgroup' };
     const suma = vistas.reduce((s, x) => s + total(x.q), 0);
     const personas = new Set(vistas.flatMap((x) => x.q.lineas.map((l) => l.persona_id))).size;
-    const { nuevoExcel } = await import('../../core/excel.js?v=b08be62e');
+    const { nuevoExcel } = await import('../../core/excel.js?v=d450de3c');
     const x = await nuevoExcel({ ...ctx, empresa }, { titulo: `Nómina de quincenas y aguinaldos · ${nombreMes(mes)}`, subtitulo: `${personas} ${personas === 1 ? 'trabajador' : 'trabajadores'} · total ${dinero(suma)}` });
     for (const { d, qs } of porEmpresa) {
       const conCuenta = d.puede('remu', 'editar');

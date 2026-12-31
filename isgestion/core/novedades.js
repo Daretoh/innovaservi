@@ -1,9 +1,9 @@
 // Novedades de la plataforma (Núcleo 025): pantalla #/novedades (opción fija del menú, debajo de Tareas), contador de no
 // leídas en el menú y tarjeta en el Inicio. Las escribe el equipo en Consola → Novedades; cada uno ve las de sus empresas
 // y módulos (nov_visibles). Al abrir la pantalla quedan leídas. Texto con nodos (sin innerHTML).
-import { el } from './ui/dom.js?v=b08be62e';
-import { icono } from './ui/iconos.js?v=b08be62e';
-import { urlsFirmadas } from './adjuntos.js?v=b08be62e';
+import { el } from './ui/dom.js?v=d450de3c';
+import { icono } from './ui/iconos.js?v=d450de3c';
+import { urlsFirmadas } from './adjuntos.js?v=d450de3c';
 
 const RUTA = /^[a-z]+\.[a-z0-9_]+$/;
 const fecha = (iso) => new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });

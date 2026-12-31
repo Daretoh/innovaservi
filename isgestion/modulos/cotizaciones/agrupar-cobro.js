@@ -2,11 +2,11 @@
 // Morales, Innovaservi) no deben auto por auto: se factura cuando llega la OC, a veces un mes o más después. Sus órdenes
 // van en una tarjeta por cierre, con lo que falta de cada auto adentro; una cuenta corriente va en una tarjeta con su
 // saldo, y las facturas de un mismo cierre también quedan juntas.
-import { diaLocal, dinero, hoyISO } from '../../core/ui/formato.js?v=b08be62e';
-import { nombreTercero, numeroTexto } from './datos.js?v=b08be62e';
-import { enTrozos } from './costos-orden.js?v=b08be62e';
-import { totalesCuenta, nombreMesLargo } from '../cierres/datos.js?v=b08be62e';
-import { SELECT_CUENTA } from '../cierres/vistas/cuentas.js?v=b08be62e';
+import { diaLocal, dinero, hoyISO } from '../../core/ui/formato.js?v=d450de3c';
+import { nombreTercero, numeroTexto } from './datos.js?v=d450de3c';
+import { enTrozos } from './costos-orden.js?v=d450de3c';
+import { totalesCuenta, nombreMesLargo } from '../cierres/datos.js?v=d450de3c';
+import { SELECT_CUENTA } from '../cierres/vistas/cuentas.js?v=d450de3c';
 
 const VIVA = ['aceptada', 'enviada', 'borrador'];
 // En qué va cada orden de un cierre: [clave, texto]
@@ -47,8 +47,8 @@ export async function agruparOrdenes(ctx, ordenes, externas) {
     const clave = `${o.tercero_id}|${mes}`; const enCurso = mes >= mesHoy; const cot = cotDe.get(o.id);
     const g = grupos.get(clave) ?? { grupo: 'cierre', clave, mes, enCurso, cliente: nombreTercero(o.terceros), titulo: `Cierre ${nombreMesLargo(mes).toLowerCase()}`, items: [], monto: 0, href: null, orden: mes };
     if (cierre) { g.href ??= ctx.ruta('cierres.cierre', { id: cierre.id }); g.cierreId ??= cierre.id; }
-    const neto = Math.max(0, o.t.neto - o.t.abono);
-    const monto = cot?.con_iva === false ? neto : Math.round(neto * 1.19);   // la factura del cierre va con IVA
+    // La factura del cierre va con IVA; los abonos son plata recibida y se restan de ese total (2026-12-31, Cristopher)
+    const monto = Math.max(0, (cot?.con_iva === false ? o.t.neto : Math.round(o.t.neto * 1.19)) - o.t.abono);
     const [estado, texto] = avance(cot, enCurso);
     g.items.push({ orden: o, monto, estado, texto }); g.monto += monto;
     grupos.set(clave, g);
@@ -102,6 +102,6 @@ export async function agruparFacturas(ctx, facturas, ordenDeCotizacion) {
     if (x.grupo !== 'facturas') return x;
     if (x.facturas.length === 1) return x.facturas[0];
     const fechas = x.facturas.map((f) => f.fecha_pago_estimada).filter(Boolean).sort();
-    return { ...x, cliente: x.facturas[0].cliente_nombre, total: x.facturas.reduce((s, f) => s + Number(f.total || 0), 0), vencida: x.facturas[0].vencida, fecha_pago_estimada: fechas[0] ?? null, s: { proximo: x.facturas.map((f) => f.s.proximo).filter(Boolean).sort()[0] ?? null } };
+    return { ...x, cliente: x.facturas[0].cliente_nombre, total: x.facturas.reduce((s, f) => s + Number(f.falta ?? f.total ?? 0), 0), vencida: x.facturas[0].vencida, fecha_pago_estimada: fechas[0] ?? null, s: { proximo: x.facturas.map((f) => f.s.proximo).filter(Boolean).sort()[0] ?? null } };
   });
 }

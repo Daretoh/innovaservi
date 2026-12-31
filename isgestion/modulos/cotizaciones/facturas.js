@@ -3,15 +3,16 @@
 // Si la factura está ligada a una cotización, la base copia en ella la factura y el pago; al pagar, las órdenes del
 // taller ligadas quedan cobradas (cobrarOrdenes) y al anular el pago vuelven a quedar por cobrar.
 // Con una orden del taller ligada directo (008, orden_id), lo hace la base: ver db/008_factura_orden.sql.
-import { el } from '../../core/ui/dom.js?v=b08be62e';
-import { abrirFormulario } from '../../core/ui/modal.js?v=b08be62e';
-import { avisar } from '../../core/ui/aviso.js?v=b08be62e';
-import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=b08be62e';
-import { subirArchivo } from '../../core/adjuntos.js?v=b08be62e';
-import { cobrarOrdenes, descobrarOrdenes } from './acciones.js?v=b08be62e';
-import { totales, numeroTexto, nombreTercero, cargarCotizacion, IVA } from './datos.js?v=b08be62e';
-import { detalleCot } from './factura-lineas.js?v=b08be62e';
-import { MEDIOS } from './seguimiento.js?v=b08be62e';
+import { el } from '../../core/ui/dom.js?v=d450de3c';
+import { abrirFormulario } from '../../core/ui/modal.js?v=d450de3c';
+import { avisar } from '../../core/ui/aviso.js?v=d450de3c';
+import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=d450de3c';
+import { subirArchivo } from '../../core/adjuntos.js?v=d450de3c';
+import { cobrarOrdenes, descobrarOrdenes } from './acciones.js?v=d450de3c';
+import { totales, numeroTexto, nombreTercero, cargarCotizacion, IVA } from './datos.js?v=d450de3c';
+import { detalleCot } from './factura-lineas.js?v=d450de3c';
+import { MEDIOS } from './seguimiento.js?v=d450de3c';
+import { abonosDeFactura, sumaAbonos } from './abonos-recibidos.js?v=d450de3c';
 
 export const PLAZO_PAGO = 30;   // días entre la emisión y el pago estimado (como en la planilla de Performance)
 export const TIPOS_ARCHIVO = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -106,12 +107,16 @@ export function formFactura(ctx, { f = null, cotizacion = null, cotizaciones = [
 }
 
 // Registrar el pago. Con cotización ligada, sus órdenes del taller quedan cobradas.
-export function formPago(ctx, f, { alGuardar } = {}) {
+export async function formPago(ctx, f, { alGuardar } = {}) {
+  // Lo que falta pagar: el total menos los abonos ya recibidos (2026-12-31)
+  const abonado = f.pago_monto ? 0 : sumaAbonos(await abonosDeFactura(ctx, f).catch(() => []));
+  const falta = abonado && abonado < Number(f.total) ? Number(f.total) - abonado : Number(f.total);
   abrirFormulario({
     titulo: `Pago de la factura N° ${f.numero}`,
     mensaje: f.orden_id ? 'La orden del taller queda cobrada y se puede entregar.' : f.cotizacion_id ? 'Si la cotización tiene órdenes del taller ligadas, quedan cobradas con sus valores (así suman al Estado de resultados).' : null,
     campos: [
-      { id: 'monto', etiqueta: 'Monto pagado ($, total)', tipo: 'number', requerido: true, valor: String(f.pago_monto ?? f.total) },
+      { id: 'monto', etiqueta: 'Monto pagado ($, total)', tipo: 'number', requerido: true, valor: String(f.pago_monto ?? falta),
+        ayuda: falta < Number(f.total) ? `Factura por ${dinero(f.total)}, menos ${dinero(abonado)} ya abonados.` : null },
       { id: 'fecha', etiqueta: 'Fecha de pago', tipo: 'date', requerido: true, valor: f.fecha_pago ?? hoyISO() },
       { id: 'medio', etiqueta: 'Medio', opciones: MEDIOS, valor: f.pago_medio ?? 'transferencia' },
       { id: 'comprobante', etiqueta: `${f.pago_archivo ? 'Reemplazar comprobante' : 'Comprobante'} (opcional)`, tipo: 'file', accept: TIPOS_ARCHIVO.join(','), multiple: false },
@@ -130,7 +135,7 @@ export function formPago(ctx, f, { alGuardar } = {}) {
         try { const c = await cargarCotizacion(ctx, f.cotizacion_id); if (c) nota = await cobrarOrdenes(ctx, c, v.fecha, v.medio); }
         catch (e) { nota = `Las órdenes del taller no se pudieron marcar: ${e.message}`; }
       }
-      avisar(`Pago registrado${monto !== Number(f.total) ? ` (${dinero(monto)} de ${dinero(f.total)})` : ''}.${nota ? ` ${nota}` : ''}`);
+      avisar(`Pago registrado${monto !== falta ? ` (${dinero(monto)} de ${dinero(f.total)})` : ''}.${nota ? ` ${nota}` : ''}`);
       alGuardar?.();
     },
   });

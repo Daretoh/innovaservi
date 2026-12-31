@@ -1,8 +1,8 @@
 // Partes de la hoja del editor de documentos preventivos (pedido de Enzo, 2026-12-24): agregar, subir, bajar y eliminar
 // secciones y bloques, puntos de una lista con Enter y filas o columnas de una tabla. Solo cambia el objeto del documento;
 // volver a pintar, deshacer y guardar el borrador es de vistas/editar.js (función cambio).
-import { el } from '../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../core/ui/iconos.js?v=b08be62e';
+import { el } from '../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../core/ui/iconos.js?v=d450de3c';
 
 const vacio = { items: [], columnas: [], filas: [], texto: '' };
 export const TIPOS_NUEVOS = [['parrafo', 'Texto'], ['lista', 'Puntos'], ['numerada', 'Numerada'], ['tabla', 'Tabla']];

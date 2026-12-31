@@ -5,125 +5,45 @@
 // En producción la factura queda registrada en Facturas con el PDF del SII como respaldo y la OC como referencia.
 // En pruebas se emite en el ambiente de desarrollo de Haulmer y solo se muestra el PDF de prueba.
 // Anular: nota de crédito (anularConNota), que quita la factura de Facturas (la cotización queda libre).
-import { el } from '../../core/ui/dom.js?v=b08be62e';
-import { icono } from '../../core/ui/iconos.js?v=b08be62e';
-import { abrirFormulario } from '../../core/ui/modal.js?v=b08be62e';
-import { avisar } from '../../core/ui/aviso.js?v=b08be62e';
-import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=b08be62e';
-import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=b08be62e';
-import { totales, numeroTexto, nombreTercero, IVA } from './datos.js?v=b08be62e';
-import { textoSii, detalleCot, miles, lineasCotizacion, itemsCotizacion, textoLineas, textoItems, leerLineas, lineasOrden, montosFactura } from './factura-lineas.js?v=b08be62e';
-import { PLAZO_PAGO } from './facturas.js?v=b08be62e';
-import { nombreFactura, conNombre } from './descargar.js?v=b08be62e';
+import { el } from '../../core/ui/dom.js?v=d450de3c';
+import { icono } from '../../core/ui/iconos.js?v=d450de3c';
+import { abrirFormulario } from '../../core/ui/modal.js?v=d450de3c';
+import { avisar } from '../../core/ui/aviso.js?v=d450de3c';
+import { hoyISO, sumarDias, dinero } from '../../core/ui/formato.js?v=d450de3c';
+import { llamarDte, nuevaLlave, estadoDte, ofrecerPdf } from '../../core/dte.js?v=d450de3c';
+import { totales, numeroTexto, nombreTercero, IVA } from './datos.js?v=d450de3c';
+import { textoSii, detalleCot, miles, lineasCotizacion, itemsCotizacion, textoLineas, textoItems, leerLineas, lineasOrden, montosFactura } from './factura-lineas.js?v=d450de3c';
+import { PLAZO_PAGO } from './facturas.js?v=d450de3c';
+import { nombreFactura, conNombre } from './descargar.js?v=d450de3c';
+import { abonosRecibidos, abonosDeCotizacion, abonosParaFactura, sumaAbonos } from './abonos-recibidos.js?v=d450de3c';
 
-// Borrador (2026-11-17, pedido de Enzo): PDF local con el mismo diseño de la factura de Haulmer y lo mismo que se
-// enviará al SII, marcado BORRADOR, sin folio ni timbre. No llama al SII.
-async function verBorrador(ctx, v, lineas, descuentoPct, { emisor = null, ocFecha = null } = {}) {
-  const { cargarJsPdf, cargarLogo, rgb } = await import('../../core/pdf.js?v=b08be62e');
-  const jsPDF = await cargarJsPdf();
+// Borrador (2026-11-17; desde el 2026-12-31 con el diseño de la empresa): el mismo PDF que tendrá la factura, con lo que
+// se enviará al SII, marcado BORRADOR, sin folio ni timbre. No llama al SII.
+async function verBorrador(ctx, v, lineas, descuentoPct, { emisor = null, ocFecha = null, abonos = [] } = {}) {
+  const { pdfFactura } = await import('./factura-pdf.js?v=d450de3c');
   const e = ctx.empresa;
-  const em = { razon: emisor?.razon ?? e.razon_social, rut: emisor?.rut ?? e.rut, giro: emisor?.giro ?? e.giro ?? '',
-    direccion: [emisor?.direccion ?? e.direccion, emisor?.comuna].filter(Boolean).join(', '), comuna: emisor?.comuna ?? '' };
   const exenta = v.iva === 'no';
-  const { suma, desc, neto, iva, total } = montosFactura(lineas, descuentoPct, exenta);
-  const pesos = (n) => `$ ${miles(n)}`;
-  const rutPuntos = (r) => { const [c, dv] = String(r ?? '').split('-'); return c ? `${Number(c).toLocaleString('es-CL')}-${dv ?? ''}` : ''; };
-  const ROJO = [226, 0, 26];
-  const NEGRO = [20, 20, 20];
-  const doc = new jsPDF({ unit: 'mm', format: 'letter' });
-  const W = doc.internal.pageSize.getWidth();
-  const H = doc.internal.pageSize.getHeight();
-  const M = 10;
-  const punteado = (x, y0, w, h) => { doc.setLineDashPattern([0.5, 0.6], 0).setDrawColor(90).setLineWidth(0.2).rect(x, y0, w, h); doc.setLineDashPattern([], 0); };
+  const { suma, neto, iva, total } = montosFactura(lineas, descuentoPct, exenta);
+  const doc = await pdfFactura(ctx, {
+    tipo: exenta ? 34 : 33, folio: null, fecha: v.emision, vence: v.estimada || null, forma: Number(v.forma),
+    emisor: { rut: emisor?.rut ?? e.rut, razon: emisor?.razon ?? e.razon_social, giro: emisor?.giro ?? e.giro, direccion: emisor?.direccion ?? e.direccion, comuna: emisor?.comuna ?? '' },
+    receptor: { rut: v.rut, razon: v.razon, giro: v.giro, direccion: v.direccion, comuna: v.comuna },
+    lineas, suma, neto: exenta ? 0 : neto, exento: exenta ? neto : 0, iva, total,
+    referencias: v.oc?.trim() ? [{ tipo: '801', folio: v.oc.trim(), fecha: ocFecha }] : [],
+  }, { abonos: abonosParaFactura(abonos, v.emision), borrador: true });
+  window.open(doc.output('bloburl'), '_blank', 'noopener');
+}
 
-  // Emisor: logo y datos
-  const logo = await cargarLogo(ctx.api, e.logo_url);
-  if (logo) { const k = Math.min(42 / logo.ancho, 26 / logo.alto); doc.addImage(logo.dataUrl, logo.formato, M, 9, logo.ancho * k, logo.alto * k); }
-  let y = 12;
-  doc.setTextColor(...NEGRO).setFont('helvetica', 'bold').setFontSize(9.5);
-  doc.text(String(em.razon).toUpperCase(), 58, y); y += 4.6;
-  doc.setFontSize(8.5);
-  for (const t of doc.splitTextToSize(String(em.giro).toUpperCase(), 90)) { doc.text(t, 58, y); y += 4; }
-  if (em.direccion) { doc.text(em.direccion.toUpperCase(), 58, y); y += 4.4; }
-  if (e.email) doc.text(e.email, 58, y);
-
-  // Recuadro rojo
-  doc.setDrawColor(...ROJO).setLineWidth(0.6).rect(151, 8, 55, 30);
-  doc.setTextColor(...ROJO).setFont('helvetica', 'bold').setFontSize(11);
-  doc.text(`R.U.T.: ${rutPuntos(em.rut)}`, 178.5, 16, { align: 'center' });
-  doc.text(exenta ? 'FACTURA EXENTA' : 'FACTURA ELECTRÓNICA', 178.5, 24.5, { align: 'center' });
-  doc.text('N° BORRADOR', 178.5, 33, { align: 'center' });
-  if (em.comuna) doc.text(`S.I.I. ${em.comuna.toUpperCase()}`, 178.5, 44, { align: 'center' });
-  doc.setDrawColor(200).setLineWidth(0.3).line(M, 48, W - M, 48);
-
-  // Fecha, receptor y condiciones
-  const f = new Date(`${v.emision}T12:00:00`);
-  const fechaTxt = f.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '').replace(/ de (\d{4})$/, ' del $1');
-  doc.setTextColor(...NEGRO).setFont('helvetica', 'normal').setFontSize(9);
-  doc.text(fechaTxt.charAt(0).toUpperCase() + fechaTxt.slice(1), W - M, 53, { align: 'right' });
-  const filasR = [['R.U.T.', rutPuntos(v.rut)], ['SEÑOR (ES)', v.razon], ['GIRO', v.giro], ['DIRECCIÓN', [v.direccion, v.comuna].filter(Boolean).join(', ')]];
-  punteado(M, 56, 113, 4 + filasR.length * 4.6);
-  filasR.forEach(([k, val], i) => {
-    const yy = 60.5 + i * 4.6;
-    doc.setFont('helvetica', 'bold').text(k, M + 2, yy);
-    doc.text(':', M + 25, yy);
-    doc.setFont('helvetica', 'normal').text(doc.splitTextToSize(String(val ?? '').toUpperCase(), 84)[0] ?? '', M + 28, yy);
-  });
-  [['Forma de pago', v.forma === '1' ? 'Contado' : 'Crédito'], ['Tipo Venta', 'Ventas del Giro.'], ['Tipo Compra', 'Compras del Giro.']].forEach(([k, val], i) => {
-    const yy = 62 + i * 5;
-    doc.setFont('helvetica', 'bold').text(`${k} :`, 140, yy);
-    const x = 140 + doc.getTextWidth(`${k} : `) + 0.5;
-    doc.setFont('helvetica', 'normal').text(val, x, yy);
-  });
-
-  // Detalle y referencias
-  const titulo = (t, yy) => {
-    doc.setDrawColor(...NEGRO).setLineWidth(0.4).line(M, yy, W - M, yy);
-    doc.setFont('helvetica', 'bold').setFontSize(9.5).setTextColor(...NEGRO).text(t, W / 2, yy + 4, { align: 'center' });
-    return yy + 5.5;
-  };
-  const tabla = (startY, head, body, columnStyles) => {
-    doc.autoTable({ startY, head: [head], body, margin: { left: M, right: M, bottom: 60 }, theme: 'grid', columnStyles,
-      styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.2, textColor: NEGRO, lineColor: [120, 120, 120], lineWidth: 0.1, fillColor: false },
-      headStyles: { fontStyle: 'bold', halign: 'center', fillColor: false, textColor: NEGRO }, bodyStyles: { fontStyle: 'bold' } });
-    return doc.lastAutoTable.finalY;
-  };
-  y = titulo('DETALLE DE ITEMS', 81);
-  y = tabla(y, ['Item', 'Cantidad', 'Precio', 'Subtotal'],
-    lineas.map((l) => [String(l.nombre).toUpperCase(), String(l.cant ?? 1), pesos(l.precio ?? l.monto), pesos(l.monto)]),
-    { 1: { cellWidth: 24, halign: 'center' }, 2: { cellWidth: 38, halign: 'right' }, 3: { cellWidth: 34, halign: 'right' } });
-  if (v.oc && v.oc.trim()) {
-    y = titulo('REFERENCIAS', y + 3);
-    y = tabla(y, ['Documento', 'Folio', 'Fecha de emision'], [['ORDEN DE COMPRA', v.oc.trim(), ocFecha ?? '']],
-      { 0: { halign: 'center' }, 1: { halign: 'center', cellWidth: 45 }, 2: { halign: 'center', cellWidth: 80 } });
-  }
-
-  // Pie: timbre (no existe en un borrador) y totales
-  const yp = H - 52;
-  punteado(25, yp, 70, 22);
-  doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(120);
-  doc.text(['Timbre electrónico S.I.I.', 'se genera al emitir la factura'], 60, yp + 9.5, { align: 'center' });
-  const tot = [...(desc ? [['SUBTOTAL', suma], [`DESCUENTO ${descuentoPct} %`, -desc]] : []),
-    [exenta ? 'MONTO EXENTO' : 'MONTO NETO', neto], ...(exenta ? [] : [['IVA 19%', iva]]), ['MONTO TOTAL', total]];
-  punteado(137, yp, 69, 4 + tot.length * 4.6);
-  doc.setTextColor(...NEGRO).setFontSize(9);
-  tot.forEach(([k, n], i) => {
-    const yy = yp + 4.5 + i * 4.6;
-    if (i === tot.length - 1) doc.setDrawColor(...NEGRO).setLineWidth(0.3).line(138, yy - 3.6, 205, yy - 3.6);
-    doc.text(k, 175, yy, { align: 'right' });
-    doc.text('$', 180, yy);
-    doc.text(miles(n), 204, yy, { align: 'right' });
-  });
-
-  // Marca BORRADOR
-  doc.saveGraphicsState();
-  doc.setGState(new doc.GState({ opacity: 0.16 }));
-  doc.setFont('helvetica', 'bold').setFontSize(90).setTextColor(...rgb(e.color));
-  doc.text('BORRADOR', W / 2, H / 2 + 20, { align: 'center', angle: 35 });
-  doc.restoreGraphicsState();
-  doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(150);
-  doc.text('Borrador sin validez tributaria: el folio y el timbre los da el SII al emitir.', W / 2, H - 8, { align: 'center' });
-  window.open(URL.createObjectURL(doc.output('blob')), '_blank', 'noopener');
+// El PDF recién emitido con el diseño de la empresa, desde su XML; si no se puede armar, el original de OpenFactura
+async function pdfEmitido(ctx, r, { cot, abonos, nombre }) {
+  try {
+    const { data } = await ctx.api.from('dte_documentos').select('xml_ruta').eq('id', r.documento_id).maybeSingle();
+    if (data?.xml_ruta) {
+      const { facturaEmitida } = await import('./factura-pdf.js?v=d450de3c');
+      return (await facturaEmitida(ctx, { xmlRuta: data.xml_ruta, cot, abonos: abonosParaFactura(abonos), nombre })).output('bloburl');
+    }
+  } catch { /* queda el original */ }
+  return conNombre(r.pdf, nombre);
 }
 
 // Formulario. Igual que formFactura: cotizacion (desde el editor), cotizaciones y clientes (pestaña Facturas),
@@ -144,6 +64,18 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
   const opcionesCot = [['', 'Sin cotización'], ...(cot0 ? [cot0] : cotizaciones).map((c) => [c.id, `N° ${numeroTexto(c.numero)} · ${c.cliente_nombre ?? ''} · ${detalleCot(c) || 'sin detalle'}`])];
   const opcionesOrden = [['', 'Sin vehículo del taller'], ...ordenes.map((o) => [o.id, o.texto])];
   let sii = null;   // datos del SII del último RUT consultado
+  // Abonos ya recibidos de esta venta: se muestran bajo el total con el saldo; no cambian lo que se envía al SII
+  let abonos = [];
+  let pedidoAbonos = 0;
+  let alAbonos = () => {};
+  const traerAbonos = async (cot, ordenId) => {
+    const n = ++pedidoAbonos;
+    abonos = [];
+    try { const l = await (cot ? abonosDeCotizacion(ctx, cot) : abonosRecibidos(ctx, { ordenes: [ordenId] })); if (n === pedidoAbonos) abonos = l; }
+    catch (err) { avisar(`No se pudieron leer los abonos: ${err.message}`, 'error'); }
+    if (n === pedidoAbonos) alAbonos();
+  };
+  if (cot0 || orden) traerAbonos(cot0, orden?.id);
 
   const traerSii = async (rutTexto, poner, estado) => {
     if (!rutTexto) return;
@@ -197,14 +129,14 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
     campos: [
       ...(!cot0 && opcionesOrden.length > 1 ? [{ id: 'orden', etiqueta: 'Vehículo (orden del taller)', opciones: opcionesOrden, valor: orden?.id ?? '',
         alCambiar: ({ valor, poner }) => {
-          const o = ordenes.find((x) => x.id === valor); if (!o) return;
+          const o = ordenes.find((x) => x.id === valor); traerAbonos(null, o?.id); if (!o) return;
           poner('cliente', o.tercero ?? ''); poner('detalle', o.detalle); poner('ejecucion', o.fecha ?? '');
           poner('lineas', textoLineas(lineasOrden(o)));
           const t = clientes.find((x) => x.id === o.tercero); if (t?.rut) traerSii(t.rut, poner);
         } }] : []),
       { id: 'cotizacion', etiqueta: 'Cotización', opciones: opcionesCot, valor: cot0?.id ?? '',
         alCambiar: ({ valor, poner }) => {
-          const c = cotizaciones.find((x) => x.id === valor); if (!c) return;
+          const c = [cot0, ...cotizaciones].find((x) => x && x.id === valor); traerAbonos(c, null); if (!c) return;
           poner('cliente', c.tercero_id ?? ''); poner('oc', c.oc_numero ?? ''); poner('detalle', detalleCot(c)); poner('ejecucion', c.fecha ?? '');
           cotActual = c;
           const its = itemsCotizacion(c);
@@ -245,7 +177,7 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
         accion: { texto: 'Ver borrador de la factura', icono: 'documento', alClic: async ({ valores, estado }) => {
           try {
             const { lineas, descuentoPct } = calcular(valores);
-            await verBorrador(ctx, valores, lineas, descuentoPct, { emisor: est.emisor, ocFecha: cotActual?.oc_fecha ?? null });
+            await verBorrador(ctx, valores, lineas, descuentoPct, { emisor: est.emisor, ocFecha: cotActual?.oc_fecha ?? null, abonos });
             estado('Borrador abierto en otra pestaña. Si está bien, toca "Emitir".', 'ok');
           } catch (err) { estado(err.message, 'error'); }
         } } },
@@ -267,7 +199,8 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
       });
       if (r.aviso) avisar(r.aviso, 'error');
       else avisar(r.prueba ? `Factura de prueba N° ${r.folio} emitida (${dinero(total)}). No se guardó en Facturas.` : `Factura N° ${r.folio} emitida en el SII y registrada (${dinero(total)}).`);
-      ofrecerPdf(conNombre(r.pdf, nombreFactura({ numero: r.folio, cliente_nombre: v.razon }, { cot: cotActual })), { titulo: r.prueba ? `Factura de prueba N° ${r.folio}` : `Factura N° ${r.folio}`, texto: r.prueba ? 'Emitida en el ambiente de pruebas de Haulmer (timbre simulado): no vale en el SII y no queda en Facturas.' : 'Emitida en el SII y registrada en Facturas.' });
+      const nombre = nombreFactura({ numero: r.folio, cliente_nombre: v.razon }, { cot: cotActual });
+      ofrecerPdf(await pdfEmitido(ctx, r, { cot: cotActual, abonos, nombre }), { titulo: r.prueba ? `Factura de prueba N° ${r.folio}` : `Factura N° ${r.folio}`, texto: r.prueba ? 'Emitida en el ambiente de pruebas de Haulmer (timbre simulado): no vale en el SII y no queda en Facturas.' : 'Emitida en el SII y registrada en Facturas.' });
       alGuardar?.(r);
     },
   });
@@ -302,13 +235,13 @@ export async function formEmitir(ctx, { cotizacion = null, cotizaciones = [], cl
 
   // Pantalla grande (2026-12-01, pedido de Enzo): datos por secciones a la izquierda y la factura en vista previa a
   // la derecha, que se pone al día con cada cambio
-  armarPantalla(ctx, est, (form) => {
+  alAbonos = armarPantalla(ctx, est, (form) => {
     const v = Object.fromEntries(new FormData(form));
     let lineas = [];
     try { lineas = lineasDe(v.modo); } catch { /* sin líneas */ }
     const descuentoPct = v.modo === 'items' && cotActual ? Number(cotActual.desc_adic_pct) || 0 : 0;
-    return { v, lineas, descuentoPct, ocFecha: cotActual?.oc_fecha ?? null };
-  });
+    return { v, lineas, descuentoPct, ocFecha: cotActual?.oc_fecha ?? null, abonos: abonosParaFactura(abonos, v.emision) };
+  }) ?? alAbonos;
   // Líneas como tabla (2026-12-01, pedido de Enzo): de la cotización se ven tal cual; escritas a mano se editan por celda
   tablaLineas({
     modo: () => [...document.querySelectorAll('dialog[open]')].pop()?.querySelector('form')?.elements.modo?.value ?? 'libre',
@@ -463,7 +396,7 @@ const ANCHOS = new Set(['orden', 'cotizacion', 'detalle', 'cliente', 'razon', 'g
 
 function cargarCss() {
   if (document.getElementById('cot-factura-css')) return;
-  document.head.append(el('link', { id: 'cot-factura-css', rel: 'stylesheet', href: new URL('./factura.css?v=b08be62e', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-factura-css', rel: 'stylesheet', href: new URL('./factura.css?v=d450de3c', import.meta.url).href }));
 }
 
 function armarPantalla(ctx, est, leer) {
@@ -501,8 +434,8 @@ function armarPantalla(ctx, est, leer) {
 
   let logo = null;
   const pintar = () => {
-    const { v, lineas, descuentoPct, ocFecha } = leer(form);
-    const r = vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo);
+    const { v, lineas, descuentoPct, ocFecha, abonos } = leer(form);
+    const r = vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo, abonos);
     hoja.replaceChildren(r.nodo);
     total.textContent = r.total > 0 ? `Total ${dinero(r.total)}` : 'Sin monto';
   };
@@ -511,10 +444,11 @@ function armarPantalla(ctx, est, leer) {
   form.addEventListener('input', repintar);
   form.addEventListener('change', repintar);
   pintar();
-  import('../../core/pdf.js?v=b08be62e').then(({ cargarLogo }) => cargarLogo(ctx.api, ctx.empresa.logo_url)).then((l) => { logo = l; repintar(); }).catch(() => {});
+  import('../../core/pdf.js?v=d450de3c').then(({ cargarLogo }) => cargarLogo(ctx.api, ctx.empresa.logo_url)).then((l) => { logo = l; repintar(); }).catch(() => {});
+  return repintar;
 }
 
-function vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo) {
+function vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo, abonos = []) {
   const e = ctx.empresa;
   const em = est.emisor ?? {};
   const validas = lineas.filter((l) => l.nombre && l.monto > 0);
@@ -563,7 +497,10 @@ function vistaFactura(ctx, est, v, lineas, descuentoPct, ocFecha, logo) {
         ...(desc ? [el('dt', {}, 'Subtotal'), el('dd', {}, dinero(suma)), el('dt', {}, `Descuento ${descuentoPct} %`), el('dd', {}, `− ${dinero(desc)}`)] : []),
         el('dt', {}, exenta ? 'Monto exento' : 'Monto neto'), el('dd', {}, dinero(neto)),
         ...(exenta ? [] : [el('dt', {}, 'IVA 19 %'), el('dd', {}, dinero(iva))]),
-        el('dt', { class: 'fe-gran' }, 'Total'), el('dd', { class: 'fe-gran' }, dinero(total)))));
+        el('dt', { class: 'fe-gran' }, 'Total factura'), el('dd', { class: 'fe-gran' }, dinero(total)),
+        ...(abonos.length ? [...abonos.flatMap((a) => [el('dt', {}, `Abono ${a.fecha.split('-').reverse().join('/')}`), el('dd', {}, `− ${dinero(a.monto)}`)]),
+          el('dt', { class: 'fe-saldo' }, total >= sumaAbonos(abonos) ? 'Saldo por pagar' : 'Saldo a favor'), el('dd', { class: 'fe-saldo' }, dinero(Math.abs(total - sumaAbonos(abonos))))] : []))),
+    abonos.length ? el('p', { class: 'fe-abonos-nota' }, 'Los abonos se muestran solo como información: la factura va al SII por su total.') : null);
   return { nodo, total };
 }
 
