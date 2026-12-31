@@ -3,20 +3,20 @@
 // o seguir pidiendo). Tocar un bloque lo marca para el chat. Lo que se edita queda como borrador (se guarda solo) hasta
 // "Guardar versión", que arma el PDF o Word con el logo y el color de la empresa y lo deja como versión nueva.
 // Ruta: #/sst.editar?id=<documento>
-import { el } from '../../../core/ui/dom.js?v=7d2b38ad';
-import { icono } from '../../../core/ui/iconos.js?v=7d2b38ad';
-import { boton } from '../../../core/ui/tabla.js?v=7d2b38ad';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=7d2b38ad';
-import { avisar } from '../../../core/ui/aviso.js?v=7d2b38ad';
-import { urlFirmada } from '../../../core/adjuntos.js?v=7d2b38ad';
-import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=7d2b38ad';
-import { guardarVersion, estadoDocumento } from './documentos.js?v=7d2b38ad';
-import { cargarFirmasDoc, vistaFirmas, nuevaFirma } from '../firmas-doc.js?v=7d2b38ad';
-import { barraSeccion, barraBloque, bloqueNuevo, elegirTipo, agregarSeccion, quitarSeccion, teclasLista } from '../editor-partes.js?v=7d2b38ad';
-import { ubicacion } from '../../../core/ui/ubicacion.js?v=7d2b38ad';
-import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=7d2b38ad';
-import { panelReferencias, textoAvisosReferencias } from '../referencias.js?v=7d2b38ad';
-import { numeroItem, leerContenido, pedirIA, exportarWord, exportarPdf, descargar, nombreArchivo, esDocx, esPdf, MIME_DOCX } from '../revisar-ia.js?v=7d2b38ad';
+import { el } from '../../../core/ui/dom.js?v=b08be62e';
+import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
+import { boton } from '../../../core/ui/tabla.js?v=b08be62e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b08be62e';
+import { avisar } from '../../../core/ui/aviso.js?v=b08be62e';
+import { urlFirmada } from '../../../core/adjuntos.js?v=b08be62e';
+import { fechaLarga, hoyISO } from '../../../core/ui/formato.js?v=b08be62e';
+import { guardarVersion, estadoDocumento } from './documentos.js?v=b08be62e';
+import { cargarFirmasDoc, vistaFirmas, nuevaFirma } from '../firmas-doc.js?v=b08be62e';
+import { barraSeccion, barraBloque, bloqueNuevo, elegirTipo, agregarSeccion, quitarSeccion, teclasLista } from '../editor-partes.js?v=b08be62e';
+import { ubicacion } from '../../../core/ui/ubicacion.js?v=b08be62e';
+import { ubicacionPreventivo } from '../../acreditacion/preventivo.js?v=b08be62e';
+import { panelReferencias, textoAvisosReferencias } from '../referencias.js?v=b08be62e';
+import { numeroItem, leerContenido, pedirIA, exportarWord, exportarPdf, descargar, nombreArchivo, esDocx, esPdf, MIME_DOCX } from '../revisar-ia.js?v=b08be62e';
 
 const ACCION = { reemplazar: 'Cambiar', insertar_despues: 'Agregar', eliminar: 'Quitar', titulo_seccion: 'Cambiar título', nueva_seccion: 'Nueva sección' };
 const vacioBloque = () => ({ tipo: 'parrafo', texto: '', items: [], columnas: [], filas: [] });

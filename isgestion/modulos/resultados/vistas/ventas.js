@@ -6,11 +6,11 @@
 // Quien no ve Cotizaciones no puede leer las facturas: para esa persona se usa el Estado de resultados, como antes.
 // - Ventas: por mes y por origen, del año.
 // - Comparación: por mes lo que entra (ventas) contra lo que sale (costo de lo vendido, gastos y personal) y lo que queda.
-import { el } from '../../../core/ui/dom.js?v=7d2b38ad';
-import { icono } from '../../../core/ui/iconos.js?v=7d2b38ad';
-import { dinero, hoyISO, nombreMes, rangoMes } from '../../../core/ui/formato.js?v=7d2b38ad';
-import { mesesEntre, cargarEstado, sumarTotales, pct } from '../datos.js?v=7d2b38ad';
-import { cargarVentas } from '../../cotizaciones/registro-ventas.js?v=7d2b38ad';
+import { el } from '../../../core/ui/dom.js?v=b08be62e';
+import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
+import { dinero, hoyISO, nombreMes, rangoMes } from '../../../core/ui/formato.js?v=b08be62e';
+import { mesesEntre, cargarEstado, sumarTotales, pct } from '../datos.js?v=b08be62e';
+import { cargarVentas } from '../../cotizaciones/registro-ventas.js?v=b08be62e';
 
 const estado = { anio: Number(hoyISO().slice(0, 4)) };
 const MES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];

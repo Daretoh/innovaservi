@@ -2,11 +2,11 @@
 // Todo pasa por la Edge Function checklist-faena: ver, marcar, subir fotos de la carga y fotos del parte por etapa.
 // Sin conexión (2026-12-01): la página queda guardada en el teléfono (sw.js) y lo que se marca o fotografía va a una
 // cola (cola.js) que se envía sola, en orden, cuando vuelve la señal. Sin señal se muestra la última vista guardada.
-import { el } from '../core/ui/dom.js?v=7d2b38ad';
-import { icono } from '../core/ui/iconos.js?v=7d2b38ad';
-import { comprimirFoto } from '../core/imagenes.js?v=7d2b38ad';
-import { botonesFotos } from '../core/ui/camara.js?v=7d2b38ad';
-import { pendientes, encolar, quitar, guardarVista, leerVista, conPendientes, SinSenal } from './cola.js?v=7d2b38ad';
+import { el } from '../core/ui/dom.js?v=b08be62e';
+import { icono } from '../core/ui/iconos.js?v=b08be62e';
+import { comprimirFoto } from '../core/imagenes.js?v=b08be62e';
+import { botonesFotos } from '../core/ui/camara.js?v=b08be62e';
+import { pendientes, encolar, quitar, guardarVista, leerVista, conPendientes, SinSenal } from './cola.js?v=b08be62e';
 
 const raiz = document.getElementById('app');
 const token = new URLSearchParams(location.search).get('t') ?? '';

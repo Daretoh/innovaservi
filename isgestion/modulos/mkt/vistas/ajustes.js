@@ -1,13 +1,13 @@
 // Ajustes de Marketing: etapas del embudo (nombre, tipo y orden) y respuestas guardadas para WhatsApp e Instagram.
 // En las respuestas, {nombre} se cambia por el nombre del contacto y {empresa} por el de la empresa.
-import { el } from '../../../core/ui/dom.js?v=7d2b38ad';
-import { icono } from '../../../core/ui/iconos.js?v=7d2b38ad';
-import { boton } from '../../../core/ui/tabla.js?v=7d2b38ad';
-import { avisar } from '../../../core/ui/aviso.js?v=7d2b38ad';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=7d2b38ad';
-import { cargarBase, cargarCss, TIPOS_ETAPA } from '../datos.js?v=7d2b38ad';
-import { cargarFormulario, tarjetaFormulario } from '../formulario-web.js?v=7d2b38ad';
-import { cargarAgenda, tarjetaAgenda } from '../agenda-web.js?v=7d2b38ad';
+import { el } from '../../../core/ui/dom.js?v=b08be62e';
+import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
+import { boton } from '../../../core/ui/tabla.js?v=b08be62e';
+import { avisar } from '../../../core/ui/aviso.js?v=b08be62e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b08be62e';
+import { cargarBase, cargarCss, TIPOS_ETAPA } from '../datos.js?v=b08be62e';
+import { cargarFormulario, tarjetaFormulario } from '../formulario-web.js?v=b08be62e';
+import { cargarAgenda, tarjetaAgenda } from '../agenda-web.js?v=b08be62e';
 
 const EJEMPLOS = [
   ['Saludo', 'Hola {nombre}, gracias por escribir a {empresa}. ¿En qué te podemos ayudar?'],

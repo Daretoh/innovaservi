@@ -1,9 +1,9 @@
 // "Qué pide" de un mandante (o de uno de sus lugares): deja configurado a la empresa (acr_requisitos con su documento), a
 // cada trabajador (acr_req_trabajador) y cada mes. Quitar un requisito no lo borra: queda inactivo, con sus archivos.
-import { avisar } from '../../core/ui/aviso.js?v=7d2b38ad';
-import { el } from '../../core/ui/dom.js?v=7d2b38ad';
-import { selector, ventana, ponerCss } from './selector.js?v=7d2b38ad';
-import { docsDePunto, idDe, paraBase } from './catalogo.js?v=7d2b38ad';
+import { avisar } from '../../core/ui/aviso.js?v=b08be62e';
+import { el } from '../../core/ui/dom.js?v=b08be62e';
+import { selector, ventana, ponerCss } from './selector.js?v=b08be62e';
+import { docsDePunto, idDe, paraBase } from './catalogo.js?v=b08be62e';
 
 const ok = (r) => { if (r.error) throw new Error(r.error.message); return r.data; };
 

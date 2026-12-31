@@ -11,8 +11,8 @@ export default {
   rubros: ['servicios'],
   acciones: ['ver', 'crear'],
   menu: [
-    { id: 'terreno.faenas', label: 'Documentos de terreno', pestana: 'Documentos de terreno', apartado: 'ope', icono: 'camion', vista: () => import('../sst/vistas/ast.js?v=7d2b38ad') },
-    { id: 'terreno.formatos', label: 'Rellenar AST o permiso', oculto: true, padre: 'terreno.faenas', icono: 'documento', vista: () => import('../sst/vistas/formatos.js?v=7d2b38ad') },
+    { id: 'terreno.faenas', label: 'Documentos de terreno', pestana: 'Documentos de terreno', apartado: 'ope', icono: 'camion', vista: () => import('../sst/vistas/ast.js?v=b08be62e') },
+    { id: 'terreno.formatos', label: 'Rellenar AST o permiso', oculto: true, padre: 'terreno.faenas', icono: 'documento', vista: () => import('../sst/vistas/formatos.js?v=b08be62e') },
   ],
   migraciones: ['db/001_terreno.sql', 'db/002_charlas.sql', 'db/003_charla_faena.sql'],
 };

@@ -4,12 +4,12 @@
 // Etapas: Borrador · Enviada sin respuesta · En conversación (el último contacto dice "lo piensa" o "pide cambios") ·
 // Ganada (aceptada) · Perdida (rechazada, con su motivo de cot_perdidas). Ganadas y perdidas, del periodo elegido.
 // Sin la migración 018 en la base: aviso arriba, responsable = quien la creó y sin botón Perdida.
-import { el } from '../../../core/ui/dom.js?v=7d2b38ad';
-import { icono } from '../../../core/ui/iconos.js?v=7d2b38ad';
-import { boton } from '../../../core/ui/tabla.js?v=7d2b38ad';
-import { dinero, fechaCorta, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=7d2b38ad';
-import { SELECT_COT, totales, numeroTexto, verPatente } from '../datos.js?v=7d2b38ad';
-import { cargarPorSeguir, anotarContacto, waSeguimiento, darPorPerdida, nombreMotivo } from '../seguir.js?v=7d2b38ad';
+import { el } from '../../../core/ui/dom.js?v=b08be62e';
+import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
+import { boton } from '../../../core/ui/tabla.js?v=b08be62e';
+import { dinero, fechaCorta, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=b08be62e';
+import { SELECT_COT, totales, numeroTexto, verPatente } from '../datos.js?v=b08be62e';
+import { cargarPorSeguir, anotarContacto, waSeguimiento, darPorPerdida, nombreMotivo } from '../seguir.js?v=b08be62e';
 
 const ETAPAS = [
   ['borrador', 'Borrador', 'Sin enviar'], ['enviada', 'Enviada, sin respuesta', 'Esperando al cliente'],
@@ -24,7 +24,7 @@ const diasEntre = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${
 
 function cargarCss() {
   if (document.getElementById('cot-embudo-css')) return;
-  document.head.append(el('link', { id: 'cot-embudo-css', rel: 'stylesheet', href: new URL('../embudo.css?v=7d2b38ad', import.meta.url).href }));
+  document.head.append(el('link', { id: 'cot-embudo-css', rel: 'stylesheet', href: new URL('../embudo.css?v=b08be62e', import.meta.url).href }));
 }
 
 // Etapa de una cotización según su estado y el último contacto anotado

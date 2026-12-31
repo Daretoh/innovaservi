@@ -8,15 +8,15 @@
 // cuadrilla: no cuentan para el pago. A Asistencia → Registro de horas le llegan como sugerencia ("Según los
 // trabajadores", modulos/asistencia/sugeridas.js). Lo revisado ya no se cambia aquí. El formulario está en ../anotar.js.
 // Abajo, plegado, lo anotado en el mes y las marcas de la tablet o de terreno (mar_mias).
-import { el } from '../../../core/ui/dom.js?v=7d2b38ad';
-import { icono } from '../../../core/ui/iconos.js?v=7d2b38ad';
-import { boton } from '../../../core/ui/tabla.js?v=7d2b38ad';
-import { abrirFormulario } from '../../../core/ui/modal.js?v=7d2b38ad';
-import { avisar } from '../../../core/ui/aviso.js?v=7d2b38ad';
-import { plegable } from '../../../core/ui/plegable.js?v=7d2b38ad';
-import { nombreDiaLargo } from '../../../core/ui/semana.js?v=7d2b38ad';
-import { horas, hoyISO, rangoMes, moverMes, nombreMes, fechaLarga, nombreDia, sumarDias, hhmm } from '../../../core/ui/formato.js?v=7d2b38ad';
-import { abrirAnotar, ventana, minutosReporte } from '../anotar.js?v=7d2b38ad';
+import { el } from '../../../core/ui/dom.js?v=b08be62e';
+import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
+import { boton } from '../../../core/ui/tabla.js?v=b08be62e';
+import { abrirFormulario } from '../../../core/ui/modal.js?v=b08be62e';
+import { avisar } from '../../../core/ui/aviso.js?v=b08be62e';
+import { plegable } from '../../../core/ui/plegable.js?v=b08be62e';
+import { nombreDiaLargo } from '../../../core/ui/semana.js?v=b08be62e';
+import { horas, hoyISO, rangoMes, moverMes, nombreMes, fechaLarga, nombreDia, sumarDias, hhmm } from '../../../core/ui/formato.js?v=b08be62e';
+import { abrirAnotar, ventana, minutosReporte } from '../anotar.js?v=b08be62e';
 
 const estado = { dia: null, mes: hoyISO().slice(0, 7) };
 const hora = (ts) => new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -211,11 +211,11 @@ async function cargarJornada(ctx, d) {
     const { data } = await ctx.api.rpc('mar_mis_faenas', { p_empresa: ctx.empresa.id, p_fecha: d });
     return { faenas: (data ?? []).map((f) => ({ id: f.faena_id, titulo: f.texto, lugar: '', gente: [], horario: '', simple: true, mia: f.planificado })) };
   }
-  const ope = await import('../../ope/datos.js?v=7d2b38ad');
-  const doc = await import('../../ope/terreno-docs.js?v=7d2b38ad');
-  const terreno = await import('../../terreno/datos.js?v=7d2b38ad');
+  const ope = await import('../../ope/datos.js?v=b08be62e');
+  const doc = await import('../../ope/terreno-docs.js?v=b08be62e');
+  const terreno = await import('../../terreno/datos.js?v=b08be62e');
   const rellena = terreno.puedeRellenar(ctx);
-  const charla = await import('../../terreno/charlas.js?v=7d2b38ad');
+  const charla = await import('../../terreno/charlas.js?v=b08be62e');
   const daCharla = charla.puedeDarCharla(ctx);
   const nada = { data: [] };
   const [base, semana, docs, partes, dadas, formatos, nuestros, llenados] = await Promise.all([
@@ -225,7 +225,7 @@ async function cargarJornada(ctx, d) {
     rellena ? doc.formatosParaImprimir(ctx) : [],
     rellena ? ctx.api.from('sst_formato_llenados').select('id, formato_id, faena_id, mas_faenas, fecha, archivo').eq('empresa_id', ctx.empresa.id).is('deleted_at', null).eq('fecha', d) : nada,
   ]);
-  const { cargarCarga } = await import('../../sst/carga.js?v=7d2b38ad');
+  const { cargarCarga } = await import('../../sst/carga.js?v=b08be62e');
   const carga = await cargarCarga(ctx, semana);
   return {
     ope, doc, terreno, charla, rellena, daCharla, base, docs, partes, dadas, nuestros, carga,
@@ -282,7 +282,7 @@ function tarjetaFaena(ctx, x, { jornada: j, elDia, hoy, comun, quien, ponerSalid
             suyos.length ? el('div', { class: 'ter-formatos' }, suyos.map((fm) => {
               const ya = llenado(fm);
               return ya ? el('a', { class: 'boton boton-secundario', href: j.terreno.rutaFormatos(ctx, { id: fm.id, l: ya.id }) }, icono(ya.archivo ? 'check' : 'editar', { tam: 16 }), `${ya.archivo ? 'Ver' : 'Seguir'} ${fm.nombre}`)
-                : boton(`Rellenar ${fm.nombre}`, { icono: 'editar', tipo: 'primario', onclick: conError(async () => (await import('../../sst/vistas/formatos.js?v=7d2b38ad')).abrirLlenado(ctx, fm, { faenaId: x.id, fecha: elDia })) });
+                : boton(`Rellenar ${fm.nombre}`, { icono: 'editar', tipo: 'primario', onclick: conError(async () => (await import('../../sst/vistas/formatos.js?v=b08be62e')).abrirLlenado(ctx, fm, { faenaId: x.id, fecha: elDia })) });
             })) : null,
             j.doc.bloqueFormatosImprimir(ctx, j.nuestros, x.lugar, { faenaId: x.id, fecha: elDia, terceroId: x.tercero_id, clase: e.tipo })
               ?? (suyos.length ? null : el('p', { class: 'texto-suave texto-chico' }, 'Todavía no hay un formato para este cliente. Pídeselo a Prevención.')),
@@ -310,7 +310,7 @@ function tarjetaFaena(ctx, x, { jornada: j, elDia, hoy, comun, quien, ponerSalid
     const parte = j.partes.get(`${x.id}|${elDia}`);
     const pide = j.ope.pideInformeFaena(x.f, j.base);
     const crear = async () => {
-      const [{ nuevo }, { faenasSinParte }] = await Promise.all([import('../../reportes/vistas/lista.js?v=7d2b38ad'), import('../../reportes/datos.js?v=7d2b38ad')]);
+      const [{ nuevo }, { faenasSinParte }] = await Promise.all([import('../../reportes/vistas/lista.js?v=b08be62e'), import('../../reportes/datos.js?v=b08be62e')]);
       await nuevo(ctx, (await faenasSinParte(ctx, elDia, elDia)).find((f) => f.id === x.id) ?? null);
     };
     if (parte) paso('camara', 'Fotos y reporte', parte.estado === 'confirmado' ? 'Reporte listo' : 'Empezado · sigue agregando fotos', parte.estado === 'confirmado' ? 'ok' : 'falta', ctx.ruta('reportes.parte', { id: parte.id }));

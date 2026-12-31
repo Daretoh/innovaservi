@@ -3,22 +3,22 @@
 // cliente, detalle, estado de pago, neto, IVA y total, y los respaldos (factura, OC, comprobante) con botón para subir
 // lo que falta. Filtros por estado, cliente, año y "sin respaldo"; totales y Excel. La fila abre la factura.
 // Busca también por patente y RUT. Arriba, los vehículos que pidieron factura y falta registrarla (008).
-import { el } from '../../../core/ui/dom.js?v=7d2b38ad';
-import { icono } from '../../../core/ui/iconos.js?v=7d2b38ad';
-import { boton } from '../../../core/ui/tabla.js?v=7d2b38ad';
-import { avisar } from '../../../core/ui/aviso.js?v=7d2b38ad';
-import { dinero, fechaLarga, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=7d2b38ad';
-import { normalizar } from '../../../core/ui/combo.js?v=7d2b38ad';
-import { urlFirmada } from '../../../core/adjuntos.js?v=7d2b38ad';
-import { numeroTexto, nombreTercero, verPatente, IVA } from '../datos.js?v=7d2b38ad';
-import { totales } from '../../taller/datos.js?v=7d2b38ad';
-import { enTrozos } from '../costos-orden.js?v=7d2b38ad';
-import { ordenesExternas } from '../../taller/vistas/cobros.js?v=7d2b38ad';
-import { estadoPago, ESTADOS_PAGO, RESPALDOS, formFactura, formPago, anularPago, eliminarFactura, subirRespaldo } from '../facturas.js?v=7d2b38ad';
-import { formEmitir, anularConNota } from '../emitir.js?v=7d2b38ad';
-import { panelEmitidas, verEmitida, traerEmitidas } from '../emitidas.js?v=7d2b38ad';
-import { NOMBRE_DTE } from '../../../core/dte.js?v=7d2b38ad';
-import { nombreFactura, conNombre } from '../descargar.js?v=7d2b38ad';
+import { el } from '../../../core/ui/dom.js?v=b08be62e';
+import { icono } from '../../../core/ui/iconos.js?v=b08be62e';
+import { boton } from '../../../core/ui/tabla.js?v=b08be62e';
+import { avisar } from '../../../core/ui/aviso.js?v=b08be62e';
+import { dinero, fechaLarga, hoyISO, diaLocal, sumarDias } from '../../../core/ui/formato.js?v=b08be62e';
+import { normalizar } from '../../../core/ui/combo.js?v=b08be62e';
+import { urlFirmada } from '../../../core/adjuntos.js?v=b08be62e';
+import { numeroTexto, nombreTercero, verPatente, IVA } from '../datos.js?v=b08be62e';
+import { totales } from '../../taller/datos.js?v=b08be62e';
+import { enTrozos } from '../costos-orden.js?v=b08be62e';
+import { ordenesExternas } from '../../taller/vistas/cobros.js?v=b08be62e';
+import { estadoPago, ESTADOS_PAGO, RESPALDOS, formFactura, formPago, anularPago, eliminarFactura, subirRespaldo } from '../facturas.js?v=b08be62e';
+import { formEmitir, anularConNota } from '../emitir.js?v=b08be62e';
+import { panelEmitidas, verEmitida, traerEmitidas } from '../emitidas.js?v=b08be62e';
+import { NOMBRE_DTE } from '../../../core/dte.js?v=b08be62e';
+import { nombreFactura, conNombre } from '../descargar.js?v=b08be62e';
 
 const filtro = { estado: 'todas', cliente: '', anio: '', sinRespaldo: false, buscar: '' };
 const fecha = (d) => (d ? fechaLarga(d) : '');
@@ -264,7 +264,7 @@ export default async function vista(ctx) {
     const btn = ev.currentTarget; btn.disabled = true;
     const { filas } = calcular();
     try {
-      const { exportarExcel } = await import('../../../core/excel.js?v=7d2b38ad');
+      const { exportarExcel } = await import('../../../core/excel.js?v=b08be62e');
       await exportarExcel(ctx, {
         titulo: 'Control de facturas', subtitulo: [filtro.anio || 'Todos los años', `${filas.length} facturas`].join(' · '), nombre: 'control-facturas',
         columnas: ['N° factura', 'Cotización', { t: 'Emisión', tipo: 'fecha' }, { t: 'Pago estimado', tipo: 'fecha' }, { t: 'Pago real', tipo: 'fecha' }, { t: 'Ejecución', tipo: 'fecha' },
@@ -299,7 +299,7 @@ export default async function vista(ctx) {
 // Anular pago y eliminar quedan en un menú aparte (poco frecuentes): se elige la factura por número
 function accionesFila(ctx, facturas, refrescar, dteDe) {
   const pagadas = facturas.filter((f) => f.fecha_pago);
-  const elegir = (titulo, lista, accion) => import('../../../core/ui/modal.js?v=7d2b38ad').then(({ abrirFormulario }) => abrirFormulario({
+  const elegir = (titulo, lista, accion) => import('../../../core/ui/modal.js?v=b08be62e').then(({ abrirFormulario }) => abrirFormulario({
     titulo, textoGuardar: 'Seguir', campos: [{ id: 'f', etiqueta: 'Factura', requerido: true, opciones: [['', 'Elegir…'], ...lista.map((f) => [f.id, `N° ${f.numero} · ${f.cliente_nombre ?? ''} · ${dinero(f.total)}`])] }],
     alGuardar: (v) => { const f = lista.find((x) => x.id === v.f); if (f) setTimeout(() => accion(ctx, f, { alGuardar: refrescar }), 50); },
   }));

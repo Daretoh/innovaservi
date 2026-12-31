@@ -2,11 +2,11 @@
 // Morales, Innovaservi) no deben auto por auto: se factura cuando llega la OC, a veces un mes o más después. Sus órdenes
 // van en una tarjeta por cierre, con lo que falta de cada auto adentro; una cuenta corriente va en una tarjeta con su
 // saldo, y las facturas de un mismo cierre también quedan juntas.
-import { diaLocal, dinero, hoyISO } from '../../core/ui/formato.js?v=7d2b38ad';
-import { nombreTercero, numeroTexto } from './datos.js?v=7d2b38ad';
-import { enTrozos } from './costos-orden.js?v=7d2b38ad';
-import { totalesCuenta, nombreMesLargo } from '../cierres/datos.js?v=7d2b38ad';
-import { SELECT_CUENTA } from '../cierres/vistas/cuentas.js?v=7d2b38ad';
+import { diaLocal, dinero, hoyISO } from '../../core/ui/formato.js?v=b08be62e';
+import { nombreTercero, numeroTexto } from './datos.js?v=b08be62e';
+import { enTrozos } from './costos-orden.js?v=b08be62e';
+import { totalesCuenta, nombreMesLargo } from '../cierres/datos.js?v=b08be62e';
+import { SELECT_CUENTA } from '../cierres/vistas/cuentas.js?v=b08be62e';
 
 const VIVA = ['aceptada', 'enviada', 'borrador'];
 // En qué va cada orden de un cierre: [clave, texto]

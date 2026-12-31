@@ -6,8 +6,8 @@
 //   (el spot de pago semanal ya se pagó cada semana).
 // - Fijos: mes de 30 días (o desde que rige su sueldo) en Días y Días liq.; spot: días con horas, y Días liq. =
 //   total ÷ valor del día de trato, redondeado (0,5 sube). Solo informativo: no cambia ningún pago.
-// - Empresas de pago mensual (IS Performance): lo que un fijo hace fuera de su jornada son "Horas extras"; lo del spot
-//   y lo trabajado antes de que parta el sueldo fijo va en "Por hora". "Tratos" es de Innova (pago semanal).
+// - Empresas de pago mensual (IS Performance): lo que un fijo hace fuera de su jornada son "Horas extras", junto con lo
+//   trabajado antes de que parta su sueldo fijo; lo del spot va en "Por hora". "Tratos" es de Innova (pago semanal).
 // - Permiso sin goce de sueldo (remu_cierres.permisos, 028): explica los días antes de que parta el sueldo; no cambia
 //   ningún monto. Se marca por persona con "Días sin sueldo". Las columnas sin valores no se muestran.
 // - Movimientos del mes para cualquiera (datos.MOVIMIENTOS): bono y aguinaldo suman, descuento resta; anticipo
@@ -16,16 +16,16 @@
 //   mensual de la persona.
 // - Personas ocultas del cierre (remu_cierres.ocultos) y mes enviado (remu_cierres.cerrado_at): no cambian pagos.
 // Columnas, su orden y las secciones que van se recuerdan en este navegador (isg.remu.cierre).
-import { el } from '../../core/ui/dom.js?v=7d2b38ad';
-import { icono } from '../../core/ui/iconos.js?v=7d2b38ad';
-import { boton } from '../../core/ui/tabla.js?v=7d2b38ad';
-import { avisar } from '../../core/ui/aviso.js?v=7d2b38ad';
-import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=7d2b38ad';
-import { abrirFormulario } from '../../core/ui/modal.js?v=7d2b38ad';
-import { nombreEmpresa } from '../../core/empresas.js?v=7d2b38ad';
-import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=7d2b38ad';
-import { diasDelMes, diasLicenciaMes } from './calculo.js?v=7d2b38ad';
-import { chipsAvisos } from './avisos.js?v=7d2b38ad';
+import { el } from '../../core/ui/dom.js?v=b08be62e';
+import { icono } from '../../core/ui/iconos.js?v=b08be62e';
+import { boton } from '../../core/ui/tabla.js?v=b08be62e';
+import { avisar } from '../../core/ui/aviso.js?v=b08be62e';
+import { dinero, horas, hoyISO, moverMes, nombreMes } from '../../core/ui/formato.js?v=b08be62e';
+import { abrirFormulario } from '../../core/ui/modal.js?v=b08be62e';
+import { nombreEmpresa } from '../../core/empresas.js?v=b08be62e';
+import { cargarBase, resumenMes, externosMes, nombreCompleto, MOVIMIENTOS } from './datos.js?v=b08be62e';
+import { diasDelMes, diasLicenciaMes } from './calculo.js?v=b08be62e';
+import { chipsAvisos } from './avisos.js?v=b08be62e';
 
 const estado = { mes: hoyISO().slice(0, 7) };
 const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
@@ -69,9 +69,6 @@ function licenciaMes(r) {
 }
 const diasLiq = (r) => (esFijo(r) ? diasDelMes(r.f, r.mes) : r.f.vh ? Math.round(r.f.totalMes / (r.f.vh * r.horasTrato)) : null);
 
-// Fijos de pago mensual: lo trabajado antes de que parta su sueldo fijo se paga por hora, no es hora extra
-const antesDeFijo = (r) => (esHX(r) && r.f.condicion?.fijo_desde ? (r.f.detalle ?? []).filter((d) => d.fecha < r.f.condicion.fijo_desde).reduce((x, d) => x + d.contable, 0) : 0);
-
 export const COLUMNAS = [
   { k: 'rut', t: 'RUT', tipo: 'texto', v: (r) => r.f.persona.rut },
   { k: 'cargo', t: 'Cargo', tipo: 'texto', v: (r) => r.f.cargo?.nombre ?? r.f.vinculo.cargo ?? '' },
@@ -85,8 +82,8 @@ export const COLUMNAS = [
   { k: 'sueldo', t: 'Sueldo base', tipo: 'dinero', suma: true, v: (r) => r.f.sueldo },
   { k: 'desclic', t: 'Desc. licencia', tipo: 'dinero', suma: true, neg: true, v: (r) => licenciaMes(r)?.monto || 0, nota: 'Desc. licencia: lo que se descuenta del sueldo por esos días (el Sueldo base ya viene descontado).' },
   { k: 'tratos', t: 'Tratos', tipo: 'dinero', suma: true, v: (r) => (r.mensual ? 0 : sinSemanal(r, r.f.baseContable)) },
-  { k: 'mextra', t: 'Horas extras', tipo: 'dinero', suma: true, v: (r) => (esHX(r) ? r.f.baseContable - antesDeFijo(r) : 0), nota: 'Horas extras: las de fuera de la jornada.' },
-  { k: 'porhora', t: 'Por hora', tipo: 'dinero', suma: true, v: (r) => (esHX(r) ? antesDeFijo(r) : r.mensual ? r.f.baseContable : 0), nota: 'Por hora: lo del spot y lo trabajado antes de que parta el sueldo fijo.' },
+  { k: 'mextra', t: 'Horas extras', tipo: 'dinero', suma: true, v: (r) => (esHX(r) ? r.f.baseContable : 0), nota: 'Horas extras: las de fuera de la jornada y lo trabajado antes de que parta el sueldo fijo.' },
+  { k: 'porhora', t: 'Por hora', tipo: 'dinero', suma: true, v: (r) => (r.mensual && !esFijo(r) ? r.f.baseContable : 0), nota: 'Por hora: lo del spot, sus horas por el valor hora.' },
   { k: 'nvueltas', t: 'N° vueltas', tipo: 'numero', suma: true, v: (r) => sinSemanal(r, r.f.vueltas) },
   { k: 'vueltas', t: '$ Vueltas', tipo: 'dinero', suma: true, v: (r) => sinSemanal(r, r.f.montoVueltas) },
   { k: 'autos', t: 'N° vehículos', tipo: 'numero', v: (r) => (r.f.bonoAutos ? r.autos : null), nota: 'N° vehículos: autos del mes que dan el bono por autos.' },
@@ -399,7 +396,7 @@ function pagosDelMes(ctx, datos, mes, secs) {
             if (!(monto > 0)) throw new Error('El total debe ser mayor a cero.');
             let ruta = null;
             if (x.archivo?.size) {
-              const { subirArchivo } = await import('../../core/adjuntos.js?v=7d2b38ad');
+              const { subirArchivo } = await import('../../core/adjuntos.js?v=b08be62e');
               ruta = (await subirArchivo(ctx.api, { empresaId: d.empresa.id, modulo: 'costos', archivo: x.archivo, tabla: 'fin_registros' })).ruta;
             }
             const { error } = await ctx.api.rpc('remu_pago_mes', { p_empresa: d.empresa.id, p_mes: mes, p_monto: monto, p_fecha: x.fecha, p_medio: x.medio, p_archivo: ruta, p_nota: x.nota?.trim() || null });
@@ -583,7 +580,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
     const cab = ['Trabajador', ...cols.map((c) => c.t)];
     const sumar = (filas) => cols.map((c) => (c.suma ? filas.reduce((x, r) => x + (Number(c.v(r)) || 0), 0) : null));
     if (formato === 'excel') {
-      const { nuevoExcel } = await import('../../core/excel.js?v=7d2b38ad');
+      const { nuevoExcel } = await import('../../core/excel.js?v=b08be62e');
       const x = await nuevoExcel(ctx, { titulo: tituloDoc, subtitulo });
       const valor = (c, v) => (c.neg && v ? -v : v);
       const tipo = (c) => (c.tipo === 'dias' ? 'entero' : c.tipo);
@@ -597,7 +594,7 @@ async function exportar(ctx0, { secs, cols, mes, titulo, grupo }, formato, b) {
       await x.guardar(nombreArchivo);
       return;
     }
-    const { nuevoPdf } = await import('../../core/pdf.js?v=7d2b38ad');
+    const { nuevoPdf } = await import('../../core/pdf.js?v=b08be62e');
     const pdf = await nuevoPdf(ctx, { titulo: tituloDoc, subtitulo, horizontal: true });
     const doc = pdf.doc;
     const tam = cols.length > 16 ? 6.3 : cols.length > 12 ? 7 : 8;

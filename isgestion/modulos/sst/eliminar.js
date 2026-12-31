@@ -1,7 +1,7 @@
 // Cerrar una entrega con quienes firmaron y eliminar registros (SST 016). Lo que ya tiene firmas se elimina solo
 // escribiendo ELIMINAR, después de ver qué se borra y de quién son las firmas.
-import { abrirFormulario } from '../../core/ui/modal.js?v=7d2b38ad';
-import { avisar } from '../../core/ui/aviso.js?v=7d2b38ad';
+import { abrirFormulario } from '../../core/ui/modal.js?v=b08be62e';
+import { avisar } from '../../core/ui/aviso.js?v=b08be62e';
 
 const unir = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
 const lista = (l, max = 6) => (l.length > max ? `${l.slice(0, max).join(', ')} y ${l.length - max} más` : unir(l));

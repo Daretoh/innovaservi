@@ -3,16 +3,16 @@
 //     sus documentos con lo que corresponde hacer (ver, subir, enviar a firmar).
 //   · Por documento: cada documento con a quiénes les falta y un botón para enviárselo a todos.
 // Salen los que van al mandante: los asignados en Faenas (30 días atrás y adelante) más los elegidos a mano (acr_personal).
-import { el } from '../../core/ui/dom.js?v=7d2b38ad';
-import { icono } from '../../core/ui/iconos.js?v=7d2b38ad';
-import { boton } from '../../core/ui/tabla.js?v=7d2b38ad';
-import { abrirFormulario } from '../../core/ui/modal.js?v=7d2b38ad';
-import { avisar } from '../../core/ui/aviso.js?v=7d2b38ad';
-import { fechaLarga, hoyISO, sumarDias } from '../../core/ui/formato.js?v=7d2b38ad';
-import { cargarAcreditacion, estadoTrabajador, tipoDe, docTrabajador, descargarZip, ESTADOS } from './trabajadores.js?v=7d2b38ad';
-import { firmadosSst, firmadoPara, pasarAFicha, pasarTodos, verFirmados, verArchivo } from './papeles.js?v=7d2b38ad';
-import { ventana } from './selector.js?v=7d2b38ad';
-import { normal } from './catalogo.js?v=7d2b38ad';
+import { el } from '../../core/ui/dom.js?v=b08be62e';
+import { icono } from '../../core/ui/iconos.js?v=b08be62e';
+import { boton } from '../../core/ui/tabla.js?v=b08be62e';
+import { abrirFormulario } from '../../core/ui/modal.js?v=b08be62e';
+import { avisar } from '../../core/ui/aviso.js?v=b08be62e';
+import { fechaLarga, hoyISO, sumarDias } from '../../core/ui/formato.js?v=b08be62e';
+import { cargarAcreditacion, estadoTrabajador, tipoDe, docTrabajador, descargarZip, ESTADOS } from './trabajadores.js?v=b08be62e';
+import { firmadosSst, firmadoPara, pasarAFicha, pasarTodos, verFirmados, verArchivo } from './papeles.js?v=b08be62e';
+import { ventana } from './selector.js?v=b08be62e';
+import { normal } from './catalogo.js?v=b08be62e';
 
 const CATS = [
   ['Identidad y contrato', (t) => /^(cedula|antecedentes|licencia|contrato|perfil|datos)/.test(t.slug)],
@@ -80,7 +80,7 @@ export function seccionTrabajadores(ctx, cliente, T, { quePide = null } = {}) {
     return (t.codigos ?? []).flatMap((c) => [...(T.preventivos?.values() ?? [])].filter((p) => p.activo && p.codigo === c && p.versiones.some((x) => /\.pdf$/i.test(x.archivo ?? ''))).map((p) => p.id));
   };
   const enviar = async (personas, documentos) => {
-    try { const m = await import('../sst/individual.js?v=7d2b38ad'); await m.abrirEntregaIndividual(ctx, { destino: `${cliente.id}|${sitioId ?? ''}`, personas, documentos, alGuardado: () => ctx.refrescar() }); }
+    try { const m = await import('../sst/individual.js?v=b08be62e'); await m.abrirEntregaIndividual(ctx, { destino: `${cliente.id}|${sitioId ?? ''}`, personas, documentos, alGuardado: () => ctx.refrescar() }); }
     catch (e) { avisar(e.message, 'error'); }
   };
   const chico = (t, onclick, titulo = null) => el('button', { type: 'button', class: 'boton boton-secundario boton-chico', title: titulo, onclick }, t);
